@@ -511,7 +511,11 @@ WQP label rule). The verifier is running; a v0.4 instruction follows it. Meanwhi
 - Told at 14:53 EST: the M6 architecture engineer (stamp, answers, order of work, question on the 14:51 `g1.p1` smoke row) and the M6 lever engineer (upstream-forcing table statement, lever protocol §8 alignment, EA split fixes, lever inner-row declaration).
 - Open for the lead: commission the dated novelty search for the diel observation operator; shared Powell role table (X3).
 
-## part 6 (section written 2026-11-11 13:20 EST, covering 2026-11-10 evening to 2026-11-11 midday)
+## part 6 (section written 2026-11-11 13:14 EST, covering 2026-11-10 evening to 2026-11-11 midday)
+
+(The header of this section first read "13:20 EST"; the lead wrote that figure from memory instead of from
+the clock, and corrected it to the true write time, 13:14 EST, on 2026-11-12. No registry row or frozen file
+cites the wrong figure.)
 
 ### The usage-limit stop
 
@@ -655,3 +659,224 @@ which wait on the guard delta re-review. M2: readings (a) to (i) in a lead file,
 delta review and the stamp. M5: the X delta review and `bioassess_x_freeze.json`. Lever: the joint-look ruling
 and the England T-E entry with its four open items. D4: the commit, the push, then the single look, which also
 lifts the commit hold. D7: the four decisions of the design note.
+
+## part 7 (section written 2026-11-12 01:08 EST)
+
+(The header first claimed 01:09 EST and that the time had been read from the clock immediately before
+writing. The clock read 01:08:44 when the section was appended, so the figure was a minute ahead and the
+claim was not true of the figure: the text had been composed before the clock was read. Corrected the same
+minute. This is the third instance of the same slip in two days and the reason the lesson at the end of this
+part is written as a procedure rather than a reminder.)
+
+### D4 AEGIS-Tap: the plan is public and the single look has been run
+
+- Commit **`0dfd3d2`** on branch `v2-rebuild`, pushed to `https://github.com/austinjin1/SENTINEL-STOCKHOLM.git` at
+  about 2026-11-12 00:50 EST: 539 files, 141 of them under `docs/preregistration/`. This is the commit that makes
+  the architecture-v2 stamps and the D4 freeze **public before testing**, which is the claim the campaign makes
+  (never "registered on OSF"). The user supplied a fresh GitHub token for the push; it was used once, never
+  written to disk or into the git remote, and the lead verified afterwards that no credential persisted in the
+  git configuration. The user was told to treat that token as spent and revoke it.
+- Five stray files were deliberately left out of the commit: `uni_keys.pkl` (9.5 MB pickled DataFrame at the repo
+  root, referenced by nothing in the tree) and four 5.5 MB `*.data` blobs with UUID names. They are untracked and
+  were reported to the user rather than swept into the record.
+- `docs/preregistration/FREEZE_downstream_taprisk.json`, sha256
+  `c8e18904cfd1a7f7cd110e1c2c0b83089c6bb34f6c0bcdae0145c39d2915241c`, 0444.
+- The single look was started at 2026-11-12 00:56:02 EST, after the lead confirmed the freeze file was inside the
+  pushed commit. Its marker `TEST_LOOK.json` records the freeze sha256, the pid and the host, so it cannot be
+  claimed twice. The commit hold lifts with this look.
+
+### SENTINEL-Hydro: the joint validation step is ruled but NOT released
+
+- `docs/preregistration/hydromet_joint_val_lead_ruling_20261112.md`, sha256
+  `5dd453a5bcf85fbd9f91d812cb109b3ff7128ab608b9d314e6bacd688419123c`, 0444; registry row **`1d0ecb11990f`**
+  (`hydromet_sota/lead_joint_val_ruling`, 2026-11-12T06:03:07+00:00, `releases_step` false).
+- It rules on the lever engineer's procedure document (sha256 `ee328554…0357`, cited in the row, left unedited).
+  One invocation over the lever **and** arch-v2 prediction sets together, because a cell enters only if it is
+  finite for every model in the look, so the row set is a function of the model set and separate runs cannot be
+  compared afterwards. A lever-only run is not authorised now or later. Every number is descriptive (the cell was
+  selected on in six earlier cycles). The input set of each model is a required table column and a required
+  sentence in any write-up. Track N is excluded and keeps its own hold. `HOLD_VAL_SCORING` stays until a separate
+  dated lead message, which comes after the arch-v2 validation step is released.
+- The lever scorer currently cannot take a lead-written model set and has no input-set column; the engineer was
+  told to prepare that declared change to `scripts/eval/sota_hydromet_score.py` before the release, driven by a
+  lead-written 0444 JSON model-set file, with the scorer refusing any directory that file does not name.
+- EA forcing pull: stalled on its own 40 % 24-hour API cap at 300 of 2,416 requests; about a week to finish. The
+  cap is **not** raised — it is our own politeness limit on a public API. The forcings, not the lead's stamped
+  entry, are therefore the critical path for track T-E, and the delay is not a hold on the science.
+
+### SENTINEL-Hydro: D1 complete, gate G-D1a FAILED, entry-2 rulings written
+
+- D1: 14 runs, all registered under the one code state — grid g1-g3 seed 0, g1 seeds 1-2, `abl_nograb` seeds 0-2,
+  `abl_indep` seeds 0-2 and the claim-form refits. Selection written once: point **g1**, row `ac5c0fb24f78`.
+- **Gate G-D1a: failed.** Relative reduction of the 3-seed mean J_sonde, selected D1 against ablation (a), was
+  **0.0205** against the pre-registered threshold of 0.03. Evaluated once, before any other model's variant, row
+  **`29ec9b38f6f1`**. Consequence under amendment §8: every model's claim configuration is its **no-grab**
+  variant (D1 → `abl_nograb`, R-TD and R-TD-W → published, G1/G2 → nograb, P unchanged; stack label form
+  nograb). The grab-form runs keep their rows and their place in every table. The threshold is not re-read now
+  that the number is known.
+- The physics arm P finished 2026-11-11 20:57:51 EST after 4 processes, about 15 h of wall clock and about 56
+  core-hours; its figures go into entry 3 under ruling C-1.
+- `docs/preregistration/hydromet_arch_v2_entry2_lead_rulings.md`, sha256
+  `1d4fe733b5be990739f6d196eb303dd6e7a432dd30e6d11a3eab90f2578aff12`, 0444; registry row **`129fa226305d`**
+  (`hydromet_arch_v2/lead_entry2_rulings`, 2026-11-12T06:07:35+00:00). Rulings E-1 to E-6 after an independent
+  review of the entry-2 draft (verdict `append_with_lead_rulings`, no blocker, draft hash unchanged across the
+  review, the 36 `M6V2/inner_v1` rows not void).
+- **E-2 corrects the lead's own ruling B-2.** The batch confirmation had told the engineer to add the four
+  unpinned import-closure files to `code_pin_targets()` when entry 2 is appended. That function lives in
+  `gso_mt/runner.py`, which is code-pinned and which belongs to the fit-code class of ruling B-4, so the edit
+  would have forced `CODE PIN CHANGE` lines and made every later run non-combinable with the 36 reference fits —
+  destroying the combinability B-4 exists to protect. The substance of B-2 stands; the enforcement is now a
+  dedicated test, and the labels are added only under the first entry that must change `runner.py` for an
+  independent reason. The code-pin record is never rewritten, because its sha256 is a state key of every run
+  record.
+- The append of entry 2 and the new stamp row happen in one step, after the engineer pauses every queue and
+  confirms it in writing (E-6), and after the GBM no-grab seeds and the stacks are done. The D2 grid then opens,
+  on the no-grab label set only (E-5), with ρ·c_p nominal and its page citation owed in entry 3 (E-4).
+
+### Corrections the lead made to its own record on 2026-11-12
+
+- The part-6 header first read "13:20 EST"; the lead had written that figure from memory rather than from the
+  clock and corrected it to the true write time, 13:14 EST. No registry row or frozen file cites the wrong
+  figure. Lesson recorded: `date` is read immediately before any time is written, including in a section header
+  and in a message to a workstream.
+- Several messages sent to workstreams between 00:57 and 01:00 EST on 2026-11-12 carry self-reported times up to
+  fifteen minutes ahead of the clock, for the same reason. No ruling file, registry row or frozen artefact is
+  affected; the files in this part were all stamped from `date`.
+
+## part 8 (section written 2026-11-12 01:23 EST)
+
+### D4 AEGIS-Tap: the single test look is SPENT, and the claim is NOT met
+
+The look ran once, started by the lead at 2026-11-12 00:56:02 EST and finished 01:19:41, exit 0. **`claim_met`
+false. The label is `competitive`, and D4 does not count toward H-G4.** `holm_ok` false, `state_cluster_ok`
+false, `seed_rule_ok` **true**.
+
+- D4a, groundwater nitrate, AUROC. test_known (n 24,732, 214 positives): stack 0.9504, `pennino_rf` 0.9377,
+  `pennino_rf_hist` 0.9501, `pennino_rf_hist_rich` 0.9490. test_new (n 6,558, **33 positives**): stack 0.9130,
+  `pennino_rf` 0.7028, `pennino_rf_hist` 0.8949, `pennino_rf_hist_rich` 0.8922.
+- D4b, surface-water DBP, test_known: stack 0.8637, `pennino_rf` 0.8271. The rest is in `results.json`.
+- All eight paired D4a differences favour the stack and every one of the three seeds agreed in sign, but only
+  four of the eight cleared Holm over eight, and the separate state-cluster family (m = 4) also failed.
+- **The honest reading, recorded here so that no later write-up has to invent it.** Against the plain published
+  incumbent on states it never saw, the model is far ahead: 0.9130 against 0.7028. Against the history-augmented
+  versions of that incumbent it is indistinguishable: 0.0004 and 0.0014 on known states, 0.018 and 0.021 on
+  unseen ones. The binding constraint is power, not performance — 33 positives cannot resolve a two-point AUROC
+  difference — and the pre-registered rule is applied as written rather than re-read now that the numbers exist.
+- Artefacts, all 0444 after the look: `TEST_LOOK.json` `9c1591b2…`, `predictions.parquet`
+  `32c4ddec81fb884a4941433c12685e5b880a6146eb2d3c6198ee8e55f6efbe17`, `PREDICTIONS_SAVED.json` `297e800a…`,
+  `SCORED.json` `3dfb978e…`, `results.json`
+  `96982b0b8149a92a5d03c144b1c4c1182c364ecbbe748dae9efe64286d433eb1`. 219 registry rows under
+  `taprisk/test_look`. The claim record ties the look to pid 3003203 on host `comet` and to the freeze sha256
+  `c8e18904…241c`.
+- **The project-wide commit hold is lifted by this look.** No rescore is authorised; a `--rescore-from-saved`
+  disagreement would be a finding for the lead, never a second look.
+
+### D7 AEGIS-TroutRefuge: the four decisions of the transfer design, made blind
+
+`docs/preregistration/downstream_troutrefuge_transfer_lead_rulings_20261112.md`, sha256
+`2ebe5afc0cf222fd49bb21a15a6bb6d09da5aaa240d67bf212340eddc7f45f13`, 0444; registry row **`0d6462029288`**
+(`downstream` / `troutrefuge_transfer/lead_rulings`, 2026-11-12T06:11:53+00:00). The design note is now 0444 at
+`c7404951…d35d`. Zero transfer rows existed when the rulings were written, so every choice was made blind.
+
+- **The primary metric is the WITHIN-ecoregion AUROC, not the pooled AUROC.** Reasons, two of them from the note
+  itself: only 7 % of the 460,485 pooled pairs are within an ecoregion and the note warns that a pooled
+  "transfer" win "could be purely a better ordering of whole ecoregions"; and pooled AUROC *is* the inner-CV
+  selection criterion, so numbers on it have been seen, while the within-ecoregion metric carries no prior
+  knowledge. The power cost (33,644 pairs against 460,485) is accepted: a null is the correct outcome if the
+  effect cannot be shown where it matters. Pooled AUROC becomes a no-weight secondary.
+- **Bonferroni over the two tracks**, 2.5 % each, Holm within track, either track can earn the headline and the
+  write-up names it. The engineer's reason is adopted verbatim: it does not depend on which track is called
+  primary after the validation numbers were seen.
+- **The configuration log stays at 36 of 40**, because the four re-fits are frozen configurations on a different
+  training row set with nothing changed, as a CV fold is, and four of them are comparator re-fits. Hard
+  condition: the four free slots may never be used after any transfer number exists.
+- **The validation transfer event is approved, once**, under five conditions; nothing of the test event runs.
+
+### M5-X SENTINEL-Bioassess cross-taxon track: FROZEN
+
+`docs/preregistration/bioassess_x_freeze.json`, sha256
+`ab4967e2af41d494d1b06929825987beea0485285bde8bb624c222b9ac092dc4`, 0444; the candidate record is now 0444 at its
+unchanged `a4b506b6…4bebb`. Independent delta review verdict `freeze_with_lead_rulings`, no blocking finding; it
+verified the 57-file snapshot and modes, the tree and 46-file scoring-closure hashes, 16 artefacts, 6 data pins,
+the 974 / 439 / 20 test-row arithmetic and that all 12 per-target comparators are the development argmax, and it
+found no sequence of commands, interrupts or restarts that yields a second look, a silent refit or a scored number
+without a sealed artefact.
+
+The freeze file was built programmatically from the candidate so that exactly the six `FREEZE_ONLY_KEYS` differ and
+all 41 shared keys compare equal, which the loader requires and which the workstream then re-verified
+independently. Ten rulings live in its `note` field; the three that change the procedure: **R-1** the workstream
+runs claim, chunk and seal and the **lead** runs `--score` once, detached; **R-2** exactly one seal process and one
+scoring process, started by hand, because the two commands are not serialised in code and two concurrent seals
+could delete the sealed folder after the sealing row; **R-7** the rehearsal record's claim that "the abort is
+recorded" is **false** (no `ABORTED_*` marker, 0 `look_aborted` rows, the kill was a SIGKILL) and the freeze note
+is its correction, the pinned record not being edited. Also: the v11 event-Holm sentence is void and the one real
+event family is applied post hoc to the sealed `events.json` (R-5); `cxr_swap(X-U)` is confirmed although weaker
+than two alternatives, with all three figures printed side by side (R-6); the candidate builder is never run again
+(R-9). The X claim waits for a free GPU rather than being opened across a long queue.
+
+### M1 SENTINEL-Sonde: review back, and a preprocessing leak refused
+
+Independent delta review of `sonde_arch_v2_deviations_v2.md` (`3ee34219…9bdb56`, unchanged across the review):
+verdict `stamp_with_lead_rulings`, no blocking finding, 21 of 21 code hashes verified, `code_sha256` recomputed to
+`f4de13a0…b015526`, 54 + 57 tests passing, zero rows of any v2 experiment, G-2, G-3, G-4, G-5 and G-7 met.
+**The stamp is nevertheless withheld**, on F-03.
+
+- **F-03, ruled (b), not accepted.** A 730-day reference window can end inside the val block, and although those
+  val-block observations are never scored as rows of that variable, their mean and standard deviation normalise
+  that variable's anomaly, which is a context input to the **fit** of other variables at the same site. The
+  review's column-h counts make it concrete: 13 val-role site-variables for `temp_c_mean`, 10 for
+  `spcond_uscm_mean`, 3 for `discharge_cfs_mean`. That is validation data entering training as a preprocessing
+  statistic. It was arm-symmetric and could have been accepted with disclosure; it was refused because it
+  inflates every validation score against an honest one and those validation-selected models go to a single test
+  look, so the val-to-test estimate would be optimistic in a way nobody could later quantify. M1 blanks the
+  affected anomaly inputs, registers the affected fit-row count, regenerates the package and passes a review
+  limited to that diff before the stamp.
+- **F-01, adopted and extended.** The guard pins only the `deviations_v2*` files and the 21 code files; it never
+  checks the GBM ruling, the dev rulings, the amendment, or the frozen original-track modules the GBM arms
+  execute. The stamp row will list all of their sha256 values and an edit to any of them is a stamp violation
+  although the runtime guard cannot detect it; extending the guard to a pinned dependency list is now **required**
+  in the next dated deviation, not optional, because a guarantee the guard cannot enforce is a weak one. §7's
+  "the guard accepts nothing else" overstates and is corrected.
+- **F-02, accepted conditionally.** `fit_var_nwp` refuses a GPU fit only when `process is None`, so a hand-built
+  `GBMProcess` would bypass the lock, placement and foreign-process checks. Condition: only the two drivers ever
+  start a GBM process, and the next deviation closes the hole with a test.
+- **F-04, recorded.** An undisclosed third benchmark start exists —
+  `$SENTINEL_RUNS/sonde/v2_smoke/gbm_timing.log`, 2026-11-10 18:52–18:54 EST, which died in a `k600_raymond`
+  IndexError before any LightGBM call and so fitted and timed nothing. The lead set it 0444; sha256
+  `eadb300984be1a36f883a8775e2b18dad2d7e0960b30488e7569c6b7570f09bd`. The count of benchmark starts is **three**,
+  not two. A start that produced nothing is still a start.
+
+### M4 SENTINEL-Toxin
+
+The guard delta re-review returned `fix_then_rereview` over one narrow blocker (ruling G-2 implemented in the
+guard suite but not in `tests/test_chemtox_arch_v2.py`, where four pre-pins-state tests would fail rather than
+skip once the pins exist). Five lead rulings issued: **G-14** the H4 sealed-cell exclusion is applied as the
+(CAS, species) pair, which is the projection of the triple and so never weaker, stated as a departure from the
+literal wording of amendment §10.2 item 6; **G-15** the breach rule covers all four target-carrying files and any
+later materialised target file; **G-16** G-5's "before any sealed row is read" is read as "before any sealed row is
+**returned to a caller**", so the guard keeps its order — reordering would let a crash during the labels build
+spend a block's only look; **G-17** the artefact-reuse and record rule; **G-18** the four pre-pins tests get
+skip-with-reason guards before the pins are computed. The workstream has made all five fixes, killed 12 of 12
+mutations (including both of the two it had to strengthen itself) and reports 391 passed / 7 skipped / 0 failed,
+with a recomputed candidate `e7856862…2454` and 28 pinned files. A review limited to that diff is running; on a
+pass the lead writes the pins, chmods the G-7 data files and writes the `chemtox/prereg_snapshot` row.
+
+### M5-F
+
+`ftestlook.py` is written to the M5-X v11 look structure rather than the v7–v7b text that stamped §12 cites,
+because v11 is strictly stronger and the v7–v7b design is the one its own pre-test review rejected. It enforces
+the condition itself: `assert_deviations_stamped` refuses every look until `bioassess_f_deviations.md` exists, is
+read-only and carries a lead-written stamp row, so the module is inert until the lead stamps it. That file is owed
+by the lead and will carry the v7–v7b supersession, the void event-Holm sentence, the R-cap factor, exit code 6
+and the MEMLM input-form ruling.
+
+**MEMLM.** The comparator runs at the published settings (1,000 trees per member, layer-2 regression on internal
+5-fold out-of-fold predictions), never at 300 trees under its own name. The workstream's argument that feeding it
+our Hellinger features is harmless "because that is a monotone per-feature transform" is **wrong**: `fdev.py:191`
+defines the Hellinger value as `sqrt(count / sample total)`, a row-wise closure, so a taxon's value depends on
+every other taxon in the sample, two samples with equal raw counts can order differently, and the fitted trees
+genuinely differ. Ruling: both forms are run, the **stronger** is the comparator of record, the choice is made on
+French rows (the cell the comparison is actually made on) and registered before any paired comparison, and if the
+cost probe shows both forms affordable across all 432 cells per form then both are simply run and no choice is
+made. The wrong sentence stays visible inside the append-only §9 line with a dated withdrawal below it; the lead
+declined the offer to strike it, because that file's append-only rule is worth more than a tidy record.
