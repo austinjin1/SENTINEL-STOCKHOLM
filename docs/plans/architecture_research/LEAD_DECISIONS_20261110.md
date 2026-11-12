@@ -1269,3 +1269,113 @@ to make. It matched the 2,180 rows of the unrelated A-track experiment `bioasses
 string elsewhere. The pre-write assertion failed and stopped it. Fixed to filter on
 `experiment.startswith("bioassess_f")`, with the reason written into the script so the next reader does not
 repeat it. Nothing was written wrongly; the lesson is that the assertions are load-bearing, not decorative.
+
+## part 13 — 2026-11-12 05:43 EST: two blocking refusals, a stamp held, and two instances of one error of mine
+
+Written at 2026-11-12 05:43 EST, with the header generated from `date` in the same command that appended it — the method change I
+made after four timestamp slips, now standing.
+
+### 13.1 SENTINEL-Orbit: the build gate refused, and my own audit clause was impossible to satisfy
+
+The independent review of the L-01/L-03/L-04 diff returned `fix_then_rereview` and I upheld it: no gate row, the
+value-reading dev_v5m build stays shut. Rulings G-01..G-07 in `docs/preregistration/orbit_arch_v2_gate_lead_rulings.md`
+(sha256 `05c76481f715e670e768f6cd8e34f3817b62792200d308b02d0ce6c1120cc8e6`, 0444, row `d5fbb6d0fb5c`).
+
+The finding that matters most is mine. The audit clause I wrote forbade a protected `item_id` in any string column
+of the dev table. `item_id` is a Sentinel-2 **scene** id, many-to-one over rows, and 10,266 of 54,733 dev base rows
+across 2,449 scenes share one with a protected row — while `check_base_rows` is one-to-one, so no row can be
+dropped. **No run of that code could ever have produced the cache**, and the failure would have landed after the
+build row was appended, spending the single permitted build. A clause no input can satisfy is not a protection; it
+was a drafting error. G-01 narrows it, replaces it with a disclosed count rather than silence, and demands one
+figure I expect to be zero and will not assume — the shared `(site_id, item_id)` pair count. I have recorded that
+the narrowing was decided after seeing the measurement and therefore cannot be called blind; what keeps it honest
+is that it was forced, since no choice of data could have been favoured.
+
+G-02 fixed 11 protected chip ids reaching the pin through `errors="coerce"` on 93 timestamps without fractional
+seconds, in the fail-closed form: parse with `format="ISO8601"`, raise rather than coerce, and withhold every
+index chip not positively classified. The workstream then asked a sharp question — whether the index parse should
+raise as well — and the answer is no, for a reason worth keeping: a dev row that cannot be classified **raises**,
+because it is entering the table and would otherwise be admitted with unknown status, while an index chip is
+**withheld**, because a candidate we need not use costs nothing to exclude. Both are fail-closed; they differ in
+what closed means for that population. Because withholding is silent where raising is not, I required a tripwire,
+and it exists: `MAX_UNCLASSIFIED_FRACTION = 0.01`, which never fires on today's 93-in-307,748 but catches a future
+format change that would quietly shrink the context store.
+
+G-05 produced a project-wide rule after a test needle matched a `def` line and passed its own mutant 14 of 14: **a
+source-text needle is not an ordering guard anywhere in this project.** An ordering claim is demonstrated by
+execution or it is not demonstrated. The workstream re-implemented it through a stub harness, showed the mutant
+failing, and restored the builder byte-identically.
+
+### 13.2 SENTINEL-Sonde: I ordered the residual leak fixed rather than disclosed, and held the stamp
+
+The narrow re-review returned `stamp_with_lead_rulings`. Rulings F-1..F-3 in
+`docs/preregistration/sonde_arch_v2_f03_lead_rulings.md` (sha256
+`e240cf726c239ac7845775ae855a948475f9a83399ec0fd3469e721e846c4ce2`, 0444).
+
+F-1 is the substantive one. Two scalars per variable — the per-variable static standardisation — were computed over
+fit site-variables whose reference window ends inside the val block, so a val-block statistic entered training
+inputs. The review offered me accept-as-disclosed or fix-and-re-review. I ordered the fix, on three grounds in
+order of weight: it is the same bright line as F-03, and **a bright line that bends for a small magnitude is not a
+bright line**; the val block is what performs model **selection**, so of all the places a small leak could sit this
+is the worst; and the repair is confined to `data_v2.py` while the disclosure would have put a live leakage caveat
+in the methods section. Decisively, nothing has been fitted, so it is a pre-fit correction and not a retraction.
+
+F-2 refused to defer three guards that pass their own mutants to a later deviation — the same day I made that a
+project-wide rule for Orbit, the same standard applies here, or the rule is about one workstream. F-3 records that
+the package's §8 overstates: V12b corrects F-07 and the five GPU behaviours but not F-06 or F-09, whose lines are
+unchanged, and the stamp does not bless the overstatement.
+
+**I held the stamp instead of writing it.** I consulted the live guard rather than assuming, and it reported
+`stamped: False` because `data_v2.py` and `tests/test_sonde_v2.py` already differ from the stamped §6 list — the
+F-1 and F-2 work in flight. A stamp row written now would carry a `code_sha256` the guard rejects: a stamp that
+does not stamp, which is precisely the failure I had just ruled against twice. Reading `parity.py:81-92` showed the
+mechanism was already designed for this: the guard parses the code list from **every** file matching
+`sonde_arch_v2_deviations_v2*.md` in name order and a later file overrides an earlier one, so an append-only
+follow-up can carry the new list without editing the pinned package. One stamp, after the re-review.
+
+### 13.3 Twice in one night I changed files that other work was verifying
+
+G-03 records me authorising an edit to `looks.py` while an independent review of that file was open. **F-4**, in
+`docs/preregistration/sonde_arch_v2_f03_lead_rulings_addendum_01.md` (sha256
+`efd519a861af65d1800ed3d630f6001f9380efd50271423eff4959edacd41731`, 0444), records me *applying* the fail-closed
+`sentinel/core/gpu.py` change while the M1 review was open. I found the second one myself, by checking all 15 files
+of the package's §0 second table against disk before writing the stamp row: fourteen matched, `gpu.py` did not
+(table `a2c79b40…`, disk `2a10c92c…`, change row `3c8ae5f9288b`). The table whose entire purpose is to catch
+edits the guard cannot see was stale on exactly such a file, and I was the cause.
+
+Neither edit was wrong on its merits. The fault is that I changed files other work was in the middle of verifying
+and told nobody. The procedural fix is mine, not any workstream's: before applying or authorising a change to a
+shared module, check whether that path sits in an open review's file set or a declared dependency table, and tell
+the reviewer and the workstream in the same action that applies the change. **A hash table a reader cannot trust is
+worse than no hash table, because it reads as verification.** F-4(d) requires the rule to be cited the next time I
+touch a shared module, so it is visibly in force rather than recorded once.
+
+The addendum is appended rather than merged into the rulings file, which was already 0444. I require append-only of
+every workstream and will not exempt myself to tidy a ruling I had already issued; the sequence — F-1 to F-3
+written, then F-4 found — is part of the record.
+
+### 13.4 SENTINEL-Lite: the first new architecture of round v2 trained, and lost
+
+ANCHOR-Lite completed three seeds cleanly (0.3804/0.3484/0.3332 GPU-h, 40 epochs each, 1,404,616 parameters,
+`loss_events: []` on every seed) and is beaten: Secchi MdSA 35.70 (2nd of 22), turbidity 97.76 (10th of 21), TSS
+97.39 (13th of 22), chl-a bal-acc 0.421 (3rd of 21), `val_p2` FNU 283.49 (18th of 21). The frozen §8a label fails
+at the first fence and nothing from slot 7 is written as an achievement.
+
+I asked whether the LightGBM anchor had been scored **alone** on the same rows, because for a residual architecture
+that is the first question a reviewer asks. It had: `S6_gbm_parity` is the anchor's own evaluation table, one
+registered artefact, the same three seeds, the same uids, the same metric. So the network's contribution is
+directly measurable — Secchi −0.82, TSS −7.00, chl-a +0.053, turbidity +0.33, and on `val_p2` **+119.65**, the
+network nearly doubling its own anchor's error (163.84 → 283.49) while a GBM stacked on the same embedding scores
+141.43. The workstream corrected my hypothesis with that evidence: κ bounds how far the network *can* move the
+anchor, yet it moved far enough to lose 120 points, so the bound is not what binds — the correction is wrong out of
+domain, learned on ~10,651 national rows against 60 P2 rows and applied to 153 river rows at another scale. **The
+useful signal in the embedding is better exploited by a GBM on top of it than by a bounded residual inside it**,
+which is the most valuable thing slot 7 produced.
+
+I pre-committed the redirect rule in four branches **before** the two arms that decide it existed —
+`docs/preregistration/lite_arch_v2_decision_rule_20261112.md`, sha256
+`bde9b3e28677399ded8b92904eef25c9846b9920d94790f5fe8d2c342ef94722`, pinned 0444 by me, row `113f7746bc14`. Before
+pinning I verified the pre-commitment rather than taking it on trust: zero `litev2` rows for the no-KD twin, A1, A4
+or `anchor_set`, and all seven cited slot-7 rows carrying the target and metric the entry claims. The 48 `nokd`
+rows in the registry are v1 model names and not the twin — the kind of near-miss that a substring scan would have
+mistaken for a contradiction, which is why the scan was on parsed fields.
