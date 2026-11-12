@@ -215,13 +215,47 @@ def save_predictions(path, rows: pd.DataFrame, preds: dict, sigmas: dict | None 
     df.to_parquet(path, index=False)
 
 
+def _finite_only(obj):
+    """``obj`` with every non-finite float replaced by ``None`` (the registry is read as strict JSON elsewhere)."""
+    if isinstance(obj, dict):
+        return {k: _finite_only(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_finite_only(v) for v in obj]
+    if isinstance(obj, float) and not np.isfinite(obj):
+        return None
+    return obj
+
+
 def log_block(block: str, name: str, scores: dict, *, cfg: dict, artifacts, is_baseline: bool, notes: str = "",
               extra: dict | None = None) -> list[dict]:
-    """Registry rows of one model on one block (validation only; needs the stamp)."""
+    """Registry rows of one model on one block (validation only; needs the stamp).
+
+    The frozen ``R.log_scores`` skips a target whose primary metric is not finite. A model that predicts past the
+    range of the back-transform would then silently have no row at all, which would also hold the comparator gate
+    open for ever, so for every such target one row is written here instead: metric ``<primary>_not_finite``,
+    value 1, with the scorer's own numbers (non-finite ones as ``null``) in ``extra.not_finite_score``. It records
+    that the model is unscorable on that target — it is not a metric value, and no prediction is changed (lead
+    ruling of 2026-11-12, item 2)."""
     stamp.require_stamp(f"registry rows of {name} on {block}")
-    return R.log_scores(scores, model=MODEL_PREFIX + name, experiment=EXPERIMENT[block], split="val", cfg=cfg,
-                        artifacts=artifacts, smoke=False, is_baseline=is_baseline, notes=notes,
-                        extra={"block": block, "label_version": L.VERSION, **(extra or {})})
+    base = {"block": block, "label_version": L.VERSION, **(extra or {})}
+    rows = R.log_scores(scores, model=MODEL_PREFIX + name, experiment=EXPERIMENT[block], split="val", cfg=cfg,
+                        artifacts=artifacts, smoke=False, is_baseline=is_baseline, notes=notes, extra=base)
+    logged = {r.get("target") for r in rows}
+    missing = [(t, sc) for t, sc in scores.items() if t not in logged and not np.isfinite(sc.get("value", np.nan))]
+    if missing:
+        from ...core.registry import log_result
+
+        for t, sc in missing:
+            rows.append(log_result(
+                workstream=R.WORKSTREAM, experiment=EXPERIMENT[block], model=MODEL_PREFIX + name,
+                metric=f"{sc['primary']}_not_finite", value=1.0, split="val", n=sc.get("n"), target=t,
+                is_baseline=is_baseline, config=R.public_config(cfg), artifacts=[str(x) for x in artifacts],
+                notes=(f"{notes} | the frozen scorer returns a non-finite {sc['primary']} for {t}: the model's own "
+                       "predictions run past the range of the 10**x back-transform. The row records that this "
+                       "model is unscorable on this target; the value 1 is a flag, not a metric."),
+                extra=_finite_only({**base, "not_finite": True, "primary": sc["primary"],
+                                    "not_finite_score": dict(sc)})))
+    return rows
 
 
 # ------------------------------------------------------------------------------------------------ the gate

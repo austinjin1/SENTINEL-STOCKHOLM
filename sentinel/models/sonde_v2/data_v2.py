@@ -77,8 +77,15 @@ class V2Tensors:
             src = copy(data)
             src.roles = np.where(np.isin(np.arange(len(data.sites)), np.asarray(stat_sites)), "__fit__", "__other__")
             roles = ("__fit__",)
+        fz = frozen
+        if frozen is None:
+            # F-03 ruling: the pooled variable scale floors are computed from the site-variables whose reference
+            # window ends inside the train block, so no val-block observation enters a cross-site constant. Every
+            # other cross-site constant of the frozen tensors comes from the fit sites through ``roles`` above.
+            fz = {"floor": self._clean_floor(data, src, roles, variables)}
         self.st = SondeTensors(src, variables=variables, horizons=tuple(range(1, L + 1)), context=365,
-                               frozen=frozen, use_weather=use_weather, train_roles=roles)
+                               frozen=fz, use_weather=use_weather, train_roles=roles)
+        self.floor_source = None if frozen is not None else "reference windows ending in the train block"
         self.stat_sites = None if stat_sites is None else np.asarray(stat_sites)
         self.variables = self.st.variables
         lat = data.static["lat"].to_numpy(float)
@@ -90,7 +97,33 @@ class V2Tensors:
         self._lab: dict[str, np.ndarray] = {}
         self.hourly = None
         if hourly:
-            self.hourly, self.hourly_row = load_hourly_cube(data, self.st, utc_offset or {})
+            self.hourly, self.hourly_row, self.hourly_vars, self.hourly_vmap = load_hourly_cube(
+                data, self.st, utc_offset or {})
+
+    @staticmethod
+    def _clean_floor(data, src, roles, variables, scale_floor_frac: float = 0.05) -> list:
+        """The frozen tensors' variable scale floor (5 % of the median climatological sd over the statistics
+        sites), computed only from site-variables whose reference window ends inside the train block (F-03)."""
+        from .prep import window_ends_in_train_block
+
+        cube = data.cube
+        jj = [cube.var_index(v) for v in variables if v in cube.variables]
+        sites = src.site_idx(roles)
+        clean = window_ends_in_train_block(data)[np.ix_(sites, jj)]                    # (n_sites, V)
+        cs = data.clim_std[np.ix_(sites, np.arange(data.clim_std.shape[1]), jj)]       # (n_sites, 366, V)
+        cs = np.where(clean[:, None, :], cs, np.nan)
+        with np.errstate(invalid="ignore"):
+            floor = scale_floor_frac * np.nanmedian(cs, axis=(0, 1))
+        return np.where(np.isfinite(floor), floor, 1e-3).tolist()
+
+    # ------------------------------------------------------------------ rows
+    def usable(self, si: np.ndarray, ti: np.ndarray) -> np.ndarray:
+        """(n, V) bool: may variable v's climatology-derived inputs be used for row (si, ti)? See
+        :func:`prep.clim_usable` (F-03 ruling). ``labelled``/``y`` are stricter (issue rule = window end + 42 d),
+        so a usable=False variable never carries a target in that row."""
+        from .prep import clim_usable
+
+        return clim_usable(self.data, si, ti, variables=self.variables)
 
     # ------------------------------------------------------------------ NWP
     def set_products(self, use: str, product: np.ndarray, *, stat_sites: np.ndarray | None = None) -> None:
@@ -167,6 +200,19 @@ class V2Tensors:
         an, mk = a[..., :V], a[..., 2 * V:3 * V] > 0.5
         pos = np.where(mk, np.arange(4)[None, :, None], -1).max(1)
         a_last = np.where(pos >= 0, np.take_along_axis(an, np.clip(pos, 0, None)[:, None, :], 1)[:, 0], 0.0)
+        # F-03: blank every climatology-derived input of a variable whose reference window has not ended by the
+        # issue day (anomaly, site level, observed flag, last anomaly, target-day climatology, per-variable
+        # statics and the hourly level channels). Zero is what the frozen tensors use for "not available".
+        ok = self.usable(si, ti)                                                     # (B, V)
+        okc = ok[:, None, :]
+        x_dyn[..., :3 * V] = np.where(np.tile(okc, (1, x_dyn.shape[1], 3)), x_dyn[..., :3 * V], 0.0)
+        a_last = np.where(ok, a_last, 0.0)
+        cm = np.where(okc, cm, np.nan)
+        cs = np.where(okc, cs, np.nan)
+        x_static = st.static[si].copy()
+        n_base = x_static.shape[1] - 3 * V                      # per variable: mean, log sd, availability flag
+        for k in range(V):
+            x_static[~ok[:, k], n_base + 3 * k: n_base + 3 * k + 3] = 0.0
         if use not in self.products:
             raise KeyError(f"no NWP product registered for use {use!r}")
         p = self.products[use]
@@ -178,11 +224,12 @@ class V2Tensors:
         # per-field availability flag. Lists of ONE entry: the network interface keeps its product axis.
         nwp_x = [np.concatenate([np.where(fin, x, 0.0), fin.astype(np.float32)], -1)]
         nwp_m = [fin[..., NWP.F_IDX["tmean_c"]]]
-        out = {"x_dyn": x_dyn, "x_static": st.static[si], "huc": st.huc[si], "y": y.astype(np.float32),
+        out = {"x_dyn": x_dyn, "x_static": x_static, "huc": st.huc[si], "y": y.astype(np.float32),
                "x_fdet": fdet, "a_last": np.nan_to_num(a_last).astype(np.float32),
                "clim_mean": np.nan_to_num(cm, nan=0.0).astype(np.float32),
                "clim_sd": np.nan_to_num(cs, nan=1.0).astype(np.float32), "nwp_x": nwp_x, "nwp_m": nwp_m,
-               "clim_ok": np.isfinite(cm) & np.isfinite(cs)}
+               "clim_ok": np.isfinite(cm) & np.isfinite(cs), "n_blanked": int((~ok).sum()),
+               "n_rows_blanked": int((~ok).any(axis=1).sum())}
         if self.hourly is not None:
             r = self.hourly_row[si]
             has = r >= 0
@@ -190,13 +237,21 @@ class V2Tensors:
             if has.any():
                 hw = (ti[has, None] + 1) * 24 + np.arange(-H_HOURS, 0)[None, :]
                 xh[has] = self.hourly[r[has, None], np.clip(hw, 0, None)].astype(np.float32)
+            nh = len(self.hourly_vars)                           # F-03: same blanking on the hourly channels
+            for j, k in enumerate(self.hourly_vmap):
+                if k >= 0:
+                    xh[~ok[:, k], j] = 0.0
+                    xh[~ok[:, k], nh + j] = 0.0
             out["x_hourly"] = xh
             out["has_hourly"] = has & (np.abs(xh).sum(axis=(1, 2)) > 0)
         return out
 
 
-def load_hourly_cube(data, st: SondeTensors, utc_offset: dict) -> tuple[np.ndarray, np.ndarray]:
-    """(n_hourly_sites, T·24, 2·V_h + 2) float16 and a (S,) row map (−1 = no hourly table)."""
+def load_hourly_cube(data, st: SondeTensors, utc_offset: dict) -> tuple[np.ndarray, np.ndarray, list, list]:
+    """(n_hourly_sites, T·24, 2·V_h + 2) float16, a (S,) row map (−1 = no hourly table), the hourly variable
+    names in channel order and, per channel, the index of that variable in ``st.variables`` (−1 = not a tensor
+    variable). The last two let the F-03 blanking reach the hourly level channels, which are standardised with
+    the same per-site climatology summaries."""
     from sentinel.models.sonde.subdaily import HOURLY_DIR
 
     sites = list(data.cube.sites)
@@ -234,4 +289,5 @@ def load_hourly_cube(data, st: SondeTensors, utc_offset: dict) -> tuple[np.ndarr
         rows[i] = len(cubes)
         cubes.append(x)
     cube = np.stack(cubes) if cubes else np.zeros((0, T * 24, 2 * Vh + 2), np.float16)
-    return cube, rows
+    vmap = [st.variables.index(v) if v in st.variables else -1 for v in HOURLY_VARS]
+    return cube, rows, list(HOURLY_VARS), vmap

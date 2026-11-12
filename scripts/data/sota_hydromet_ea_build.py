@@ -498,6 +498,10 @@ def split_body(share_test: float = ES.SHARE_TEST) -> dict:
                               "largest_group": int(grp.value_counts().max()), "roles": counts,
                               "station_status_by_basis": status, "n_closed_stations": len(core["closed_stations"])},
         min_groups_metadata={"G_min": ES.G_MIN, "G_eff_min": ES.G_EFF_MIN, "cells": _cells(el, grp, r)},
+        tie_break={"rule": "most closed role wins: test > val > train (lead ruling E-2, confirmed 2026-11-12)",
+                   "stations": ES.tie_break_stations(core["stations"], role_of),
+                   "disclose": "if a later catalogue build makes this bite, register the count and tell the lead "
+                               "before any fit on that build; the rule does not change"},
         note="No EA value was read to build this file (catalogue dates, measure list and geometry only).")
     return ES.verify(body, ruled_parameters=False)
 

@@ -40,7 +40,114 @@
 | re-run chain (twin of 3 → configs 1, 2, 4, 5, 6 → twin of 6) | GPU 0, one at a time | queued, driver `scratchpad/m7/rerun_chain.sh`, status file `$SENTINEL_RUNS/lite/logs_arch_v2/rerun_chain_status.txt` |
 | DenseNet chain (12 fits + 4 evals, P3a/P3b x 1e-4/3e-4 x seeds 0–2) | second card only (`SENTINEL_GPUS=1,5`), one at a time | queued and waiting for M5 to free a card; driver `scratchpad/m7/densenet_chain.sh`, status `…/densenet_chain_status.txt` |
 
-**State at 14:38 EST.** Done: the memory test (cap 10,000, row `ad650fe62de2`); the tabular comparator group
+## 2026-11-12 03:48 EST — CANDIDATES AUTHORISED; slot 7 queued
+
+The lead authorised the candidate fits at 03:43 EST (gate verified on their own call: `H.missing_comparators`
+empty for both blocks, 128 rows under `litev2_val_national` and 21 under `litev2_val_p2`, of which 24 and 4 fp32).
+**The comparator set is frozen from that moment: nothing added or re-scored, because a comparator changed after a
+candidate fit exists would be a different experiment.**
+
+- Running: `scratchpad/m7/candidates_chain.sh` (driver PID 3131428) — `anchor_lite` seed 0, 1, 2 then
+  `--stage eval`, one card at a time, 0.5 h per fit and 0.25 h for the evaluation, warm start from the registered
+  config-3 re-run checkpoints (row `db88878cfd44`, no fallback). **Rule 7 figures for every launch:
+  `SENTINEL_GPUS=0,1,5` and `--min-free-mb 8000`** (8,000 for a fit against 6,000 for inference: this round's fits
+  peaked at 6.2–6.6 GB). The chain halts instead of advancing a seed if any job exits non-zero; status file
+  `logs_arch_v2/candidates_status.txt`.
+- **Still to run after slot 7**, in §10.3 order: `anchor_lite --no-kd` (slot 7's twin), `A1` and `A1 --no-kd`
+  (slot 8), then the ablations `anchor_set`, `A3`, `A4`, `A5`; each 3 seeds, fit per seed then one `--stage eval`.
+  Then selection by rule S **once** on the corrected validation rows (3-seed ensemble mean, D-0), the as-built and
+  corrected tables both reported, and the R-04 refits if a configuration 1–6 wins. Slot cut-off 2026-11-16 23:59
+  EST by registry timestamp; carrier INT8 seed 0 (DS-09); labels only per frozen §8a (F6).
+- Report to the lead the moment a candidate is actually training (job, card, PID, start time) — the project owner
+  has a standing request — and at once if the chain halts. **Do not pre-announce a queued job as started.**
+
+### Shared infrastructure changed today (not M7's to change again)
+
+- `sentinel/core/gpu.py` is now `2a10c92c2c19f720849b022f9a86cfb897f73e98dddfbf24a301ee12d84fa1de`, 0444, patched
+  by the lead from M7's patch (registry row `3c8ae5f9288b`): a card carrying another user's compute process is
+  released and skipped, both nvidia-smi queries return `None` for "unreadable" and `acquire_gpu` **refuses the
+  whole pass** when either is unknown, `and free` is gone, `skip_foreign` became `refuse_foreign`, a request wholly
+  outside the cap is refused rather than widened, and every rejection is logged with its reason.
+- `tests/test_core_gpu.py` (sha256 `ec968064…4b98`, 18 tests) is installed; it imports the **installed** module and
+  guards against being pointed at a copy, against the patch being reverted, and against GPU 2 returning to the cap.
+- The lead's cap file `$SENTINEL_RUNS/.gpu_locks/ALLOWED` now reads `0,1,3,4,5,6,7,8,9`.
+- `docs/preregistration/lite_arch_v2_reporting_note_20261112.md` (entry 16, sha256 `62139ea4…d5c8`) is pinned 0444;
+  registry row `63b40ab2e521` records it and `tests/test_core_gpu.py`. **No 3e-4 DenseNet number is ever reported
+  bare** — the instability counts go beside it.
+
+## 2026-11-12 03:43 EST — THE H3 GATE IS EMPTY ON BOTH BLOCKS
+
+Checked the three ways the standing rule requires. Exit codes: the four fp32 re-scores
+(`litev2_P3{a,b}_lr{1e-4,3e-4}_eval_fp32`) all **exit=0**, 03:34:09–03:37:32. Registry rows: `litev2_val_national`
+**78 of 78** required, `litev2_val_p2` **19 of 19** (149 rows in the two experiments). `H.missing_comparators`:
+**0 missing on both blocks.** So slots 7 and 8, their twins and the ablations are runnable under §10.3 — **but the
+lead's word is needed first and had not come when this line was written.**
+
+- fp16 → fp32 on the two arms that had both: every delta ≤ 0.31 MdSA points (P3a 1e-4 secchi 42.8202 → 42.8890,
+  P3b 1e-4 secchi 36.1361 → 36.0923, …; chla bal_acc ≤ 0.003). Each fp32 row names the six superseded national ids
+  and the one val_p2 id in `extra.supersedes`; the fp16 rows are kept and untouched.
+- The two 3e-4 arms **are** scorable in fp32 (P3a secchi 49.0672, turbidity 87.4511, tss 82.2027, chla 0.3446,
+  val_p2 183.4789; P3b 37.8238 / 92.6403 / 86.8182 / 0.4465 / 199.2334), because MdSA is a median and 37 and 40
+  absurd rows of 2,020 do not move it. **No `mdsa_not_finite` row was needed**, so the conditional clause of
+  deviation entry 13 did not trigger; the instability is in `extra.instability` (P3a: 37 rows above 10⁴ units, 2
+  past the back-transform, max log10 492.3, 31 water bodies; P3b: 40 rows, 0 past, max log10 171.3, 33 water
+  bodies; both clean on `val_p2`).
+- **Qualification that must appear beside any 3e-4 MdSA:** most absurd predictions fall on chips with no label for
+  that target and so never enter a metric — only 16 of P3a's and 40 of P3b's worst rows are on labelled chips. The
+  ordinary-looking MdSA is partly an accident of which chips carry labels.
+- L-3: scanning every M7-lite row for non-finite floats in `extra` returns **0 rows**; the `Infinity`/`NaN` tokens
+  never materialised, for the same reason (the scorer's finite-label mask excludes those rows).
+- Ledger **17.69 of 45** GPU-h, 33 jobs, none open; the four re-scores cost 0.0660 h in all (0.0159, 0.0155,
+  0.0164, 0.0182). Two ledger note records carry the card-sharing finding (no card held another SENTINEL job);
+  the first was written with an empty `jobs` field and is corrected by the second, which names it.
+- GPU rule now in force project-wide: **every job names an explicit permitted list AND a memory figure**, both
+  quoted when reporting; a card is never taken on a memory test alone. The lead's cap file now reads
+  `0,1,3,4,5,6,7,8,9` (GPU 2 unreachable through the helper). A patch adding a foreign-process check to
+  `sentinel/core/gpu.py` is with the lead for review (scratchpad `m7/gpu_patch/`, 17 tests pass); **the lead
+  applies it, not M7**, and `sentinel/core/gpu.py` is unchanged at `a2c79b40…e77d`.
+
+## 2026-11-12 — the DenseNet 3e-4 comparators, fp32 evaluation (background)
+
+**The gate was open and no candidate had run.** Two comparator arms, `P3a_densenet_lr3e-4` and
+`P3b_densenet_parity_lr3e-4`, have no validation rows: their evaluations exited 1 at 2026-11-11 20:08:22 and
+2026-11-12 01:36:17 EST with `non-finite predictions on national_val`. The lead found this at 02:58 EST, 6.5 h
+after the first failure, because a 30-minute monitor had expired with nothing re-arming it. **Standing rule from
+the lead (2026-11-12): the gate, not the chain, is the acceptance test — before any block is called done, check
+and quote every job's exit code, the registry rows per arm and target, and `H.missing_comparators` for both
+blocks.**
+
+Diagnosis (saved checkpoints, no refit; `logs_arch_v2/diag_p3_nonfinite_20261112-030302.log`): **two causes.**
+(1) Ours — the evaluation forward pass ran under fp16 autocast, which turned 17 ordinary rows of
+`P3b_densenet_parity_lr3e-4` seed 2 into inf (in fp32 they predict 0.29–1.30). (2) Not ours — in fp32 the 3e-4
+arms still predict up to **10^1494** (`P3a` seed 1, 7 rows past the back-transform, 22 rows above 10^4 units) and
+**10^511** (`P3b` seed 0, 5 rows, 44 above 10^4). All weights are finite, final losses are ordinary, the 1e-4 arms
+are clean, and `val_p2` is clean for all four arms at both precisions.
+
+**Lead ruling of 2026-11-12 03:12 EST (option b), and the code that implements it:** evaluation runs in fp32
+(`FT.predict(model, {**cfg, "amp": False}, …)`; training keeps AMP) and **all four** DenseNet comparator arms are
+re-scored in fp32 from their saved checkpoints — no refit, no seed or hyperparameter change. The fp16 rows stay in
+the registry and are named in `extra.supersedes`; both sets are reported with the agreement figures (median 0.0002,
+max 0.016 log10). The lifting of "nothing registered is re-scored" covers **these four arms only** and is not a
+precedent. Where the frozen scorer returns a non-finite primary metric the row records `mdsa_not_finite` with the
+counts in `extra.instability` plus a median |Δlog10| labelled as descriptive — **no clipping, no winsorising, no
+change to any prediction**, and `sentinel/models/lite/evaluate.py` is untouched. A training-time loss-event check
+(`fit.loss_event`, 5x the median and above 1, or non-finite) now records spikes; it was absent for every fit of
+this round. All of it is written up in `docs/preregistration/lite_arch_v2_deviations_20261112.md` (entries 12–15),
+a NEW file; the stamped deviations file is not appended to.
+
+Code changed for it (new sha256s go to the lead with the new code record
+`$SENTINEL_RUNS/lite/counts_arch_v2/litev2_code_sha256_20261112.json`; the 2026-11-10 record stays pinned in the
+stamp row and untouched): `scripts/train/litev2_train.py` (fp32 eval, `--rescore-fp32` for eval only, `_fp32`
+artefact suffix, `instability_report`, `rescore_allowed`), `sentinel/models/litev2/harness.py` (`log_block` writes
+a row for a target the frozen scorer cannot score, `_finite_only`), `sentinel/models/litev2/fit.py`
+(`loss_event`), new `tests/test_litev2_eval_precision.py` (7 tests). **The lead must confirm the new code row
+before anything is scored.**
+
+Re-score commands once that row exists (GPU, lock helper, `--stage eval` only):
+`litev2_train.py --arm P3a_densenet --backbone-lr 1e-4|3e-4 --stage eval --rescore-fp32` and the same for
+`--arm P3b_densenet_parity`.
+
+**State at 14:38 EST (2026-11-11).** Done: the memory test (cap 10,000, row `ad650fe62de2`); the tabular comparator group
 (S1–S9, P1, P2a/b on both blocks; anchor/S6 sha256 `63ef5fe5…a52921`); the re-run of configuration 3
 (`natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652`, 0.665 GPU-h, rows `61757e154160`, `a1f7401a7eb8`,
 `d25a70813546`, `ff61285dfd19`) and of its no-KD twin (`…_nokd_national2b_20261111-134700`); the six warm-start

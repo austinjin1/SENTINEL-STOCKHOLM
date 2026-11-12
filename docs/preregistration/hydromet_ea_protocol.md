@@ -1,6 +1,8 @@
 # SENTINEL-Hydro (M6) — track T-E, EA England new geography: data, split and test-block protocol
 
-**Status:** v1.0 (2026-11-10 15:09 EST, lever engineer) — **submitted for the lead's stamp; the split is not frozen.** Written
+**Status:** v1.1 (2026-11-12 03:54 EST, lever engineer) — **the four open items are ruled (E-1..E-4, `docs/preregistration/hydromet_ea_lead_rulings_01.md`, sha256
+`279af8b2…e957`, registry row `c54aa0c085a0`); the protocol is still awaiting the lead's stamp and the split is not
+frozen.** Where this protocol and that ruling file differ, the ruling file wins. Written
 **before any model was fitted, tuned or scored on EA data**, before any EA reading was QC-summarised or aggregated (the
 `daily` step has not run) and before any EA value dated ≥ 2023-10-01 was requested. What has been read: the station and
 measure catalogue (metadata), geometry, and — at download time only — each monthly readings file was parsed to check
@@ -47,12 +49,21 @@ T-E is the earliest genuinely unseen M6 block: its test values have never been d
   StreamCat-name matching would mix definitions across domains; HydroATLAS regional subsets are used instead
   (permitted by the lead's ruling "HydroATLAS only if the zero-shot schema needs it, regional subsets").
   `DIS_AV_CMS`/`dis_m3_*` are WaterGAP model outputs (no gauge read at prediction), disclosed like StreamCat runoff.
-- **Reach-distance rule (PROPOSED 2026-11-10 14:31 EST; metadata only, written before any T-E fit and before any consumer
-  loaded the US common schema):** a location enters the common schema only if its nearest RiverATLAS reach lies within
+- **Reach-distance rule (APPROVED by the lead, ruling E-4 in `docs/preregistration/hydromet_ea_lead_rulings_01.md`, sha256 `279af8b2…e957`, registry row `c54aa0c085a0`,
+  2026-11-12 03:50 EST; proposed 2026-11-10 14:31 EST, metadata only, written before any T-E fit and before any
+  consumer loaded the US common schema; a **data-quality** rule, not a selection rule):** a location enters the common schema only if its nearest RiverATLAS reach lies within
   1 km — the EA eligibility rule of §4 applied to US locations as well. RiverATLAS holds only reaches with ≥ 10 km²
   upland area or ≥ 0.1 m³/s, so a small-stream location farther away would receive another river's attributes.
   Counts (snap distances only): US FINAL eligible sites **1,625 of 1,712 train-role and 279 of 300 val-role** kept
   (2 have no reach within 5 km, 106 lie 1–5 km away); new USGS lever sites 429 of 445; WQP stations 6,483 of 7,609.
+  **Conditions of the approval (E-4):** the 1 km threshold is symmetric in both domains or it is nothing (a
+  domain-specific threshold is a different rule and is not approved); the drop counts above are stated in **every**
+  T-E write-up and not only in the registry, because they change the training set and a reader comparing a T-E
+  figure with a US figure must see that the row sets differ and by how much; the subset carries no test-role and no
+  M1-reserved location (a condition, not an observation); and `max_snap_m=1000` is not overridden per run — another
+  threshold is a new configuration and goes to the lead first. Enforced in code: `load_us_common` refuses a role or
+  block that is not training-grade, refuses `max_snap_m` other than the default unless `i_have_the_lead_ruling` is
+  passed, and records the kept/dropped counts in `data.info["us_common_snap"]` for the write-ups.
   `sentinel.hydromet_sota.ea_data.load_us_common(max_snap_m=1000)` (default) applies it; subsets built by
   `sota_hydromet_ea_build.py atlas`: `processed/ea_wq_sonde/riveratlas_gb.parquet` (18,143 GB reaches × 296 columns)
   and `processed/hydromet_sota/riveratlas_us_sites.parquet` (10,168 US train/val-role locations, 10,066 with a reach
@@ -89,10 +100,15 @@ Rule ruled by the lead on 2026-11-10 (`hydromet_arch_v2_lead_rulings.md` §2.1 Q
   an eligible station has its group's role (`basis` = eligible). An ineligible station takes the role of the eligible
   station(s) it is flow-connected to — in either direction, through its nearest reach within 5 km (`flow_connected`);
   otherwise the role of the group that holds its level-7 unit (`l7_unit`); otherwise **"reserved"** (`none`).
-  Tie-break (lever engineer's reading of the ruling, **for the lead to confirm with the stamp**): if the flow-connected
+  Tie-break (**confirmed by the lead as written**, ruling E-2 in `docs/preregistration/hydromet_ea_lead_rulings_01.md`, row `c54aa0c085a0`, 2026-11-12 03:50 EST): if the flow-connected
   eligible stations lie in groups of different roles (possible only at a confluence below two groups), the most closed
   role is taken — test before val before train. It applies to **0** stations of this catalogue (no ineligible station
-  is flow-connected to more than one group). Counts: test 1,088 (583 eligible + 409 flow-connected + 96 by unit),
+  is flow-connected to more than one group) — which the lead gives as the reason to fix it now rather than later.
+  The tie-break decides a *label on a closed station*, never whether a station may be used: ineligible stations
+  supply no M6 row in any role. If a later catalogue build makes the rule bite, the affected count is registered and
+  the lead is told **before any fit on that build**; the rule does not change then, only the disclosure. The writer
+  seals the affected station list as `tie_break` (outside the hashed core, so the core sha256 is unchanged) from
+  `ea_split.tie_break_stations`. Counts: test 1,088 (583 eligible + 409 flow-connected + 96 by unit),
   val 232 (136 + 54 + 42), train 640 (381 + 235 + 24), reserved 4.
   **Ineligible stations never supply M6 rows** in any role (not for fitting, selection, scoring or merging groups);
   M6 rows come only from `station_role` (eligible stations). **The 1,092 stations with status test or reserved
@@ -126,7 +142,14 @@ Rule ruled by the lead on 2026-11-10 (`hydromet_arch_v2_lead_rulings.md` §2.1 Q
   test-role or reserved stations unconditionally. Contract checked on M1's file (M1 owns its draw rule): it carries
   `core_keys` (including `hydromet_ea_split_sha256` and `m1_test_groups`) and `sha256` = sha256 of the canonical JSON
   of those keys; its groups are distinct M6 train/val-role groups, at most 20 % of the 27 non-test groups (≤ 5); the
-  list may be empty. `ea_split.seal_m1` writes that form.
+  list may be empty. `ea_split.seal_m1` writes that form. **Confirmed by the lead with three conditions** (ruling E-3
+  in `docs/preregistration/hydromet_ea_lead_rulings_01.md`, row `c54aa0c085a0`, 2026-11-12 03:50 EST): M6 reads the contract fields and **nothing else** of M1's draw rule,
+  reasoning or station-level detail; a contract violation is a **hard failure, never a warning** (`verify_m1` raises
+  and the load refuses); and an **empty `m1_test_groups` list is valid** and must not be read as a missing file,
+  because M1 is entitled to draw nothing. Lead addition: `hydromet_ea_split_sha256` ties M1's draw to one specific M6
+  split, so **if the M6 split is ever rewritten M1's file becomes invalid** rather than silently applying to a
+  different split, and M1 draws again; M1's file must exist and verify before any England fit of any workstream and
+  its sha256 is recorded in the stamped T-E entry.
 - **Blocks:** EA-train = 2012-01-01 … 2021-09-30; EA-val = 2021-10-01 … 2023-09-30 (42-day embargo); **EA-test =
   2023-10-01 … 2026-09-30 (42-day embargo, reserved, never downloaded before the look)**.
 - **Cells.** Zero-shot: models fitted on US data only. Fine-tuned: EA train-role groups × EA-train + EA-val blocks for
@@ -183,8 +206,18 @@ show — their rows are upper bounds).
 - **Stated plainly:** both validation cells are below the minimum on metadata. The zero-shot go/no-go cell has enough
   groups (20 / 18) but G_eff ≈ 6.2–6.5, because the stations open in the EA-val block are concentrated (temperature: the largest
   group holds 44 of the 141 stations and the three largest 80); M1's draw (≤ 5 groups) can only lower it. The fine-tuned go/no-go cell (8 / 7 groups, G_eff ≈ 3.1) was
-  already declared low-information by the lead. Neither is a claim cell; how the go/no-go gate G-D1b reads a cell
-  below the minimum is the lead's ruling, to be written in the stamped T-E entry.
+  already declared low-information by the lead. Neither is a claim cell.
+- **Ruled (lead ruling E-1 in `docs/preregistration/hydromet_ea_lead_rulings_01.md`, sha256 `279af8b2…e957`, registry row `c54aa0c085a0`, 2026-11-12 03:50 EST): G-D1b is a
+  DIRECTION-ONLY gate on the zero-shot cell.** The arm proceeds past G-D1b only if its **point estimate** beats the
+  comparator on the gate's designated endpoints; the interval is computed and reported and **carries no weight** in
+  the decision. The gate can only **block** — it never licenses a claim, never contributes to a label, and no
+  write-up may cite passing it as evidence of anything. Wherever its outcome appears, the cell's G_eff (**6.53**
+  temperature, **6.18** DO), the minimum of **8** and the words **"below the power minimum; direction only"** appear
+  with it, so that no reader can mistake it for a powered test. The **fine-tuned** go/no-go cell at G_eff ≈ 3.1
+  decides **nothing at all, not even direction**: it is descriptive, and whether the fine-tuned arm proceeds is the
+  lead's decision in writing, taken on the zero-shot result and the realised power check inside the look. The
+  minimum of 8 is **not lowered**, here or anywhere; for the test cell the **realised** G_eff inside the look, not
+  the metadata figure (11.15 / 12.07, a small margin), decides whether that cell is confirmatory.
 - **MDE restated with these G_eff** (amendment §9.1: MDE ≈ MDE₀ · √(14 / G_eff), MDE₀ = 0.014 / 0.022 / 0.07 / 0.06
   KGE for temperature mean / 7-DADMax / DO mean / DO min; best case, one comparator, US-like between-group variance —
   unverified and probably optimistic for zero-shot; **not a power claim**): test cell 0.016 / 0.025 / 0.075 / 0.065
@@ -215,3 +248,4 @@ downloaded inside the claimed look only. Look prefix `M6EA/test` (not `M6E`, whi
 | 2026-11-10 | v0.1 draft | initial |
 | 2026-11-10 14:31 EST | §3 reach-distance rule for US locations proposed (same ≤ 1 km rule as EA eligibility; counts from snap distances only); §7 actual request plan added; RiverATLAS subsets built. Still DRAFT: the split is on hold (lead), no EA value has been read for any statistic, the `daily` QC step has not run. | Symmetric schema; lead to rule with S |
 | 2026-11-10 15:09 EST | **v1.0, submitted for the lead's stamp** (split not frozen; the writer is run once by the lead). §4: ruled rule S = 0.50 (was "the lead chooses S"); `hybas_l7`-not-null eligibility condition and group-id rule written out; a status for all 1,964 catalogue stations (replaces "ineligible stations get no group and no role"), with the L7 units of every group; one canonical core for writer and readers (`ea_split.py`; the v0.1 writer hashed 7 keys and the reader 4 — found by the verifier, fixed, test added); HydroRIVERS / HydroBASINS / UWWTR pins inside the hashed core; preview default S = 0.50; loader requires both split files and drops M1-test groups; validation cells of the lead's ruling added. §5: G ≥ 15 and G_eff ≥ 8 by `ea_split.min_groups`. §6: per-endpoint metadata G / G_eff and MDE restated. Visible when written: catalogue metadata and geometry only; no England reading QC-summarised, aggregated, fitted or scored; US lever numbers visible: 4 `M6SOTA/inner_v1` rows (C2a s0, C1b s0) and the C1a s0 training log — none of them enters any choice in this file. | Lead rulings `hydromet_arch_v2_lead_rulings.md` §2.1 Q4/Q5/Q8, §2.4 |
+| 2026-11-12 03:54 EST | **v1.1 — the four open items ruled by the lead** (`docs/preregistration/hydromet_ea_lead_rulings_01.md`, sha256 `279af8b20e40670dd6a485522ef224797e4361e91c93dc75b65579160989e957`, registry row `c54aa0c085a0`, written 2026-11-12 03:50 EST; ruled while no England reading had been touched, 0 `M6EA` rows, no split file on disk). E-1: G-D1b is a direction-only gate on the zero-shot cell (point estimate decides, interval carries no weight, the gate can only block, G_eff 6.53/6.18 and the minimum of 8 are quoted wherever its outcome appears, the fine-tuned cell at G_eff ≈ 3.1 decides nothing, the minimum of 8 is not lowered) — §6. E-2: role tie-break confirmed as written, most closed role wins, with the disclosure duty if a later build makes it bite — §4; `ea_split.tie_break_stations` and a sealed non-core `tie_break` extra in the writer. E-3: M1 file contract confirmed with three conditions (contract fields only, hard failure never a warning, an empty list is valid) plus the lead's addition that a rewritten M6 split makes M1's file invalid — §5; `verify_m1` states it and refuses a non-list. E-4: reach-distance rule approved as a data-quality rule with four conditions (symmetric, counts in every write-up, no test-role or M1-reserved location, no per-run override) — §3; enforced in `load_us_common`. Nothing is released: T-E stays on hold and the split writer has not been run. | Lead ruling c54aa0c085a0 |

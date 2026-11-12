@@ -214,3 +214,71 @@ Supersedes the candidate hashes and the "NOT byte-identical" bullet of the 18:30
   of out-of-ecoregion predictions with a within-ecoregion guard; HUC4 bootstrap; same six comparators; Bonferroni over
   the two tracks recommended). It is a proposal: nothing in the transfer track is run until the lead approves it
   (four decisions listed in its §11). Both tracks are then frozen together and looked at in one event.
+
+## 2026-11-12 (01:20 EST): D4 AEGIS-Tap test look DONE — label `competitive`; commit hold lifted
+- The lead ran the single look (claimed 00:56:02, scored 01:19:41, exit 0, FREEZE `c8e18904…`, commit `0dfd3d2`).
+  `claim_met` false, `holm_ok` false (4 of 8), `state_cluster_ok` false, **`seed_rule_ok` true**. 219 registry rows
+  under `taprisk/test_look`; artefacts 0444; predictions `32c4ddec…`, results `96982b0b…`. **Nothing is re-scored** —
+  no `--rescore-from-saved` now or later; a disagreement there is a finding for the lead, never a second look.
+- Write-up: `docs/preregistration/downstream_taprisk_test_results.md` (sha256 `577d50d7…`), the only place D4 test
+  numbers are written up; the frozen protocol is unchanged. RESULTS.md D4 entry added; H-G4 tally stays 1 of 4.
+- Headline numbers: D4a test_known (n 24,732, 214 pos) stack 0.9504 vs `pennino_rf` 0.9377 / history RF 0.9501 /
+  history+rich 0.9490; test_new (n 6,558, **33 pos**) stack 0.9130 vs 0.7028 / 0.8949 / 0.8922. Clearly ahead of the
+  plain published form on unseen states (+0.2103 [0.1303, 0.2972]); not distinguishable from the history-augmented
+  incumbents (+0.0004, +0.0014, +0.0182, +0.0208). The binding limit is 33 unseen-state positives, not performance.
+- **D4 is closed.** No re-reading of the claim rule, no post-hoc subgroup/metric/test-set promotion.
+- **D7:** the lead's four rulings are at `docs/preregistration/downstream_troutrefuge_transfer_lead_rulings_20261112.md`
+  (sha256 `2ebe5afc…`, registry row `0d6462029288`, 0444); that file wins over the design note, which stays frozen and
+  unedited. Primary metric of the transfer track is now the **within-ecoregion AUROC** (pair-weighted mean of the
+  per-block AUROCs; pooled AUROC becomes a no-weight secondary); Bonferroni over the two tracks (2.5 % each);
+  configuration log stays 36 of 40 **on condition that the four unused slots are never used once any transfer number
+  exists**; the validation transfer event is approved to run **once** under five conditions (design note 0444 first,
+  one run, no test-cycle access, every number registered as validation under a `transfer` experiment name, and a
+  single report to the lead listing within-ecoregion and pooled Δ against all six comparators with intervals, per-seed
+  signs, per-ecoregion pair counts and positives, the events power rule and the measured cost).
+- Commit hold lifted by this look (lead, 01:20 EST). Agents still make no git commits themselves.
+
+## 2026-11-12 (03:24 EST): D7 validation ecoregion-transfer event run ONCE — primary metric negative
+- Code (new, D7-owned): `sentinel/models/downstream/troutrefuge_transfer.py`, driver flag
+  `scripts/train/downstream_troutrefuge.py --transfer-val` (refuses to run twice: it checks for
+  `transfer_val_results.json` and for any `troutrefuge/transfer_val` registry row), tests
+  `tests/test_downstream_troutrefuge_transfer.py` (15 pass; 23 with the older D7 file). Registry writes are queued and
+  flushed only after all computation, so a crash costs nothing and the single run is not spent.
+- Ran under lead rulings `2ebe5afc…` (row `0d6462029288`): primary = **within-ecoregion AUROC**, pooled = no-weight
+  secondary, 97.5 % intervals, Holm at 2.5 %, HUC4 bootstrap B = 2,000, family of six.
+- **Result: the transfer decision rule is not met on the primary metric** — 2 of 6 Holm rejections, and the Δ against
+  the MSST rule is negative (−0.0231 [−0.0782, +0.0276], 0/3 seeds > 0). Challenger within-ecoregion AUROC 0.7826 vs
+  MSST 0.8019, RF incumbent 0.7628, feature-matched RF 0.7667. Pooled (secondary) 0.9169 vs 0.8936 incumbent, Δ
+  +0.0233 [+0.0101, +0.0395] Holm-rejected — the pooled/within gap the ruling was written to expose.
+- Power rule met (379 positives, 89 HUC4 with positives); 33,644 within-ecoregion pairs (7.3 % of pooled); evaluable
+  blocks NAP, UMW, XER only. Configuration log still **36 of 40** (the fold re-fits write nothing to
+  `configs_tried.jsonl`; `airwater_fit_predict` exists for that reason).
+- Artefacts: `sentinel_runs/downstream/troutrefuge/transfer_val/{transfer_val_results.json `7817dab5…`,
+  transfer_val_predictions.parquet `223b10d7…`}`; 30 registry rows, split `transfer_val_nrsa1819`, nothing named test.
+- Written up in `docs/preregistration/downstream_troutrefuge.md` (unfrozen) as a dated validation entry; no claim
+  language anywhere. **No D7 freeze candidate is built**: the lead decides from the condition-5 report whether D7 goes
+  to a freeze at all, and both tracks would be frozen and looked at together.
+
+## 2026-11-12 (04:36 EST): D7 freeze candidate for BOTH tracks ready for the lead's pre-test review
+- **Candidate:** `docs/preregistration/FREEZE_CANDIDATE_downstream_troutrefuge.json` sha256
+  `b9751e46748fae2bf6e0b4aaf8c50b78ef17260cb0bda168d39a340e16fcbdbb`, generated last, after the pins.
+  Closure hash (30 files) `d8b4ea24af689542…`; shared scoring hash `64d4ff20c62ee0f7…`; split `587caeca…`;
+  pins `61d26e730b7c…` (23 files, `expected {}`); env pin `19a9cedf…`; configurations 36 of 40.
+- **New D7 code:** `troutrefuge_guard.py` (§6 single look), `troutrefuge_test.py` (both tracks, one seal),
+  `scripts/train/downstream_troutrefuge_test.py`; `troutrefuge_transfer.py` gained `fit_roles`/`eval_role`/
+  `fit_predict` hooks (the validation event's numbers are untouched). Tests: `test_downstream_troutrefuge_look.py`
+  (26), `test_downstream_troutrefuge_transfer.py` (17), `test_downstream_troutrefuge.py` (4).
+- **Look order (lead ruling 2026-11-12):** marker + claim row FIRST, then test rows, then seal, then score — an
+  interrupted test look is spent. The validation transfer event used the opposite order on purpose. `abort` is
+  idempotent here (one ABORTED.json, one row): the D4 double-abort wart is fixed, not inherited.
+- **Dry runs:** two runs of identical code give byte-identical `predictions.parquet`
+  (`34df9cb10371a4bc…`, 4,072 rows = 1,594 main + 1,594 transfer + 884 numeric, all 29 columns identical) and
+  identical result values (1,305 leaves, 426 of them AUROC); the two `results.json` differ only in wall seconds.
+  The dry run reproduces phase-1 (0.9594 / 0.9527 / 0.9111 / 0.8663) and the transfer event (0.7826 / 0.8019)
+  exactly. Forest prediction is single-threaded in the test path; fits unchanged.
+- **Prior knowledge is disclosed in the candidate** (`prior_knowledge`), with the date each number arrived and the
+  fact that the transfer track's pooled metric looked like a win while its primary metric did not. Expected label of
+  the look is recorded there too: negative or competitive on both tracks.
+- Next: the lead commissions an independent pre-test review, then writes `FREEZE_downstream_troutrefuge.json` and
+  runs the single `--allow-test`. The agent does not commit, does not write the FREEZE file and never runs
+  `--allow-test`.

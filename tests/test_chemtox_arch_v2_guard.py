@@ -1343,7 +1343,7 @@ def test_g3_h4_happy_path_returns_only_admissible_rows(h4_sandbox):
     assert sorted(rows["result_id"]) == ["lng", "ok1", "ok2"], sorted(rows["result_id"])
     assert rep["target_column"] == G.H4_TARGET
     assert G.H4_TARGET in rows.columns and rows[G.H4_TARGET].notna().all()
-    assert rep["cell_rule"].startswith("pair")
+    assert rep["cell_rule"].startswith("(CAS, species) PAIR")
 
 
 @pytest.mark.parametrize("key", list(G.SEVEN_EXCLUSIONS))
@@ -1483,3 +1483,225 @@ def test_g3_h4_refuses_without_pins_and_refuses_caller_paths(h4_sandbox):
         G.load_h4_rows("T1", h4_results="/tmp/x.parquet")
     with pytest.raises(G.ProtectedBlockError, match="refused"):
         G.load_h4_rows("T1", out="/tmp/out.json")
+
+
+# ================================ NF5  the four protections the delta review found untested
+#
+# D3, D5, D9 and D14 all survived the delta review's mutation sweep: each is defended today only by
+# another check or by the record's own hash self-check, so a mutation of it killed no test. None of
+# these tests changes any behaviour; they lock protections that were already there.
+
+def test_nf5_d3_the_lead_rows_pins_sha_is_compared_full_length(sandbox):
+    """D3: an 8-hex-prefix compare would let a second pins file be vouched for by the lead's row."""
+    p = _write_pins(sandbox, vouch=False)
+    real = G.file_sha(p)
+    # a row whose recorded sha shares the first 8 hex characters and differs after
+    forged = real[:8] + ("0" * 56 if real[8:] != "0" * 56 else "1" * 56)
+    assert forged != real and forged[:8] == real[:8]
+    _write_registry_row(sandbox, pins_sha256=forged)
+    with pytest.raises(G.ProtectedBlockError, match="LEAD vouches"):
+        G.verify_freeze()
+    # the full-length value is what opens it
+    _write_registry_row(sandbox, pins_sha256=real)
+    assert G.verify_freeze()["pins_sha256"] == real
+
+
+def test_nf5_d5_a_missing_pinned_file_closes_the_gate(sandbox):
+    """D5: when a pinned repo file is absent the gate must close, not skip the verification."""
+    _write_pins(sandbox)
+    assert G.verify_freeze()
+    (sandbox["repo"] / G.RULINGS).unlink()
+    # fail-closed: the hash of a file that is not there cannot be computed, so nothing is unlocked
+    with pytest.raises((G.ProtectedBlockError, FileNotFoundError)):
+        G.verify_freeze()
+    for call in (G.load_training_pool, lambda: G.authorise(BLOCK)):
+        with pytest.raises((G.ProtectedBlockError, FileNotFoundError)):
+            call()
+
+
+def test_nf5_d9_the_labels_marker_is_compared_by_equality_not_truthiness(sandbox):
+    """D9: a marker that merely HAS a sha256 must not satisfy the check."""
+    _fully_unlocked(sandbox)
+    G.authorise(BLOCK)
+    good = G.file_sha(G.LABELS_PATH)
+    os.chmod(G.LABELS_MARKER, 0o644)
+    rec = json.loads(G.LABELS_MARKER.read_text())
+    rec["sha256"] = "d" * 64                      # truthy, 64 hex, and wrong
+    G.LABELS_MARKER.write_text(json.dumps(rec))
+    with pytest.raises(G.ProtectedBlockError, match="marker records"):
+        G._verify_protected_labels()
+    with pytest.raises(G.ProtectedBlockError, match="marker records"):
+        G.load_test_block(BLOCK)
+    rec["sha256"] = good
+    G.LABELS_MARKER.write_text(json.dumps(rec))
+    assert G._verify_protected_labels()["sha256"] == good
+
+
+def test_nf5_d14_the_pool_loaders_sealed_row_assertion_is_reachable(sandbox):
+    """D14: the assertion behind the block == train_pool selection, tested on its own.
+
+    On correct inputs the selection alone excludes every sealed row, which is why a mutation of
+    the assertion killed no test. Extracting it makes the protection reachable.
+    """
+    _write_pins(sandbox)
+    pool = G.load_training_pool()
+    assert sorted(pool["result_id"]) == ["1", "2"]
+    assert G._assert_no_sealed_rows(pool, {"3", "4", "5"}, where="a test") == 0
+    # if the selection were ever widened, this is what stops the row
+    widened = pd.DataFrame({"result_id": ["1", "2", "3"]})
+    with pytest.raises(G.ProtectedBlockError, match="1 sealed row"):
+        G._assert_no_sealed_rows(widened, {"3", "4", "5"}, where="a test")
+    assert G._assert_no_sealed_rows(pd.DataFrame({"result_id": []}), {"3"}, where="a test") == 0
+
+
+# ============================================================ NF4  the T2 check fails closed
+
+def test_nf4_a_missing_class_column_fails_closed(sandbox):
+    """NF4: the one re-check step that used to report 0 when its column was absent."""
+    frame = pd.DataFrame({"result_id": ["77"], "test_cas": ["100"],
+                          "latin_name": ["Danio rerio"], "duration_h": [48.0]})
+    _write_pins(sandbox)
+    with pytest.raises(G.ProtectedBlockError, match="requested but is absent"):
+        G._recheck_seven(frame, what="probe", track="T1", cas_col="test_cas",
+                         species_col="latin_name", duration_col="duration_h",
+                         class_col="class")
+    # with the column present the same frame passes, so the refusal is the missing column itself
+    ok = frame.assign(**{"class": ["Actinopterygii"]})
+    out = G._recheck_seven(ok, what="probe", track="T1", cas_col="test_cas",
+                           species_col="latin_name", duration_col="duration_h",
+                           class_col="class")
+    assert out["t2_reserved_classes"] == 0
+    # class_col=None means "this frame has no class dimension", which is not a silent skip
+    out2 = G._recheck_seven(frame, what="probe", track="T1", cas_col="test_cas",
+                            species_col="latin_name", duration_col="duration_h", class_col=None)
+    assert out2["t2_reserved_classes"] == 0
+
+
+# ============================================================== G-14  the H4 cell rule, stated
+
+def test_g14_the_h4_report_states_the_departure_from_the_literal_wording(h4_sandbox):
+    _fully_unlocked(h4_sandbox)
+    _rows, rep = G.load_h4_rows("T1")
+    rule = rep["cell_rule"]
+    assert "PAIR" in rule and "triple" in rule
+    assert "DEPARTS FROM THE LITERAL WORDING" in rule
+    assert "10.2 item 6" in rule
+    assert "never weaker" in rule
+    rec = json.loads(Path(rep["report_path"]).read_text())
+    assert rec["cell_rule"] == rule
+
+
+def test_g14_the_pair_set_is_the_projection_of_the_triple_set(sandbox):
+    """The claim the rule rests on: every triple hit is a pair hit, so the pair removes a superset."""
+    _write_pins(sandbox)
+    ctx = G._sealed_context()
+    cells = G._sealed_cells(ctx)
+    pairs = G._sealed_pairs(ctx)
+    assert pairs == {(c, s) for c, s, _d in cells}
+    assert len(pairs) <= len(cells)
+
+
+# ====================================================== G-15  a breach covers every target file
+
+def test_g15_the_guard_names_every_file_that_carries_a_target():
+    doc = G.__doc__ or ""
+    for path in ("ecotox_aquatic.parquet", "results.parquet", "tests.parquet",
+                 "protected_labels_v2.parquet"):
+        assert path in doc, path
+    assert "voids the block concerned" in doc
+    assert "materialised" in doc
+
+
+# =============================================== G-16  the two conditions the lead asked me to confirm
+
+def test_g16_the_labels_build_returns_no_row_to_a_caller(sandbox):
+    """Condition 1: build_protected_labels returns a PATH, and no reader works before AUTHORISED."""
+    import inspect
+    _fully_unlocked(sandbox)
+    # `from __future__ import annotations` makes annotations strings
+    assert inspect.signature(G.build_protected_labels).return_annotation == "Path"
+    # before authorisation, the only reader of the artefact refuses
+    with pytest.raises(G.ProtectedBlockError, match="not authorised"):
+        G.load_test_block(BLOCK)
+    out = G.build_protected_labels(block=BLOCK)
+    assert isinstance(out, Path)
+    # and it STILL refuses: the artefact existing is not authorisation
+    with pytest.raises(G.ProtectedBlockError, match="not authorised"):
+        G.load_test_block(BLOCK)
+
+
+def test_g16_the_labels_build_registers_and_logs_no_label_value(sandbox, capsys):
+    """Condition 2: it prints, logs and registers no label value."""
+    _fully_unlocked(sandbox)
+    before = Path(sandbox["registry"]).read_text()
+    G.build_protected_labels(block=BLOCK)
+    assert Path(sandbox["registry"]).read_text() == before, "the build writes no registry row"
+    captured = capsys.readouterr()
+    for value in ("-6.0", "-7.0", "-8.0"):
+        assert value not in captured.out and value not in captured.err, value
+    marker = json.loads(G.LABELS_MARKER.read_text())
+    blob = json.dumps(marker)
+    for value in ("-6.0", "-7.0", "-8.0"):
+        assert value not in blob, value
+    assert set(marker) >= {"path", "sha256", "rows", "built_for_block"}
+
+
+# =========================== closing the last two surviving mutations (M10 and D14)
+#
+# The delta review classified both as fail-closed/unreachable rather than protection gaps, but the
+# lead asked that each of the six first-review survivors be confirmed killed. These two tests do
+# that: M10 needed an H4 row on a T6b-held unit whose species is in no sealed pair, and D14 needed
+# the call site of the defence-in-depth assertion to be locked, not just the helper.
+
+def test_m10_a_t6b_held_h4_row_is_removed_by_the_exclusion(h4_sandbox, monkeypatch):
+    """Kills M10 for H4: the exclusions' held units must include T6b_test, not only T1_test.
+
+    CAS 400 is the T6b_test hold-out unit, and the species here is in no sealed pair, so no other
+    exclusion can mask the effect. On the honest guard the exclusion removes it and the reader
+    returns cleanly; with the held-unit set blinded to T1_test the independent re-check turns it
+    into a hard refusal, so this test fails either way the mutation goes.
+    """
+    data = h4_sandbox["data"]
+    frame = pd.read_parquet(A.ECOTOX)
+    extra = frame.iloc[[0]].copy()
+    extra["result_id"] = "91"
+    extra["test_cas"] = "400"
+    extra["species_number"] = "s2"
+    extra["latin_name"] = "Oncorhynchus mykiss"
+    extra["class"] = "Actinopterygii"
+    fp = data / "frame_h4_m10.parquet"
+    pd.concat([frame, extra], ignore_index=True).to_parquet(fp, index=False)
+    monkeypatch.setattr(A, "ECOTOX", fp)
+
+    results = pd.read_parquet(h4_sandbox["h4_results"])
+    rrow = results.iloc[[0]].copy()
+    rrow["result_id"] = "h6b"
+    rrow["test_id"] = "t4"
+    pd.concat([results, rrow], ignore_index=True).to_parquet(h4_sandbox["h4_results"], index=False)
+    tests = pd.read_parquet(h4_sandbox["h4_tests"])
+    trow = pd.DataFrame({"test_id": ["t4"], "test_cas": ["400"], "species_number": ["s2"]})
+    pd.concat([tests, trow], ignore_index=True).to_parquet(h4_sandbox["h4_tests"], index=False)
+
+    _fully_unlocked(h4_sandbox)
+    rows, rep = G.load_h4_rows("T1")
+    steps = rep["admissible_for_ablation_A5"]["T1"]
+    assert steps["removed_held_out_unit_chemistry"] == 2, steps
+    assert "h6b" not in set(rows["result_id"]), "a T6b-held row must not come back"
+    assert rep["recheck"]["held_out_unit_chemistry"] == 0
+
+
+def test_d14_the_pool_loader_still_calls_the_sealed_row_assertion():
+    """Kills D14: the defence in depth must be WIRED IN, not merely defined.
+
+    The selection alone excludes every sealed row, so removing the call changes no behaviour on
+    correct inputs — which is exactly why the call site needs locking rather than only the helper.
+    """
+    import inspect
+    src = inspect.getsource(G.load_training_pool)
+    assert "_assert_no_sealed_rows(" in src, (
+        "load_training_pool must keep the defence-in-depth assertion behind the "
+        "block == train_pool selection (delta review D14)")
+    assert 'where="the training-pool loader"' in src
+    # and the helper it calls is the one that raises
+    with pytest.raises(G.ProtectedBlockError, match="sealed row"):
+        G._assert_no_sealed_rows(pd.DataFrame({"result_id": ["9"]}), {"9"}, where="a test")

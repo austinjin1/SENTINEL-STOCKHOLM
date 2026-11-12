@@ -1,4 +1,128 @@
-# Handoff — M2 SENTINEL-Orbit (updated 2026-11-11 13:12 EST)
+# Handoff — M2 SENTINEL-Orbit (updated 2026-11-12 03:30 EST)
+
+## 2026-11-12 03:30 EST: rulings 02 in code, v1 selection row, chain9 paused (read first)
+
+**Lead rulings 02** — `docs/preregistration/orbit_arch_v2_lead_rulings_02.md`, sha256
+`61a3e4cbcba83495237274316be860bed72f32c34c7460656562b86e2a4ae097`, registry row `9fb9e3f8c3a0`
+(`M2-orbit` / `orbit_arch_v2/lead_rulings_02`). Read-only; it answers the nine readings (a)–(i) — **no objection to
+any**, with conditions on (c), (d), (e), (f), (h) — and rules the three loader findings. Work from the file, not from
+any message. Conditions to honour before the first validation number of an arm: (c) a per-claim-target list of which
+comparator families were fitted and which §3.5/§2.5 row each answers (a missing family is a gap to report, not a
+saving); (d) the MDN_B imputation median is computed on the fit cell only, registered with the run record and applied
+identically to every member and arm; (e) stacking features out-of-fold without exception, on §3.5's fold assignment;
+(f) the counts deciding the Track N selection cell registered before any score on either cell; (h) "skipped" only on
+a count decided before any score of that target, counts and cell registered, skipped targets listed beside scored
+ones. Nothing in the file releases an arm or the build.
+
+**V1 selection row (rulings 02 §1(b)): `6e7d3d36dcd6`** — `M2-orbit` / `orbit_arch_v2/v1_selection`, written once
+2026-11-12T08:28:54Z, never to be superseded by an edit. `satwq_v5_noaug`, `v1_selection_val_mdsa_chla` = 48.5648 on
+`valxval_lake@dev_v5`, `extra.fit_scheme = "base"`, candidate sha256
+`b51095a469de7c9aa6e46eb98337a5a786345bd8443d7ff3c20f066ebaeb44ea`, §6 rule text, 20 candidate configurations,
+`configs_tried = 76`. Registrable because chain8's §6a round added 16 configurations (best new `satwq_v5_noaug_r1`
+49.57) and wrote `round_winner: false`. **`--fit-scheme base` is what the comparator script is passed (K-2).** If
+chain9's SSL arm later wins the §6 rule, that is a deviation for the lead, not an edit to this row.
+
+**chain7 numbers (read before anyone writes "better").** Selected `satwq_v5_noaug`. Val chl-a MdSA
+`valxval_lake@dev_v5` (n = 1,374; 112 role blocks; 332 water bodies): ensemble 48.565; seeds 52.445 / 50.186 /
+50.318 / 53.267 / 48.140; MDN_B[val-sel] 52.489. **Paired role-block bootstrap vs MDN_B −3.925 [−9.075, +0.803],
+p = 0.115, water-body CI [−8.597, +0.810], per-seed −0.044 / −2.303 / −2.171 / +0.778 / −4.350 → 4 of 5 seeds, but
+the interval includes zero, so §15.1 is NOT met against MDN_B.** Write it the lead's way: the arm is clearly
+ahead of the imagery and index baselines and **level with the strongest published mixture-density comparator**; a
+7.5 % relative edge the data cannot separate from zero is a development result and stays one. Do not re-run the
+comparison to tighten that interval (lead, 03:39) — if chain9's SSL arm wins the §6 re-application, bring the lead a
+deviation and the new per-seed table, and the interval is looked at once, on the new selection. vs GBM-imagery-context −8.782 [−18.577, −0.159]
+p = 0.048 (all seeds); vs GBM-imagery −7.170 [−13.704, −1.563] p = 0.014; weaker comparators p = 0.000. Event track
+(`orbit_events_val_dev_v5`, primary cell `valxval_lake`, cross-fitted, role-block CI, 378/1,376): derived AUPRC
+0.8650 [0.8250, 0.9190], BSS vs climatology 0.6016; ΔAUPRC vs MDN_B P +0.0147 [−0.0050, +0.0436] and vs the direct
+head +0.0073 [−0.0097, +0.0183] include zero, ΔBrier vs MDN_B P −0.0117 [−0.0197, −0.0027] excludes it. **The derived route is
+indistinguishable from predicting the event directly, so the architecture of the derived route is not what is doing
+the work and no write-up may report its absolute AUPRC 0.865 as an achievement without saying so.** E3 plume stays
+descriptive (6 TSS, 56 turbidity positives) and is no basis for anything.
+
+**Comparator families per claim target (rulings 02 condition (c)):**
+`docs/preregistration/orbit_comparator_family_list_20261112.md` (sha256 `36c0162970252911…`; approved by the lead
+03:44 EST, §5 records the §6.4 descriptive-block decision) — the record that must
+reach the lead before the first validation number of any arm (R-14a). No gap: every claim target has every family
+its stamped rows require; base-target claim set 4 (§6.2 + R-10), Track N 6 (§2.5 + R-10); the season + location GBM
+is fitted for the base targets without a claim role there, and the single-target GBM is fitted for every target
+because §3.5's stacking needs its out-of-fold predictions. Conformal (`orbit_conformal_val_dev_v5`): SENTINEL 95 % coverage raw →
+conformal chl-a 0.954 → 0.960, TSS 0.912 → 0.959, turbidity 0.923 → 0.949. Dry run (`orbit_dryrun_dev_v5`)
+reproduces compare and event numbers (chl-a 48.5644 vs 48.5648); sub-cells: isolated > 10 km 49.00 vs MDN_B 56.68,
+small lakes < 1 km² 46.50. Turbidity stays descriptive (R-18).
+
+**Chains.** chain6 done 2026-11-11 20:18 EST; chain7 done 23:23 (selection, events, conformal, dev dry run and the
+**regenerated** `docs/preregistration/orbit_freeze_candidate.json`: created 2026-11-11T23:22:26, status CANDIDATE,
+dev_v5, split sha `ffe288f2fafecada…`, scoring code sha `bb657726fc3e37ea…`, 45 frozen files, blend_with none);
+chain8 done 01:37. No FREEZE file, no test row. The chain7 event/conformal/dry-run numbers are not yet read.
+
+**GPUs (project Rule 7, 2026-11-12: every GPU job names an explicit permitted card list AND a minimum-free-memory
+figure, together, and states both when it reports).** My path `sentinel/models/orbit/pipeline.py::setup_gpu` (l.70)
+with `foreign_gpus()` (l.36) does query `nvidia-smi --query-compute-apps=gpu_uuid,pid`, maps uuid → index, compares
+`/proc/<pid>` uid with mine, skips foreign cards and fails closed; it returned {2,3,4,6,7,8,9} at 03:27, so GPU 9
+*was* excluded. The gap is in the shared `sentinel/core/gpu.py`: `acquire_gpu` (l.79–97) consults only the lock files
+and `free_mb()` (l.64, `--query-gpu=memory.free`) — no compute-apps query at all — and `ALLOWED` falls back to
+`.gpu_locks/ALLOWED` = `0,1,2,3,4,5,6,7,8,9` with `MIN_FREE_MB` 3000. **Do not fix it: the lead rules on that file.**
+The lead chose **option (a)** at 03:34: chain9's shell was killed (SIGKILL — SIGTERM does not reach a stopped
+process; `par` has no trap, so its children were unaffected) and **the remaining stages are driven by hand, each GPU
+batch with `SENTINEL_GPUS=<list confirmed by hand with --query-compute-apps immediately before the batch>` and
+`SENTINEL_GPU_MIN_FREE_MB=8000` exported, `timeout 7200` per job, and both values quoted in the report.** State at
+03:36: ssl1 complete; ssl2 s0, s2 complete, s1 running on GPU 8 (locked before the foreign process arrived — left
+alone, nothing new goes there), **s3 launched on GPU 0** (`SENTINEL_GPUS=0`, min free 8,000 MiB; GPU 0 had no compute
+process and 11,014 MiB free at 03:33:39) and **s4 on GPU 6** (`SENTINEL_GPUS=6`, min free 8,000 MiB; GPU 6 free of
+any compute app with 11,011 MiB at 03:57:18, after the other user's process there ended). Remaining: the two ssl2
+compares (CPU), ssl3 s0–s4 and its compares, the §6 re-application, then the conditional track-U branch. The cap file is now `0,1,3,4,5,6,7,8,9`
+(the lead removed GPU 2). `sentinel/core/gpu.py` is M7's to patch under the lead's review — do not touch it.
+
+**Rulings 02 in code** (all tested; `tests/test_orbit_v2_{builder,devm,context,targets,m7keys}.py` = 99 passed,
+1 skipped — the real-cache test until the cache exists). New sha256 for the lead's gate row: `targets.py`
+`99495fa790a193ce…` (unchanged), `context.py` `d9cc986f1b7085b2…`, `devm.py` `22c0dbd1d1b319b0…`, `stamp.py`
+`370ea26671697386…` (unchanged), `m7keys.py` `99c94712083e04e5…` (unchanged), `scripts/data/orbitv2_build_dev_v5m.py`
+`40344158cbe2ae16…`; tests `test_orbit_v2_devm.py` `e1fd2f774ca90890…`, `test_orbit_v2_context.py`
+`c15e33788fd15342…`, `test_orbit_v2_builder.py` `9648c6205dbfbc6b…`. The pin's move also changed
+`DATA_PIN_SPECS["context_store_pin"]` to `RUNS:orbit/cache/dev_v5m/context_store_pin`, so
+`sentinel/models/orbit_v2/looks.py` is now `05f70a47dfadd8ed…` (was `252af6b474432866…`) and
+`tests/test_orbit_v2_looks.py` `44505c77a62227cc…`; the whole v2 suite plus `tests/test_platform.py` passes.
+- **L-01** `--mode build` refuses unless a lead row (`orbit_arch_v2/dev_v5m_build_gate`, `extra.written_by == "lead"`)
+  pins `extra.reviewed_sha256` equal to the six hashes on disk, and refuses if any `orbit_arch_v2/dev_v5m_build` /
+  `value_reading_build` row exists — once in total, any `--out`. The build row is written immediately before
+  `join_targets`, i.e. before the first value read. Keys-only runs are untouched.
+- **L-03** `context.build_pin` withholds the chip id of every protected row and records `{n, by_store, sha256}` of
+  the withheld list; the pin is written only after a successful `DM.write`, inside the cache
+  (`<cache>/context_store_pin`, `CX.pin_dir(cache)`), is audited there, and dies with the cache on any failure.
+- **L-04** `audit_artefacts` refuses key sets below (100, 100) (`DM.MIN_PROTECTED_IDS`; synthetic tests pass
+  `minimum=(0, 0)`), also compares `row_src_id`, `item_id` and site-dates (`DM.site_date_keys`), audits categorical
+  columns, compares `(store, store_chip_id)` pairs, and parses json (whole strings, keys and id-like tokens) instead
+  of regex-tokenising; the builder audits, writes the outcome into `info.json` (`DM.record_audit`), audits again and
+  raises; `--no-added` is refused in build mode.
+
+**Review hold (lead, 03:34):** the lead commissioned an independent review limited to the rulings-02 diff before
+writing the L-01 gate row, because the builder, `devm.py` and `context.py` are the leakage surface. **Change none of
+the nine files** (`targets.py`, `context.py`, `devm.py`, `stamp.py`, `m7keys.py`, `scripts/data/orbitv2_build_dev_v5m.py`
+and the three test files) until it returns; it hashes them at the start and the end. Member fitting **is** released
+under the rulings-02 conditions: `--fit-scheme base`, `--v1-selection-row 6e7d3d36dcd6`, and the per-claim-target
+family list to the lead before the first comparator validation number.
+
+**§6.4 descriptive block (lead decision 03:44 EST 2026-11-12, implemented before any fit).** The index algorithms,
+the global median, MDN-GLORIA and MDN-official are now fitted on dev_v5m and reported at the look as **descriptive**
+comparators: never a claim comparator, never in a Holm family, every table and registry row marked. Code: new
+`--stage desc` in `scripts/train/orbitv2_comparators.py` (resumable per member; the smoke path fits only
+`DESC_LOCAL`, the two members needing no external file), helpers in `comparators.py`
+(`DESCRIPTIVE`, `descriptive_for`, `fit_index_opt`, `global_median_log10`, `fit_mdn_gloria`, `official_predict`),
+`claims.descriptive_comparators` + `desc_col` with an import-time refusal if a descriptive name ever appears in a
+claim list, `looks.DESCRIPTIVE_PREFIX = "cmpd:"` / `DESCRIPTIVE_MODELS` with `sealed_columns` extended, and the look
+writes `scores/descriptive_comparators.csv`, seals `cmpd:` columns and refuses a freeze whose
+`sealed_models["descriptive"]` differs from the bundle. Applicability: index algorithms and MDN-GLORIA for the four
+base targets, MDN-official for chl-a and TSS, the global median for every claim target; fitted on quantified fit
+rows (R-14b binds the claim families). New hashes: `comparators.py` `3ee0028489a843ce…`, `claims.py`
+`0541414f4bf8ffd9…`, `looks.py` `9de5c375e1e0d131…`, `scripts/train/orbitv2_comparators.py` `6570458c00df5973…`,
+`scripts/eval/orbitv2_test_s.py` `14fd5c8f702a7a1c…`; tests `test_orbit_v2_comparators.py` `76fc75ba9b906d2b…`,
+`test_orbit_v2_cmpscript.py` `1554d35c90e9ae60…`, `test_orbit_v2_claims.py` `075582181b1765c6…`,
+`test_orbit_v2_test_s.py` `687ce2d4601af774…`. All green at 03:59 EST: comparators 15, cmpscript 12, claims 7,
+looks 23, Test-S 10.
+
+**Still held:** the value-reading dev_v5m build (needs the lead's L-01 gate row, written when the lead has the six
+hashes above), every comparator and member fit, A0/A1 (R-19), any freeze, look or claim row.
+
 
 ## 2026-11-11 13:12 EST: dev_v5 built; v2 Test-S layer written (read first)
 

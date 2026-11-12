@@ -11,6 +11,9 @@ Stages, in this order (each one is resumable: a member that has a file is not fi
 runs out the process exits with status 75 and the same command continues):
 
   knn          location kNN, k in {4, 8, 16, 32}                                                  CPU
+  desc         descriptive block of amendment §6.4 (lead decision 2026-11-12): v1's index algorithms,
+               the global median, the GLORIA-trained MDN and the published MDN. Never claim
+               comparators, never in a Holm family; reported as the descriptive block            CPU/GPU
   season       season + location GBM: 16-configuration grid, 3-seed bags                          CPU
   gbm_single   GBM family, single target: 3 feature sets x 16 configurations, 3-seed bags         CPU
   stack        out-of-fold predictions (5 role-block folds of the fit cell) of the inner-best
@@ -30,6 +33,14 @@ Rows. Fit rows: the arms' fit cell (every row with a value). Early stopping: the
 the inner cell). Predictions are stored for every development row outside the fit cell. A base target is scored on
 dev_v5 rows, a new target on every dev_v5m row with a quantified value. No protected row is loaded
 (``devm.load(training=True)``).
+
+Descriptive block (§6.4, lead decision 03:44 EST 2026-11-12). The index algorithms, the global median,
+MDN-GLORIA and MDN-official are fitted and reported at the look as descriptive comparators: they are not in
+``CLAIM``, never enter a Holm family and never select anything, and their columns carry the prefix ``cmpd:`` so
+that no claim path can read them. They are defined where their form exists (``comparators.descriptive_for``): the
+index algorithms and MDN-GLORIA for the four base targets, the published MDN for chl-a and TSS, the global median
+for every claim target. They are fitted on quantified fit rows only (R-14b's two censoring variants bind the claim
+families).
 
 Targets. The single-target GBM is fitted for every head of the A1 arms (its out-of-fold predictions are the
 stacking features, and the joint MDN_B head covers every head). Every other member, the selection and the final
@@ -85,7 +96,7 @@ from sentinel.models.orbit_v2 import stamp as ST  # noqa: E402
 from sentinel.models.orbit_v2 import targets as T  # noqa: E402
 
 EXIT_RESUME = 75
-STAGES = ("knn", "season", "gbm_single", "stack", "gbm_stacked", "mdn", "select", "finalize")
+STAGES = ("knn", "desc", "season", "gbm_single", "stack", "gbm_stacked", "mdn", "select", "finalize")
 GPU_STAGES = ("mdn", "finalize")
 PLAN_REF = "docs/preregistration/orbit_arch_v2_amendment.md §2.5, §3.5; lead rulings R-10..R-14b; " + PL.PLAN_REF
 EXPERIMENT = "orbit_v2_cmp_{v}"
@@ -99,6 +110,7 @@ TRACK_N = ("tp", "tn", "doc")                      # the targets with a trophic-
 CHAIN_INPUTS = ("chla", "secchi")
 CHAINS = ("mdn_b", "gbm")                          # R-11: both chains are members
 CLAIM = ("mdn_b", "gbm", "knn", "mdn_b+gbm", "season_loc_gbm", "trophic_ols")
+DESC_PREFIX = "desc:"                              # key of a descriptive prediction inside predict_rows
 SMALL_LAKE_KM2 = 1.0                               # protocol §11.4, amendment §1.7
 CLARIFICATION_01 = "34f85b83fe8580d91996d207b33d5b55da462bbb5282cc0cd2534449b79761a3"
 MIN_FREE_GB, PROJECTED_GB = 60.0, 3.0              # R-25
@@ -106,9 +118,13 @@ ARM_SCHEMES = ("base", "recent")                   # R-19: the arms' fit scheme 
 HEAD_ARM = "a1_c1"                                 # any A1 configuration: the head list does not depend on it
 
 
+DESC_LOCAL = ("index_opt", "global_median")        # the descriptive members fitted from dev_v5m rows alone
+
+
 def full_limits() -> dict:
     """The ruled families. Only a smoke test or a unit test uses anything smaller."""
-    return {"grid": tuple(range(len(C.GBM_GRID))), "feature_sets": tuple(C.GBM_FEATURE_SETS), "ks": tuple(C.KNN_KS),
+    return {"desc": tuple(C.DESCRIPTIVE),
+            "grid": tuple(range(len(C.GBM_GRID))), "feature_sets": tuple(C.GBM_FEATURE_SETS), "ks": tuple(C.KNN_KS),
             "mdn": tuple(C.mdn_members()), "max_rounds": C.GBM_MAX_ROUNDS, "threads": min(6, BL.N_THREADS),
             "member_seeds": tuple(C.GBM_MEMBER_SEEDS), "selected_seeds": tuple(C.GBM_SELECTED_SEEDS)}
 
@@ -392,6 +408,67 @@ def run_knn(d, root: Path, budget: Budget, log=print) -> bool:
     return True
 
 
+# ------------------------------------------------------------------------ descriptive block (§6.4, no claim role)
+
+def run_desc(d, root: Path, device: str, budget: Budget, log=print) -> bool:
+    """§6.4's descriptive comparators: v1's index algorithms, the global median, the GLORIA-trained MDN and the
+    published MDN, each where its form exists. Fitted on quantified fit rows; never a claim comparator."""
+    names = LIM["desc"]
+    base = [t for t in d.claim if t in D.TARGETS]
+    todo = [t for t in base if "index_opt" in names and not mfile(root, "desc", t, "index_opt").exists()]
+    if todo:
+        if budget.out():
+            return False
+        for t in todo:
+            begin(mfile(root, "desc", t, "index_opt"), budget)
+        y = {t: labels(d, t, None) for t in base}
+        pr, info = C.fit_index_opt(d.X["v1"][d.fit], {t: v[d.fit] for t, v in y.items()},
+                                   d.X["v1"][d.inner], {t: v[d.inner] for t, v in y.items()})
+        dump(mfile(root, "desc", "base", "index_opt").with_suffix(".pkl"), {"predict": pr, "info": info})
+        p = pr(d.df[d.keep], C.index_inputs(d.X["v1"])[d.keep])
+        for t in todo:
+            save_member(mfile(root, "desc", t, "index_opt"), d, p[t], name="index_opt", target=t,
+                        block=C.DESCRIPTIVE_BLOCK, index=info.get(t, {}),
+                        file=str(Path("desc") / "base" / "index_opt.pkl"))
+        log(f"{time.strftime('%H:%M:%S')} desc/index_opt: {sorted(info)}")
+    for t in (d.claim if "global_median" in names else []):
+        f = mfile(root, "desc", t, "global_median")
+        if f.exists():
+            continue
+        if budget.out():
+            return False
+        begin(f, budget)
+        med = C.global_median_log10(labels(d, t, None)[d.fit])
+        save_member(f, d, np.full(int(d.keep.sum()), med), name="global_median", target=t,
+                    block=C.DESCRIPTIVE_BLOCK, median_log10=med)
+        log(f"{time.strftime('%H:%M:%S')} desc/global_median/{t}: {med:.4f}")
+    for t in (base if "mdn_gloria" in names else []):
+        f = mfile(root, "desc", t, "mdn_gloria")
+        if f.exists():
+            continue
+        if budget.out():
+            return False
+        begin(f, budget)
+        model, info = C.fit_mdn_gloria(t, device=device, log=lambda *a: None)
+        dump(f.with_suffix(".pkl"), {"model": model, "info": info})
+        save_member(f, d, model.predict(C.mdn_gloria_inputs(d.rw3[d.keep])), name="mdn_gloria", target=t,
+                    block=C.DESCRIPTIVE_BLOCK, file=str(f.with_suffix(".pkl").relative_to(root)), **info)
+        log(f"{time.strftime('%H:%M:%S')} desc/mdn_gloria/{t}: {info['n_fitted']} GLORIA rows")
+    todo = [t for t in d.claim if "mdn_official" in names and "mdn_official" in C.descriptive_for(t)
+            and not mfile(root, "desc", t, "mdn_official").exists()]
+    if todo:
+        if budget.out():
+            return False
+        model = C.official_mdn()
+        for t in todo:
+            begin(mfile(root, "desc", t, "mdn_official"), budget)
+            save_member(mfile(root, "desc", t, "mdn_official"), d, C.official_predict(model, d.rw3[d.keep], t),
+                        name="mdn_official", target=t, block=C.DESCRIPTIVE_BLOCK,
+                        weights=str(Path(*C.OFFICIAL_DIR)), bands=list(model.MSI_BANDS))
+        log(f"{time.strftime('%H:%M:%S')} desc/mdn_official: {todo}")
+    return True
+
+
 # ----------------------------------------------------------------------------------------------- MDN_B
 
 def mdn_fit(d, inp: str, n_iter: int, x_log: bool, cols: list, rows: np.ndarray, device: str, seed: int = 0):
@@ -622,8 +699,19 @@ def finalize(d, root: Path, device: str, budget: Budget, *, ntu: np.ndarray, n_b
         preds[t]["trophic_ols"] = members[best][0]
         bundle[t]["trophic_ols"] = {"member": best, "coef": members[best][1], "chain": chain, "censoring": v}
         chains[t] = {"selected": best, "scores": scores}
+    # the descriptive block of §6.4 (lead decision 2026-11-12): fitted by the desc stage, reported, never a claim
+    desc = {t: {} for t in done}
+    for t in done:
+        for name in [n for n in C.descriptive_for(t) if n in LIM["desc"]]:
+            f = mfile(root, "desc", t, name)
+            if not f.exists():
+                raise SystemExit(f"missing descriptive member {f}: run --stage desc before finalize")
+            p, meta = load_member(f, d)
+            preds[t][DESC_PREFIX + name] = p
+            desc[t][name] = {"meta": meta, "file": meta.get("file")}
     # validation rows (the input of scripts/train/orbitv2_power.py and of the unit script) and their scores
     small = small_lake(d.df)
+    desc_cols = sorted({n for t in done for n in C.descriptive_for(t) if n in LIM["desc"]})
     tabs, scores = [], []
     for t in done:
         jt = d.targets.index(t)
@@ -634,18 +722,27 @@ def finalize(d, root: Path, device: str, budget: Budget, *, ntu: np.ndarray, n_b
                                 "added": d.added[m]})
             for c in CLAIM:
                 tab[f"cmp:{c}"] = expand(d, preds[t][c])[m] if c in preds[t] else np.nan
+            for c in desc_cols:                       # "cmpd:": a descriptive column no claim path reads
+                k = DESC_PREFIX + c
+                tab[f"cmpd:{c}"] = expand(d, preds[t][k])[m] if k in preds[t] else np.nan
             tabs.append(tab)
             if not len(tab):
                 continue
-            pp = {c: tab[f"cmp:{c}"].to_numpy(float) for c in CLAIM if c in preds[t]}
-            sc, _ = E.score_models(tab["y"].to_numpy(float), pp, tab["block"].to_numpy(), n_boot=n_boot)
-            scores.append(sc.assign(target=t, cell=cell, n=int(len(tab)), selection_cell=cell == sel[t]["cell"]))
+            for block, cols, pref in (("claim", CLAIM, "cmp:"), (C.DESCRIPTIVE_BLOCK, desc_cols, "cmpd:")):
+                pp = {c: tab[f"{pref}{c}"].to_numpy(float) for c in cols
+                      if (pref == "cmp:" and c in preds[t]) or (pref == "cmpd:" and DESC_PREFIX + c in preds[t])}
+                if not pp:
+                    continue
+                sc, _ = E.score_models(tab["y"].to_numpy(float), pp, tab["block"].to_numpy(), n_boot=n_boot)
+                scores.append(sc.assign(target=t, cell=cell, n=int(len(tab)), block=block,
+                                        selection_cell=cell == sel[t]["cell"]))
     val = pd.concat(tabs, ignore_index=True)
     val.to_parquet(root / "val_rows.parquet", index=False)
     scores = pd.concat(scores, ignore_index=True)
     scores.to_csv(root / "val_scores.csv", index=False)
     dump(root / "bundle.pkl", {"targets": d.targets, "claim_targets": done, "fit_scheme": d.fit_scheme,
                                "comparators": bundle, "selection": sel, "chains": chains,
+                               "descriptive": desc, "descriptive_block": C.DESCRIPTIVE_BLOCK,
                                "knn_fit": {"lat": d.lat[d.fit], "lon": d.lon[d.fit]}})
     skip = ("SHA256SUMS", "comparators.json")
     sums = {rel(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob("*"))
@@ -653,6 +750,12 @@ def finalize(d, root: Path, device: str, budget: Budget, *, ntu: np.ndarray, n_b
     (root / "SHA256SUMS").write_text("".join(f"{h}  {p}\n" for p, h in sums.items()))
     out = {"fit_scheme": d.fit_scheme, "targets": d.targets, "claim_targets": done, "head_counts": d.head_counts,
            "selection": sel, "chains": chains, "n_val_rows": int(len(val)), "rows_sha": d.rows_sha,
+           "claim_comparators": list(CLAIM),
+           "descriptive_block": {"rule": C.DESCRIPTIVE_BLOCK, "names": list(C.DESCRIPTIVE),
+                                 "fitted": list(LIM["desc"]),
+                                 "per_target": {t: [n for n in C.descriptive_for(t) if n in LIM["desc"]]
+                                                for t in done},
+                                 "column_prefix": "cmpd:", "in_holm_family": False, "claim_comparator": False},
            "sha256sums_sha256": hashlib.sha256((root / "SHA256SUMS").read_bytes()).hexdigest()}
     PL.write_json(root / "comparators.json", out)
     return {"summary": out, "scores": scores, "val": val}
@@ -685,7 +788,9 @@ def verify_sums(root: Path) -> str:
 
 
 def bundle_feature_sets(bundle: dict) -> list:
-    return sorted({e[fam]["spec"]["feature_set"] for e in bundle["comparators"].values() for fam in ("gbm",)})
+    """The feature sets ``predict_rows`` needs; "v1" is always included (the §6.4 index comparators read it)."""
+    return sorted({e[fam]["spec"]["feature_set"] for e in bundle["comparators"].values() for fam in ("gbm",)}
+                  | {"v1"})
 
 
 def predict_rows(root: Path, x: SimpleNamespace, bundle: dict | None = None, device: str | None = None) -> dict:
@@ -731,6 +836,19 @@ def predict_rows(root: Path, x: SimpleNamespace, bundle: dict | None = None, dev
         if e:                                   # R-11: the chain reads the chain's own chl-a and Secchi comparator
             out[t]["trophic_ols"] = C.ols_predict(np.asarray(e["coef"], float), out["chla"][e["chain"]],
                                                   out["secchi"][e["chain"]])
+    official = None
+    for t in b["claim_targets"]:                # §6.4 descriptive block, under keys "desc:<name>"
+        for name, e in b.get("descriptive", {}).get(t, {}).items():
+            if name == "index_opt":
+                p = member(e["file"])["predict"](None, C.index_inputs(x.X["v1"]))[t]
+            elif name == "global_median":
+                p = np.full(x.n, float(e["meta"]["median_log10"]))
+            elif name == "mdn_gloria":
+                p = member(e["file"])["model"].predict(C.mdn_gloria_inputs(x.rw3))
+            else:
+                official = official or C.official_mdn()
+                p = C.official_predict(official, x.rw3, t)
+            out[t][DESC_PREFIX + name] = np.asarray(p, float)
     return out
 
 
@@ -841,6 +959,7 @@ def check_disk(path: str = "/") -> float:
 def smoke_limits() -> dict:
     lim = full_limits()
     lim.update(grid=(0,), feature_sets=("v1+ring+context_dates",), ks=(4,), max_rounds=20, member_seeds=(0,),
+               desc=DESC_LOCAL,          # the smoke path reads no GLORIA table and no published weight file
                mdn=(("12band+context+ring", 200, False, "joint"),))
     return lim
 
@@ -849,6 +968,8 @@ def run_stage(stage: str, d, root: Path, device: str, budget: Budget, *, ntu=Non
     """(complete, result of ``finalize`` or the selection or None)."""
     if stage == "knn":
         return run_knn(d, root, budget), None
+    if stage == "desc":
+        return run_desc(d, root, device, budget), None
     if stage in ("season", "gbm_single", "gbm_stacked"):
         return run_gbm(d, root, stage, budget), None
     if stage == "stack":

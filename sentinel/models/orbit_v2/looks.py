@@ -153,7 +153,8 @@ DATA_PIN_SPECS = {
     "wbd_huc12": ("wbd_huc12", ["huc12.parquet"]),
     "gloria_srf": ("gloria", ["srf_info.parquet"]),
     "mdn_official_weights": ("RAW:mdn_stream_weights/MSI/x2025", ["**/*"]),
-    "context_store_pin": ("RUNS:orbit/v2/context_store_pin", ["chips.parquet", "pin.json"]),
+    # L-03: the pin lives inside the dev_v5m cache, so the artefact audit covers it
+    "context_store_pin": ("RUNS:orbit/cache/dev_v5m/context_store_pin", ["chips.parquet", "pin.json"]),
     "m7_keys_list": ("RUNS:lite/counts_arch_v2", ["c2_teacher_scored_m2_test_lake_keys.csv"]),
 }
 REQUIRED_PINS = tuple(DATA_PIN_SPECS)
@@ -455,6 +456,8 @@ PRED_SUFFIXES = (".parquet", ".npz", ".json")
 CELL_TABLE_GLOB = "cell_*.parquet"
 V2_MODEL, V1_MODEL, TRACK_N_MODEL = "v2", "v1", "track_n"
 COMPARATOR_PREFIX = "cmp:"
+DESCRIPTIVE_PREFIX = "cmpd:"       # §6.4 descriptive comparators: never a claim comparator, never in a family
+DESCRIPTIVE_MODELS = ("index_opt", "global_median", "mdn_gloria", "mdn_official")   # lead decision 2026-11-12
 
 
 def member_columns(model: str) -> list[str]:
@@ -473,7 +476,11 @@ def sealed_columns(sealed_models: dict) -> list[str]:
     cols = [V1_MODEL] + [f"{V1_MODEL}@s{i}" for i in range(n1)] + member_columns(V2_MODEL)
     if sealed_models.get("track_n"):
         cols += member_columns(TRACK_N_MODEL)
-    return cols + [f"{COMPARATOR_PREFIX}{c}" for c in comps]
+    cols += [f"{COMPARATOR_PREFIX}{c}" for c in comps]
+    bad = [c for c in sealed_models.get("descriptive", []) if c not in DESCRIPTIVE_MODELS]
+    if bad:
+        raise ProtectedDataError(f"{bad} is not a §6.4 descriptive comparator {DESCRIPTIVE_MODELS}")
+    return cols + [f"{DESCRIPTIVE_PREFIX}{c}" for c in sealed_models.get("descriptive", [])]
 
 
 def check_prediction_columns(pred_dir: Path, required) -> int:

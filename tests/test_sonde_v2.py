@@ -225,6 +225,13 @@ def test_rule_identical_for_e2_and_e2b_and_cross_fit():
 
 # ----------------------------------------------------------------------------- Chronos-2-cov input builder
 
+def _stub_data(variables, weather=None, issue_start=None):
+    """Minimal stand-in for SondeDataV2: enough for the F-03 usability mask of the Chronos override."""
+    vs = list(variables)
+    return SimpleNamespace(weather=weather, cube=SimpleNamespace(variables=vs, var_index=vs.index),
+                           ref_issue_start=np.zeros((1, len(vs)), np.int64) if issue_start is None else issue_start)
+
+
 def test_chronos_cov_appends_known_future_rows():
     from sentinel.models.sonde.chronos import ChronosConfig, ChronosForecaster
     from sentinel.models.sonde_v2.chronos_cov import ChronosCovForecaster
@@ -238,7 +245,7 @@ def test_chronos_cov_appends_known_future_rows():
     f = ChronosCovForecaster(pipe, cfg, nwp_x=nwp_x)
     base = {"context": torch.zeros(2, 8), "future_covariates": torch.full((2, 14), float("nan")),
             "n_targets": 2, "n_covariates": 0, "n_future_covariates": 0}
-    data = SimpleNamespace(weather=np.ones((S, T, 6), np.float32))
+    data = _stub_data(["a", "b"], weather=np.ones((S, T, 6), np.float32))
     with mock.patch.object(ChronosForecaster, "prepared_inputs", return_value=([dict(base)], [["a", "b"]])):
         inputs, tv = f.prepared_inputs(data, 0, np.array([20]), ["a", "b"])
     inp = inputs[0]
@@ -382,6 +389,151 @@ def test_reference_window_issue_rule(synth_v2):
     n = data.n_dropped_ref_window[("temp_c_mean", "train")]
     assert n["rows"] >= 2 * 700 and set(n["scored"]) == set(data.horizons)   # sites 0 and 4..: first 771 issue days
     assert 3 not in set(data.rows("do_mgl_mean", "train").si.tolist())
+
+
+def _late_window(data, site: int, var: str, issue_start: int):
+    """Copy of ``data`` whose reference window for (site, var) ends later than the rows of other variables, i.e.
+    the case of F-03: the climatology of ``var`` contains days after those issue days."""
+    from copy import copy
+
+    from sentinel.models.sonde_v2 import prep as PR
+
+    d = copy(data)
+    d.ref_issue_start = data.ref_issue_start.copy()
+    d.ref_issue_start[site, data.cube.var_index(var)] = issue_start
+    d._rows, d._bl = {}, {}
+    assert PR.window_end(d)[site, data.cube.var_index(var)] == issue_start - PR.REF_EMBARGO
+    return d
+
+
+def test_f03_window_end_and_usable_mask(synth_v2):
+    """F-03 (lead ruling of 2026-11-12): a climatology-derived input of variable u may be used only from the end
+    of u's own reference window; the variable's own forecast rows are stricter (issue rule = window end + 42 d)."""
+    from sentinel.models.sonde_v2 import prep as PR
+
+    data, c = synth_v2, synth_v2.cube
+    jt = c.var_index("temp_c_mean")
+    we = PR.window_end(data)
+    assert np.array_equal(we, data.ref_issue_start - PR.REF_EMBARGO)
+    assert we[0, jt] == 730 and data.ref_issue_start[0, jt] == 772
+    si = np.array([0, 0, 0, 2])
+    ti = np.array([729, 730, 900, 5000])
+    u = PR.clim_usable(data, si, ti, variables=["temp_c_mean"])[:, 0]
+    assert u.tolist() == [False, True, True, False]        # site 2 has no temperature climatology at all
+    assert PR.clim_usable(data, si, ti).shape == (4, len(c.variables))
+    clean = PR.window_ends_in_train_block(data)
+    assert clean[0, jt] and not clean[2, jt]               # no climatology -> not a clean site-variable
+    late = _late_window(data, 0, "do_mgl_mean", 5600)                  # window ends inside the val block
+    assert not PR.window_ends_in_train_block(late)[0, c.var_index("do_mgl_mean")]
+    assert not PR.clim_usable(late, np.array([0]), np.array([4000]), variables=["do_mgl_mean"])[0, 0]
+
+
+def test_f03_gbm_blanks_the_context_anomaly_only(synth_v2):
+    """The GBM feature table keeps every row but blanks the context anomaly of a variable whose window has not
+    ended; raw levels, the target's own columns and the other variables stay untouched."""
+    from sentinel.models.sonde_v2 import prep as PR
+    from sentinel.models.sonde_v2.gbm_nwp import GBMNWPConfig, SondeGBMNWP, blank_unusable_context
+
+    data, x = synth_v2, _synth_product(synth_v2)
+    late = _late_window(data, 0, "do_mgl_mean", 4000)
+    m = SondeGBMNWP(GBMNWPConfig(quantile_levels=7, max_rounds=3, early_stopping_rounds=3, num_threads=2,
+                                 es_max_rows=300), horizons=(3,))
+    fb = m._builder(late)
+    si, ti, *_ = m.labelled_rows(late, "temp_c_mean", 3, FIT, cap=None, salt=0)
+    X = fb.table("temp_c_mean", si, ti, 3, blocks=m.blocks_h(late, "temp_c_mean", x, 3))
+    before = X.copy()
+    rec = blank_unusable_context(X, late, si, ti, target="temp_c_mean")
+    bad = (si == 0) & (ti < 4000 - PR.REF_EMBARGO)
+    no_do = si == 3                                                   # site 3 never observed DO: no climatology
+    assert bad.any() and no_do.any()
+    assert rec["n_rows_blanked"] == int((no_do | bad).sum()) > 0
+    assert rec["blanked_per_variable"]["do_mgl_mean"] == int((bad | no_do).sum())
+    assert rec["blanked_per_variable"]["do_mgl_min"] == int(no_do.sum())
+    assert "spcond_uscm_mean" not in rec["blanked_per_variable"]       # window ends before every row of it
+    assert X["anom0_do_mgl_mean"][bad].isna().all()
+    keep = ~(bad | no_do)
+    assert X["anom0_do_mgl_mean"][keep].equals(before["anom0_do_mgl_mean"][keep])
+    for c in ("anom0_temp_c_mean",):                                  # the target is excluded from the context
+        assert c not in X.columns
+    for c in ("last", "anom0", "sanom0", "anom_mean7", "logq", "clim_tgt", "clim_std_tgt", "doy_sin"):
+        assert X[c].equals(before[c]), c                              # target block, raw levels: untouched
+    assert set(rec["columns"]) == {f"anom0_{v}" for v in data.cube.variables
+                                   if v not in PR.NOT_MODELLED and v != "temp_c_mean"}
+    with pytest.raises(RuntimeError, match="issue rule"):              # a row before the target's own window
+        blank_unusable_context(X.copy(), late, np.array([0]), np.array([10]), target="temp_c_mean")
+    # the same blanking runs inside the fit and is recorded
+    out = m.fit_var_nwp(late, "temp_c_mean", train_sites=FIT, es_sites=ES, nwp_fit=x, log=lambda s: None)
+    assert out[3]["blanked"]["fit"]["n_rows_blanked"] == rec["n_rows_blanked"]
+    assert out[3]["blanked"]["fit"]["blanked_per_variable"]["do_mgl_mean"] == int((bad | no_do).sum())
+    assert out[3]["n_fit"] == out[3]["n_fit_total"] == si.size         # G-2: no row is dropped by the blanking
+
+
+def test_f03_pooled_scale_floor_drops_val_block_windows(synth_v2):
+    """The pooled GBM scale floor is computed only from fit sites whose reference window ends in the train
+    block, so no val-block observation enters a cross-site constant."""
+    from sentinel.models.sonde_v2.gbm_nwp import GBMNWPConfig, SondeGBMNWP
+
+    data, x = synth_v2, _synth_product(synth_v2)
+    kw = dict(max_rounds=3, early_stopping_rounds=3, num_threads=2, es_max_rows=300)
+    m = SondeGBMNWP(GBMNWPConfig(quantile_mode="location_scale", **kw), horizons=(3,))
+    m.fit_var_nwp(data, "temp_c_mean", train_sites=FIT, es_sites=ES, nwp_fit=x, log=lambda s: None)
+    rec = m.scale_floor_sites["temp_c_mean"]
+    assert rec["n_fit_sites"] == FIT.size and rec["n_used"] == FIT.size - 1      # site 2 has no climatology
+    late = _late_window(data, 0, "temp_c_mean", 5600)                            # window ends in the val block
+    m2 = SondeGBMNWP(GBMNWPConfig(quantile_mode="location_scale", **kw), horizons=(3,))
+    m2.fit_var_nwp(late, "temp_c_mean", train_sites=FIT, es_sites=ES, nwp_fit=x, log=lambda s: None)
+    assert m2.scale_floor_sites["temp_c_mean"]["n_used"] == FIT.size - 2
+    assert m2.scale_floor["temp_c_mean"] != rec["value"]
+
+
+def test_f03_tensor_batch_blanks_every_channel_of_the_variable(synth_v2):
+    """The network inputs of a variable whose window has not ended are blanked: anomaly, site level, observed
+    flag, last anomaly, target-day climatology and its three per-variable static columns. The target of such a
+    variable is already NaN (the issue rule is stricter), so no label is affected."""
+    data = synth_v2
+    late = _late_window(data, 0, "do_mgl_mean", 5600)          # window ends inside the val block
+    ten = _tensors(late)
+    k = ten.variables.index("do_mgl_mean")
+    V = len(ten.variables)
+    si = np.array([0, 0, 1])
+    ti = np.array([3000, 5700, 5700])
+    ok = ten.usable(si, ti)
+    assert ok[:, k].tolist() == [False, True, True]
+    b = ten.batch(si, ti, use="train")
+    assert b["n_rows_blanked"] == 1 and b["n_blanked"] >= 1
+    assert not b["x_dyn"][0, :, [k, V + k, 2 * V + k]].any()        # anomaly, level and observed flag
+    assert b["x_dyn"][1, :, [k, V + k, 2 * V + k]].any()
+    assert b["a_last"][0, k] == 0.0 and not b["clim_ok"][0, :, k].any()
+    assert b["clim_ok"][1, :, k].all() and np.isnan(b["y"][0, :, k]).all()
+    n_base = b["x_static"].shape[1] - 3 * V
+    assert not b["x_static"][0, n_base + 3 * k: n_base + 3 * k + 3].any()
+    assert b["x_static"][1, n_base + 3 * k: n_base + 3 * k + 3].any()
+    other = ten.variables.index("temp_c_mean")
+    assert b["x_dyn"][0, :, [other, V + other]].any() and b["clim_ok"][0, :, other].any()
+    assert ten.floor_source == "reference windows ending in the train block"
+    clean = _tensors(data)
+    assert ten.st.floor[k] != clean.st.floor[k]                     # the val-block window left the pooled floor
+    assert ten.st.floor[other] == clean.st.floor[other]
+
+
+def test_f03_chronos_leaves_an_unusable_variable_out_of_the_row(synth_v2):
+    """Chronos-2-cov: a variable whose window has not ended by the issue day is not a target of that row at all,
+    so its known-future climatology covariate cannot reach the other variables' forecasts."""
+    from sentinel.models.sonde.chronos import ChronosConfig
+    from sentinel.models.sonde_v2.chronos_cov import ChronosCovForecaster
+    from sentinel.models.sonde_v2.prep import NOT_MODELLED
+
+    data = _late_window(synth_v2, 0, "do_mgl_mean", 4000)
+    vs = [v for v in data.cube.variables if v not in NOT_MODELLED]
+    f = ChronosCovForecaster(_chronos_pipe(), ChronosConfig(mode="multi", context=8, future_clim=True),
+                             nwp_x=_synth_product(data))
+    ti = np.array([3000, 4200])
+    inputs, tv = f.prepared_inputs(data, 0, ti, vs)
+    assert "do_mgl_mean" not in tv[0] and "do_mgl_mean" in tv[1]
+    assert "temp_c_mean" in tv[0] and len(tv[0]) == len(tv[1]) - 1
+    assert inputs[0]["n_targets"] == len(tv[0]) and inputs[1]["n_targets"] == len(tv[1])
+    assert inputs[0]["context"].shape[0] == 2 * len(tv[0]) + len(f.fields)
+    assert f.n_blanked >= 1
 
 
 def test_do_pctsat_transform():
@@ -763,7 +915,8 @@ def test_chronos_cov_never_reads_the_transformed_target():
     f = ChronosCovForecaster(_chronos_pipe(), ChronosConfig(mode="multi", context=8),
                              nwp_x=np.zeros((1, 30, 7, len(NWP.FIELDS)), np.float32))
     with mock.patch.object(ChronosForecaster, "prepared_inputs", return_value=([None], [["a"]])) as p:
-        f.prepared_inputs(SimpleNamespace(weather=None), 0, np.array([20]), ["temp_c_mean", "do_pctsat", "do_mgl_mean"])
+        f.prepared_inputs(_stub_data(["temp_c_mean", "do_pctsat", "do_mgl_mean"]), 0, np.array([20]),
+                          ["temp_c_mean", "do_pctsat", "do_mgl_mean"])
     assert p.call_args[0][3] == ["temp_c_mean", "do_mgl_mean"]
 
 

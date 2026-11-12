@@ -263,3 +263,43 @@ def test_writer_and_reader_share_the_core(tmp_path, monkeypatch):
     for roles in (("test",), ("reserved",), ("train", "test")):
         with pytest.raises(ED.EAProtectedError):
             ED.load_ea(roles=roles)
+
+
+def test_tie_break_stations_lists_only_the_multi_role_cases():
+    """Lead ruling E-2 (confirmed 2026-11-12): most closed role wins, and the affected stations are countable so that a
+    later catalogue build in which the rule bites can be disclosed before any fit."""
+    role_of = {"g1": "train", "g2": "test", "g3": "val"}
+    st = ES.station_table(["e1", "e2", "e3", "x_multi", "x_single"],
+                          {"e1": "g1", "e2": "g2", "e3": "g3"}, role_of,
+                          {"e1": "1", "e2": "2", "e3": "3", "x_multi": "1", "x_single": "1"},
+                          {"x_multi": ["e1", "e2", "e3"], "x_single": ["e1"]})
+    assert st["x_multi"]["status"] == "test" and st["x_single"]["status"] == "train"
+    assert ES.tie_break_stations(st, role_of) == ["x_multi"]
+    b = _synthetic_split()
+    assert ES.tie_break_stations(b["stations"], b["role_of_group"]) == []     # 0 stations of this catalogue
+
+
+def test_m1_test_groups_must_be_a_list_but_may_be_empty():
+    """Lead ruling E-3: an empty draw is valid; a malformed field is a hard failure, never a warning."""
+    b = _synthetic_split()
+    assert ES.verify_m1(ES.seal_m1(b, []), b) == []
+    tampered = {**ES.seal_m1(b, []), "m1_test_groups": "g1"}
+    with pytest.raises(ES.SplitError, match="sha256"):          # tampering is caught by the hash first
+        ES.verify_m1(tampered, b)
+    bad = dict(tampered)                                         # a self-consistent file with a malformed field
+    bad["sha256"] = ES._sha_of(bad, bad["core_keys"])
+    with pytest.raises(ES.SplitError, match="must be a list"):
+        ES.verify_m1(bad, b)
+
+
+def test_us_common_refuses_an_override_or_a_non_training_role():
+    """Lead ruling E-4: the 1 km rule is symmetric and is not overridden per run; no test role or test block."""
+    from sentinel.hydromet_sota import ea_data as ED
+
+    for kw in ({"max_snap_m": 500.0}, {"max_snap_m": None}):
+        with pytest.raises(ED.EAProtectedError, match="reach-distance rule"):
+            ED.load_us_common(**kw)
+    with pytest.raises(ED.EAProtectedError, match="training-grade"):
+        ED.load_us_common(roles=("test",))
+    with pytest.raises(ED.EAProtectedError, match="training-grade"):
+        ED.load_us_common(blocks=("test",))

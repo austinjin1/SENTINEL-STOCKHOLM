@@ -196,6 +196,36 @@ def test_families_labels_statuses_and_divisors():
     assert res["TrackN"]["endpoints"] == {} and res["TrackN"]["labels"] == []
 
 
+def test_descriptive_comparators_are_reported_and_never_in_a_family():
+    """§6.4 block (lead decision 2026-11-12): MdSA with an interval per descriptive comparator, marked as
+    descriptive, on the endpoint's own rows; they are in no family and no Holm correction."""
+    from sentinel.models.orbit_v2 import looks as LK
+
+    tab = _table()
+    rng = np.random.default_rng(7)
+    for name in LK.DESCRIPTIVE_MODELS:
+        tab[CL.desc_col(name)] = tab["y"] + rng.normal(0, 0.4, len(tab))
+    tab.loc[tab["target"] == "tp", CL.desc_col("mdn_official")] = np.nan      # no published head for TP
+    d = CL.descriptive_comparators(tab, "chla", n_boot=200)
+    assert len(d) == len(LK.DESCRIPTIVE_MODELS) and set(d["model"]) == {CL.desc_col(n) for n in LK.DESCRIPTIVE_MODELS}
+    assert (d["block"] == CL.DESCRIPTIVE_BLOCK).all() and not d["claim_comparator"].any()
+    assert not d["in_holm_family"].any() and (d["n"] == 600).all() and np.isfinite(d["mdsa"]).all()
+    assert (d["mdsa_ci_low"] <= d["mdsa"]).all() and (d["mdsa"] <= d["mdsa_ci_high"]).all()
+    small = CL.descriptive_comparators(tab, "chla", stratum="small_lake", n_boot=200)
+    assert (small["stratum"] == "small_lake").all() and (small["n"] == 200).all()
+    tp = CL.descriptive_comparators(tab, "tp", n_boot=200)
+    assert set(tp["model"]) == {CL.desc_col(n) for n in LK.DESCRIPTIVE_MODELS if n != "mdn_official"}
+    none = CL.descriptive_comparators(tab.drop(columns=[CL.desc_col(n) for n in LK.DESCRIPTIVE_MODELS]), "chla")
+    assert len(none) == 1 and none["model"].isna().all() and "no descriptive comparator" in none["note"].iloc[0]
+    for f in CL.FAMILIES.values():                       # no family, in any form, names a descriptive comparator
+        assert not set(f["comparators"]) & set(LK.DESCRIPTIVE_MODELS)
+    cols = LK.sealed_columns({"v1_networks": N_V1, "v2": True, "track_n": True,
+                              "comparators": list(CL.TRACK_N_COMPARATORS), "descriptive": ["index_opt"]})
+    assert cols[-1] == "cmpd:index_opt" and sum(c.startswith("cmpd:") for c in cols) == 1
+    with pytest.raises(Exception, match="descriptive comparator"):
+        LK.sealed_columns({"v1_networks": 1, "v2": True, "comparators": ["mdn_b"], "descriptive": ["mdn_b"]})
+
+
 def test_descriptive_strata_and_intervals():
     tab = _table()
     g = CL.endpoint_rows(tab, "chla")

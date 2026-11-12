@@ -29,6 +29,31 @@ needs_split = pytest.mark.skipif(not SPLIT_BUILT, reason="the v2 split has not b
 # un-skip them: they stay in the file as the record of what they asserted, and they SKIP ALWAYS.
 # What they asserted is now asserted by the guard's own re-check on every real call (G-9) and is
 # tested on synthetic frames in tests/test_chemtox_arch_v2_guard.py.
+def _skip_if_pins_exist() -> None:
+    """Ruling G-2 / G-18: a test that describes the PRE-PINS state skips once the pins exist.
+
+    The guard suite has the same helper. These tests are not deleted and are never made to pass by
+    reading anything: the skip comes before any call that could reach a protected table, and the
+    reason names the ruling.
+    """
+    if G.pins_path().exists():
+        pytest.skip("ruling G-2/G-18: the pins file exists, so the pre-pins state this test "
+                    "describes no longer holds; it is kept as the record and skipped rather than "
+                    "made to pass by a read")
+
+
+def _skip_if_any_block_authorised() -> None:
+    """G-18: the look-state tests also skip once a block has been authorised."""
+    _skip_if_pins_exist()
+    for b in G.BLOCKS:
+        if (G.RUNS / b / "AUTHORISED.json").is_file():
+            pytest.skip(f"ruling G-2/G-18: {b} has been authorised, so the pre-look state this "
+                        f"test describes no longer holds")
+    if Path(G.LABELS_PATH).exists():
+        pytest.skip("ruling G-2/G-18: the protected-labels artefact exists, so a look has been "
+                    "authorised and the pre-look state this test describes no longer holds")
+
+
 reads_ecotox = pytest.mark.skip(
     reason="ruling G-10: arch_v2.auxiliary_rows() reads ecotox_aquatic.parquet directly, which "
            "ruling N2 makes a protocol breach for T1/T6 work. There is no opt-in. The same "
@@ -285,6 +310,7 @@ def test_guard_does_not_import_or_touch_frozen_track_code():
 
 def test_the_stamp_is_partial_so_nothing_is_unlocked():
     """The lead did not write the pins file, so verify_freeze() must keep raising."""
+    _skip_if_pins_exist()
     assert not G.pins_path().exists()
     assert not G.freeze_record_path().exists()
     with pytest.raises(G.ProtectedBlockError, match="not been stamped"):
@@ -294,6 +320,7 @@ def test_the_stamp_is_partial_so_nothing_is_unlocked():
 
 
 def test_no_look_artefact_exists_for_any_block():
+    _skip_if_any_block_authorised()
     for b in G.BLOCKS:
         st = G.look_state(b)
         assert st["registry_rows"] == 0
@@ -305,11 +332,13 @@ def test_no_look_artefact_exists_for_any_block():
 @needs_split
 def test_protected_labels_do_not_exist_before_any_freeze():
     """L6: the sealed targets are not stored anywhere until the lead unlocks a block."""
+    _skip_if_any_block_authorised()
     assert not Path(G.LABELS_PATH).exists(), (
         f"{G.LABELS_PATH} exists but no block has been authorised")
 
 
 def test_registry_is_clean_for_every_block():
+    _skip_if_any_block_authorised()
     for b in G.BLOCKS:
         assert G.registry_rows(b) == 0
 

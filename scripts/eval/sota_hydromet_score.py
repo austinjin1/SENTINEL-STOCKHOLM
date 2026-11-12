@@ -4,14 +4,22 @@
 """Score the M6 SOTA levers (``docs/preregistration/hydromet_sota_protocol.md`` §6–§7).
 
     python -B scripts/eval/sota_hydromet_score.py inner [--register]          # decision table (inner groups only)
-    python -B scripts/eval/sota_hydromet_score.py val --configs C2a,C1b [--register]   # descriptive val parity
+    python -B scripts/eval/sota_hydromet_score.py val --model-set docs/preregistration/<file>.json \
+        --model-set-sha256 <sha> [--register]                                 # joint validation step (Step A)
 
 * ``inner``: best-epoch inner MSE (7 M6 targets, the early-stopping criterion) and primary inner MSE (4 endpoints) of
   every lever run and of the reference ``ealstm_ws_v1_s{0,1,2}``; screening winner per lever; the "moves" rule
   (3-seed mean primary inner MSE ≤ reference − 0.006). No val number enters this table.
-* ``val``: FINAL val-role sites × val block, primary endpoints. Lever EA-LSTM seed ensemble vs (a) the lever's own
-  GBM bag (same data), (b) its physics members, (c) the reference EA-LSTM ``ealstm_ws`` and the frozen GBM family;
-  paired basin-group bootstrap (B = 2,000), every-seed signs. Descriptive only (protocol §7).
+* ``val`` = **Step A**, the joint validation step of ``docs/preregistration/hydromet_joint_val_lead_ruling_20261112.md``
+  (sha256 ``5dd453a5…123c``, registry row ``1d0ecb11990f``). FINAL val-role sites × val block, primary endpoints,
+  paired basin-group bootstrap (B = 2,000), every-seed signs. **Descriptive**: the cell was selected on in six earlier
+  cycles, so no number of it earns a label or any "state of the art" wording.
+  The step is ONE invocation over the lever and arch-v2 prediction directories together (ruling §2: a cell enters only
+  if it is finite for every model in the look, so the row set is a function of the model set and a lever-only run is
+  not authorised). Every model, its prediction directory and its **input set** come from the lead-written model-set
+  JSON file, whose sha256 must be given on the command line; nothing else can add a model to the step. Inputs are not
+  identical across models (arch-v2: v2 US input set; levers: v1 inputs + upstream forcings) and every table says so in
+  its ``input_set`` columns.
 """
 
 from __future__ import annotations
@@ -64,6 +72,75 @@ def refuse_if_val_hold(what: str) -> None:
     f = SR.ROOT / "HOLD_VAL_SCORING"
     if f.exists():
         raise SystemExit(f"{what}: on hold ({f}): {f.read_text().strip()}")
+
+
+MODEL_SET_KEYS = ("name", "prediction_dir", "input_set")
+JOINT_RULING = "docs/preregistration/hydromet_joint_val_lead_ruling_20261112.md"
+
+
+def load_model_set(path, sha256_expected: str, extra_dirs=()) -> tuple[dict, list[Path], str]:
+    """The lead-written model set of the joint validation step (ruling §2–§4): the ONLY source of models and
+    prediction directories. One JSON entry per model with ``name``, ``prediction_dir`` and ``input_set``; a relative
+    directory is read under ``RUNS_ROOT``. Refuses: a missing file; a sha256 other than the one the release message
+    states; an entry without a name, a directory or an input set; a duplicate name; a named directory that does not
+    exist; and any directory passed on the command line that the file does not name. Returns
+    ({name: {"input_set", "dir"}}, directories, sha256)."""
+    from sentinel.core import paths
+    from sentinel.core.registry import file_sha256
+
+    p = Path(path)
+    if not p.is_file():
+        raise SystemExit(f"model set {p}: no such file; the lead writes it (see {JOINT_RULING})")
+    have = file_sha256(p)
+    want = str(sha256_expected or "").strip().lower()
+    if have != want:
+        raise SystemExit(f"model set {p}: sha256 {have} is not the {want or '(none given)'} of the release message; "
+                         "refusing to score")
+    body = json.loads(p.read_text())
+    entries = body.get("models") if isinstance(body, dict) else body
+    if not isinstance(entries, list) or not entries:
+        raise SystemExit(f"model set {p}: no 'models' list")
+    models: dict = {}
+    for e in entries:
+        if not isinstance(e, dict):
+            raise SystemExit(f"model set {p}: entry {e!r} is not an object")
+        missing = [k for k in MODEL_SET_KEYS if not str(e.get(k, "")).strip()]
+        if missing:
+            raise SystemExit(f"model set {p}: entry {e!r} has no {', '.join(missing)} "
+                             "(an input set is required for every model; a blank cell is a hard failure)")
+        name = str(e["name"]).strip()
+        if name in models:
+            raise SystemExit(f"model set {p}: duplicate model name {name!r}")
+        d = Path(str(e["prediction_dir"]).strip())
+        d = (d if d.is_absolute() else paths.RUNS_ROOT / d).resolve()
+        if not d.is_dir():
+            raise SystemExit(f"model set {p}: prediction directory of {name!r} does not exist: {d}")
+        models[name] = {"input_set": str(e["input_set"]).strip(), "dir": d}
+    named = {m["dir"] for m in models.values()}
+    for x in extra_dirs or ():
+        if Path(x).resolve() not in named:
+            raise SystemExit(f"directory {x} is not named in the model set {p}; this step scores only what the "
+                             f"lead's model set names ({JOINT_RULING} §2)")
+    return models, sorted(named, key=str), have
+
+
+def input_set_map(models: dict, members: dict) -> dict:
+    """Input set per scored model name. A seed ensemble inherits its members' input set; mixed input sets, or an
+    ensemble built from members outside the model set, are hard failures (never a blank cell)."""
+    iset = {n: m["input_set"] for n, m in models.items()}
+    for base, mem in sorted(members.items()):
+        if base in iset:
+            continue
+        have = {iset[x] for x in mem if x in iset}
+        if not have:
+            continue        # ensemble of unnamed models: dropped with its members
+        if len(have) > 1:
+            raise SystemExit(f"seed ensemble {base} mixes input sets {sorted(have)}")
+        outside = [x for x in mem if x not in iset]
+        if outside:
+            raise SystemExit(f"seed ensemble {base} has members outside the model set: {sorted(outside)}")
+        iset[base] = have.pop()
+    return iset
 
 
 def _best(hist):
@@ -175,7 +252,8 @@ def load_preds(data, si, ti, dirs) -> dict:
 
 
 def cmd_val(a) -> int:
-    from sentinel.core import paths
+    import time
+
     from sentinel.core.registry import log_result
     from sentinel.hydromet_sota import runner as SR
     from sentinel.hydromet_sota.data import load_val_cell
@@ -185,31 +263,35 @@ def cmd_val(a) -> int:
     refuse_if_val_hold("val scoring")
     snap = check_snapshot()
     print(f"prereg snapshot row {snap} matches the protocol, pins and lever configs on disk")
-    H = paths.RUNS_ROOT / "hydromet"
+    models, dirs, ms_sha = load_model_set(a.model_set, a.model_set_sha256, a.dirs)
+    print(f"model set {Path(a.model_set).name} sha256 {ms_sha}: {len(models)} models in {len(dirs)} directories "
+          f"(input sets: {sorted({m['input_set'] for m in models.values()})})")
+    t0 = time.time()
     od = SR.run_dir(a.out)
     log = print
     data = load_val_cell(log=log)
     si = data.site_idx(["val"])
     ti = np.flatnonzero(data.block_mask("val"))
-    cfgs = [c for c in a.configs.split(",") if c]
-    dirs = [H / f"ealstm_ws_v1_s{k}" / "predictions" for k in range(3)] + \
-        [H / f"gbmwsbag_v1_s{k}" / "predictions" for k in range(3)] + [H / f"gbmbag_v1_s{k}" / "predictions" for k in range(3)] + \
-        [H / "basews_v1" / "predictions", H / "base_v2" / "predictions"]
-    for c in cfgs:
-        dirs += [SR.ROOT / f"sota_{c}_s{k}" / "predictions" for k in range(3)]
-        dirs += [SR.ROOT / f"sota_gbm_{c}_s{k}" / "predictions" for k in range(3)]
-        dirs += [SR.ROOT / f"sota_phys_{c}" / "predictions"]
     preds = load_preds(data, si, ti, dirs)
     ens, members = seed_ensembles(preds)
     preds.update(ens)
-    keep = {n for n in preds if not re.fullmatch(r"(sota_gbm_.*|forcing_gbm_ws_bag|forcing_gbm_bag)_s\d+", n)}
-    keep |= {n for n in preds if re.fullmatch(r"(sota_C\w+|ealstm_ws)_s\d+", n)}
-    preds = {n: p for n, p in preds.items() if n in keep}
-    site_df, rows = E.site_metrics(data, preds, np.arange(len(si)) if False else si, ti, "val", min_days=60,
-                                   targets=PRIMARY)
+    iset = input_set_map(models, members)
+    not_in_set = sorted(n for n in preds if n not in iset)
+    if not_in_set:
+        print(f"found in the named directories but NOT in the model set, so not scored: {not_in_set}")
+    preds = {n: p for n, p in preds.items() if n in iset}
+    if not preds:
+        raise SystemExit("no model of the model set has predictions in the named directories")
+    iset = {n: s for n, s in iset.items() if n in preds}
+    cfgs = sorted({m.group(1) for n in preds if (m := re.fullmatch(r"sota_(C[A-Za-z0-9]+)", n))})
+    print(f"scored models: {len(preds)}; lever configurations with a seed ensemble: {cfgs or 'none'}")
+    site_df, rows = E.site_metrics(data, preds, si, ti, "val", min_days=60, targets=PRIMARY)
+    site_df["input_set"] = site_df["model"].map(iset)
     site_df.to_parquet(od / "site_metrics_val.parquet", index=False)
     SR.write_json(od / "rows_val.json", rows)
     summ = E.summarize(site_df, n_boot=a.n_boot, metrics=("kge", "rmse"))
+    if len(summ):
+        summ.insert(1, "input_set", summ["model"].map(iset))
     summ.to_csv(od / "summary_val.csv", index=False)
     phys_ref = {"temp_c_mean": "air2stream_regional_ws", "temp_c_7dadm": "air2stream_regional_ws",
                 "do_mgl_mean": "dosat_ratio[air2stream_regional]_ws", "do_mgl_min": "dosat_ratio[air2stream_regional]_ws"}
@@ -234,6 +316,12 @@ def cmd_val(a) -> int:
             if any("air2stream_q" in n for n in phys_members):
                 comps["own_physics_q"] = (f"sota_phys_{c}_air2stream_q_regional_ws" if v.startswith("temp")
                                           else f"sota_phys_{c}_dosat_ratio[air2stream_q_regional]_ws")
+            # every other model of the lead's model set (the arch-v2 arms among them): the §2.2 co-scoring condition
+            # needs this configuration's point estimate against each of them on the same rows.
+            already = set(comps.values()) | {lev} | set(members.get(lev, []))
+            for other in sorted(preds):
+                if other not in already and v in preds[other]:
+                    comps[f"joint:{other}"] = other
             for label, ref in comps.items():
                 if ref not in preds or v not in preds[ref]:
                     continue
@@ -248,7 +336,9 @@ def cmd_val(a) -> int:
                             "n_groups": int(j["basin_group"].nunique()), "kge_model": float(j["a"].median()),
                             "kge_comparator": float(j["b"].median()), "diff": res["diff"], "ci_low": res["ci_low"],
                             "ci_high": res["ci_high"], "p_value": res["p_value"], "seed_diffs": sd,
-                            "every_seed_positive": bool(sd) and all(np.isfinite(sd)) and min(sd) > 0})
+                            "every_seed_positive": bool(sd) and all(np.isfinite(sd)) and min(sd) > 0,
+                            "input_set": iset[lev], "comparator_input_set": iset[ref],
+                            "same_inputs": iset[lev] == iset[ref]})
             # the GBM's own gain from the same lever data
             for lab, a_, b_ in (("gbm_gain_from_lever_data", f"sota_gbm_{c}_bag", "forcing_gbm_ws_bag"),):
                 if a_ in preds and b_ in preds:
@@ -258,13 +348,28 @@ def cmd_val(a) -> int:
                                     "n_groups": int(j["basin_group"].nunique()), "kge_model": float(j["a"].median()),
                                     "kge_comparator": float(j["b"].median()), "diff": res["diff"],
                                     "ci_low": res["ci_low"], "ci_high": res["ci_high"], "p_value": res["p_value"],
-                                    "seed_diffs": [], "every_seed_positive": None, "model": a_})
+                                    "seed_diffs": [], "every_seed_positive": None, "model": a_,
+                                    "input_set": iset.get(a_), "comparator_input_set": iset.get(b_),
+                                    "same_inputs": iset.get(a_) == iset.get(b_)})
     res_df = pd.DataFrame(out)
     res_df.to_csv(od / "parity_val.csv", index=False)
-    with pd.option_context("display.width", 250, "display.max_columns", 20, "display.max_rows", 200):
+    with pd.option_context("display.width", 260, "display.max_columns", 24, "display.max_rows", 400):
         if len(res_df):
-            print(res_df[["config", "var", "vs", "n_sites", "n_groups", "kge_model", "kge_comparator", "diff", "ci_low",
-                          "ci_high", "every_seed_positive"]].round(4).to_string(index=False))
+            print(res_df[["config", "input_set", "var", "vs", "comparator_input_set", "same_inputs", "n_sites",
+                          "n_groups", "kge_model", "kge_comparator", "diff", "ci_low", "ci_high",
+                          "every_seed_positive"]].round(4).to_string(index=False))
+    wall_s = time.time() - t0
+    SR.write_json(od / "model_set_used.json", {
+        "ruling": JOINT_RULING, "model_set": str(Path(a.model_set)), "model_set_sha256": ms_sha,
+        "prereg_snapshot_row": snap, "n_models_in_set": len(models), "n_models_scored": len(preds),
+        "models": {n: {"input_set": iset[n], "dir": str(models[n]["dir"]) if n in models else "seed ensemble"}
+                   for n in sorted(preds)},
+        "seed_ensemble_members": {k: v for k, v in sorted(members.items()) if k in preds},
+        "found_but_not_in_model_set": not_in_set, "lever_configs": cfgs, "n_boot": a.n_boot,
+        "wall_time_s": round(wall_s, 1), "wall_time_min": round(wall_s / 60.0, 1),
+        "descriptive": "validation cell selected on in six earlier cycles; no label, no SOTA wording",
+        "inputs_not_identical": "models in this look do not see the same inputs; see the input_set columns"})
+    print(f"measured wall time {wall_s / 60.0:.1f} min (the 25-45 min figure of the procedure document was an estimate)")
     if a.register and len(res_df):
         for r in res_df.to_dict("records"):
             model = r.get("model") or f"hydromet_sota_{r['config']}"
@@ -275,8 +380,12 @@ def cmd_val(a) -> int:
                        split="val-role sites x val block (FINAL split; descriptive, protocol hydromet_sota §7)",
                        extra={"comparator": r["comparator"], "kge_model": r["kge_model"], "kge_comparator": r["kge_comparator"],
                               "n_groups": r["n_groups"], "p_value": r["p_value"], "seed_diffs": r["seed_diffs"],
-                              "every_seed_positive": r["every_seed_positive"]},
-                       notes="M6 SOTA lever val parity (descriptive; val cell used in 6 earlier selection cycles)")
+                              "every_seed_positive": r["every_seed_positive"], "input_set": r["input_set"],
+                              "comparator_input_set": r["comparator_input_set"], "same_inputs": r["same_inputs"],
+                              "model_set_sha256": ms_sha, "prereg_snapshot_row": snap,
+                              "wall_time_min": round(wall_s / 60.0, 1)},
+                       notes="M6 SOTA lever val parity, joint validation step (descriptive; val cell used in 6 earlier "
+                             "selection cycles; compared models do not see the same inputs)")
     return 0
 
 
@@ -286,7 +395,12 @@ def main() -> int:
     p = sub.add_parser("inner")
     p.add_argument("--register", action="store_true")
     p = sub.add_parser("val")
-    p.add_argument("--configs", required=True)
+    p.add_argument("--model-set", required=True,
+                   help="lead-written model-set JSON under docs/preregistration/ (the only source of models and "
+                        "prediction directories for this step)")
+    p.add_argument("--model-set-sha256", required=True, help="the sha256 the lead's release message states")
+    p.add_argument("--dirs", nargs="*", default=[],
+                   help="extra prediction directories; each must be named in the model set, or the step refuses")
     p.add_argument("--out", default="score_val_v1")
     p.add_argument("--n-boot", type=int, default=2000)
     p.add_argument("--register", action="store_true")

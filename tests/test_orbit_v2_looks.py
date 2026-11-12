@@ -483,7 +483,8 @@ def test_pins_cover_every_file_the_protected_loader_reads():
     from sentinel.models.orbit_v2 import targets as T
 
     assert set(CX.STORES) == {"wqp", "aquacorr"}
-    assert CX.pin_dir() == paths.RUNS_ROOT / s["context_store_pin"][0][5:]
+    from sentinel.models.orbit_v2 import devm as DM
+    assert DM.pin_dir() == CX.pin_dir(DM.cache_dir()) == paths.RUNS_ROOT / s["context_store_pin"][0][5:]
     assert set(s["context_store_pin"][1]) == {CX.PIN_CHIPS, CX.PIN_INFO}
     assert M7.LIST_PATH.name in s["m7_keys_list"][1] and M7.LIST_PATH.parent.name == Path(s["m7_keys_list"][0]).name
     for t in T.SPECS:                                           # every new-target table matches the pinned pattern

@@ -56,10 +56,31 @@ class ChronosCovForecaster(ChronosForecaster):
         return out
 
     def prepared_inputs(self, data, s: int, ti: np.ndarray, variables: list[str]):
+        """``ChronosForecaster.prepared_inputs`` plus the weather/NWP covariate rows. A variable whose reference
+        window has not ended by a row's issue day is left out of that row's input altogether (lead ruling of
+        2026-11-12 on F-03): its known-future climatology covariate would otherwise carry observations later than
+        the issue day into the forecast of the other variables of the same row. Such a row is never a forecast row
+        of that variable either (the issue rule is stricter), so no forecast is lost. Rows are grouped by their set
+        of usable variables and the frozen routine is called once per group, unchanged, then reassembled in order.
+        """
         import torch
 
+        from .prep import clim_usable
+
         variables = [v for v in variables if v not in NOT_MODELLED]      # e.g. observed DO % saturation
-        inputs, tv = super().prepared_inputs(data, s, ti, variables)
+        ti = np.asarray(ti)
+        ok = clim_usable(data, np.full(ti.size, s, dtype=np.int64), ti, variables=variables)
+        inputs: list = [None] * ti.size
+        tv: list = [[] for _ in range(ti.size)]
+        self.n_blanked = getattr(self, "n_blanked", 0) + int((~ok).sum())
+        for pat in {tuple(r) for r in ok.tolist()}:
+            idx = np.flatnonzero((ok == np.asarray(pat)).all(axis=1))
+            keep = [v for v, u in zip(variables, pat) if u]
+            if not keep:
+                continue
+            gi, gv = super().prepared_inputs(data, s, ti[idx], keep)
+            for p, i in enumerate(idx.tolist()):
+                inputs[i], tv[i] = gi[p], gv[p]
         C, H = self.cfg.context, self.Hmax
         past = self._past_weather(data, s, ti, C)
         fut = self._future_nwp(s, ti, H)

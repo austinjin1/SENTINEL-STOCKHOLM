@@ -804,3 +804,25 @@ def test_code_pin_record_is_written_once(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="written once"):
         mod.write_code_pins(VR, VD, guard, __import__("sentinel.core.paths", fromlist=["x"]))
     assert rec.read_bytes() == before and VR._read_only(rec)
+
+
+# -------------------------- B-2 (lead batch confirmation 2026-11-11) as enforced by E-2 (entry-2 lead rulings):
+# the four files of the non-smoke import closure that neither pin record holds bind at these hashes; a change to any
+# of them voids every fit made after it until the lead has read the diff and ruled. Enforced here, not in
+# code_pin_targets() (which lives in the code-pinned, fit-code-class gso_mt/runner.py).
+B2_HASHES = {
+    "sentinel/hydromet_sota/gbm.py": "e97af8545638ff398b6c12325bf4478aa8e9d1be7361c0c5e9f3fa5b23a99126",
+    "sentinel/hydromet_sota/data.py": "75ffc6ea47ffbb5f2bd0fd845e8d6887e2b732302490b84783f4da6c609b742d",
+    "sentinel/hydromet_sota/runner.py": "751d2c71c4e2153db4a1202b9422e542ceceeb6089acdaa1478e38dd7b1015b8",
+    "sentinel/hydromet_sota/__init__.py": "04b4b42c6b1024341bd78a9c546e6d46857d169fa96172a8cc11cfbe3ac4ed56",
+}
+
+
+def test_b2_closure_files_bind_at_the_confirmed_hashes():
+    """Batch confirmation B-2 (sha256 e2914a8d…8d60a, row 68544edc55b5) as enforced by entry-2 rulings E-2: the four
+    unpinned closure files have exactly the recorded hashes. If this fails, every fit made after the change is void
+    until the lead has read the diff and ruled; tell the lead before the next job starts."""
+    bad = {k: _sha(ROOT / k) for k, want in B2_HASHES.items() if _sha(ROOT / k) != want}
+    assert not bad, f"B-2 closure file(s) changed: {bad} — fits made after the change are void until the lead rules"
+    assert not set(B2_HASHES) & set(VR.code_pin_targets()), "a B-2 label entered code_pin_targets(): E-2 says only " \
+                                                            "under an entry that changes runner.py"

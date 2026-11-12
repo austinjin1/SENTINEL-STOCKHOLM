@@ -880,3 +880,392 @@ French rows (the cell the comparison is actually made on) and registered before 
 cost probe shows both forms affordable across all 432 cells per form then both are simply run and no choice is
 made. The wrong sentence stays visible inside the append-only §9 line with a dated withdrawal below it; the lead
 declined the offer to strike it, because that file's append-only rule is worth more than a tidy record.
+
+## part 9 (section written 2026-11-12 03:20 EST)
+
+### M4 SENTINEL-Toxin: the architecture-v2 pins are WRITTEN and the pool work is open
+
+- `docs/preregistration/chemtox_arch_v2_pins.json`, sha256
+  `e7856862a6a679f7d06e3f43a25652502601a1bddd90fc5b003b0d04382e2454`, 0444 — byte for byte what `make_pins()`
+  produces. Registry row **`4919db34bd46`** (`chemtox` / `chemtox/prereg_snapshot`, 2026-11-12T07:56:54+00:00,
+  `written_by` lead), carrying the pins sha256, addendum rev 1, the guard rulings and rulings G-14 to G-18.
+  `verify_freeze()` passes. Six of the seven G-7 data paths set 0444 (two already were); the labels path stays
+  `null` until the first look writes the artefact, per G-17.
+- Before writing it the lead re-derived `make_pins()` and confirmed it reproduces the reviewed candidate byte for
+  byte, re-hashed all 28 pinned repo files, and confirmed the labels entry is null. Note for the record: the
+  amendment stamp of 2026-11-11 (row `0b9c47f967e9`) shares the `chemtox/prereg_snapshot` experiment, so the
+  pre-check asserts that no **pins** row exists rather than no lead row.
+- The narrow re-review of the fix diff returned **`pins_may_be_written`**, no blocking and no ruling-needed
+  finding: the four skip guards verified under pins-exist, block-authorised, labels-artefact and both conditions
+  with an empty guard-call log; `_sealed_pairs()` confirmed to be literally the projection of `_sealed_cells()`;
+  reverting exactly the five named entries reproduces the previous candidate byte for byte, so no sixth entry
+  moved; 398 collected, 391 passed, 7 skipped, 0 failed; and **43 of 43 mutations killed on the reviewer's own
+  harness**, including the six that survived the first review and three the reviewer invented. The workstream had
+  strengthened two of its own mutations unprompted (M10 needing an H4 row on the T6b-held unit, D14 needing the
+  call site rather than the helper).
+- First pool job: `m4_embed_cache` (MolFormer-XL embedding cache), CPU, 6 threads, PID 3084340, 2026-11-12
+  02:58:44 EST. The pool holds 2,010 unique structures rather than the ~7,000 the plan assumed, so the 2 GPU-h
+  budgeted for the cache was handed back and the 95 GPU-h ceiling is untouched. First sanctioned read returned
+  32,106 pool rows, the pinned figure.
+
+### M2 SENTINEL-Orbit: rulings 02 — the nine readings and the loader review
+
+`docs/preregistration/orbit_arch_v2_lead_rulings_02.md`, sha256
+`61a3e4cbcba83495237274316be860bed72f32c34c7460656562b86e2a4ae097`, 0444; registry row **`9fb9e3f8c3a0`**
+(`orbit_arch_v2/lead_rulings_02`, 2026-11-12T08:15:33+00:00). Releases nothing.
+
+- **No objection to any of the nine readings**, each checked against the stamped amendment, the stamped rulings
+  and the frozen protocol rather than against recollection. Verified rather than assumed: the selection-cell rule
+  quoted from the amendment ("≥ 200 quantified rows in ≥ 20 role blocks … otherwise `valxany_lake`"); the
+  small-lake threshold against both the amendment and frozen protocol §11.4 (`Lake_area` < 1 km²); and
+  `ntu_class()` in `scripts/train/orbitv2_comparators.py`, which really does `raise SystemExit` rather than guess
+  when `turbidity_unit_class` is absent.
+- Conditions on five: (c) a per-claim-target list of which families were fitted and which §3.5 or §2.5 row each
+  answers, before the first validation number — a missing family is a gap, not a saving; (d) the MDN_B imputation
+  median on the fit cell only, registered, identical for every member and arm; (e) out-of-fold stacking features
+  without exception, on §3.5's fold assignment; (f) the counts deciding the Track N cell registered before any
+  score on either cell; (h) a target recorded as skipped only on a count decided before any score of it, with the
+  skipped targets listed beside the scored ones — "skipped" must never become a route for a badly scoring target
+  to leave the table.
+- **L-01.** The builder had no code gate tying `--mode build` to the R-21 review: a smoke build or a build to a
+  non-default `--out` could read real train- **and val-role** new-target values, and "(once)" was enforced only
+  for the default folder. Ruling: the builder refuses **any** value-reading build, in any mode and to any
+  `--out`, until a lead gate row exists carrying the six reviewed hashes; **"once" is once in total, not once per
+  output folder**; a `--limit`, `--no-added`, `--sets` or `--base-version` run that reads a real value is a
+  value-reading build whatever it is called; a test per refusal.
+- **L-03 — the lead ruled against its own first reading.** The context-store pin lists every chip id of both
+  stores, including protected ones. The lead's instinct was that an id-only integrity index leaks nothing usable,
+  so R-21 could be read as covering label values and row-level content. That reading was **refused**: R-21 names
+  chip ids explicitly and a stamped prohibition is not narrowed to make an implementation convenient. The pin
+  must therefore hold no protected chip id — the non-protected ids in full, and for the protected part a count
+  and a sha256 of the withheld list — be covered by the audit wherever it lives, be written only on a completed
+  build, be removed on a failed one, and never be an input to a fit or a selection.
+- **L-04.** The test fix is accepted. The remaining three are changes inside `devm.py`: the audit **raises**
+  rather than only logging and its outcome goes into `info.json`; an empty or implausibly small key set is a
+  failure and `--no-added` either includes the WQP protected keys or it is not a value-reading build; and the
+  comparison covers site-dates, `row_src_id` and `item_id` as well as row ids and `store:chip`, does not skip
+  categorical columns, and parses JSON rather than tokenising it with a regex.
+
+### M7 SENTINEL-Lite: an fp16 evaluation defect, a genuine instability, and a new code state
+
+Two of the four DenseNet comparator arms could not be scored (`litev2_P3a_lr3e-4_eval` exit 1 at 2026-11-11
+20:08:22 EST, `litev2_P3b_lr3e-4_eval` exit 1 at 2026-11-12 01:36:17 EST, both `non-finite predictions on
+national_val`). **The lead found this by reading the status file, not from a report**; the workstream's watcher was
+a 30-minute monitor that expired with nothing re-arming it, and its 14:37 report of "nothing has exited non-zero"
+became false 5.5 h later with no one checking. The gate behaved correctly throughout and no candidate fit started.
+
+Diagnosis, from the saved checkpoints with no refit: **two separate causes.** (1) Ours — the evaluation forward
+pass ran under fp16 autocast inherited from the training config; for `P3b_lr3e-4` seed 2 the 17 non-finite rows
+are entirely that artefact and predict 0.29 to 1.30 in fp32. For the stable arms fp16 and fp32 agree to a median
+of 0.0002 and at most 0.016 in log10. (2) Not ours — `P3a_lr3e-4` seed 1 and `P3b_lr3e-4` seed 0 predict up to
+10^1,493.8 and 10^510.7 units on 22 and 44 chips of 2,020 **even in fp32**, with every weight finite and final
+losses of −0.59 to −0.69 against −0.71 to −0.72 at 1e-4. `val_p2` is clean for all four arms at both precisions.
+
+- `docs/preregistration/lite_arch_v2_lead_rulings_02.md`, sha256
+  `c95bffe0ee6db98e7fc923d7b2a58a78d5f26be3c1b54896572582c3ba96eb14`, 0444; registry row **`9a52a3b70870`**
+  (`M7-lite` / `lite/lead_code_state`, 2026-11-12T08:19:05+00:00). Dated deviation file
+  `lite_arch_v2_deviations_20261112.md` (entries 12–15) set 0444 at `8570f12f…659e`.
+- **L-1.** fp32 evaluation, and a re-score of the four DenseNet arms **only**, from saved checkpoints, no refit.
+  This lifts "nothing registered is re-scored" for those four and nothing else. The reason, recorded so the
+  exception cannot be cited loosely: that rule exists to stop a number being recomputed because somebody disliked
+  it and to stop a spent look being reused, and neither applies — these are comparator *validation* rows, no look
+  is spent, and the cause is our own defect. fp16 rows kept and named in `extra.supersedes`; fp32 artefacts
+  written with a `_fp32` suffix; `--rescore-fp32` refused for a candidate, for any other comparator, for a second
+  re-score and for any stage but eval, with a test each. **Not a precedent.**
+- **L-2.** Both 3e-4 arms register with whatever the frozen scorer returns; where the primary metric is not
+  finite the arm is recorded as *unstable at 3e-4 — MdSA not finite* with the counts in `extra`, plus a median
+  |Δlog10| clearly labelled as a descriptive statistic and not a protocol metric. No clipping, no winsorising, no
+  post-hoc change to any comparator's predictions — and none was proposed. The workstream's justification is
+  adopted in its own words: an unusable comparator is trivially beaten, so reporting it honestly costs the
+  candidate nothing and hiding it would cost the record everything. Wording conditions: the instability is a
+  property of **the published recipe at that learning rate in our hands**, never of DenseNet; and every table
+  reporting it also reports that `val_p2` is clean at both rates.
+- **L-3.** The frozen `R.log_scores` writes `Infinity`/`NaN` tokens into `extra.secondary` for non-finite
+  mean-based secondaries. The frozen writer is **not** touched and no existing row is edited; the affected rows
+  are listed in the dated deviation file; and **the benchmark release must emit strict JSON** (those values as
+  `null` with a `non_finite` flag naming the token) from an unedited archive.
+- **L-4.** The two diagnostic minutes on GPU 0 are logged as a ledger line marked as a diagnosis, because the
+  ledger's job is a complete account, not a selective one.
+- **L-5.** `litev2_code_sha256_20261112.json` (`bdec91d0…4047`, 0444) describes the code that runs from now on;
+  `litev2_code_sha256_20261110.json` (`563894b9…cafe1`) remains the record of what was stamped and the stamp row
+  `5879088974eb` still pins it correctly as a historical statement. **The stamp stands** — the four stamped files
+  were re-hashed and are unchanged. Any further change to a file of the new record voids the stamp again until
+  the lead writes another row.
+- Tests on the new code state: 127 passed, 0 failed over twelve `test_litev2*.py` files; the 4-state closure test
+  still fails as the record of deviation 10.
+- **Standing rule for every workstream, adopted from the workstream's own sentence:** *the gate, not the chain, is
+  the acceptance test.* Exit codes, registry rows per arm and target, and the gate's own missing list — all three,
+  checked before a block is called done and quoted when it is reported.
+
+### M6 SENTINEL-Hydro: ruling C-2 WITHDRAWN
+
+A sixth load-guard kill at 2026-11-12 03:08:15 (load1 48.47, `g2_nograb_s2`, 1,627 CPU s; total **24,760 CPU s**
+over six kills) triggered the reconsideration the lead had promised. **C-2 is withdrawn.** The accounting, stated
+without flattering the decision: it did not fail — it delivered five of the six no-grab seeds in parallel, faster
+than one worker would have — but with one seed left on the critical path concurrency bought nothing while the toll
+continued, **and the premise lapsed**. The lead authorised it at load 29 of 48 cores on the argument that the
+second worker would fill idle capacity; it no longer did, because the lead then authorised three CPU chunks for
+the M5-X look and M4 started its embedding cache. That is the lead's misjudgement to record: a relaxation
+justified by a load figure that other work the lead also authorised then consumed.
+
+Executed 03:10–03:11 EST: the non-critical grab-form `g2_sel_s2` killed by PID (3,155 CPU s, re-queued), the
+second worker gone, and a single unguarded worker `cpu4` (PID 3100179) under the stamped baseline running
+`g2_nograb_s2`, then `stack_d3`, `stack_ref`, `stack_ref_w`, `table_rescore`. **No second CPU worker without a new
+written ruling**, whatever the load does. Reverting to the stamped baseline needs no authorisation because it
+removes a deviation rather than adding one.
+
+### M5 SENTINEL-Biota: the X look is claimed and running
+
+Claimed 2026-11-12 01:22:26 EST against freeze `ab4967e2…2dc4`; 1,046 units planned (861 leaf, 111 event-direct,
+74 event-climatology; 168 GPU); test inputs loaded label-free (X-L 973 of 974 split rows, X-U 8,121 of 8,121).
+The workstream independently verified the freeze file differs from the candidate in exactly the six
+`FREEZE_ONLY_KEYS` with all 41 shared keys equal and no key dropped.
+
+**Machine load.** The lead authorised three concurrent CPU chunks at 02:59 (load 31) as a this-look-only
+relaxation of campaign rule 5, then at 03:16 (load **63** on 48 cores) had the workstream **drain to two** and
+hold, with a return to three only below load 30 and only after telling the lead the figure. Both the grant and the
+drain are recorded verbatim in the look's chunk bookkeeping. Measured unit costs at full size: TabPFN 405 s per
+unit on GPU (not the ~90 s estimated from the capped rehearsal), RF family ~241 s per unit on CPU.
+
+**MEMLM.** Both input forms across all tracks and seeds would cost about 500 CPU-h at the 60,000-row cap, which is
+not affordable, so the fallback applies: the form is decided on the first French track and seed with both
+measurements registered before any paired comparison. The lead declined the two alternatives offered — seed 0 only
+would weaken the comparator's seed coverage exactly where our own claim needs per-seed evidence, and extra
+concurrent CPU jobs for a comparator that is not on the critical path is a relaxation the lead would not grant.
+
+### D7 AEGIS-TroutRefuge
+
+Condition 1 of the transfer rulings is satisfied by the single row `0d6462029288`, whose `extra.sha256` names both
+the rulings file and the design note at their hashes; the workstream was right to ask rather than add a second row
+for a file already registered. The validation transfer event is released under that row and the other four
+conditions. The D4 write-up is accepted: `docs/preregistration/downstream_taprisk_test_results.md`, sha256
+`577d50d78104d4fa9cf4e58f5d3a7795d3396bce4002ec07c1b10671a7d21c44`, with the label in the first paragraph, the
+four gap numbers printed rather than characterised, "33 positives" next to every unseen-state interval, and zero
+occurrences of "beat" in any form. It also records, with a note that a single nominal interval inside a failing
+family is not evidence, the `pennino_rf_hist_rich` state-cluster comparison at +0.0208 [+0.0004, +0.0459], p
+0.044 — which is the right way to handle a tempting number that is in the output.
+
+## part 10 (section written 2026-11-12 03:25 EST) — a project-wide GPU rule, and a possible helper bug
+
+(Header corrected from 03:26 to the clock value 03:25, the fourth such slip in two days. The lead has
+changed its method rather than repeating the lesson: section headers are now generated from the output of
+`date` in the same command that writes them, never typed from an estimate. No registry row or frozen file
+has ever carried one of these wrong figures, because those take their time from `date` directly.)
+
+### Rule 7 (new, binding on every workstream): a memory threshold is never a substitute for a restricted card list
+
+Every GPU job names an **explicit permitted card list** and a **minimum-free-memory figure**, together, and states
+both when it reports the job. A card is never taken on a memory test alone.
+
+The standing example, verified by the lead on 2026-11-12 at 03:25 EST: **GPU 9** had its project lock free and
+**6,094 MiB free**, which would pass a 6 GB threshold — and 4,917 MiB of it belonged to **another user's process,
+PID 3072379**. An unrestricted card list plus a 6 GB figure would therefore have put a SENTINEL job on another
+user's card, which the campaign forbids absolutely. The 10 GB convention several workstreams had been using was
+masking that risk rather than addressing it: it happened to exceed what was free, which is luck, not a safeguard.
+
+This rule was earned by the M7 workstream, which raised the 6 GB question to the lead rather than lowering the
+figure quietly, and then noticed the GPU-9 hazard on its own.
+
+### A correction to M7's explanation, and an open question for the lock helper
+
+M7 reported the GPU-9 occupant as "invisible to my compute-apps query". **That is not so**, and the lead checked
+rather than accepting it: `nvidia-smi --query-compute-apps=gpu_uuid,pid,used_memory` lists PID 3072379 holding
+4,917 MiB against GPU 9's UUID `GPU-67e946d6…`. The process is plainly visible to that query.
+
+So the failure is not in `nvidia-smi` but in whichever occupancy check M7's chain consulted, and the distinction
+matters: "our detection can be blind to another user's process" and "one workstream's check has a gap" call for
+different fixes. M7 has been told to find which it is, with the function and line, **before taking any card**, and
+to report to the lead before fixing it if the fault is in `sentinel.core.gpu` or `unoccupied_gpus()` — that helper
+is used by six workstreams, M2 was launching GPU jobs on the strength of it at the time, and a change to shared
+infrastructure is the lead's to rule on rather than to discover.
+
+Until that is settled, rule 7 is the protection: the narrow list holds the line even if a memory test would not.
+
+### Allocation decision of the same minute
+
+M7's fp32 re-score chain (4 jobs, about 1 GPU-h, blocking the H3 comparator gate and therefore every candidate
+fit of that round) was left to **poll and wait** rather than given a card, because the three cards this project
+held were an M2 SSL seed each on GPUs 0, 5 and 8 and the M5-X claimed look on GPU 1 — all authorised work on its
+own critical path. Killing a mid-flight training run to save about forty minutes wastes more than it buys. M7 was
+right to put the choice to the lead and right not to ask another workstream to yield.
+
+## part 11 (section written Thu 12 Nov 2026 3:30 AM EST)
+
+### Rule 5 applies to test runs, and GPU 2 is out of the hard cap
+
+Two findings of the same half hour, both about resources rather than science, both recorded because they were live
+rather than hypothetical.
+
+**Rule 5 covers a pytest run.** At 03:29 EST the one-minute load average was **67.4 on 48 cores** and rising. The
+largest consumers were not fits: `tests/test_sonde_v2.py` was running **twice concurrently**, PID 3089459 at 883 %
+CPU with 151 threads and PID 3115850 at 875 % with 149 — about nine cores each, a third of the machine, spent on
+a test suite while five workstreams shared the box and a claimed, unrestartable test look was among them. Rule 5
+says at most 6 CPU threads per job; nobody had read a test suite as a "job", which is a defect in how the lead
+wrote the rule rather than in anyone's compliance. **Clarified: a test run is a job.** Every pytest invocation
+sets `OMP_NUM_THREADS`, `MKL_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `NUMEXPR_NUM_THREADS` to at most 4, and two
+runs of the same suite are serialised rather than run in parallel. If a thread cap makes a timing-dependent test
+flaky, the workstream reports it and names the test instead of raising the cap.
+
+**GPU 2 removed from the lead's hard cap.** `$SENTINEL_RUNS/.gpu_locks/ALLOWED` read `0,1,2,3,4,5,6,7,8,9` from
+2026-11-10 11:52 until 2026-11-12 03:27 EST. GPU 2 is the card another user has held for days and which the
+campaign forbids absolutely, and at 03:27 it had **6,426 MiB free** with that user's PID 3082781 on it — so any
+SENTINEL job using the lock helper on its default `MIN_FREE_MB` of 3,000 would have been handed it. The only
+protection was each workstream's own guard, which the lead could not assume existed. The cap is now
+`0,1,3,4,5,6,7,8,9`, the file is back to 0444, and the previous content is kept at
+`scratchpad/lead/ALLOWED.before`. GPU 2 is unreachable through the helper whatever a job asks for.
+
+This was found only because M7 put a memory-threshold question to the lead instead of lowering the figure quietly,
+and then audited the helper when told its first explanation was wrong. The audit's conclusions were verified by the
+lead independently: 11 rows in the compute-apps query, `MIN_FREE_MB = 3000` at `sentinel/core/gpu.py:47`, the
+design stated in the docstring at lines 17-20, and no occupancy test in the module at all.
+
+**A wart noted while checking, not yet fixed.** `ALLOWED = [... if g in _CAP] or _CAP` means a job whose requested
+card list falls entirely outside the cap does not fail — it is handed the **whole cap**. A job that asked for one
+card can receive nine. Harmless now that GPU 2 is out, but a job asking only for a forbidden card should refuse
+rather than widen. M7 has been authorised to prepare a patch to `acquire_gpu` (release the lock and keep waiting
+if the card carries another user's PID; replace the `or _CAP` fallback with a refusal) **as a patch file for the
+lead to read, not as an applied change**, because six workstreams depend on that helper. Rule 7 remains the
+protection in the meantime.
+
+### The truncation rule
+
+M7 traced its own wrong claim to `head -8` on an 11-row listing, after `tail -45` on a registry count had earlier
+made three re-run rows look missing. Adopted project-wide in its words: **when a command's output is the evidence
+for a claim, it is not truncated** — rows are counted against what was expected, and any shortening for
+readability is stated together with the full count.
+
+## part 12 (section written Thu 12 Nov 2026 3:53 AM EST)
+
+### D7 AEGIS-TroutRefuge: the validation transfer event is NEGATIVE on the primary metric
+
+Run once under row `0d6462029288`, 927.5 s, 30 rows under `troutrefuge/transfer_val/*`, no test-cycle row read.
+**The transfer decision rule is not met, and could not be: one of the six differences is negative.**
+
+- **Primary, within-ecoregion AUROC** (the metric the lead substituted blind): challenger 0.7826 [0.7231, 0.8351].
+  Against the RF occupancy incumbent **+0.0198 [−0.0091, +0.0509], p 0.111** — no separation. Against the
+  published **MSST** thermal score **−0.0231 [−0.0782, +0.0276], all three seeds negative** — a published
+  "rank by summer temperature" score orders reaches inside an unsurveyed ecoregion *better* than the model.
+  Against MAST +0.0208 (p 0.387) and the feature-matched RF +0.0159 (p 0.213), neither separating. Only the two
+  weak baselines were Holm-rejected: air-water +0.1031 and logistic-on-geography +0.1270. **2 of 6.**
+- **Secondary, pooled AUROC** (the metric the lead rejected): challenger 0.9169, **+0.0233 [+0.0101, +0.0395]
+  against the RF incumbent, Holm-rejected**, 4 of 6 rejections. **On the metric we rejected, this looks like a
+  win over the incumbent.** On the metric that asks the transfer question, it is not one.
+- The design predicted the mechanism exactly: 33,644 within-ecoregion pairs against 460,485 pooled — **7.3 %** —
+  with NAP, UMW and SAP holding 73 % of them. Only 3 of 9 blocks pass the power rule and the challenger is behind
+  the incumbent in 2 of those 3. The events power rule is met at the pooled level (379 positives, 89 HUC4), so
+  the negative is not a power refusal.
+- **This is the clearest vindication of the method so far.** The metric was changed on 2026-11-12 at 01:11 EST
+  with zero transfer rows in the registry, on the argument that a pooled win could be "purely a better ordering
+  of whole ecoregions". It was. Had the pooled metric stayed primary, the project would now hold an apparent win
+  that was an artefact of between-region contrast.
+- Both metrics are reported side by side, with the dates, and the write-up states that the pooled figure would
+  have supported a claim and the within-ecoregion figure does not.
+- **The track still goes to its test look**, on the pre-registered schedule, expecting a reported negative. The
+  reason is recorded because it generalises: if test looks are spent only where validation looks promising, the
+  set of test results the project reports is a biased sample of the work done, the declined looks are invisible,
+  and every negative that is reported does double duty as evidence that negatives get reported.
+- Three rulings on the engineer's judgement calls: the strongest-simple baseline is the one the **primary** metric
+  picks (logistic-geo; the conclusion is unchanged either way); the queued registry writes are correct for a
+  validation event but **forbidden for the test look**, where the claim row is written first so that a crash
+  spends the look; and the duplicated air-water fit is accepted with its numerical-identity test named, on
+  condition it is re-verified or removed if the original ever changes.
+
+### M2 SENTINEL-Orbit: the headline does NOT clear §15.1
+
+Development, dev_v5, `valxval_lake` (n 1,374, 112 role blocks). Selected `satwq_v5_noaug`, chl-a MdSA 48.565
+against MDN_B 52.489: **paired role-block bootstrap −3.925 [−9.075, +0.803], p 0.115**, water-body CI
+[−8.597, +0.810], per-seed −0.044 / −2.303 / −2.171 / **+0.778** / −4.350, `all_seeds_better = False`. The seed
+condition of §15.1 holds; **the interval does not**. A 7.5 % relative edge the data cannot separate from zero
+against the strongest comparator. It separates from every other comparator (GBM-imagery-context −8.782
+[−18.577, −0.159]; GBM-imagery −7.170 [−13.704, −1.563]; the rest p 0.000).
+
+- **Event track, the awkward part:** the derived route's absolute AUPRC is 0.8650 [0.8250, 0.9190], it beats
+  MDN_B on Brier (−0.0117 [−0.0197, −0.0027]) but not on AUPRC (+0.0147, interval spans 0), and it is
+  **indistinguishable from predicting the event directly** (ΔAUPRC +0.0073 [−0.0097, +0.0183], ΔBrier −0.0003
+  [−0.0033, +0.0044]). So the derived architecture is not what is doing the work, and 0.865 may never be reported
+  as an achievement without that sentence. Both records now carry it.
+- Nothing is re-run to tighten the interval. If chain9's SSL arm wins the §6 re-application, the lead gets a
+  deviation and a fresh per-seed table.
+- V1 selection row `6e7d3d36dcd6`; comparator family list `orbit_comparator_family_list_20261112.md` approved,
+  with the published index retrievals, the global median and MDN-GLORIA/official **added to §6.4's descriptive
+  block** at the lead's instruction — not claim comparators, but the comparison a practitioner will actually ask
+  for, and reporting it only on development data would answer it where nobody checks.
+
+### M7 SENTINEL-Lite: the comparator gate is CLOSED and the candidates are authorised
+
+All four DenseNet arms re-scored in fp32 (exit 0 each); fp16 → fp32 moved the two 1e-4 arms by at most 0.31 MdSA
+points, the fp16 rows kept and named in `extra.supersedes`. **`H.missing_comparators` is empty for both blocks,
+verified by the lead's own call**, with 128 rows under `litev2_val_national` and 21 under `litev2_val_p2`. The
+first candidate chain (`anchor_lite`, seeds 0-2, warm-started from the registered config-3 re-run checkpoints,
+no fallback) was launched 03:43:19 EST and is queued behind other workstreams' GPU jobs. **The comparator set is
+frozen: a comparator added or re-scored after a candidate fit exists would be a different experiment.**
+
+- The two 3e-4 arms turned out **scorable** — MdSA is a median and 37 and 40 absurd rows of 2,020 do not move it
+  — so entry 13's conditional clause never triggered and stands as written.
+- **The workstream then volunteered the qualification that matters**: most of those absurd predictions fall on
+  chips with **no label for that target**, so they never enter a metric (only 16 of P3a's and 40 of P3b's worst
+  rows are labelled). Its own comparator's respectable median is therefore partly an accident of which chips
+  carry labels. Recorded in `lite_arch_v2_reporting_note_20261112.md`, sha256 `62139ea4…d5c8`, 0444, with the
+  rule that **no 3e-4 number is ever reported bare**.
+- L-3 turned out to have nothing to list: zero M7-lite rows carry a non-finite float anywhere in `extra`, because
+  the scorer's finite-label mask drops the overflowing rows. The release-tooling rule stands with no affected row.
+
+### Shared infrastructure: `sentinel/core/gpu.py` changed by the lead
+
+Row **`3c8ae5f9288b`** (`campaign/lead_gpu_helper`); `a2c79b40…e77d` → **`2a10c92c2c19f720849b022f9a86cfb897f73e98dddfbf24a301ee12d84fa1de`**, 0444, written as a patch by
+the M7 workstream, **reviewed line by line and applied by the lead** with an atomic replace after a compile check.
+Two defects closed: `free_mb()` and `compute_pids()` returned `{}` for both "unreadable" and "nothing running"
+and `acquire_gpu` read that as "nothing in the way", so **one transient nvidia-smi error disabled the memory
+check and the new foreign-process check together and handed out a card on the flock alone**; and
+`ALLOWED = [...] or _CAP` silently widened a request that fell outside the cap. Both now fail closed. The lead
+verified five fail-closed behaviours on the **installed** module with its own harness, not the author's.
+
+- Row **`63b40ab2e521`** records the test suite. **The first version was rejected**: it loaded `gpu.py` from its
+  own directory, so in `tests/` it errored on collection and, had a `gpu.py` ever been placed beside it, would
+  have reported green while testing a stale copy indefinitely. The rewritten file imports `sentinel.core.gpu` and
+  adds three guards nobody asked for — one failing if the module under test is ever a neighbour of the test file,
+  one asserting the patched names and that the `and free and` fail-open is gone, and **one that reads the lead's
+  live cap file and fails if GPU 2 ever returns to it**. 18 passed alone, 32 with `test_litev2_launch.py`.
+
+### M5 SENTINEL-Biota, French track: deviations written and stamped
+
+`docs/preregistration/bioassess_f_deviations.md`, sha256
+`25bfdaa2f2cea1c639c1d1be241eef05bbcfa29e1c125d7baa6e6d6df5d93775`, 0444; row **`1be86917490c`**
+(`bioassess_f/deviations`). Entries D-1 to D-5: `ftestlook.py` built to the M5-X v11 look structure rather than
+the v7-v7b text stamped §12 cites, because v7-v7b is the design its own pre-test review rejected; the v11
+event-Holm sentence void as applied to the event track while the one genuine family is applied post hoc to the
+sealed `events.json`; the dry-run R-cap factor and chunk exit code 6 as implementation detail; the MEMLM ruling
+with the withdrawn monotonicity argument; and the record of why the wrong sentence stays visible in the
+append-only comparator file. **It satisfies `ftestlook.py`'s gate only** — the F look still waits for G2, G4, the
+French pull and the lead's go. The **X-track protocol was found writable while a claimed look ran under it** and
+is now 0444 at `d5ba296d…7d1`.
+
+### England (T-E): the four open items ruled early, with the data unseeable
+
+`docs/preregistration/hydromet_ea_lead_rulings_01.md`, sha256
+`279af8b20e40670dd6a485522ef224797e4361e91c93dc75b65579160989e957`, 0444; row **`c54aa0c085a0`**. Ruled with
+**0 `M6EA` registry rows and neither split file on disk**, about a week before the forcings land.
+
+- **E-1.** Gate G-D1b on a cell below the power minimum is **direction only**: the point estimate decides, the
+  interval is reported with no weight, and the gate can only **block** — it never licenses a claim. G_eff 6.53
+  (temperature) / 6.18 (DO) against the minimum of 8, stated wherever the outcome appears. The fine-tuned cell at
+  G_eff 3.1 decides nothing at all. **The minimum of 8 is not lowered.** The gate was kept rather than dropped
+  because a bar that vanishes when power is short disappears exactly when it is least convenient.
+- **E-2.** The role tie-break takes the most closed role, test before val before train — confirmed while it
+  affects 0 stations, because a rule settled when it costs nothing cannot be argued about when it costs something.
+- **E-3.** M1's split-file contract confirmed with three conditions (M6 reads the contract fields only; a
+  violation is a hard failure; an **empty** `m1_test_groups` list is valid and is not a missing file), plus the
+  lead's addition that a rewritten M6 split makes M1's file **invalid** rather than silently applying to a
+  different split.
+- **E-4.** The 1 km reach-distance rule approved as a **data-quality** rule, symmetric in both domains, with the
+  drop counts (1,625 of 1,712 train-role and 279 of 300 val-role US locations kept) disclosed in every write-up
+  because they change the training set.
+
+### A mistake of the lead's own, caught by its own assertion
+
+Writing the M5-F deviations row, the lead filtered `results/registry.jsonl` with `"bioassess_f" in line` and then
+tested `"test" in experiment` — a **substring** filter, the exact mistake the lead has told three workstreams not
+to make. It matched the 2,180 rows of the unrelated A-track experiment `bioassess_test`, whose lines carry the
+string elsewhere. The pre-write assertion failed and stopped it. Fixed to filter on
+`experiment.startswith("bioassess_f")`, with the reason written into the script so the next reader does not
+repeat it. Nothing was written wrongly; the lesson is that the assertions are load-bearing, not decorative.

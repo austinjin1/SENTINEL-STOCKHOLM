@@ -23,6 +23,7 @@ from sentinel.models.orbit_v2 import stamp as ST
 
 REPO = Path(__file__).resolve().parents[1]
 LIMITS = dict(grid=(0, 1), feature_sets=("v1", "v1+ring+context_dates"), ks=(4, 8), max_rounds=30, threads=2,
+              desc=("index_opt", "global_median"),     # no GLORIA table and no published weights in a test
               member_seeds=(0,), selected_seeds=(0, 1),
               mdn=(("7band", 150, False, "single"), ("12band+context+ring", 150, True, "joint")))
 CLAIM7 = ["chla", "tss", "turbidity", "secchi", "tp", "tn", "doc"]
@@ -66,7 +67,7 @@ def fitted(S, data, tmp_path_factory):
     """Every stage once, in the script's order."""
     root = tmp_path_factory.mktemp("cmp")
     b = S.Budget(60, "test_part0")
-    for stage in ("knn", "season", "gbm_single", "stack", "gbm_stacked", "mdn"):
+    for stage in ("knn", "desc", "season", "gbm_single", "stack", "gbm_stacked", "mdn"):
         assert S.run_stage(stage, data, root, "cpu", b) == (True, None)
     sel = S.run_stage("select", data, root, "cpu", b)[1]
     done, res = S.run_stage("finalize", data, root, "cpu", b, ntu=S.ntu_class(data.df), n_boot=50)
@@ -88,7 +89,10 @@ def test_constants_are_the_ruled_ones_and_agree_with_the_power_script(S):
     assert len(full["grid"]) == 16 and full["feature_sets"] == C.GBM_FEATURE_SETS and full["ks"] == (4, 8, 16, 32)
     assert len(full["mdn"]) == 36 and full["member_seeds"] == (0, 1, 2) and full["selected_seeds"] == tuple(range(9))
     assert full["max_rounds"] == 3000 and full["threads"] <= 6                              # R-14, K-3
-    assert S.STAGES == ("knn", "season", "gbm_single", "stack", "gbm_stacked", "mdn", "select", "finalize")
+    assert S.STAGES == ("knn", "desc", "season", "gbm_single", "stack", "gbm_stacked", "mdn", "select", "finalize")
+    assert full["desc"] == C.DESCRIPTIVE and S.smoke_limits()["desc"] == S.DESC_LOCAL == ("index_opt",
+                                                                                          "global_median")
+    assert not set(C.DESCRIPTIVE) & set(S.CLAIM)                      # the two blocks never overlap
     assert (S.MIN_FREE_GB, S.SMALL_LAKE_KM2, S.ARM_SCHEMES) == (60.0, 1.0, ("base", "recent"))
     lead = REPO / "docs" / "preregistration" / "orbit_arch_v2_lead_clarification_01.md"
     assert S.CLARIFICATION_01 == __import__("hashlib").sha256(lead.read_bytes()).hexdigest()
@@ -455,10 +459,14 @@ def test_predict_rows_reproduces_the_validation_rows_from_the_bundle_alone(S, da
     assert set(got) == set(bundle["claim_targets"]) == set(CLAIM7)
     pos = pd.Series(np.arange(len(new)), index=new.row_id.astype(str))
     val, n_checked = res["val"], 0
+    desc = {S.DESC_PREFIX + n for n in S.LIM["desc"]}
     for (t, cell), g in val.groupby(["target", "cell"]):
-        assert set(got[t]) == ({*S.CLAIM} if t in S.TRACK_N else {*S.CLAIM} - {"trophic_ols"})
+        claim = {*S.CLAIM} if t in S.TRACK_N else {*S.CLAIM} - {"trophic_ols"}
+        want = {S.DESC_PREFIX + n for n in C.descriptive_for(t) if n in S.LIM["desc"]}
+        assert set(got[t]) == claim | want and want <= desc                  # §6.4 block, under "desc:" keys
         for c, p in got[t].items():
-            assert np.allclose(p[pos[g.row_id].to_numpy()], g[f"cmp:{c}"].to_numpy(float), rtol=1e-5, atol=1e-6), (t, c)
+            col = (f"cmpd:{c[len(S.DESC_PREFIX):]}" if c.startswith(S.DESC_PREFIX) else f"cmp:{c}")
+            assert np.allclose(p[pos[g.row_id].to_numpy()], g[col].to_numpy(float), rtol=1e-5, atol=1e-6), (t, c)
             n_checked += len(g)
     assert n_checked > 0
     # a stacked selection reads the stacking members named by the bundle (and no stored prediction)

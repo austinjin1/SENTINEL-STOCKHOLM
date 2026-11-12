@@ -28319,3 +28319,1860 @@ Fields with bad pandas dtypes: chem__tn_mgl__cens: object, chem__tp_mgl__cens: o
   - seed0/train_loss: -0.646177
 - **Notes**: seed 0 epoch=1 label=-0.2333 kd=0.4605 loss=-0.0951 sec=43.23 / seed 0 epoch=2 label=-0.3952 kd=0.3346 loss=-0.2948 sec=41.67 / seed 0 epoch=3 label=-0.5023 kd=0.3052 loss=-0.4107 sec=40.86 / seed 0 epoch=4 label=-0.5053 kd=0.287 loss=-0.4192 sec=41.27 / seed 0 epoch=5 label=-0.5643 kd=0.2706 loss=-0.4831 sec=39.63 / seed 0 epoch=6 label=-0.5925 kd=0.2603 loss=-0.5144 sec=42.47 / seed 0 epoch=7 label=-0.5763 kd=0.2614 loss=-0.4979 sec=45.47 / seed 0 epoch=8 label=-0.5862 kd=0.2458 loss=-0.5124 sec=41.81 / seed 0 epoch=9 label=-0.6125 kd=0.2496 loss=-0.5377 sec=41.53 / seed 0 epoch=10 label=-0.639 kd=0.2364 loss=-0.568 sec=39.67 / seed 0 epoch=11 label=-0.6338 kd=0.2375 loss=-0.5625 sec=40.7 / seed 0 epoch=12 label=-0.6408 kd=0.2274 loss=-0.5726 sec=39.72 / seed 0 epoch=13 label=-0.6404 kd=0.231 loss=-0.5711 sec=44.48 / seed 0 epoch=14 label=-0.6744 kd=0.228 loss=-0.606 sec=41.67 / seed 0 epoch=15 label=-0.6696 kd=0.2232 loss=-0.6027 sec=41.33 / seed 0 epoch=16 label=-0.6688 kd=0.2224 loss=-0.6021 sec=45.96 / seed 0 epoch=17 label=-0.6961 kd=0.2201 loss=-0.63 sec=43.92 / seed 0 epoch=18 label=-0.7046 kd=0.2307 loss=-0.6354 sec=41.71 / seed 0 epoch=19 label=-0.6931 kd=0.2177 loss=-0.6278 sec=42.62 / seed 0 epoch=20 label=-0.7177 kd=0.2108 loss=-0.6544 sec=43.13 / seed 0 epoch=21 label=-0.725 kd=0.2177 loss=-0.6597 sec=40.66 / seed 0 epoch=22 label=-0.7282 kd=0.2083 loss=-0.6657 sec=41.26 / seed 0 epoch=23 label=-0.735 kd=0.2087 loss=-0.6724 sec=41.23 / seed 0 epoch=24 label=-0.7368 kd=0.213 loss=-0.6729 sec=39.78 / seed 0 epoch=25 label=-0.7317 kd=0.2009 loss=-0.6714 sec=40.26 / seed 0 epoch=26 label=-0.7431 kd=0.2103 loss=-0.68 sec=40.87 / seed 0 epoch=27 label=-0.7585 kd=0.1993 loss=-0.6987 sec=45.02 / seed 0 epoch=28 label=-0.7576 kd=0.2108 loss=-0.6944 sec=42.55 / seed 0 epoch=29 label=-0.7575 kd=0.1976 loss=-0.6982 sec=47.83 / seed 0 epoch=30 label=-0.7563 kd=0.2109 loss=-0.693 sec=44.54 / seed 0 epoch=31 label=-0.7615 kd=0.193 loss=-0.7036 sec=39.98 / seed 0 epoch=32 label=-0.7564 kd=0.1949 loss=-0.698 sec=40.23 / seed 0 epoch=33 label=-0.7544 kd=0.1901 loss=-0.6973 sec=39.68 / seed 0 epoch=34 label=-0.7654 kd=0.1846 loss=-0.71 sec=38.78 / seed 0 epoch=35 label=-0.7632 kd=0.1894 loss=-0.7064 sec=38.19 / seed 0 epoch=36 label=-0.7801 kd=0.1916 loss=-0.7226 sec=37.98 / seed 0 epoch=37 label=-0.7651 kd=0.1804 loss=-0.711 sec=38.71 / seed 0 epoch=38 label=-0.7589 kd=0.1948 loss=-0.7004 sec=38.96 / seed 0 epoch=39 label=-0.7593 kd=0.1776 loss=-0.706 sec=39.1 / seed 0 epoch=40 label=-0.7691 kd=0.1742 loss=-0.7168 sec=41.77 / seed 0 epoch=41 label=-0.7599 kd=0.1806 loss=-0.7057 sec=42.06 / seed 0 epoch=42 label=-0.765 kd=0.1775 loss=-0.7118 sec=42.05 / seed 0 epoch=43 label=-0.7481 kd=0.1678 loss=-0.6977 sec=41.74 / seed 0 epoch=44 label=-0.7634 kd=0.1747 loss=-0.711 sec=40.86 / seed 0 epoch=45 label=-0.769 kd=0.1767 loss=-0.716 sec=42.52 / seed 0 epoch=46 label=-0.7614 kd=0.1689 loss=-0.7108 sec=41.61 / seed 0 epoch=47 label=-0.7615 kd=0.1658 loss=-0.7118 sec=41.9 / seed 0 epoch=48 label=-0.7526 kd=0.1694 loss=-0.7018 sec=41.67 / seed 0 epoch=49 label=-0.7504 kd=0.1685 loss=-0.6998 sec=41.23 / seed 0 epoch=50 label=-0.7485 kd=0.1645 loss=-0.6991 sec=41.66 / seed 0 epoch=51 label=-0.748 kd=0.163 loss=-0.6991 sec=40.92 / seed 0 epoch=52 label=-0.7405 kd=0.1557 loss=-0.6938 sec=42.03 / seed 0 epoch=53 label=-0.7424 kd=0.1575 loss=-0.6951 sec=41.29 / seed 0 epoch=54 label=-0.7446 kd=0.1633 loss=-0.6956 sec=41.15 / seed 0 epoch=55 label=-0.734 kd=0.1557 loss=-0.6873 sec=41.29 / seed 0 epoch=56 label=-0.7253 kd=0.1516 loss=-0.6798 sec=41.97 / seed 0 epoch=57 label=-0.7281 kd=0.156 loss=-0.6813 sec=40.82 / seed 0 epoch=58 label=-0.7416 kd=0.1508 loss=-0.6964 sec=42.2 / seed 0 epoch=59 label=-0.7185 kd=0.1508 loss=-0.6733 sec=41.29 / seed 0 epoch=60 label=-0.722 kd=0.1515 loss=-0.6765 sec=41.9 / seed 0 epoch=61 label=-0.7202 kd=0.1518 loss=-0.6746 sec=40.79 / seed 0 epoch=62 label=-0.7221 kd=0.1504 loss=-0.6769 sec=42.28 / seed 0 epoch=63 label=-0.7195 kd=0.1445 loss=-0.6761 sec=42.5 / seed 0 epoch=64 label=-0.7025 kd=0.1502 loss=-0.6575 sec=40.19 / seed 0 epoch=65 label=-0.7021 kd=0.1447 loss=-0.6587 sec=41.81 / seed 0 epoch=66 label=-0.7096 kd=0.1449 loss=-0.6661 sec=42.83 / seed 0 epoch=67 label=-0.7116 kd=0.1469 loss=-0.6676 sec=41.68 / seed 0 epoch=68 label=-0.7132 kd=0.1434 loss=-0.6702 sec=41.1 / seed 0 epoch=69 label=-0.6935 kd=0.1424 loss=-0.6508 sec=41.71 / seed 0 epoch=70 label=-0.697 kd=0.1403 loss=-0.6549 sec=40.67 / seed 0 epoch=71 label=-0.7025 kd=0.1422 loss=-0.6598 sec=39.36 / seed 0 epoch=72 label=-0.6937 kd=0.1435 loss=-0.6507 sec=37.56 / seed 0 epoch=73 label=-0.6918 kd=0.1414 loss=-0.6493 sec=39.14 / seed 0 epoch=74 label=-0.7005 kd=0.1445 loss=-0.6572 sec=37.1 / seed 0 epoch=75 label=-0.6942 kd=0.1437 loss=-0.6511 sec=36.85 / seed 0 epoch=76 label=-0.6919 kd=0.1408 loss=-0.6497 sec=38.21 / seed 0 epoch=77 label=-0.6942 kd=0.1477 loss=-0.6499 sec=36.78 / seed 0 epoch=78 label=-0.7032 kd=0.1434 loss=-0.6602 sec=37.08 / seed 0 epoch=79 label=-0.6862 kd=0.1325 loss=-0.6465 sec=37.62 / seed 0 epoch=80 label=-0.6883 kd=0.1404 loss=-0.6462 sec=36.87
 - **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4
+
+## M3-microbe / microbe_arch_v2_cv:xgb_v4clr_mo:lodo:P — 2026-11-11 16:00
+- **Plan ref**: microbe_arch_v2_amendment §2-§7; microbe_arch_v2_lead_rulings §2 | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 337.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `microbe_arch_v2_cv.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash f3aceffd293f0563):
+  - amendment_sha256: 022841f3e94498efd94b4258449730472f790c5c2ef800556350cfe55d82eb6a
+  - backend: v4mr
+  - device: cpu
+  - families: ['P']
+  - model: xgb_v4clr_mo
+  - n_jobs: 6
+  - role: comparator
+  - scheme: lodo
+  - seeds: [0, 1, 2]
+  - stamp_row: ccbf6d0e2fb5
+- **Final metrics**:
+  - P:mean_r2: 0.295659
+  - P:r2_do: 0.405218
+  - P:r2_log_chla: 0.198488
+  - P:r2_log_doc: 0.25597
+  - P:r2_log_no3: 0.169106
+  - P:r2_log_sc: 0.739249
+  - P:r2_log_tn: 0.151558
+  - P:r2_log_tp: 0.306324
+  - P:r2_log_turb: 0.13936
+  - cpu_hours: 15.7851
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo
+
+## M3-microbe / microbe_arch_v2_cv:calibration:niche_s_a0:lodo — 2026-11-11 21:38
+- **Plan ref**: lead rulings §2.2 A1 | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 0.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `microbe_arch_v2_cv.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash 540616154c62d78f):
+  - diagnostic: calibration
+  - families: ['P', 'G']
+  - model: niche_s_a0
+  - scheme: lodo
+  - stamp_row: ccbf6d0e2fb5
+- **Final metrics**:
+  - G:sd_ratio_do_sat: 0.16187
+  - G:sd_ratio_log_ca: 0.414927
+  - G:sd_ratio_log_cl: 0.185692
+  - G:sd_ratio_log_dic: 0.866881
+  - G:sd_ratio_log_nh4: 0.420117
+  - G:sd_ratio_log_so4: 0.191879
+  - G:sd_ratio_log_uv254: 0.259855
+  - G:sd_ratio_ph: 0.489144
+  - G:slope_within_domain_do_sat: 0.974554
+  - G:slope_within_domain_log_ca: 0.623793
+  - G:slope_within_domain_log_cl: -0.112808
+  - G:slope_within_domain_log_dic: 0.587162
+  - G:slope_within_domain_log_nh4: 0.980941
+  - G:slope_within_domain_log_so4: 0.425477
+  - G:slope_within_domain_log_uv254: 0.261584
+  - G:slope_within_domain_ph: 0.604228
+  - P:sd_ratio_do: 0.289926
+  - P:sd_ratio_log_chla: 0.391894
+  - P:sd_ratio_log_doc: 0.358252
+  - P:sd_ratio_log_no3: 0.215915
+  - P:sd_ratio_log_sc: 0.998295
+  - P:sd_ratio_log_tn: 0.24095
+  - P:sd_ratio_log_tp: 0.362568
+  - P:sd_ratio_log_turb: 0.206564
+  - P:slope_within_domain_do: 0.354592
+  - P:slope_within_domain_log_chla: 0.00763674
+  - P:slope_within_domain_log_doc: 0.478618
+  - P:slope_within_domain_log_no3: 0.706213
+  - P:slope_within_domain_log_sc: 0.407798
+  - P:slope_within_domain_log_tn: 0.619606
+  - P:slope_within_domain_log_tp: 0.938035
+  - P:slope_within_domain_log_turb: 1.1048
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo
+
+## M3-microbe / microbe_arch_v2_cv:calibration:wa_tol:lodo — 2026-11-11 21:38
+- **Plan ref**: lead rulings §2.2 A1 | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 0.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `microbe_arch_v2_cv.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash 733dd6a985acffc4):
+  - diagnostic: calibration
+  - families: ['P', 'G']
+  - model: wa_tol
+  - scheme: lodo
+  - stamp_row: ccbf6d0e2fb5
+- **Final metrics**:
+  - G:sd_ratio_do_sat: 0.388987
+  - G:sd_ratio_log_ca: 0.520657
+  - G:sd_ratio_log_cl: 0.534662
+  - G:sd_ratio_log_dic: 0.694174
+  - G:sd_ratio_log_nh4: 0.442357
+  - G:sd_ratio_log_so4: 0.414053
+  - G:sd_ratio_log_uv254: 0.344945
+  - G:sd_ratio_ph: 0.505514
+  - G:slope_within_domain_do_sat: 1.08025
+  - G:slope_within_domain_log_ca: 1.07439
+  - G:slope_within_domain_log_cl: 0.577338
+  - G:slope_within_domain_log_dic: 1.07014
+  - G:slope_within_domain_log_nh4: 1.16554
+  - G:slope_within_domain_log_so4: 0.417749
+  - G:slope_within_domain_log_uv254: 0.336522
+  - G:slope_within_domain_ph: 1.35721
+  - P:sd_ratio_do: 0.502498
+  - P:sd_ratio_log_chla: 0.504998
+  - P:sd_ratio_log_doc: 0.362784
+  - P:sd_ratio_log_no3: 0.541449
+  - P:sd_ratio_log_sc: 0.757175
+  - P:sd_ratio_log_tn: 0.459179
+  - P:sd_ratio_log_tp: 0.464408
+  - P:sd_ratio_log_turb: 0.491453
+  - P:slope_within_domain_do: 1.51752
+  - P:slope_within_domain_log_chla: 0.841323
+  - P:slope_within_domain_log_doc: 0.535311
+  - P:slope_within_domain_log_no3: 0.438693
+  - P:slope_within_domain_log_sc: 0.759708
+  - P:slope_within_domain_log_tn: 0.373709
+  - P:slope_within_domain_log_tp: 0.897243
+  - P:slope_within_domain_log_turb: 0.563105
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo
+
+## M3-microbe / microbe_arch_v2_cv:calibration:xgb_v4clr:lodo — 2026-11-11 21:39
+- **Plan ref**: lead rulings §2.2 A1 | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `microbe_arch_v2_cv.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash b7647ac3a3aaaee0):
+  - diagnostic: calibration
+  - families: ['P']
+  - model: xgb_v4clr
+  - scheme: lodo
+  - stamp_row: ccbf6d0e2fb5
+- **Final metrics**:
+  - P:sd_ratio_do: 0.650319
+  - P:sd_ratio_log_chla: 0.517478
+  - P:sd_ratio_log_doc: 0.538935
+  - P:sd_ratio_log_no3: 0.430035
+  - P:sd_ratio_log_sc: 0.781756
+  - P:sd_ratio_log_tn: 0.591937
+  - P:sd_ratio_log_tp: 0.574202
+  - P:sd_ratio_log_turb: 0.420777
+  - P:slope_within_domain_do: 1.20735
+  - P:slope_within_domain_log_chla: 0.329137
+  - P:slope_within_domain_log_doc: 0.759374
+  - P:slope_within_domain_log_no3: 0.751102
+  - P:slope_within_domain_log_sc: 0.858637
+  - P:slope_within_domain_log_tn: 0.327888
+  - P:slope_within_domain_log_tp: 0.94846
+  - P:slope_within_domain_log_turb: 0.599924
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo
+
+## M2-orbit / events_final_v5 — 2026-11-11 20:29
+- **Plan ref**: orbit_protocol.md §12; docs/plans/event_layer_plan.md | **Iteration**: events-v1
+- **Status**: ✅ Completed | **Duration**: 70.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `events_orbit.py`
+- **Data**: orbit_dev_v5
+- **Config** (hash 7de46e4cacbda0bd):
+  - baselines: baselines_dev_v5
+  - fit_scheme: base
+  - gbm_cls_grid_n: 8
+  - head_Cs: [0.01, 0.1, 1.0, 10.0]
+  - n_folds: 5
+  - satwq: ['satwq_v5_noaug_s0', 'satwq_v5_noaug_s1', 'satwq_v5_noaug_s2', 'satwq_v5_noaug_s3', 'satwq_v5_noaug_s4']
+  - version: dev_v5
+- **Final metrics**:
+  - E4a_auprc_derived_crossfit: 0.865048
+  - E4a_bss_clim_derived_crossfit: 0.601621
+- **Notes**: resid_sd inner: {'index_opt': 0.4577946583770295, 'gbm': 0.3797913948297081} / artifact /home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5/events_orbit_dev_v5.pkl
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5
+
+## M6-hydromet / M6V2/g1.nograb — 2026-11-11 20:35
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 68.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 15131335adfca32d):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g1
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['direct', 1000, None], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [1000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 0
+  - seed_role: selected members only
+  - variant_of: sel
+- **Final metrics**:
+  - best_J: 0.163323
+  - best_j_grab: 0.329153
+  - best_j_sonde: 0.121865
+- **Notes**: 3 + 2 + 1 refitted members; 292 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g1/g1_nograb_s0
+
+## M7-lite / litev2_fit_P3b_densenet_parity_lr1e-4 — 2026-11-11 21:03
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 52.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash a2697aa8515e3768):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - init_run: None
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0001
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [1]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed1/train_loss: -0.659889
+- **Notes**: seed 1 epoch=1 label=-0.1999 kd=0.4479 loss=-0.06553 sec=41.54 / seed 1 epoch=2 label=-0.4191 kd=0.3216 loss=-0.3226 sec=38.08 / seed 1 epoch=3 label=-0.4653 kd=0.3215 loss=-0.3689 sec=37.8 / seed 1 epoch=4 label=-0.5008 kd=0.2806 loss=-0.4166 sec=38.24 / seed 1 epoch=5 label=-0.5391 kd=0.2708 loss=-0.4579 sec=38.63 / seed 1 epoch=6 label=-0.5623 kd=0.2654 loss=-0.4827 sec=37.51 / seed 1 epoch=7 label=-0.5915 kd=0.2483 loss=-0.517 sec=37.29 / seed 1 epoch=8 label=-0.6107 kd=0.253 loss=-0.5348 sec=39.12 / seed 1 epoch=9 label=-0.6289 kd=0.2466 loss=-0.555 sec=38.35 / seed 1 epoch=10 label=-0.6547 kd=0.2504 loss=-0.5796 sec=39.31 / seed 1 epoch=11 label=-0.6405 kd=0.2364 loss=-0.5696 sec=38.08 / seed 1 epoch=12 label=-0.6467 kd=0.2355 loss=-0.576 sec=38.01 / seed 1 epoch=13 label=-0.6728 kd=0.2256 loss=-0.6051 sec=38.72 / seed 1 epoch=14 label=-0.6759 kd=0.2389 loss=-0.6042 sec=38.79 / seed 1 epoch=15 label=-0.6891 kd=0.231 loss=-0.6198 sec=40.15 / seed 1 epoch=16 label=-0.6983 kd=0.2243 loss=-0.631 sec=41.4 / seed 1 epoch=17 label=-0.6676 kd=0.217 loss=-0.6025 sec=39.41 / seed 1 epoch=18 label=-0.7108 kd=0.2222 loss=-0.6442 sec=38.83 / seed 1 epoch=19 label=-0.716 kd=0.2253 loss=-0.6484 sec=38.58 / seed 1 epoch=20 label=-0.7056 kd=0.2205 loss=-0.6395 sec=40.2 / seed 1 epoch=21 label=-0.7276 kd=0.2125 loss=-0.6639 sec=36.77 / seed 1 epoch=22 label=-0.7166 kd=0.2064 loss=-0.6546 sec=37.83 / seed 1 epoch=23 label=-0.7282 kd=0.213 loss=-0.6643 sec=37.35 / seed 1 epoch=24 label=-0.755 kd=0.2246 loss=-0.6876 sec=36.87 / seed 1 epoch=25 label=-0.74 kd=0.2073 loss=-0.6779 sec=36.8 / seed 1 epoch=26 label=-0.7361 kd=0.2071 loss=-0.674 sec=37.02 / seed 1 epoch=27 label=-0.752 kd=0.2014 loss=-0.6916 sec=38.5 / seed 1 epoch=28 label=-0.7417 kd=0.1941 loss=-0.6834 sec=37.91 / seed 1 epoch=29 label=-0.7739 kd=0.1946 loss=-0.7155 sec=37.09 / seed 1 epoch=30 label=-0.7611 kd=0.1912 loss=-0.7037 sec=37.97 / seed 1 epoch=31 label=-0.7588 kd=0.1928 loss=-0.7009 sec=39.21 / seed 1 epoch=32 label=-0.7775 kd=0.1865 loss=-0.7216 sec=38.51 / seed 1 epoch=33 label=-0.7553 kd=0.1925 loss=-0.6976 sec=39.62 / seed 1 epoch=34 label=-0.7559 kd=0.1853 loss=-0.7003 sec=39.9 / seed 1 epoch=35 label=-0.7742 kd=0.1849 loss=-0.7188 sec=40 / seed 1 epoch=36 label=-0.7754 kd=0.1814 loss=-0.721 sec=39.59 / seed 1 epoch=37 label=-0.7675 kd=0.1832 loss=-0.7126 sec=40.31 / seed 1 epoch=38 label=-0.7666 kd=0.1759 loss=-0.7138 sec=40.44 / seed 1 epoch=39 label=-0.7682 kd=0.18 loss=-0.7142 sec=39.19 / seed 1 epoch=40 label=-0.7691 kd=0.1763 loss=-0.7162 sec=40.14 / seed 1 epoch=41 label=-0.7723 kd=0.173 loss=-0.7204 sec=39.48 / seed 1 epoch=42 label=-0.758 kd=0.1725 loss=-0.7062 sec=40.49 / seed 1 epoch=43 label=-0.7664 kd=0.171 loss=-0.7151 sec=39.44 / seed 1 epoch=44 label=-0.75 kd=0.172 loss=-0.6984 sec=40.31 / seed 1 epoch=45 label=-0.7702 kd=0.1657 loss=-0.7205 sec=41.01 / seed 1 epoch=46 label=-0.7471 kd=0.1627 loss=-0.6983 sec=39.46 / seed 1 epoch=47 label=-0.7698 kd=0.1629 loss=-0.7209 sec=38.93 / seed 1 epoch=48 label=-0.7498 kd=0.1665 loss=-0.6999 sec=39.07 / seed 1 epoch=49 label=-0.7465 kd=0.1594 loss=-0.6987 sec=39.42 / seed 1 epoch=50 label=-0.7521 kd=0.1599 loss=-0.7041 sec=39.46 / seed 1 epoch=51 label=-0.7508 kd=0.1608 loss=-0.7026 sec=38.83 / seed 1 epoch=52 label=-0.7381 kd=0.1549 loss=-0.6916 sec=38.53 / seed 1 epoch=53 label=-0.7377 kd=0.1522 loss=-0.692 sec=39.57 / seed 1 epoch=54 label=-0.7338 kd=0.1568 loss=-0.6868 sec=37.32 / seed 1 epoch=55 label=-0.7356 kd=0.1515 loss=-0.6902 sec=38.33 / seed 1 epoch=56 label=-0.73 kd=0.1493 loss=-0.6852 sec=38.05 / seed 1 epoch=57 label=-0.7413 kd=0.1486 loss=-0.6967 sec=36.41 / seed 1 epoch=58 label=-0.7359 kd=0.1487 loss=-0.6913 sec=38.08 / seed 1 epoch=59 label=-0.7165 kd=0.1494 loss=-0.6716 sec=38.94 / seed 1 epoch=60 label=-0.7237 kd=0.1489 loss=-0.679 sec=38.4 / seed 1 epoch=61 label=-0.7143 kd=0.1459 loss=-0.6705 sec=37.46 / seed 1 epoch=62 label=-0.7209 kd=0.1436 loss=-0.6778 sec=37.22 / seed 1 epoch=63 label=-0.7101 kd=0.1409 loss=-0.6679 sec=37.13 / seed 1 epoch=64 label=-0.7104 kd=0.1427 loss=-0.6676 sec=38.16 / seed 1 epoch=65 label=-0.7069 kd=0.1418 loss=-0.6643 sec=39.38 / seed 1 epoch=66 label=-0.7075 kd=0.1398 loss=-0.6656 sec=38.73 / seed 1 epoch=67 label=-0.6976 kd=0.1428 loss=-0.6548 sec=38.54 / seed 1 epoch=68 label=-0.6865 kd=0.1332 loss=-0.6465 sec=40.26 / seed 1 epoch=69 label=-0.6937 kd=0.1358 loss=-0.6529 sec=39.6 / seed 1 epoch=70 label=-0.7101 kd=0.1436 loss=-0.667 sec=37.66 / seed 1 epoch=71 label=-0.6891 kd=0.1411 loss=-0.6468 sec=38.48 / seed 1 epoch=72 label=-0.6945 kd=0.1401 loss=-0.6524 sec=37.55 / seed 1 epoch=73 label=-0.6795 kd=0.1379 loss=-0.6382 sec=38.69 / seed 1 epoch=74 label=-0.6876 kd=0.1406 loss=-0.6455 sec=38.13 / seed 1 epoch=75 label=-0.6952 kd=0.1367 loss=-0.6542 sec=38.54 / seed 1 epoch=76 label=-0.6937 kd=0.141 loss=-0.6514 sec=38.24 / seed 1 epoch=77 label=-0.6803 kd=0.1387 loss=-0.6387 sec=38.4 / seed 1 epoch=78 label=-0.6856 kd=0.1422 loss=-0.6429 sec=40.77 / seed 1 epoch=79 label=-0.6912 kd=0.1356 loss=-0.6506 sec=41.91 / seed 1 epoch=80 label=-0.7001 kd=0.134 loss=-0.6599 sec=39.65
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4
+
+## M2-orbit / events_final_v5_trackU — 2026-11-11 21:40
+- **Plan ref**: orbit_protocol.md §12; docs/plans/event_layer_plan.md | **Iteration**: events-v1
+- **Status**: ✅ Completed | **Duration**: 65.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `events_orbit.py`
+- **Data**: orbit_dev_v5
+- **Config** (hash 1d2c1db5b9f2cd00):
+  - baselines: baselines_dev_v5_trackU
+  - fit_scheme: track_u
+  - gbm_cls_grid_n: 8
+  - head_Cs: [0.01, 0.1, 1.0, 10.0]
+  - n_folds: 5
+  - satwq: ['satwq_v5_noaug_trackU_s0', 'satwq_v5_noaug_trackU_s1', 'satwq_v5_noaug_trackU_s2', 'satwq_v5_noaug_trackU_s3', 'satwq_v5_noaug_trackU_s4']
+  - version: dev_v5
+- **Final metrics**:
+  - E4a_auprc_derived_crossfit: 0.851478
+  - E4a_bss_clim_derived_crossfit: 0.574973
+- **Notes**: resid_sd inner: {'index_opt': 0.45967331870217554, 'gbm': 0.38639482765412975} / artifact /home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5_trackU_track_u/events_orbit_dev_v5.pkl
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5_trackU_track_u
+
+## M7-lite / litev2_fit_P3b_densenet_parity_lr1e-4 — 2026-11-11 21:55
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 53.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 070aded827fba7bb):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - init_run: None
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0001
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed2/train_loss: -0.643671
+- **Notes**: seed 2 epoch=1 label=-0.254 kd=0.4443 loss=-0.1207 sec=39.88 / seed 2 epoch=2 label=-0.4132 kd=0.3328 loss=-0.3134 sec=37.41 / seed 2 epoch=3 label=-0.4354 kd=0.3107 loss=-0.3422 sec=37.57 / seed 2 epoch=4 label=-0.5142 kd=0.2776 loss=-0.4309 sec=38.04 / seed 2 epoch=5 label=-0.5582 kd=0.2777 loss=-0.4749 sec=42.14 / seed 2 epoch=6 label=-0.5813 kd=0.2663 loss=-0.5014 sec=40.24 / seed 2 epoch=7 label=-0.5751 kd=0.2593 loss=-0.4973 sec=39.3 / seed 2 epoch=8 label=-0.6254 kd=0.2542 loss=-0.5492 sec=41.24 / seed 2 epoch=9 label=-0.6259 kd=0.2468 loss=-0.5519 sec=38.55 / seed 2 epoch=10 label=-0.6363 kd=0.2368 loss=-0.5652 sec=41.65 / seed 2 epoch=11 label=-0.6445 kd=0.2283 loss=-0.576 sec=39.41 / seed 2 epoch=12 label=-0.6454 kd=0.2335 loss=-0.5754 sec=39.26 / seed 2 epoch=13 label=-0.6706 kd=0.2277 loss=-0.6023 sec=38.01 / seed 2 epoch=14 label=-0.6669 kd=0.2309 loss=-0.5977 sec=39.69 / seed 2 epoch=15 label=-0.6989 kd=0.2318 loss=-0.6294 sec=39.64 / seed 2 epoch=16 label=-0.668 kd=0.2336 loss=-0.5979 sec=41.02 / seed 2 epoch=17 label=-0.679 kd=0.2159 loss=-0.6142 sec=40.93 / seed 2 epoch=18 label=-0.6996 kd=0.2191 loss=-0.6339 sec=40.25 / seed 2 epoch=19 label=-0.713 kd=0.2153 loss=-0.6484 sec=39.1 / seed 2 epoch=20 label=-0.7152 kd=0.2204 loss=-0.6491 sec=38.93 / seed 2 epoch=21 label=-0.6992 kd=0.2139 loss=-0.635 sec=39.94 / seed 2 epoch=22 label=-0.7432 kd=0.2187 loss=-0.6775 sec=38.78 / seed 2 epoch=23 label=-0.7353 kd=0.2176 loss=-0.67 sec=38.58 / seed 2 epoch=24 label=-0.7344 kd=0.2115 loss=-0.6709 sec=38.42 / seed 2 epoch=25 label=-0.7401 kd=0.2037 loss=-0.679 sec=39.81 / seed 2 epoch=26 label=-0.7432 kd=0.2028 loss=-0.6824 sec=39.05 / seed 2 epoch=27 label=-0.7535 kd=0.2015 loss=-0.693 sec=39.04 / seed 2 epoch=28 label=-0.7452 kd=0.199 loss=-0.6855 sec=39.18 / seed 2 epoch=29 label=-0.7517 kd=0.1948 loss=-0.6933 sec=39.04 / seed 2 epoch=30 label=-0.7696 kd=0.1994 loss=-0.7098 sec=39.26 / seed 2 epoch=31 label=-0.7598 kd=0.2006 loss=-0.6996 sec=40.62 / seed 2 epoch=32 label=-0.7649 kd=0.1963 loss=-0.706 sec=40.81 / seed 2 epoch=33 label=-0.776 kd=0.1945 loss=-0.7177 sec=40.5 / seed 2 epoch=34 label=-0.7659 kd=0.1918 loss=-0.7083 sec=39.14 / seed 2 epoch=35 label=-0.7582 kd=0.1897 loss=-0.7013 sec=41.18 / seed 2 epoch=36 label=-0.7674 kd=0.1838 loss=-0.7123 sec=39.7 / seed 2 epoch=37 label=-0.7743 kd=0.1903 loss=-0.7172 sec=40.64 / seed 2 epoch=38 label=-0.7629 kd=0.1848 loss=-0.7075 sec=39.22 / seed 2 epoch=39 label=-0.7665 kd=0.1862 loss=-0.7106 sec=38.73 / seed 2 epoch=40 label=-0.7644 kd=0.1837 loss=-0.7093 sec=40.22 / seed 2 epoch=41 label=-0.7489 kd=0.1835 loss=-0.6938 sec=41.28 / seed 2 epoch=42 label=-0.7618 kd=0.1738 loss=-0.7097 sec=39.78 / seed 2 epoch=43 label=-0.7652 kd=0.1764 loss=-0.7122 sec=38.65 / seed 2 epoch=44 label=-0.7598 kd=0.1792 loss=-0.706 sec=42.03 / seed 2 epoch=45 label=-0.7694 kd=0.1721 loss=-0.7178 sec=41.35 / seed 2 epoch=46 label=-0.7559 kd=0.1785 loss=-0.7023 sec=39.93 / seed 2 epoch=47 label=-0.772 kd=0.1699 loss=-0.721 sec=38.2 / seed 2 epoch=48 label=-0.7525 kd=0.1683 loss=-0.702 sec=40.04 / seed 2 epoch=49 label=-0.7556 kd=0.1609 loss=-0.7073 sec=40.71 / seed 2 epoch=50 label=-0.7494 kd=0.1583 loss=-0.7019 sec=43.26 / seed 2 epoch=51 label=-0.7316 kd=0.1653 loss=-0.682 sec=40.16 / seed 2 epoch=52 label=-0.7475 kd=0.1555 loss=-0.7008 sec=39.4 / seed 2 epoch=53 label=-0.7454 kd=0.1641 loss=-0.6961 sec=41.97 / seed 2 epoch=54 label=-0.734 kd=0.1588 loss=-0.6864 sec=39.85 / seed 2 epoch=55 label=-0.7452 kd=0.1528 loss=-0.6994 sec=38.67 / seed 2 epoch=56 label=-0.7349 kd=0.1572 loss=-0.6878 sec=39.74 / seed 2 epoch=57 label=-0.7324 kd=0.1528 loss=-0.6865 sec=40.03 / seed 2 epoch=58 label=-0.7273 kd=0.1514 loss=-0.6818 sec=37.66 / seed 2 epoch=59 label=-0.723 kd=0.1494 loss=-0.6782 sec=39.1 / seed 2 epoch=60 label=-0.7197 kd=0.1497 loss=-0.6748 sec=41.85 / seed 2 epoch=61 label=-0.7186 kd=0.1525 loss=-0.6729 sec=41.08 / seed 2 epoch=62 label=-0.7168 kd=0.1471 loss=-0.6727 sec=40.85 / seed 2 epoch=63 label=-0.7171 kd=0.1487 loss=-0.6725 sec=38.59 / seed 2 epoch=64 label=-0.7114 kd=0.1472 loss=-0.6672 sec=40.68 / seed 2 epoch=65 label=-0.6999 kd=0.1465 loss=-0.656 sec=38.73 / seed 2 epoch=66 label=-0.7112 kd=0.1513 loss=-0.6658 sec=40.5 / seed 2 epoch=67 label=-0.6962 kd=0.1469 loss=-0.6521 sec=38.8 / seed 2 epoch=68 label=-0.7031 kd=0.1435 loss=-0.6601 sec=39.62 / seed 2 epoch=69 label=-0.7014 kd=0.147 loss=-0.6574 sec=39.89 / seed 2 epoch=70 label=-0.6875 kd=0.1432 loss=-0.6445 sec=37.64 / seed 2 epoch=71 label=-0.6876 kd=0.1435 loss=-0.6445 sec=38.55 / seed 2 epoch=72 label=-0.6965 kd=0.1406 loss=-0.6543 sec=40.71 / seed 2 epoch=73 label=-0.6806 kd=0.1417 loss=-0.638 sec=40.19 / seed 2 epoch=74 label=-0.695 kd=0.141 loss=-0.6527 sec=37.58 / seed 2 epoch=75 label=-0.691 kd=0.1371 loss=-0.6498 sec=39.87 / seed 2 epoch=76 label=-0.6958 kd=0.1403 loss=-0.6538 sec=41.02 / seed 2 epoch=77 label=-0.6847 kd=0.1381 loss=-0.6433 sec=42.25 / seed 2 epoch=78 label=-0.6871 kd=0.1364 loss=-0.6462 sec=39.93 / seed 2 epoch=79 label=-0.6991 kd=0.1405 loss=-0.6569 sec=40.76 / seed 2 epoch=80 label=-0.6862 kd=0.1417 loss=-0.6437 sec=40.87
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4
+
+## M7-lite / litev2_eval_P3b_densenet_parity_lr1e-4 — 2026-11-11 22:49
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 940d00ec35cb859c):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0001
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/P3b_densenet_parity_lr1e-4/chla/bal_acc: 0.412322
+  - national_val/P3b_densenet_parity_lr1e-4/secchi/mdsa: 36.1361
+  - national_val/P3b_densenet_parity_lr1e-4/ssc/mdsa: 181.967
+  - national_val/P3b_densenet_parity_lr1e-4/tss/mdsa: 78.091
+  - national_val/P3b_densenet_parity_lr1e-4/turb_fnu/mdsa: 223.54
+  - national_val/P3b_densenet_parity_lr1e-4/turbidity/mdsa: 87.8598
+  - val_p2/P3b_densenet_parity_lr1e-4/turb_fnu/mdsa: 195.319
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4
+
+## M2-orbit / conformal_final_v5 — 2026-11-11 22:45
+- **Plan ref**: orbit_protocol.md §5b | **Iteration**: conformal-v1
+- **Status**: ✅ Completed | **Duration**: 8.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_conformal.py`
+- **Data**: orbit_dev_v5
+- **Config** (hash 9ab75b8ba41fdf5d):
+  - baselines: baselines_dev_v5
+  - cal_cells: {'chla': 'valxval_lake', 'secchi': 'valxval_lake', 'tss': 'valxany_lake', 'turbidity': 'valxany_lake'}
+  - fit_scheme: base
+  - levels: ['68', '95']
+  - method: CQR, water-body-weighted quantile (orbit_protocol.md §5b)
+  - n_folds: 5
+  - satwq: ['satwq_v5_noaug_s0', 'satwq_v5_noaug_s1', 'satwq_v5_noaug_s2', 'satwq_v5_noaug_s3', 'satwq_v5_noaug_s4']
+  - version: dev_v5
+- **Final metrics**:
+  - (none)
+- **Notes**: artifact /home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5/conformal_orbit_dev_v5.json sha256 ec848f719c66
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5
+
+## M2-orbit / conformal_final_v5_trackU — 2026-11-11 22:54
+- **Plan ref**: orbit_protocol.md §5b | **Iteration**: conformal-v1
+- **Status**: ✅ Completed | **Duration**: 9.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_conformal.py`
+- **Data**: orbit_dev_v5
+- **Config** (hash 7245e38214b648a5):
+  - baselines: baselines_dev_v5_trackU
+  - cal_cells: {'chla': 'valxval_lake', 'secchi': 'valxval_lake', 'tss': 'valxany_lake', 'turbidity': 'valxany_lake'}
+  - fit_scheme: track_u
+  - levels: ['68', '95']
+  - method: CQR, water-body-weighted quantile (orbit_protocol.md §5b)
+  - n_folds: 5
+  - satwq: ['satwq_v5_noaug_trackU_s0', 'satwq_v5_noaug_trackU_s1', 'satwq_v5_noaug_trackU_s2', 'satwq_v5_noaug_trackU_s3', 'satwq_v5_noaug_trackU_s4']
+  - version: dev_v5
+- **Final metrics**:
+  - (none)
+- **Notes**: artifact /home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5_trackU_track_u/conformal_orbit_dev_v5.json sha256 2edeff08318f
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5_trackU_track_u
+
+## M6-hydromet / M6V2/g1.nograb — 2026-11-11 21:51
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 77.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 12477addfdc4dd9c):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g1
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['direct', 1000, None], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [1000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 1
+  - seed_role: selected members only
+  - variant_of: sel
+- **Final metrics**:
+  - best_J: 0.164155
+  - best_j_grab: 0.336925
+  - best_j_sonde: 0.120963
+- **Notes**: 3 + 2 + 1 refitted members; 292 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g1/g1_nograb_s1
+
+## M6-hydromet / M6V2/g2.nograb — 2026-11-11 21:53
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 92.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 304beeb23749e9b6):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g2
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['derived', 3000, 0.0], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [3000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics', 'te_prior', 'stacks']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 0
+  - seed_role: selected members only
+  - stack: {'targets': ['logq', 'T_min', 'T_max', 'DO_max'], 'n_folds': 5, 'max_rows_per_site': 1000}
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant_of: sel
+- **Final metrics**:
+  - (none)
+- **Notes**: job chunk ended before member inst_DO_3000_0.0; 5 built, 0 loaded; resumed by the next job
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g2/g2_nograb_s0
+
+## M7-lite / litev2_fit_P3b_densenet_parity_lr3e-4 — 2026-11-11 22:50
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 52.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash c49c46d88c86a515):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - init_run: None
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [0]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed0/train_loss: -0.679121
+- **Notes**: seed 0 epoch=1 label=-0.2597 kd=0.4418 loss=-0.1271 sec=42.42 / seed 0 epoch=2 label=-0.3741 kd=0.3453 loss=-0.2705 sec=40.52 / seed 0 epoch=3 label=-0.439 kd=0.3215 loss=-0.3426 sec=40.79 / seed 0 epoch=4 label=-0.4527 kd=0.3111 loss=-0.3594 sec=41.1 / seed 0 epoch=5 label=-0.5216 kd=0.2879 loss=-0.4352 sec=41.49 / seed 0 epoch=6 label=-0.515 kd=0.2821 loss=-0.4303 sec=40.3 / seed 0 epoch=7 label=-0.3431 kd=0.2814 loss=-0.2587 sec=38.72 / seed 0 epoch=8 label=-0.5293 kd=0.2652 loss=-0.4498 sec=39.73 / seed 0 epoch=9 label=-0.5731 kd=0.2712 loss=-0.4917 sec=40.14 / seed 0 epoch=10 label=-0.5759 kd=0.257 loss=-0.4988 sec=39.17 / seed 0 epoch=11 label=-0.5884 kd=0.2567 loss=-0.5114 sec=40.39 / seed 0 epoch=12 label=-0.5373 kd=0.2505 loss=-0.4621 sec=40.85 / seed 0 epoch=13 label=-0.5765 kd=0.2552 loss=-0.5 sec=38.71 / seed 0 epoch=14 label=-0.5978 kd=0.255 loss=-0.5213 sec=40.84 / seed 0 epoch=15 label=-0.6269 kd=0.2489 loss=-0.5522 sec=40.94 / seed 0 epoch=16 label=-0.5731 kd=0.25 loss=-0.4981 sec=41.81 / seed 0 epoch=17 label=-0.6166 kd=0.2429 loss=-0.5437 sec=39.21 / seed 0 epoch=18 label=-0.6227 kd=0.2771 loss=-0.5396 sec=39.87 / seed 0 epoch=19 label=-0.6119 kd=0.2511 loss=-0.5366 sec=39.95 / seed 0 epoch=20 label=-0.6442 kd=0.2386 loss=-0.5726 sec=40.03 / seed 0 epoch=21 label=-0.6435 kd=0.2387 loss=-0.5719 sec=40.61 / seed 0 epoch=22 label=-0.6172 kd=0.2357 loss=-0.5465 sec=42.49 / seed 0 epoch=23 label=-0.6498 kd=0.2369 loss=-0.5787 sec=43.19 / seed 0 epoch=24 label=-0.6204 kd=0.2389 loss=-0.5487 sec=40.76 / seed 0 epoch=25 label=-0.6443 kd=0.2429 loss=-0.5714 sec=42.02 / seed 0 epoch=26 label=-0.5484 kd=0.2296 loss=-0.4795 sec=41.68 / seed 0 epoch=27 label=-0.6714 kd=0.2288 loss=-0.6027 sec=39.79 / seed 0 epoch=28 label=-0.6911 kd=0.2517 loss=-0.6156 sec=37.52 / seed 0 epoch=29 label=-0.6503 kd=0.2313 loss=-0.5809 sec=38.86 / seed 0 epoch=30 label=-0.6922 kd=0.2479 loss=-0.6178 sec=38.61 / seed 0 epoch=31 label=-0.5648 kd=0.2325 loss=-0.495 sec=38.38 / seed 0 epoch=32 label=-0.6852 kd=0.2343 loss=-0.615 sec=40.25 / seed 0 epoch=33 label=-0.6917 kd=0.2259 loss=-0.6239 sec=38.15 / seed 0 epoch=34 label=-0.6791 kd=0.2264 loss=-0.6111 sec=37.36 / seed 0 epoch=35 label=-0.689 kd=0.2303 loss=-0.62 sec=36 / seed 0 epoch=36 label=-0.6971 kd=0.2271 loss=-0.629 sec=36.04 / seed 0 epoch=37 label=-0.7053 kd=0.2246 loss=-0.6379 sec=35.8 / seed 0 epoch=38 label=-0.6943 kd=0.2297 loss=-0.6254 sec=36.04 / seed 0 epoch=39 label=-0.6249 kd=0.2212 loss=-0.5586 sec=36.04 / seed 0 epoch=40 label=-0.7104 kd=0.2201 loss=-0.6444 sec=38.21 / seed 0 epoch=41 label=-0.7099 kd=0.224 loss=-0.6427 sec=39.39 / seed 0 epoch=42 label=-0.7259 kd=0.2161 loss=-0.661 sec=39.84 / seed 0 epoch=43 label=-0.7206 kd=0.2166 loss=-0.6556 sec=41.19 / seed 0 epoch=44 label=-0.7347 kd=0.2156 loss=-0.67 sec=37.58 / seed 0 epoch=45 label=-0.7146 kd=0.2144 loss=-0.6503 sec=38.59 / seed 0 epoch=46 label=-0.7229 kd=0.2148 loss=-0.6585 sec=38.54 / seed 0 epoch=47 label=-0.7225 kd=0.219 loss=-0.6568 sec=38.93 / seed 0 epoch=48 label=-0.7325 kd=0.2117 loss=-0.6689 sec=39.15 / seed 0 epoch=49 label=-0.7339 kd=0.2102 loss=-0.6708 sec=38.9 / seed 0 epoch=50 label=-0.7369 kd=0.2087 loss=-0.6743 sec=37.65 / seed 0 epoch=51 label=-0.7292 kd=0.2043 loss=-0.6679 sec=37.26 / seed 0 epoch=52 label=-0.7413 kd=0.2003 loss=-0.6812 sec=38.74 / seed 0 epoch=53 label=-0.753 kd=0.2017 loss=-0.6925 sec=36.81 / seed 0 epoch=54 label=-0.7369 kd=0.2056 loss=-0.6753 sec=36.92 / seed 0 epoch=55 label=-0.7276 kd=0.2049 loss=-0.6661 sec=38.41 / seed 0 epoch=56 label=-0.7399 kd=0.2057 loss=-0.6782 sec=38.92 / seed 0 epoch=57 label=-0.7491 kd=0.2091 loss=-0.6864 sec=37.47 / seed 0 epoch=58 label=-0.7481 kd=0.1989 loss=-0.6885 sec=38.09 / seed 0 epoch=59 label=-0.743 kd=0.2007 loss=-0.6828 sec=39.93 / seed 0 epoch=60 label=-0.7541 kd=0.2019 loss=-0.6935 sec=38.51 / seed 0 epoch=61 label=-0.7595 kd=0.2005 loss=-0.6994 sec=38.31 / seed 0 epoch=62 label=-0.7493 kd=0.1967 loss=-0.6903 sec=38.72 / seed 0 epoch=63 label=-0.7493 kd=0.19 loss=-0.6923 sec=40.81 / seed 0 epoch=64 label=-0.7559 kd=0.1983 loss=-0.6964 sec=39.37 / seed 0 epoch=65 label=-0.7713 kd=0.1949 loss=-0.7128 sec=39.74 / seed 0 epoch=66 label=-0.7487 kd=0.1948 loss=-0.6902 sec=39.61 / seed 0 epoch=67 label=-0.7492 kd=0.1954 loss=-0.6906 sec=38.84 / seed 0 epoch=68 label=-0.7624 kd=0.1958 loss=-0.7036 sec=39.93 / seed 0 epoch=69 label=-0.7598 kd=0.1918 loss=-0.7023 sec=39.37 / seed 0 epoch=70 label=-0.7442 kd=0.1904 loss=-0.6871 sec=40.01 / seed 0 epoch=71 label=-0.7715 kd=0.1895 loss=-0.7146 sec=40.46 / seed 0 epoch=72 label=-0.743 kd=0.1959 loss=-0.6843 sec=40.74 / seed 0 epoch=73 label=-0.7671 kd=0.1932 loss=-0.7091 sec=40.36 / seed 0 epoch=74 label=-0.7575 kd=0.1914 loss=-0.7 sec=37.92 / seed 0 epoch=75 label=-0.7561 kd=0.1942 loss=-0.6978 sec=39.52 / seed 0 epoch=76 label=-0.7556 kd=0.1944 loss=-0.6973 sec=39.31 / seed 0 epoch=77 label=-0.7622 kd=0.1988 loss=-0.7025 sec=38.86 / seed 0 epoch=78 label=-0.7469 kd=0.1937 loss=-0.6888 sec=38.93 / seed 0 epoch=79 label=-0.7488 kd=0.1898 loss=-0.6919 sec=39.57 / seed 0 epoch=80 label=-0.736 kd=0.1894 loss=-0.6791 sec=41.32
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r1_s1 — 2026-11-11 23:29
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 14.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 5e50bdefe52da64b):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 1
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 29
+  - finetune_minutes: 11.1596
+  - inner_mdsa_chla: 56.3918
+  - inner_mdsa_select: 41.1105
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.671884
+  - pretrain_minutes: 1.37045
+  - valxval_lake_mdsa_chla: 52.5333
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r1_s1
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r1_s0 — 2026-11-11 23:29
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 20.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 0a97a9ba052aa068):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 0
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 56
+  - finetune_minutes: 17.5765
+  - inner_mdsa_chla: 55.1989
+  - inner_mdsa_select: 40.1017
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.6404
+  - pretrain_minutes: 1.32457
+  - valxval_lake_mdsa_chla: 53.2586
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r1_s0
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r1_s3 — 2026-11-11 23:44
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 14.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 552e5bf5ead59390):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 3
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 28
+  - finetune_minutes: 10.8516
+  - inner_mdsa_chla: 56.933
+  - inner_mdsa_select: 41.5193
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.659831
+  - pretrain_minutes: 1.49107
+  - valxval_lake_mdsa_chla: 51.4774
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r1_s3
+
+## M6-hydromet / M6V2/g2.nograb — 2026-11-11 23:33
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 25.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 304beeb23749e9b6):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g2
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['derived', 3000, 0.0], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [3000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics', 'te_prior', 'stacks']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 0
+  - seed_role: selected members only
+  - stack: {'targets': ['logq', 'T_min', 'T_max', 'DO_max'], 'n_folds': 5, 'max_rows_per_site': 1000}
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant_of: sel
+- **Final metrics**:
+  - best_J: 0.157877
+  - best_j_grab: 0.323092
+  - best_j_sonde: 0.116574
+- **Notes**: 2 + 2 + 0 refitted members; 310 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g2/g2_nograb_s0
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r1_s4 — 2026-11-11 23:50
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 16.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash c80238eb4161757f):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 4
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 37
+  - finetune_minutes: 12.9509
+  - inner_mdsa_chla: 55.9455
+  - inner_mdsa_select: 40.8292
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.691622
+  - pretrain_minutes: 1.31573
+  - valxval_lake_mdsa_chla: 53.0172
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r1_s4
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r1_s2 — 2026-11-11 23:42
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 25.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=8)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 70bdb64d586707ed):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 2
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 21
+  - finetune_minutes: 20.5926
+  - inner_mdsa_chla: 55.7287
+  - inner_mdsa_select: 40.6557
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.674035
+  - pretrain_minutes: 2.58692
+  - valxval_lake_mdsa_chla: 51.7635
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r1_s2
+
+## M6-hydromet / M6V2/g1.nograb — 2026-11-11 23:17
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 57.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 68872ce4b687fc1d):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g1
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['direct', 1000, None], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [1000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 2
+  - seed_role: selected members only
+  - variant_of: sel
+- **Final metrics**:
+  - best_J: 0.161994
+  - best_j_grab: 0.324749
+  - best_j_sonde: 0.121305
+- **Notes**: 3 + 2 + 1 refitted members; 292 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g1/g1_nograb_s2
+
+## M7-lite / litev2_fit_P3b_densenet_parity_lr3e-4 — 2026-11-11 23:43
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 53.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 7a1740bf327dd8f5):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - init_run: None
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [1]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed1/train_loss: -0.688606
+- **Notes**: seed 1 epoch=1 label=-0.2257 kd=0.4275 loss=-0.0975 sec=43.5 / seed 1 epoch=2 label=-0.3681 kd=0.3296 loss=-0.2692 sec=43.31 / seed 1 epoch=3 label=-0.4636 kd=0.3275 loss=-0.3654 sec=43.27 / seed 1 epoch=4 label=-0.4626 kd=0.2967 loss=-0.3736 sec=40.82 / seed 1 epoch=5 label=-0.4614 kd=0.2943 loss=-0.3731 sec=41.58 / seed 1 epoch=6 label=-0.5157 kd=0.2832 loss=-0.4307 sec=39.21 / seed 1 epoch=7 label=-0.5206 kd=0.276 loss=-0.4378 sec=40.74 / seed 1 epoch=8 label=-0.5666 kd=0.2761 loss=-0.4838 sec=39.79 / seed 1 epoch=9 label=-0.4902 kd=0.2732 loss=-0.4083 sec=37.94 / seed 1 epoch=10 label=-0.5251 kd=0.2719 loss=-0.4435 sec=40.33 / seed 1 epoch=11 label=-0.5792 kd=0.2692 loss=-0.4984 sec=40.47 / seed 1 epoch=12 label=-0.5481 kd=0.2723 loss=-0.4664 sec=40 / seed 1 epoch=13 label=-0.5652 kd=0.2586 loss=-0.4876 sec=39.47 / seed 1 epoch=14 label=-0.6187 kd=0.2683 loss=-0.5382 sec=39.94 / seed 1 epoch=15 label=-0.6029 kd=0.257 loss=-0.5258 sec=39.63 / seed 1 epoch=16 label=-0.6109 kd=0.2534 loss=-0.5349 sec=39.75 / seed 1 epoch=17 label=-0.6079 kd=0.243 loss=-0.535 sec=39.03 / seed 1 epoch=18 label=-0.615 kd=0.2515 loss=-0.5395 sec=41.26 / seed 1 epoch=19 label=-0.5954 kd=0.2561 loss=-0.5186 sec=40.93 / seed 1 epoch=20 label=-0.6263 kd=0.2539 loss=-0.5502 sec=39.86 / seed 1 epoch=21 label=-0.6265 kd=0.2483 loss=-0.552 sec=39.99 / seed 1 epoch=22 label=-0.6509 kd=0.2353 loss=-0.5803 sec=40.06 / seed 1 epoch=23 label=-0.6456 kd=0.2343 loss=-0.5753 sec=39.43 / seed 1 epoch=24 label=-0.6573 kd=0.2593 loss=-0.5795 sec=38.72 / seed 1 epoch=25 label=-0.6642 kd=0.2407 loss=-0.5919 sec=37.77 / seed 1 epoch=26 label=-0.6338 kd=0.2365 loss=-0.5628 sec=37.76 / seed 1 epoch=27 label=-0.6742 kd=0.2377 loss=-0.6029 sec=38.76 / seed 1 epoch=28 label=-0.6778 kd=0.2261 loss=-0.61 sec=38.47 / seed 1 epoch=29 label=-0.6522 kd=0.2261 loss=-0.5843 sec=37.92 / seed 1 epoch=30 label=-0.6964 kd=0.2312 loss=-0.627 sec=38.95 / seed 1 epoch=31 label=-0.6726 kd=0.2216 loss=-0.6061 sec=39.09 / seed 1 epoch=32 label=-0.6932 kd=0.2209 loss=-0.6269 sec=38.88 / seed 1 epoch=33 label=-0.7002 kd=0.2311 loss=-0.6309 sec=39.45 / seed 1 epoch=34 label=-0.6781 kd=0.228 loss=-0.6097 sec=39.2 / seed 1 epoch=35 label=-0.7061 kd=0.2284 loss=-0.6375 sec=38.91 / seed 1 epoch=36 label=-0.7128 kd=0.2223 loss=-0.6461 sec=39.96 / seed 1 epoch=37 label=-0.6645 kd=0.2205 loss=-0.5983 sec=39.31 / seed 1 epoch=38 label=-0.7106 kd=0.2134 loss=-0.6465 sec=37.98 / seed 1 epoch=39 label=-0.721 kd=0.2166 loss=-0.656 sec=36.39 / seed 1 epoch=40 label=-0.724 kd=0.2199 loss=-0.658 sec=40.52 / seed 1 epoch=41 label=-0.7397 kd=0.2147 loss=-0.6753 sec=40.81 / seed 1 epoch=42 label=-0.7363 kd=0.216 loss=-0.6716 sec=37.03 / seed 1 epoch=43 label=-0.725 kd=0.2094 loss=-0.6622 sec=37.9 / seed 1 epoch=44 label=-0.7293 kd=0.2141 loss=-0.6651 sec=36.97 / seed 1 epoch=45 label=-0.7178 kd=0.2126 loss=-0.654 sec=37.14 / seed 1 epoch=46 label=-0.7346 kd=0.2107 loss=-0.6714 sec=38.58 / seed 1 epoch=47 label=-0.7309 kd=0.2082 loss=-0.6685 sec=40.27 / seed 1 epoch=48 label=-0.7279 kd=0.2132 loss=-0.664 sec=39.68 / seed 1 epoch=49 label=-0.7409 kd=0.2123 loss=-0.6772 sec=37.69 / seed 1 epoch=50 label=-0.7245 kd=0.2081 loss=-0.6621 sec=38.99 / seed 1 epoch=51 label=-0.7408 kd=0.2088 loss=-0.6782 sec=41.01 / seed 1 epoch=52 label=-0.7348 kd=0.2042 loss=-0.6736 sec=39.57 / seed 1 epoch=53 label=-0.7384 kd=0.2049 loss=-0.6769 sec=39.22 / seed 1 epoch=54 label=-0.7343 kd=0.2073 loss=-0.6721 sec=39.19 / seed 1 epoch=55 label=-0.762 kd=0.2016 loss=-0.7016 sec=40.5 / seed 1 epoch=56 label=-0.7544 kd=0.2008 loss=-0.6941 sec=39.91 / seed 1 epoch=57 label=-0.7316 kd=0.199 loss=-0.6719 sec=39.14 / seed 1 epoch=58 label=-0.7573 kd=0.2001 loss=-0.6973 sec=38.09 / seed 1 epoch=59 label=-0.7361 kd=0.2035 loss=-0.6751 sec=38.83 / seed 1 epoch=60 label=-0.7468 kd=0.201 loss=-0.6865 sec=38.87 / seed 1 epoch=61 label=-0.7369 kd=0.1968 loss=-0.6779 sec=39.15 / seed 1 epoch=62 label=-0.754 kd=0.1971 loss=-0.6949 sec=41.25 / seed 1 epoch=63 label=-0.7491 kd=0.1972 loss=-0.6899 sec=41.95 / seed 1 epoch=64 label=-0.7473 kd=0.1921 loss=-0.6896 sec=42.08 / seed 1 epoch=65 label=-0.748 kd=0.2003 loss=-0.688 sec=42.58 / seed 1 epoch=66 label=-0.7513 kd=0.1917 loss=-0.6938 sec=41.92 / seed 1 epoch=67 label=-0.7602 kd=0.1985 loss=-0.7006 sec=41.48 / seed 1 epoch=68 label=-0.7335 kd=0.1827 loss=-0.6787 sec=41.24 / seed 1 epoch=69 label=-0.754 kd=0.1882 loss=-0.6975 sec=40.39 / seed 1 epoch=70 label=-0.746 kd=0.1919 loss=-0.6884 sec=40.27 / seed 1 epoch=71 label=-0.7462 kd=0.1903 loss=-0.6891 sec=40.27 / seed 1 epoch=72 label=-0.7411 kd=0.1951 loss=-0.6826 sec=40.17 / seed 1 epoch=73 label=-0.7601 kd=0.1906 loss=-0.7029 sec=39.77 / seed 1 epoch=74 label=-0.7585 kd=0.1958 loss=-0.6997 sec=41.38 / seed 1 epoch=75 label=-0.7643 kd=0.1937 loss=-0.7062 sec=40.15 / seed 1 epoch=76 label=-0.7457 kd=0.1903 loss=-0.6886 sec=43.58 / seed 1 epoch=77 label=-0.7543 kd=0.1947 loss=-0.6958 sec=41.83 / seed 1 epoch=78 label=-0.7338 kd=0.1976 loss=-0.6746 sec=43.1 / seed 1 epoch=79 label=-0.7465 kd=0.1965 loss=-0.6875 sec=43.2 / seed 1 epoch=80 label=-0.747 kd=0.1947 loss=-0.6886 sec=41.29
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r2_s1 — 2026-11-12 00:23
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 19.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash faf906e6262b97ce):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.00025, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 1
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 47
+  - finetune_minutes: 15.7004
+  - inner_mdsa_chla: 56.6938
+  - inner_mdsa_select: 41.0523
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.671884
+  - pretrain_minutes: 1.4573
+  - valxval_lake_mdsa_chla: 52.6937
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r2_s1
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r2_s0 — 2026-11-12 00:23
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 21.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@34df74ec (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 36db80001131c864):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.00025, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 0
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 56
+  - finetune_minutes: 17.7884
+  - inner_mdsa_chla: 56.0099
+  - inner_mdsa_select: 40.7576
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.6404
+  - pretrain_minutes: 1.4774
+  - valxval_lake_mdsa_chla: 53.0365
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r2_s0
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r2_s4 — 2026-11-12 00:44
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 16.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 50ed344d1845da7f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 4b60b03619b2b1c4):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.00025, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 4
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 37
+  - finetune_minutes: 13.1512
+  - inner_mdsa_chla: 56.7086
+  - inner_mdsa_select: 41.0124
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.691622
+  - pretrain_minutes: 1.47557
+  - valxval_lake_mdsa_chla: 51.887
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r2_s4
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r2_s3 — 2026-11-12 00:43
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 23.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 6da22e74eea04083, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash bc10a93ff5b84134):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.00025, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 3
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 66
+  - finetune_minutes: 19.7963
+  - inner_mdsa_chla: 56.9804
+  - inner_mdsa_select: 41.0976
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.659831
+  - pretrain_minutes: 1.45923
+  - valxval_lake_mdsa_chla: 55.0889
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r2_s3
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_r2_s2 — 2026-11-12 00:41
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 38.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=3)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 705958860990eaff, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 8289694a30f45869):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.2
+  - finetune: {'epochs': 80, 'lr': 0.00025, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 2
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': False, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': None, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 52
+  - finetune_minutes: 34.4478
+  - inner_mdsa_chla: 57.6734
+  - inner_mdsa_select: 41.4294
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.674035
+  - pretrain_minutes: 1.40484
+  - valxval_lake_mdsa_chla: 52.4162
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_r2_s2
+
+## M7-lite / litev2_fit_P3b_densenet_parity_lr3e-4 — 2026-11-12 00:37
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 58.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 97a4f87dae70f467):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - init_run: None
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed2/train_loss: -0.689798
+- **Notes**: seed 2 epoch=1 label=-0.2703 kd=0.4307 loss=-0.1411 sec=41.97 / seed 2 epoch=2 label=-0.3813 kd=0.3458 loss=-0.2776 sec=40.99 / seed 2 epoch=3 label=-0.4219 kd=0.3292 loss=-0.3231 sec=41.65 / seed 2 epoch=4 label=-0.4795 kd=0.2986 loss=-0.3899 sec=39.77 / seed 2 epoch=5 label=-0.5233 kd=0.2936 loss=-0.4352 sec=40.94 / seed 2 epoch=6 label=-0.5447 kd=0.2967 loss=-0.4557 sec=40.36 / seed 2 epoch=7 label=-0.5424 kd=0.2798 loss=-0.4584 sec=41.63 / seed 2 epoch=8 label=-0.549 kd=0.2723 loss=-0.4673 sec=38.76 / seed 2 epoch=9 label=-0.5712 kd=0.2716 loss=-0.4897 sec=39.66 / seed 2 epoch=10 label=-0.5281 kd=0.2758 loss=-0.4454 sec=39.94 / seed 2 epoch=11 label=-0.5215 kd=0.265 loss=-0.442 sec=40.32 / seed 2 epoch=12 label=-0.5563 kd=0.2621 loss=-0.4777 sec=40.49 / seed 2 epoch=13 label=-0.5676 kd=0.2641 loss=-0.4884 sec=40.54 / seed 2 epoch=14 label=-0.5478 kd=0.2714 loss=-0.4663 sec=40.68 / seed 2 epoch=15 label=-0.6105 kd=0.2684 loss=-0.53 sec=38.98 / seed 2 epoch=16 label=-0.5567 kd=0.2719 loss=-0.4752 sec=39.24 / seed 2 epoch=17 label=-0.5838 kd=0.2591 loss=-0.5061 sec=39.33 / seed 2 epoch=18 label=-0.6236 kd=0.2607 loss=-0.5454 sec=39.24 / seed 2 epoch=19 label=-0.5909 kd=0.25 loss=-0.5159 sec=39.99 / seed 2 epoch=20 label=-0.6069 kd=0.2576 loss=-0.5296 sec=40.64 / seed 2 epoch=21 label=-0.4938 kd=0.2524 loss=-0.4181 sec=39.95 / seed 2 epoch=22 label=-0.6179 kd=0.2647 loss=-0.5385 sec=40.56 / seed 2 epoch=23 label=-0.5706 kd=0.2843 loss=-0.4853 sec=40.94 / seed 2 epoch=24 label=-0.6172 kd=0.2493 loss=-0.5425 sec=42.22 / seed 2 epoch=25 label=-0.6528 kd=0.2382 loss=-0.5813 sec=41.93 / seed 2 epoch=26 label=-0.6409 kd=0.2406 loss=-0.5688 sec=41.4 / seed 2 epoch=27 label=-0.6587 kd=0.2383 loss=-0.5872 sec=42.09 / seed 2 epoch=28 label=-0.6256 kd=0.2376 loss=-0.5543 sec=43.12 / seed 2 epoch=29 label=-0.6629 kd=0.2373 loss=-0.5918 sec=43.5 / seed 2 epoch=30 label=-0.6678 kd=0.2382 loss=-0.5964 sec=44.61 / seed 2 epoch=31 label=-0.6656 kd=0.2546 loss=-0.5892 sec=45.9 / seed 2 epoch=32 label=-0.6854 kd=0.2407 loss=-0.6131 sec=45.73 / seed 2 epoch=33 label=-0.679 kd=0.2363 loss=-0.6081 sec=44.99 / seed 2 epoch=34 label=-0.6568 kd=0.2345 loss=-0.5865 sec=45.43 / seed 2 epoch=35 label=-0.681 kd=0.2382 loss=-0.6095 sec=44.12 / seed 2 epoch=36 label=-0.6829 kd=0.23 loss=-0.6139 sec=48.47 / seed 2 epoch=37 label=-0.7176 kd=0.2394 loss=-0.6457 sec=46.95 / seed 2 epoch=38 label=-0.6919 kd=0.235 loss=-0.6214 sec=47.12 / seed 2 epoch=39 label=-0.6808 kd=0.2325 loss=-0.6111 sec=46.13 / seed 2 epoch=40 label=-0.7046 kd=0.2257 loss=-0.6369 sec=43.25 / seed 2 epoch=41 label=-0.6961 kd=0.2422 loss=-0.6234 sec=47.93 / seed 2 epoch=42 label=-0.6753 kd=0.2291 loss=-0.6066 sec=43.88 / seed 2 epoch=43 label=-0.6967 kd=0.2404 loss=-0.6246 sec=44.87 / seed 2 epoch=44 label=-0.7155 kd=0.2399 loss=-0.6436 sec=38.96 / seed 2 epoch=45 label=-0.7206 kd=0.2347 loss=-0.6502 sec=38.4 / seed 2 epoch=46 label=-0.7183 kd=0.2401 loss=-0.6463 sec=40.85 / seed 2 epoch=47 label=-0.72 kd=0.2304 loss=-0.6508 sec=43.31 / seed 2 epoch=48 label=-0.7327 kd=0.2278 loss=-0.6644 sec=42.21 / seed 2 epoch=49 label=-0.7375 kd=0.2151 loss=-0.673 sec=39.86 / seed 2 epoch=50 label=-0.7284 kd=0.2123 loss=-0.6647 sec=39.46 / seed 2 epoch=51 label=-0.7298 kd=0.2215 loss=-0.6633 sec=40.43 / seed 2 epoch=52 label=-0.7337 kd=0.2177 loss=-0.6683 sec=39.76 / seed 2 epoch=53 label=-0.7207 kd=0.218 loss=-0.6553 sec=40.71 / seed 2 epoch=54 label=-0.7236 kd=0.2136 loss=-0.6595 sec=40.39 / seed 2 epoch=55 label=-0.7309 kd=0.2101 loss=-0.6679 sec=41.13 / seed 2 epoch=56 label=-0.743 kd=0.2139 loss=-0.6788 sec=42.9 / seed 2 epoch=57 label=-0.7272 kd=0.2192 loss=-0.6615 sec=43.27 / seed 2 epoch=58 label=-0.7355 kd=0.2079 loss=-0.6731 sec=44.2 / seed 2 epoch=59 label=-0.7335 kd=0.2122 loss=-0.6699 sec=42.34 / seed 2 epoch=60 label=-0.7357 kd=0.217 loss=-0.6705 sec=46.38 / seed 2 epoch=61 label=-0.7342 kd=0.2172 loss=-0.669 sec=43.78 / seed 2 epoch=62 label=-0.7357 kd=0.215 loss=-0.6712 sec=47.64 / seed 2 epoch=63 label=-0.7548 kd=0.2093 loss=-0.692 sec=50.88 / seed 2 epoch=64 label=-0.7583 kd=0.2099 loss=-0.6953 sec=53.41 / seed 2 epoch=65 label=-0.7362 kd=0.2081 loss=-0.6738 sec=47.11 / seed 2 epoch=66 label=-0.7422 kd=0.2175 loss=-0.6769 sec=43.17 / seed 2 epoch=67 label=-0.7508 kd=0.2096 loss=-0.6879 sec=43.92 / seed 2 epoch=68 label=-0.7399 kd=0.2081 loss=-0.6774 sec=44.1 / seed 2 epoch=69 label=-0.7369 kd=0.2085 loss=-0.6744 sec=47.05 / seed 2 epoch=70 label=-0.7504 kd=0.2036 loss=-0.6893 sec=47.87 / seed 2 epoch=71 label=-0.7391 kd=0.2124 loss=-0.6753 sec=49.47 / seed 2 epoch=72 label=-0.7452 kd=0.2041 loss=-0.6839 sec=50.05 / seed 2 epoch=73 label=-0.7552 kd=0.2079 loss=-0.6929 sec=51.37 / seed 2 epoch=74 label=-0.7516 kd=0.2062 loss=-0.6898 sec=51.14 / seed 2 epoch=75 label=-0.7559 kd=0.2037 loss=-0.6948 sec=46.73 / seed 2 epoch=76 label=-0.7441 kd=0.2061 loss=-0.6823 sec=47.8 / seed 2 epoch=77 label=-0.7607 kd=0.2046 loss=-0.6993 sec=47.33 / seed 2 epoch=78 label=-0.755 kd=0.2058 loss=-0.6932 sec=47.44 / seed 2 epoch=79 label=-0.7562 kd=0.2079 loss=-0.6939 sec=45.49 / seed 2 epoch=80 label=-0.7504 kd=0.2021 loss=-0.6898 sec=43.31
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4
+
+## M7-lite / litev2_eval_P3b_densenet_parity_lr3e-4 — 2026-11-12 01:35
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ❌ Failed | **Duration**: 0.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 0a23a415fea1ca1e):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - (none)
+- **Notes**: RuntimeError: P3b_densenet_parity_lr3e-4: non-finite predictions on national_val / traceback tail: Traceback (most recent call last):  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/scripts/train/litev2_train.py", line 287, in stage_eval     raise RuntimeError(f"{name}: non-finite predictions on {b}")  | RuntimeError: P3b_densenet_parity_lr3e-4: non-finite predictions on national_val 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl1_s0 — 2026-11-12 01:38
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 22.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash fc994451e04fb8e8):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 0
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 25
+  - finetune_minutes: 10.4684
+  - inner_mdsa_chla: 55.7946
+  - inner_mdsa_select: 39.8869
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.570682
+  - pretrain_minutes: 1.62016
+  - ssl_final_mse: 0.0634149
+  - ssl_minutes: 7.83243
+  - valxval_lake_mdsa_chla: 51.9595
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl1_s0
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl1_s1 — 2026-11-12 01:38
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 25.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 8a2db49da18f85ee):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 1
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 41
+  - finetune_minutes: 14.4216
+  - inner_mdsa_chla: 56.1224
+  - inner_mdsa_select: 40.4891
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.606375
+  - pretrain_minutes: 1.52937
+  - ssl_final_mse: 0.0639269
+  - ssl_minutes: 7.797
+  - valxval_lake_mdsa_chla: 53.8225
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl1_s1
+
+## M6-hydromet / M6V2/g2.nograb — 2026-11-12 00:08
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 118.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 52e425bb4a8fb578):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g2
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['derived', 3000, 0.0], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [3000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics', 'te_prior', 'stacks']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 1
+  - seed_role: selected members only
+  - stack: {'targets': ['logq', 'T_min', 'T_max', 'DO_max'], 'n_folds': 5, 'max_rows_per_site': 1000}
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant_of: sel
+- **Final metrics**:
+  - (none)
+- **Notes**: job chunk ended before member stack_DO_max; 3 built, 0 loaded; resumed by the next job
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g2/g2_nograb_s1
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl1_s2 — 2026-11-12 02:00
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 22.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 3447e73fce11d18f):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 2
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 28
+  - finetune_minutes: 11.0398
+  - inner_mdsa_chla: 53.5843
+  - inner_mdsa_select: 39.3853
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.586645
+  - pretrain_minutes: 1.4557
+  - ssl_final_mse: 0.0630035
+  - ssl_minutes: 7.83091
+  - valxval_lake_mdsa_chla: 51.685
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl1_s2
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl1_s3 — 2026-11-12 02:04
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 23.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash e64fa4c52dc0cc48):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 3
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 32
+  - finetune_minutes: 11.9076
+  - inner_mdsa_chla: 55.6634
+  - inner_mdsa_select: 40.4457
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.586058
+  - pretrain_minutes: 1.38841
+  - ssl_final_mse: 0.0638817
+  - ssl_minutes: 7.64657
+  - valxval_lake_mdsa_chla: 57.1255
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl1_s3
+
+## M6-hydromet / M6V2/g1.sel — 2026-11-12 01:15
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 94.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 650cb4bf5f3b9583):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g1
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.25], 'temp_c_7dadm': ['direct', 1000, None], 'do_mgl_mean': ['derived', 3000, 0.25], 'do_mgl_min': ['derived', 3000, 0.25]}, 'selected_inst': {'T': [3000, 0.5], 'DO': [1000, 0.5]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: sel
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 2
+  - seed_role: selected members only
+  - variant_of: None
+- **Final metrics**:
+  - best_J: 0.144525
+  - best_j_grab: 0.280127
+  - best_j_sonde: 0.110625
+- **Notes**: 4 + 2 + 1 refitted members; 292 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g1/g1_sel_s2
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl1_s4 — 2026-11-12 02:06
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 45.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@0dfd3d24 (dirty), package 8c50be82c10cab5f, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash f504a56b870b4775):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 4
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 35
+  - finetune_minutes: 25.5364
+  - inner_mdsa_chla: 54.6799
+  - inner_mdsa_select: 39.5478
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.603165
+  - pretrain_minutes: 2.19329
+  - ssl_final_mse: 0.0639017
+  - ssl_minutes: 14.841
+  - valxval_lake_mdsa_chla: 52.8038
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl1_s4
+
+## M6-hydromet / M6V2/g2.nograb — 2026-11-12 02:16
+- **Plan ref**: docs/preregistration/hydromet_arch_v2_amendment.md (M6 architecture v2) | **Iteration**: arch-v2
+- **Status**: ✅ Completed | **Duration**: 39.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@13aee88e (dirty), package 8c50be82c10cab5f, script `sota_hydromet_v2_gbm.py`
+- **Data**: sonde_daily, forcings_daily, streamcat, hydromet_upstream_forcing, hydromet_sota, hydromet_sota_v2
+- **Config** (hash 52e425bb4a8fb578):
+  - _config_file: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/configs/hydromet_sota/v2/gbm.yaml
+  - _smoke: False
+  - arm: g2
+  - fixed_selection: {'selected': {'temp_c_mean': ['derived', 3000, 0.0], 'temp_c_7dadm': ['derived', 3000, 0.0], 'do_mgl_mean': ['derived', 3000, 0.0], 'do_mgl_min': ['derived', 3000, 0.0]}, 'selected_inst': {'T': [3000, 0.0], 'DO': [3000, 0.0]}}
+  - grid: {'p1': {'max_rows_per_site': 3000, 'grab_share': 0.5}, 'p2': {'max_rows_per_site': 3000, 'grab_share': 0.25}, 'p3': {'max_rows_per_site': 1000, 'grab_share': 0.5}}
+  - inputs: ['frozen_causal_features', 'solar_channels', 'vaa_statics', 'te_prior', 'stacks']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - model: gbm_ref
+  - n_jobs: 6
+  - point: nograb
+  - release: {'amendment_sha256': 'a65e6eb578f5bebe001dada100cd8ea49f2383b80987cd3927014f759696e656', 'amendment_registry_id': 'e956ed69fd42', 'deviations_sha256': '65a1599aa604924aeb2dab5af841760983027c609f3454f24dccb9e40d02b048', 'deviations_registry_id': 'e956ed69fd42', 'pins_sha256': '84958df5acf2e468a8ec926a5f59d779901f50a72375188b63723c71bff1c5d9', 'changed_under_stamp': {}, 'code_pins_sha256': '574307a10dd417c03997890bf4022f6ac346be01de6e2a906acbfc1e350c0182', 'code_changed_under_stamp': {}, 'reader': 'sentinel.hydromet_sota.gso_mt.data.load_v2_train(require_pins=True): daily label tables through scan_cube (date filter inside the file scan), grab rows through read_grab_inst'}
+  - seed: 1
+  - seed_role: selected members only
+  - stack: {'targets': ['logq', 'T_min', 'T_max', 'DO_max'], 'n_folds': 5, 'max_rows_per_site': 1000}
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant_of: sel
+- **Final metrics**:
+  - best_J: 0.161381
+  - best_j_grab: 0.330977
+  - best_j_sonde: 0.118982
+- **Notes**: 2 + 2 + 0 refitted members; 310 columns; fixed selection True
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/sota_v2/g2/g2_nograb_s1
+
+## downstream / troutrefuge/transfer_val — 2026-11-12 03:09
+- **Plan ref**: RESEARCH_PLAN.md §8 (Goal 4 downstream applications) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@13aee88e (dirty), package 2529036119f44fe1, script `downstream_troutrefuge.py`
+- **Data**: nars_streams, downstream_catchment, forcings_daily, d7_mast
+- **Config** (hash f7b7a564a88436b9):
+  - alpha: 0.025
+  - primary_metric: within_eco_auroc
+  - split_sha256: 587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c
+- **Final metrics**:
+  - transfer_val/pooled_auroc/gbm_challenger: 0.916853
+  - transfer_val/within_eco_auroc/gbm_challenger: 0.782606
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/downstream/troutrefuge/transfer_val
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl2_s2 — 2026-11-12 03:12
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 20.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@13aee88e (dirty), package 958c20b58a1a5ed2, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 71d49300ad8fad46):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 2
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.5, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 14
+  - finetune_minutes: 8.16719
+  - inner_mdsa_chla: 55.716
+  - inner_mdsa_select: 40.2868
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.583203
+  - pretrain_minutes: 1.46408
+  - ssl_final_mse: 0.090277
+  - ssl_minutes: 8.03027
+  - valxval_lake_mdsa_chla: 50.6715
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl2_s2
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl2_s0 — 2026-11-12 03:08
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 25.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package 958c20b58a1a5ed2, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 6e1504e66b7db301):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 0
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.5, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 33
+  - finetune_minutes: 13.3055
+  - inner_mdsa_chla: 54.1168
+  - inner_mdsa_select: 39.5587
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.575049
+  - pretrain_minutes: 1.48464
+  - ssl_final_mse: 0.0901229
+  - ssl_minutes: 8.1011
+  - valxval_lake_mdsa_chla: 51.6467
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl2_s0
+
+## M7-lite / litev2_eval_fp32_P3a_densenet_lr1e-4 — 2026-11-12 03:33
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@13aee88e (dirty), package 92c6bb0c3257901c, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 4f7a6eb56c2b09b3):
+  - amp: True
+  - arm: P3a_densenet
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.0
+  - lr: 0.001
+  - lr_backbone: 0.0001
+  - net: densenet
+  - parity: False
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/P3a_densenet_lr1e-4/chla/bal_acc: 0.345947
+  - national_val/P3a_densenet_lr1e-4/secchi/mdsa: 42.889
+  - national_val/P3a_densenet_lr1e-4/ssc/mdsa: 226.151
+  - national_val/P3a_densenet_lr1e-4/tss/mdsa: 95.6481
+  - national_val/P3a_densenet_lr1e-4/turb_fnu/mdsa: 336.855
+  - national_val/P3a_densenet_lr1e-4/turbidity/mdsa: 105.483
+  - val_p2/P3a_densenet_lr1e-4/turb_fnu/mdsa: 196.337
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr1e-4
+
+## M7-lite / litev2_eval_fp32_P3a_densenet_lr3e-4 — 2026-11-12 03:34
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package 3f5b337fbd549baa, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 3681e2f70497da08):
+  - amp: True
+  - arm: P3a_densenet
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.0
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: False
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/P3a_densenet_lr3e-4/chla/bal_acc: 0.344616
+  - national_val/P3a_densenet_lr3e-4/secchi/mdsa: 49.0672
+  - national_val/P3a_densenet_lr3e-4/ssc/mdsa: 283.783
+  - national_val/P3a_densenet_lr3e-4/tss/mdsa: 82.2027
+  - national_val/P3a_densenet_lr3e-4/turb_fnu/mdsa: 274.938
+  - national_val/P3a_densenet_lr3e-4/turbidity/mdsa: 87.4511
+  - val_p2/P3a_densenet_lr3e-4/turb_fnu/mdsa: 183.479
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr3e-4
+
+## M7-lite / litev2_eval_fp32_P3b_densenet_parity_lr1e-4 — 2026-11-12 03:35
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package 3f5b337fbd549baa, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 940d00ec35cb859c):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0001
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/P3b_densenet_parity_lr1e-4/chla/bal_acc: 0.413604
+  - national_val/P3b_densenet_parity_lr1e-4/secchi/mdsa: 36.0923
+  - national_val/P3b_densenet_parity_lr1e-4/ssc/mdsa: 181.802
+  - national_val/P3b_densenet_parity_lr1e-4/tss/mdsa: 78.0642
+  - national_val/P3b_densenet_parity_lr1e-4/turb_fnu/mdsa: 223.756
+  - national_val/P3b_densenet_parity_lr1e-4/turbidity/mdsa: 87.8804
+  - val_p2/P3b_densenet_parity_lr1e-4/turb_fnu/mdsa: 195.47
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4
+
+## M7-lite / litev2_eval_fp32_P3b_densenet_parity_lr3e-4 — 2026-11-12 03:36
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 1.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package 3f5b337fbd549baa, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 0a23a415fea1ca1e):
+  - amp: True
+  - arm: P3b_densenet_parity
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.0
+  - epochs: 80
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0003
+  - net: densenet
+  - parity: True
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/P3b_densenet_parity_lr3e-4/chla/bal_acc: 0.446496
+  - national_val/P3b_densenet_parity_lr3e-4/secchi/mdsa: 37.8238
+  - national_val/P3b_densenet_parity_lr3e-4/ssc/mdsa: 394.565
+  - national_val/P3b_densenet_parity_lr3e-4/tss/mdsa: 86.8182
+  - national_val/P3b_densenet_parity_lr3e-4/turb_fnu/mdsa: 307.834
+  - national_val/P3b_densenet_parity_lr3e-4/turbidity/mdsa: 92.6403
+  - val_p2/P3b_densenet_parity_lr3e-4/turb_fnu/mdsa: 199.233
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4
+
+## downstream / troutrefuge/testpath_dryrun — 2026-11-12 03:47
+- **Plan ref**: RESEARCH_PLAN.md §8 (Goal 4 downstream applications) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 6.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@13aee88e (dirty), package ea8f4b4f6aae0da0, script `downstream_troutrefuge_test.py`
+- **Data**: nars_streams, downstream_catchment, forcings_daily, d7_mast
+- **Config** (hash b50f597f25feb48e):
+  - alpha: 0.025
+  - mode: dryrun
+  - split_sha256: 587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/downstream/troutrefuge/testpath_dryrun
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl2_s3 — 2026-11-12 03:37
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 29.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash bcfc7b46c6ef8a9a):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 3
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.5, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 48
+  - finetune_minutes: 16.9694
+  - inner_mdsa_chla: 55.0802
+  - inner_mdsa_select: 40.1759
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.576521
+  - pretrain_minutes: 1.78684
+  - ssl_final_mse: 0.0906888
+  - ssl_minutes: 8.14638
+  - valxval_lake_mdsa_chla: 53.7116
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl2_s3
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl2_s1 — 2026-11-12 03:21
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 49.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=8)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash d3b64d0191c816f3):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 1
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.5, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 35
+  - finetune_minutes: 26.7907
+  - inner_mdsa_chla: 54.3831
+  - inner_mdsa_select: 39.7066
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.606072
+  - pretrain_minutes: 2.62287
+  - ssl_final_mse: 0.0909694
+  - ssl_minutes: 16.3601
+  - valxval_lake_mdsa_chla: 53.8554
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl2_s1
+
+## downstream / troutrefuge/testpath_dryrun — 2026-11-12 04:06
+- **Plan ref**: RESEARCH_PLAN.md §8 (Goal 4 downstream applications) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 6.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `downstream_troutrefuge_test.py`
+- **Data**: nars_streams, downstream_catchment, forcings_daily, d7_mast
+- **Config** (hash b50f597f25feb48e):
+  - alpha: 0.025
+  - mode: dryrun
+  - split_sha256: 587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/downstream/troutrefuge/testpath_dryrun
+
+## downstream / troutrefuge/testpath_dryrun — 2026-11-12 04:24
+- **Plan ref**: RESEARCH_PLAN.md §8 (Goal 4 downstream applications) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 6.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `downstream_troutrefuge_test.py`
+- **Data**: nars_streams, downstream_catchment, forcings_daily, d7_mast
+- **Config** (hash b50f597f25feb48e):
+  - alpha: 0.025
+  - mode: dryrun
+  - split_sha256: 587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/downstream/troutrefuge/testpath_dryrun
+
+## M7-lite / litev2_fit_anchor_lite — 2026-11-12 04:08
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 22.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash eeaf4f2cdc374e28):
+  - amp: True
+  - arm: anchor_lite
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.01
+  - epochs: 40
+  - grad_clip: 5.0
+  - init_run: natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0005
+  - net: anchor
+  - parity: False
+  - reduced: False
+  - seeds: [0]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed0/train_loss: -0.764502
+- **Notes**: KD tensors: {'n_chips_with_teacher_before_mask': 2597, 'n_kd_masked': 308, 'n_chips_with_teacher': 2293} / seed 0 epoch=1 label=-0.4562 delta2=0.001259 kd=0.1042 loss=-0.4249 sec=34.25 / seed 0 epoch=2 label=-0.4953 delta2=0.01486 kd=0.07291 loss=-0.4733 sec=28.6 / seed 0 epoch=3 label=-0.5125 delta2=0.02867 kd=-0.003004 loss=-0.5131 sec=28.16 / seed 0 epoch=4 label=-0.5122 delta2=0.03082 kd=-0.01342 loss=-0.516 sec=29.36 / seed 0 epoch=5 label=-0.5517 delta2=0.05606 kd=-0.01599 loss=-0.5559 sec=28.68 / seed 0 epoch=6 label=-0.5725 delta2=0.06355 kd=-0.05671 loss=-0.5889 sec=30.53 / seed 0 epoch=7 label=-0.5552 delta2=0.06682 kd=-0.05642 loss=-0.5714 sec=30.55 / seed 0 epoch=8 label=-0.5813 delta2=0.07084 kd=-0.07577 loss=-0.6033 sec=29.11 / seed 0 epoch=9 label=-0.6021 delta2=0.0898 kd=-0.04752 loss=-0.6155 sec=32.11 / seed 0 epoch=10 label=-0.6151 delta2=0.1046 kd=-0.09375 loss=-0.6422 sec=29.44 / seed 0 epoch=11 label=-0.6361 delta2=0.1007 kd=-0.09489 loss=-0.6635 sec=30.19 / seed 0 epoch=12 label=-0.6326 delta2=0.1071 kd=-0.1298 loss=-0.6705 sec=29.99 / seed 0 epoch=13 label=-0.6353 delta2=0.1283 kd=-0.1238 loss=-0.6712 sec=31.07 / seed 0 epoch=14 label=-0.647 delta2=0.125 kd=-0.1228 loss=-0.6826 sec=30.52 / seed 0 epoch=15 label=-0.6498 delta2=0.1239 kd=-0.117 loss=-0.6836 sec=30.88 / seed 0 epoch=16 label=-0.6452 delta2=0.1233 kd=-0.1507 loss=-0.6892 sec=31.12 / seed 0 epoch=17 label=-0.6573 delta2=0.1446 kd=-0.1523 loss=-0.7015 sec=30.79 / seed 0 epoch=18 label=-0.6681 delta2=0.1548 kd=-0.1379 loss=-0.708 sec=28.16 / seed 0 epoch=19 label=-0.6652 delta2=0.1405 kd=-0.152 loss=-0.7094 sec=28.58 / seed 0 epoch=20 label=-0.6864 delta2=0.1346 kd=-0.1781 loss=-0.7385 sec=28.19 / seed 0 epoch=21 label=-0.6752 delta2=0.1497 kd=-0.1755 loss=-0.7264 sec=29.55 / seed 0 epoch=22 label=-0.6872 delta2=0.1569 kd=-0.1743 loss=-0.7379 sec=29.53 / seed 0 epoch=23 label=-0.6941 delta2=0.157 kd=-0.1888 loss=-0.7492 sec=29.12 / seed 0 epoch=24 label=-0.6924 delta2=0.1571 kd=-0.1744 loss=-0.7432 sec=30.99 / seed 0 epoch=25 label=-0.6787 delta2=0.163 kd=-0.2027 loss=-0.7379 sec=29.54 / seed 0 epoch=26 label=-0.6976 delta2=0.1699 kd=-0.2029 loss=-0.7568 sec=29.29 / seed 0 epoch=27 label=-0.7055 delta2=0.1707 kd=-0.2099 loss=-0.7667 sec=30.41 / seed 0 epoch=28 label=-0.7067 delta2=0.1746 kd=-0.1938 loss=-0.7631 sec=29.41 / seed 0 epoch=29 label=-0.6991 delta2=0.1835 kd=-0.2234 loss=-0.7643 sec=27.49 / seed 0 epoch=30 label=-0.7035 delta2=0.1784 kd=-0.1982 loss=-0.7612 sec=32.31 / seed 0 epoch=31 label=-0.7013 delta2=0.181 kd=-0.2079 loss=-0.7618 sec=31.29 / seed 0 epoch=32 label=-0.6916 delta2=0.184 kd=-0.2167 loss=-0.7548 sec=29.54 / seed 0 epoch=33 label=-0.7111 delta2=0.1827 kd=-0.2165 loss=-0.7742 sec=27.6 / seed 0 epoch=34 label=-0.7033 delta2=0.1874 kd=-0.2227 loss=-0.7682 sec=28.76 / seed 0 epoch=35 label=-0.7057 delta2=0.1836 kd=-0.1955 loss=-0.7625 sec=28.07 / seed 0 epoch=36 label=-0.7043 delta2=0.1834 kd=-0.2285 loss=-0.771 sec=26.64 / seed 0 epoch=37 label=-0.6951 delta2=0.1821 kd=-0.2347 loss=-0.7637 sec=27.32 / seed 0 epoch=38 label=-0.691 delta2=0.182 kd=-0.2146 loss=-0.7536 sec=27.11 / seed 0 epoch=39 label=-0.6954 delta2=0.1845 kd=-0.2494 loss=-0.7684 sec=27.66 / seed 0 epoch=40 label=-0.7019 delta2=0.1821 kd=-0.2148 loss=-0.7645 sec=27.69
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite
+
+## M2-orbit / orbit_satwq/satwq_v5_noaug_ssl2_s4 — 2026-11-12 03:57
+- **Plan ref**: RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 35.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `orbit_satwq.py`
+- **Data**: orbit_dev_v5, gloria
+- **Config** (hash 477951b20dfa7967):
+  - config_file: configs/orbit/satwq.yaml
+  - d: 64
+  - dropout: 0.1
+  - finetune: {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}
+  - fit_scheme: base
+  - k: 5
+  - model: satwq
+  - n_heads: 4
+  - n_layers: 3
+  - pretrain: {'enabled': True, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}
+  - seed: 4
+  - seeds: [0, 1, 2, 3, 4]
+  - select_targets: ['chla', 'secchi']
+  - smoke: False
+  - ssl: {'enabled': True, 'epochs': 20, 'mask_frac': 0.5, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}
+  - version: dev_v5
+- **Final metrics**:
+  - best_epoch: 14
+  - finetune_minutes: 14.3183
+  - inner_mdsa_chla: 54.3889
+  - inner_mdsa_select: 40.4994
+  - n_gloria: 2631
+  - n_params: 182780
+  - pretrain_final_nll: 0.615877
+  - pretrain_minutes: 2.47992
+  - ssl_final_mse: 0.0906712
+  - ssl_minutes: 14.8376
+  - valxval_lake_mdsa_chla: 51.0127
+- **Notes**: SSL pixels 2000000 (orbit_ssl_pixels_v1, sha bf8f6bde13cd)
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl2_s4
+
+## M7-lite / litev2_fit_anchor_lite — 2026-11-12 04:31
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 20.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 9d06ee0f1e6927a6):
+  - amp: True
+  - arm: anchor_lite
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.01
+  - epochs: 40
+  - grad_clip: 5.0
+  - init_run: natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0005
+  - net: anchor
+  - parity: False
+  - reduced: False
+  - seeds: [1]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed1/train_loss: -0.79006
+- **Notes**: KD tensors: {'n_chips_with_teacher_before_mask': 2597, 'n_kd_masked': 308, 'n_chips_with_teacher': 2293} / seed 1 epoch=1 label=-0.4752 delta2=0.001622 kd=0.06505 loss=-0.4557 sec=35.24 / seed 1 epoch=2 label=-0.4754 delta2=0.01111 kd=0.0583 loss=-0.4578 sec=32.39 / seed 1 epoch=3 label=-0.5283 delta2=0.02481 kd=0.04947 loss=-0.5132 sec=30.04 / seed 1 epoch=4 label=-0.517 delta2=0.03514 kd=-0.02145 loss=-0.5231 sec=29.42 / seed 1 epoch=5 label=-0.5596 delta2=0.0609 kd=-0.02767 loss=-0.5673 sec=31.41 / seed 1 epoch=6 label=-0.548 delta2=0.06531 kd=-0.04026 loss=-0.5594 sec=34.24 / seed 1 epoch=7 label=-0.5809 delta2=0.05242 kd=-0.0596 loss=-0.5983 sec=29.04 / seed 1 epoch=8 label=-0.594 delta2=0.06441 kd=-0.06339 loss=-0.6124 sec=31.99 / seed 1 epoch=9 label=-0.6043 delta2=0.06747 kd=-0.08431 loss=-0.6289 sec=30.24 / seed 1 epoch=10 label=-0.6226 delta2=0.08645 kd=-0.08735 loss=-0.6479 sec=31.4 / seed 1 epoch=11 label=-0.6271 delta2=0.1147 kd=-0.1009 loss=-0.6562 sec=30.58 / seed 1 epoch=12 label=-0.6351 delta2=0.1085 kd=-0.09538 loss=-0.6626 sec=28.81 / seed 1 epoch=13 label=-0.6333 delta2=0.1072 kd=-0.1023 loss=-0.6629 sec=29.28 / seed 1 epoch=14 label=-0.6406 delta2=0.1147 kd=-0.1172 loss=-0.6747 sec=29.41 / seed 1 epoch=15 label=-0.6537 delta2=0.1172 kd=-0.1128 loss=-0.6864 sec=29.85 / seed 1 epoch=16 label=-0.6579 delta2=0.1178 kd=-0.1574 loss=-0.704 sec=29.65 / seed 1 epoch=17 label=-0.6403 delta2=0.1412 kd=-0.1432 loss=-0.6818 sec=30.49 / seed 1 epoch=18 label=-0.6719 delta2=0.1318 kd=-0.164 loss=-0.7198 sec=29.75 / seed 1 epoch=19 label=-0.682 delta2=0.1371 kd=-0.1661 loss=-0.7304 sec=29.26 / seed 1 epoch=20 label=-0.6837 delta2=0.1492 kd=-0.1645 loss=-0.7315 sec=29.28 / seed 1 epoch=21 label=-0.6818 delta2=0.1598 kd=-0.1858 loss=-0.736 sec=26.44 / seed 1 epoch=22 label=-0.6693 delta2=0.1536 kd=-0.1808 loss=-0.722 sec=24.28 / seed 1 epoch=23 label=-0.6872 delta2=0.1528 kd=-0.2035 loss=-0.7468 sec=20.21 / seed 1 epoch=24 label=-0.6957 delta2=0.1735 kd=-0.1571 loss=-0.741 sec=22.18 / seed 1 epoch=25 label=-0.6958 delta2=0.1693 kd=-0.1916 loss=-0.7516 sec=23.61 / seed 1 epoch=26 label=-0.7063 delta2=0.1701 kd=-0.1964 loss=-0.7635 sec=25.09 / seed 1 epoch=27 label=-0.7058 delta2=0.1748 kd=-0.2214 loss=-0.7705 sec=25.1 / seed 1 epoch=28 label=-0.7047 delta2=0.1766 kd=-0.2173 loss=-0.7681 sec=24.26 / seed 1 epoch=29 label=-0.6908 delta2=0.1791 kd=-0.2296 loss=-0.7579 sec=24.35 / seed 1 epoch=30 label=-0.7077 delta2=0.1768 kd=-0.2154 loss=-0.7706 sec=24.62 / seed 1 epoch=31 label=-0.6883 delta2=0.1759 kd=-0.2178 loss=-0.7519 sec=21.67 / seed 1 epoch=32 label=-0.7099 delta2=0.1773 kd=-0.2266 loss=-0.7761 sec=20.78 / seed 1 epoch=33 label=-0.713 delta2=0.1777 kd=-0.2234 loss=-0.7782 sec=21.19 / seed 1 epoch=34 label=-0.6875 delta2=0.1755 kd=-0.2393 loss=-0.7575 sec=21.13 / seed 1 epoch=35 label=-0.7047 delta2=0.1798 kd=-0.2309 loss=-0.7721 sec=23.35 / seed 1 epoch=36 label=-0.7118 delta2=0.1802 kd=-0.2376 loss=-0.7812 sec=25.73 / seed 1 epoch=37 label=-0.7106 delta2=0.1824 kd=-0.2588 loss=-0.7864 sec=22.74 / seed 1 epoch=38 label=-0.7058 delta2=0.1836 kd=-0.2273 loss=-0.7721 sec=23.02 / seed 1 epoch=39 label=-0.7002 delta2=0.1828 kd=-0.2383 loss=-0.7699 sec=24.42 / seed 1 epoch=40 label=-0.7168 delta2=0.1835 kd=-0.2504 loss=-0.7901 sec=24.9
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite
+
+## M7-lite / litev2_fit_anchor_lite — 2026-11-12 04:52
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 19.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash d1c803362f9b9542):
+  - amp: True
+  - arm: anchor_lite
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.01
+  - epochs: 40
+  - grad_clip: 5.0
+  - init_run: natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0005
+  - net: anchor
+  - parity: False
+  - reduced: False
+  - seeds: [2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - seed2/train_loss: -0.784597
+- **Notes**: KD tensors: {'n_chips_with_teacher_before_mask': 2597, 'n_kd_masked': 308, 'n_chips_with_teacher': 2293} / seed 2 epoch=1 label=-0.4846 delta2=0.001841 kd=0.05458 loss=-0.4683 sec=26.25 / seed 2 epoch=2 label=-0.4986 delta2=0.01491 kd=0.08251 loss=-0.4737 sec=27.23 / seed 2 epoch=3 label=-0.5035 delta2=0.03498 kd=0.02055 loss=-0.497 sec=26.17 / seed 2 epoch=4 label=-0.5213 delta2=0.04733 kd=-0.01047 loss=-0.5239 sec=26.03 / seed 2 epoch=5 label=-0.5524 delta2=0.05454 kd=-0.03801 loss=-0.5632 sec=24.53 / seed 2 epoch=6 label=-0.5761 delta2=0.04992 kd=-0.02784 loss=-0.584 sec=25.97 / seed 2 epoch=7 label=-0.5791 delta2=0.05929 kd=-0.0465 loss=-0.5925 sec=25.86 / seed 2 epoch=8 label=-0.5837 delta2=0.07703 kd=-0.08206 loss=-0.6076 sec=25.52 / seed 2 epoch=9 label=-0.603 delta2=0.08431 kd=-0.06419 loss=-0.6214 sec=27.12 / seed 2 epoch=10 label=-0.5993 delta2=0.08419 kd=-0.1025 loss=-0.6292 sec=27.43 / seed 2 epoch=11 label=-0.6065 delta2=0.09979 kd=-0.09223 loss=-0.6331 sec=23.94 / seed 2 epoch=12 label=-0.6375 delta2=0.1095 kd=-0.09174 loss=-0.6639 sec=27.08 / seed 2 epoch=13 label=-0.6326 delta2=0.1062 kd=-0.1227 loss=-0.6684 sec=25.64 / seed 2 epoch=14 label=-0.6418 delta2=0.1048 kd=-0.1273 loss=-0.679 sec=25.29 / seed 2 epoch=15 label=-0.6534 delta2=0.1053 kd=-0.1215 loss=-0.6888 sec=25.64 / seed 2 epoch=16 label=-0.6578 delta2=0.1123 kd=-0.1195 loss=-0.6925 sec=26.03 / seed 2 epoch=17 label=-0.6645 delta2=0.1337 kd=-0.1517 loss=-0.7087 sec=27.56 / seed 2 epoch=18 label=-0.6712 delta2=0.1318 kd=-0.1343 loss=-0.7102 sec=27.27 / seed 2 epoch=19 label=-0.6873 delta2=0.138 kd=-0.1486 loss=-0.7305 sec=27.33 / seed 2 epoch=20 label=-0.6829 delta2=0.1458 kd=-0.1669 loss=-0.7315 sec=25.01 / seed 2 epoch=21 label=-0.6925 delta2=0.1445 kd=-0.1919 loss=-0.7486 sec=27.85 / seed 2 epoch=22 label=-0.6945 delta2=0.1571 kd=-0.1622 loss=-0.7416 sec=27.75 / seed 2 epoch=23 label=-0.6945 delta2=0.1549 kd=-0.1675 loss=-0.7432 sec=27.09 / seed 2 epoch=24 label=-0.6966 delta2=0.1625 kd=-0.1883 loss=-0.7514 sec=26.5 / seed 2 epoch=25 label=-0.701 delta2=0.1634 kd=-0.1977 loss=-0.7587 sec=26.64 / seed 2 epoch=26 label=-0.6992 delta2=0.1577 kd=-0.1928 loss=-0.7555 sec=25.83 / seed 2 epoch=27 label=-0.7019 delta2=0.1745 kd=-0.1941 loss=-0.7584 sec=26.39 / seed 2 epoch=28 label=-0.6932 delta2=0.169 kd=-0.2052 loss=-0.753 sec=27.01 / seed 2 epoch=29 label=-0.712 delta2=0.1724 kd=-0.2088 loss=-0.7729 sec=27.02 / seed 2 epoch=30 label=-0.7091 delta2=0.1733 kd=-0.207 loss=-0.7695 sec=25.99 / seed 2 epoch=31 label=-0.7104 delta2=0.1687 kd=-0.2087 loss=-0.7713 sec=28.14 / seed 2 epoch=32 label=-0.7096 delta2=0.1729 kd=-0.2142 loss=-0.7721 sec=26.76 / seed 2 epoch=33 label=-0.7058 delta2=0.1706 kd=-0.2196 loss=-0.77 sec=25.33 / seed 2 epoch=34 label=-0.7077 delta2=0.1723 kd=-0.2145 loss=-0.7703 sec=26.25 / seed 2 epoch=35 label=-0.6981 delta2=0.1739 kd=-0.236 loss=-0.7671 sec=26.71 / seed 2 epoch=36 label=-0.6989 delta2=0.1781 kd=-0.2418 loss=-0.7697 sec=26.18 / seed 2 epoch=37 label=-0.7171 delta2=0.1794 kd=-0.237 loss=-0.7864 sec=28.13 / seed 2 epoch=38 label=-0.7129 delta2=0.1769 kd=-0.2276 loss=-0.7794 sec=25.77 / seed 2 epoch=39 label=-0.7082 delta2=0.1747 kd=-0.2356 loss=-0.7772 sec=24.12 / seed 2 epoch=40 label=-0.7157 delta2=0.1758 kd=-0.2354 loss=-0.7846 sec=25.98
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite
+
+## M7-lite / litev2_eval_anchor_lite — 2026-11-12 05:12
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@13aee88e (dirty), package bdd02410c82c2d97, script `litev2_train.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 54647b97bee46a9d):
+  - amp: True
+  - arm: anchor_lite
+  - attention: True
+  - aug: True
+  - aug_band_gain: 0.1
+  - aug_gamma: 0.1
+  - aug_global_gain: 0.15
+  - aug_noise_dn: 1.5
+  - aug_offset_dn: 3.0
+  - aug_p_resample: 0.2
+  - batch: 32
+  - beta: 0.5
+  - delta_reg: 0.01
+  - epochs: 40
+  - grad_clip: 5.0
+  - kd_sigma_scale2: 0.01
+  - kd_weight: 0.3
+  - lr: 0.001
+  - lr_backbone: 0.0005
+  - net: anchor
+  - parity: False
+  - reduced: False
+  - seeds: [0, 1, 2]
+  - targets: ('secchi', 'turbidity', 'turb_fnu', 'tss', 'ssc', 'chla')
+  - use_anchor: True
+  - use_context: True
+  - warmup_epochs: 2
+  - wd: 0.0001
+- **Final metrics**:
+  - national_val/anchor_lite/chla/bal_acc: 0.420524
+  - national_val/anchor_lite/secchi/mdsa: 35.7019
+  - national_val/anchor_lite/ssc/mdsa: 208.505
+  - national_val/anchor_lite/tss/mdsa: 97.3928
+  - national_val/anchor_lite/turb_fnu/mdsa: 244.357
+  - national_val/anchor_lite/turbidity/mdsa: 97.7573
+  - val_p2/anchor_lite/turb_fnu/mdsa: 283.492
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite

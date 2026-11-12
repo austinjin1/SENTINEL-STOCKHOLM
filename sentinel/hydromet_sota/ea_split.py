@@ -217,6 +217,19 @@ def m6_stations(body: dict, roles) -> list:
     return sorted(s for s, r in body["station_role"].items() if r in tuple(roles))
 
 
+def tie_break_stations(stations: dict, role_of_group: dict) -> list:
+    """Stations whose status is decided by the role tie-break (lead ruling E-1..E-4 file, **E-2**, confirmed
+    2026-11-12 03:50 EST): ineligible, flow-connected to eligible stations in groups of more than one role, so the most
+    closed role (test > val > train) is taken. 0 stations of the 2026-11-10 catalogue. If a later catalogue build makes
+    the rule bite, the count is registered and the lead is told **before any fit on that build**; the rule itself does
+    not change."""
+    out = []
+    for s, r in sorted(stations.items()):
+        if r.get("basis") == "flow_connected" and len({role_of_group[g] for g in r.get("groups", ())}) > 1:
+            out.append(str(s))
+    return out
+
+
 def min_groups(n_by_group: dict) -> dict:
     """G, G_eff = (sum n_g)^2 / sum n_g^2 and the claim / descriptive status of one endpoint cell.
 
@@ -251,14 +264,23 @@ def seal_m1(m6: dict, m1_test_groups, **core_extra) -> dict:
 
 
 def verify_m1(m1: dict, m6: dict) -> list:
-    """M1-test groups of a verified M1 file drawn on this M6 split (the list may be empty; the file must exist)."""
+    """M1-test groups of a verified M1 file drawn on this M6 split.
+
+    Contract only (lead ruling E-3, confirmed with three conditions 2026-11-12 03:50 EST): M1 owns its draw rule and
+    M6 checks the contract fields and reads nothing else of M1's reasoning. Every violation is a hard failure, never a
+    warning. **An empty ``m1_test_groups`` list is valid** and is not a missing file: M1 is entitled to draw nothing.
+    ``hydromet_ea_split_sha256`` ties the draw to one M6 split, so a rewritten M6 split makes M1's file invalid
+    instead of silently applying to a different split, and M1 draws again."""
     keys = list(m1.get("core_keys", ()))
     if any(k not in keys for k in M1_REQUIRED_KEYS) or any(k not in m1 for k in keys):
         raise SplitError(f"sonde_ea_split.json: core_keys must exist and include {M1_REQUIRED_KEYS}")
     if _sha_of(m1, keys) != m1.get("sha256"):
         raise SplitError("sonde_ea_split.json sha256 does not match its core")
     if m1["hydromet_ea_split_sha256"] != m6["sha256"]:
-        raise SplitError("sonde_ea_split.json was drawn on another M6 England split")
+        raise SplitError("sonde_ea_split.json was drawn on another M6 England split: M1's file is invalid for this "
+                         "split and M1 draws again (lead ruling E-3)")
+    if not isinstance(m1["m1_test_groups"], list):
+        raise SplitError("sonde_ea_split.json: m1_test_groups must be a list (an empty list is valid)")
     groups = [str(g) for g in m1["m1_test_groups"]]
     bad = [g for g in groups if m6["role_of_group"].get(g) not in ("train", "val")]
     if bad or len(groups) != len(set(groups)):

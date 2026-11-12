@@ -62,6 +62,32 @@ def cmp_col(name: str) -> str:
     return f"{LK.COMPARATOR_PREFIX}{name}"
 
 
+def desc_col(name: str) -> str:
+    return f"{LK.DESCRIPTIVE_PREFIX}{name}"
+
+
+DESCRIPTIVE_BLOCK = "descriptive (amendment §6.4; not a claim comparator, never in a Holm family)"
+if set(LK.DESCRIPTIVE_MODELS) & {*BASE_COMPARATORS, *TRACK_N_COMPARATORS}:   # the two blocks never overlap
+    raise ClaimError("a §6.4 descriptive comparator is listed as a claim comparator")
+
+
+def descriptive_comparators(tab: pd.DataFrame, target: str, names=LK.DESCRIPTIVE_MODELS, *, stratum: str = "all",
+                            n_boot: int = N_BOOT, seed: int = SEED) -> pd.DataFrame:
+    """§6.4 descriptive block: MdSA with a role-block interval of each descriptive comparator present in the
+    sealed table, on the same rows as the target's endpoint. These never enter a family, a Holm correction or a
+    label; every row carries ``block`` so a reader cannot mistake them for claim comparators."""
+    g = endpoint_rows(tab, target, stratum)
+    cols = [desc_col(n) for n in names if desc_col(n) in g.columns
+            and np.isfinite(g[desc_col(n)].to_numpy(float)).any()]
+    if not len(g) or not cols:
+        return pd.DataFrame([{"target": target, "stratum": stratum, "block": DESCRIPTIVE_BLOCK, "model": None,
+                              "n": int(len(g)), "note": "no descriptive comparator in the sealed table"}])
+    y, blocks = g["y"].to_numpy(float), g["block"].to_numpy()
+    sc, ok = E.score_models(y, {c: g[c].to_numpy(float) for c in cols}, blocks, n_boot=n_boot, seed=seed)
+    return sc.assign(target=target, stratum=stratum, block=DESCRIPTIVE_BLOCK, n=int(len(g)),
+                     n_common=int(ok.sum()), claim_comparator=False, in_holm_family=False)
+
+
 # ---------------------------------------------------------------------------------------------- statistics
 
 def paired(y_log, pa_log, pb_log, groups, n_boot: int = N_BOOT, seed: int = SEED) -> dict:

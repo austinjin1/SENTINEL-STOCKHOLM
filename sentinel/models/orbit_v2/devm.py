@@ -46,6 +46,7 @@ CONTEXT_ARRAYS = ("refl", "offsets", "n_pix", "dp_m", "q", "rw3")   # per contex
 CONTEXT_META = ("chip_id", "waterbody", "in_lake", "block", "role", "buffer_excluded", "date", "platform", "lon",
                 "lat")
 ARTEFACT_SUFFIXES = (".parquet", ".npz", ".json")
+MIN_PROTECTED_IDS = (100, 100)      # L-04: an empty or implausibly small key set is a failed audit, not a pass
 BASE_EQUAL_COLS = ("chip_id", *D.TARGETS)
 
 
@@ -59,6 +60,11 @@ def new_cols() -> list:
 
 def cache_dir(version: str = VERSION) -> Path:
     return paths.RUNS_ROOT / "orbit" / "cache" / version
+
+
+def pin_dir(version: str = VERSION) -> Path:
+    """The context-store pin of a dev_v5m cache: inside the cache, so the artefact audit covers it (L-03)."""
+    return CX.pin_dir(cache_dir(version))
 
 
 # ------------------------------------------------------------------------------------ row rules
@@ -308,25 +314,56 @@ def full_chip_ids(store, chip_id) -> np.ndarray:
     return (pd.Series(np.asarray(store)).astype(str) + ":" + pd.Series(np.asarray(chip_id)).astype(str)).to_numpy()
 
 
-def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids) -> dict:
-    """Raise if any file under the cache folder ``d`` names a protected row id or a protected chip id.
+def site_date_keys(site_id, date) -> np.ndarray:
+    """"<site id>|<YYYY-MM-DD>", the site-date form the audit compares (L-04)."""
+    day = pd.to_datetime(pd.Series(np.asarray(date)), errors="coerce").dt.strftime("%Y-%m-%d")
+    return (pd.Series(np.asarray(site_id)).astype(str) + "|" + day.fillna("NA")).to_numpy()
 
-    ``protected_row_ids``: row ids (as ``row_id``). ``protected_chip_ids``: "<store>:<chip id>". Every file is
-    read: each string column of a parquet table, each string array of an npz file and each token of a json file is
-    compared with both sets; the row table's (``chip_store``, ``chip_id``) pair is compared as "<store>:<chip id>".
-    A file of another type is refused (it could not be audited). Returns counts of what was read."""
+
+def _json_strings(obj, out: list) -> None:
+    """Every string of a parsed json document, keys and values alike."""
+    if isinstance(obj, str):
+        out.append(obj)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            out.append(str(k))
+            _json_strings(v, out)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            _json_strings(v, out)
+
+
+def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids, *, protected_src_ids=(),
+                    protected_item_ids=(), protected_site_dates=(), minimum=MIN_PROTECTED_IDS) -> dict:
+    """Raise if any file under the cache folder ``d`` names a protected id (R-21, as ruled in lead rulings 02 L-04).
+
+    Forbidden strings: ``protected_row_ids`` (as ``row_id``), ``protected_chip_ids`` ("<store>:<chip id>"),
+    ``protected_src_ids`` (``row_src_id``), ``protected_item_ids`` (``item_id``) and ``protected_site_dates``
+    ("<site id>|<YYYY-MM-DD>", :func:`site_date_keys`). Every file is read: each string, string-like or
+    categorical column of a parquet table, each string array of an npz file and each string of a *parsed* json
+    document (whole string and its id-like tokens) is compared with all of them; a table's (``chip_store``,
+    ``chip_id``) and (``store``, ``store_chip_id``) pairs are compared as "<store>:<chip id>" and its
+    (``site_id``, ``date``/``chip_date``) pairs as site-dates. A file of another type is refused (it could not be
+    audited). ``minimum``: the audit refuses to pass on an empty or implausibly small (row id, chip id) key set,
+    because such a set would pass vacuously. Returns what was compared."""
     import re
 
     d = Path(d)
     rows, chips = set(map(str, protected_row_ids)), set(map(str, protected_chip_ids))
-    both = rows | chips
-    n = {"files": 0, "string_columns": 0, "string_arrays": 0, "json_tokens": 0,
-         "n_protected_row_ids": len(rows), "n_protected_chip_ids": len(chips)}
+    srcs, items = set(map(str, protected_src_ids)), set(map(str, protected_item_ids))
+    sdates = set(map(str, protected_site_dates))
+    if len(rows) < minimum[0] or len(chips) < minimum[1]:
+        raise DevmError(f"the protected key sets are too small for an audit ({len(rows)} row ids, {len(chips)} chip "
+                        f"ids; minimum {tuple(minimum)}): an empty or tiny set would pass vacuously (R-21, L-04)")
+    both = rows | chips | srcs | items | sdates
+    n = {"files": 0, "string_columns": 0, "string_arrays": 0, "json_strings": 0, "json_tokens": 0,
+         "n_protected_row_ids": len(rows), "n_protected_chip_ids": len(chips), "n_protected_src_ids": len(srcs),
+         "n_protected_item_ids": len(items), "n_protected_site_dates": len(sdates), "minimum": list(minimum)}
 
     def hit(values, what):
         k = int(pd.Series(np.asarray(values, dtype=object).ravel()).astype(str).isin(both).sum())
         if k:
-            raise DevmError(f"{what}: {k} entries name a protected row or chip id")
+            raise DevmError(f"{what}: {k} entries name a protected row, chip, source id, scene or site-date")
 
     for f in sorted(p for p in d.rglob("*") if p.is_file()):
         rel = f.relative_to(d)
@@ -336,11 +373,20 @@ def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids) -> dict:
         if f.suffix == ".parquet":
             t = pd.read_parquet(f)
             for c in t.columns:
-                if t[c].dtype == object or pd.api.types.is_string_dtype(t[c]):
-                    hit(t[c].dropna().to_numpy(), f"{rel}:{c}")
+                col = t[c]
+                if isinstance(col.dtype, pd.CategoricalDtype):
+                    col = col.astype(object)                       # a categorical column is audited, not skipped
+                if col.dtype == object or pd.api.types.is_string_dtype(col):
+                    hit(col.dropna().to_numpy(), f"{rel}:{c}")
                     n["string_columns"] += 1
             if {"chip_store", "chip_id"} <= set(t.columns):
                 hit(full_chip_ids(t["chip_store"], t["chip_id"]), f"{rel}:chip_store+chip_id")
+            if {"store", "store_chip_id"} <= set(t.columns):
+                hit(full_chip_ids(t["store"], t["store_chip_id"]), f"{rel}:store+store_chip_id")
+            if sdates and "site_id" in t.columns:
+                for dc in ("date", "chip_date"):
+                    if dc in t.columns:
+                        hit(site_date_keys(t["site_id"], t[dc]), f"{rel}:site_id+{dc}")
         elif f.suffix == ".npz":
             with np.load(f, allow_pickle=False) as z:
                 for k in z.files:
@@ -348,8 +394,23 @@ def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids) -> dict:
                         hit(z[k], f"{rel}:{k}")
                         n["string_arrays"] += 1
         else:
-            tok = set(re.findall(r"[A-Za-z0-9_:|.\-]+", f.read_text()))
+            got = []
+            _json_strings(json.loads(f.read_text()), got)          # parsed, not tokenised with a regex
+            n["json_strings"] += len(got)
+            tok = set(got)
+            for v in got:
+                tok.update(x for x in re.split(r"[^A-Za-z0-9_:|.\-]+", v) if x)
             n["json_tokens"] += len(tok)
             if tok & both:
-                raise DevmError(f"{rel}: {len(tok & both)} tokens name a protected row or chip id")
+                raise DevmError(f"{rel}: {len(tok & both)} tokens name a protected id")
     return n
+
+
+def record_audit(d: Path, audit: dict) -> dict:
+    """Write the artefact audit's outcome into the cache's ``info.json`` (L-04: a later reader sees that it ran and
+    what it compared). The recorded file hashes do not cover ``info.json``, so the manifest stays valid."""
+    p = Path(d) / INFO
+    rec = json.loads(p.read_text())
+    rec["artefact_audit"] = audit
+    p.write_text(json.dumps(rec, indent=1, default=str) + "\n")
+    return rec

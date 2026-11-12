@@ -68,6 +68,84 @@ def test_builder_refuses_before_any_read_when_the_m7_list_differs(B, tmp_path, m
     assert not (tmp_path / "out").exists()
 
 
+# ------------------------------------------------------------------- L-01: the value-reading build gate (rulings 02)
+
+def _gate_row(hashes, *, lead=True, rid="g1"):
+    return {"id": rid, "workstream": "M2-orbit", "experiment": "orbit_arch_v2/dev_v5m_build_gate",
+            "metric": "review_pass", "extra": {"written_by": "lead" if lead else "m2", "reviewed_sha256": hashes}}
+
+
+def _build_row(rid="b1", out="/somewhere/else"):
+    return {"id": rid, "experiment": "orbit_arch_v2/dev_v5m_build", "metric": "value_reading_build",
+            "extra": {"out": out}}
+
+
+def test_the_gate_names_the_six_reviewed_files_as_they_are_on_disk(B):
+    h = B.reviewed_hashes()
+    assert set(h) == set(B.REVIEWED_FILES) and len(h) == 6
+    for f, v in h.items():
+        assert v == hashlib.sha256((Path(__file__).resolve().parents[1] / f).read_bytes()).hexdigest()
+    assert B.GATE_EXPERIMENT == "orbit_arch_v2/dev_v5m_build_gate" and B.WORKSTREAM == "M2-orbit"
+
+
+def test_a_value_reading_build_is_refused_without_the_lead_gate_row(B):
+    h = B.reviewed_hashes()
+    for registry in ([], [_gate_row(h, lead=False)], [{"id": "x", "experiment": B.GATE_EXPERIMENT, "extra": {}}]):
+        with pytest.raises(SystemExit, match="no lead gate row"):
+            B.require_build_gate(h, registry=registry)
+    assert B.require_build_gate(h, registry=[_gate_row(h)])["id"] == "g1"
+    changed = {**h, B.REVIEWED_FILES[2]: "0" * 64}
+    short = {k: v for k, v in list(h.items())[:5]}
+    for registry in ([_gate_row(changed)], [_gate_row(short)], [_gate_row({})]):
+        with pytest.raises(SystemExit, match="does not pin the files on disk"):
+            B.require_build_gate(h, registry=registry)
+    assert B.require_build_gate(h, registry=[_gate_row(changed, rid="old"), _gate_row(h, rid="new")])["id"] == "new"
+
+
+def test_once_means_once_in_total_whatever_the_output_folder(B):
+    h = B.reviewed_hashes()
+    for done in (_build_row(), _build_row(rid="b2", out=str(B.DM.cache_dir()))):
+        with pytest.raises(SystemExit, match="once means once in total"):
+            B.require_build_gate(h, registry=[_gate_row(h), done])
+
+
+def test_the_build_row_is_registered_before_the_first_value_is_read(B, monkeypatch, tmp_path):
+    src = SCRIPT.read_text()
+    assert src.index("register_value_reading_build(gate") < src.index("join_targets(rows, site, sites, a.mode)")
+    rows = []
+    monkeypatch.setattr(B.REG, "log_result", lambda **k: rows.append(k) or {"id": "b9", **k})
+    a = type("A", (), {"mode": "build", "base_version": "dev_v5", "no_added": False, "limit": 0, "sets": ""})()
+    out = B.register_value_reading_build({"id": "g1"}, {"f": "0" * 64}, tmp_path / "c", a)
+    assert out["id"] == "b9" and len(rows) == 1
+    r = rows[0]
+    assert r["workstream"] == "M2-orbit" and r["experiment"] == B.BUILD_EXPERIMENT and r["metric"] == B.BUILD_METRIC
+    assert r["extra"]["gate_row"] == "g1" and r["extra"]["reviewed_sha256"] == {"f": "0" * 64}
+    assert r["extra"]["out"] == str(tmp_path / "c") and "before the first value read" in r["notes"]
+
+
+def test_main_refuses_the_build_before_it_reads_anything(B, tmp_path, monkeypatch):
+    def never(*a, **k):
+        raise AssertionError("the builder read something before the gate")
+
+    monkeypatch.setattr(B.M7, "load_list", lambda *a, **k: pd.DataFrame())
+    monkeypatch.setattr(B.D, "load_dev", never)
+    monkeypatch.setattr(B.D, "_index", never)
+    monkeypatch.setattr(B, "aquacorr_protected_keys", never)
+    monkeypatch.setattr(B.REG, "read_registry", lambda *a, **k: [])
+    monkeypatch.setattr(B.REG, "log_result", never)
+    with pytest.raises(SystemExit, match="no lead gate row"):
+        B.main(["--mode", "build", "--out", str(tmp_path / "c")])
+    with pytest.raises(SystemExit, match="--no-added"):                      # L-04: not a value-reading build
+        B.main(["--mode", "build", "--no-added", "--out", str(tmp_path / "c2")])
+    monkeypatch.setattr(B.REG, "read_registry", lambda *a, **k: [_gate_row(B.reviewed_hashes()), _build_row()])
+    with pytest.raises(SystemExit, match="once means once in total"):
+        B.main(["--mode", "build", "--out", str(tmp_path / "c3")])
+    with pytest.raises(AssertionError, match="before the gate"):             # a keys run is released
+        B.main(["--mode", "keys"])
+    for d in ("c", "c2", "c3"):
+        assert not (tmp_path / d).exists()
+
+
 # ------------------------------------------------------------------------------------ C-1 counts
 def _m7_list(tmp_path, rows):
     base = {"m2_waterbody": "L1", "s2_sensing_date": "2022-07-10", "source": "wqp", "site_id": "S1",

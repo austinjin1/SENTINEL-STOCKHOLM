@@ -508,9 +508,39 @@ def train(cfg: dict, tr: Tensors, *, seed: int = 0, device: str = "cuda", leader
             for k_, v in parts.items():
                 tot[k_] = tot.get(k_, 0.0) + v
         rec = {"epoch": ep + 1, **{k_: v / spe for k_, v in tot.items()}, "sec": time.time() - t0}
+        event = loss_event(rec, hist)                      # recorded, never fatal (lead ruling 2026-11-12, item 3)
+        if event is not None:
+            info.setdefault("loss_events", []).append(event)
+            log("LOSS EVENT " + " ".join(f"{k_}={v}" for k_, v in event.items()))
         hist.append(rec)
         log(" ".join(f"{k_}={v:.4g}" if isinstance(v, float) else f"{k_}={v}" for k_, v in rec.items()))
     return model, hist, info
+
+
+LOSS_SPIKE_FACTOR = 5.0          # an epoch loss this many times the median of the finished epochs is recorded
+LOSS_SPIKE_MIN = 1.0             # ... and only when its magnitude is above this, so early noise is not an event
+
+
+def loss_event(rec: dict, hist: list) -> dict | None:
+    """A recorded — never fatal — training-instability event of one epoch: a non-finite epoch loss, or an epoch
+    loss above :data:`LOSS_SPIKE_FACTOR` times the median of the epochs before it and above
+    :data:`LOSS_SPIKE_MIN`.
+
+    Lead ruling of 2026-11-12, item 3: the DenseNet fits at backbone rate 3e-4 spiked during training (seed 0 of
+    P3a reached an epoch label loss of 30.7 at epoch 10) and the harness recorded nothing, so the instability was
+    first seen in the predictions. A per-step non-finite loss already raises :class:`FloatingPointError`; this
+    records the epoch-level events that do not stop a fit, in ``info['loss_events']`` and in the training log.
+    Nothing about the fit changes: no early stop, no learning-rate change, no checkpoint selection."""
+    v = float(rec.get("loss", float("nan")))
+    if not np.isfinite(v):
+        return {"epoch": int(rec["epoch"]), "kind": "non_finite_loss", "loss": v}
+    prev = [float(r["loss"]) for r in hist if np.isfinite(float(r.get("loss", np.nan)))]
+    if len(prev) >= 3:
+        med = float(np.median(prev))
+        if abs(v) > LOSS_SPIKE_MIN and abs(v) > LOSS_SPIKE_FACTOR * abs(med):
+            return {"epoch": int(rec["epoch"]), "kind": "loss_spike", "loss": v, "median_before": med,
+                    "factor": round(abs(v) / max(abs(med), 1e-9), 2), "n_epochs_before": len(prev)}
+    return None
 
 
 @torch.no_grad()
@@ -543,4 +573,5 @@ def ensemble(mus: list, sds: list) -> tuple[np.ndarray, np.ndarray]:
 
 __all__ = ["ARMS", "BASE_CFG", "TARGET_WEIGHT", "Tensors", "arm_config", "build_tensors", "attach_kd", "radiometric",
            "scene_under_map", "geometric", "target_terms", "total_loss", "set_seed", "sample_pixels",
-           "pixel_features", "build_model", "init_model", "train", "predict", "prediction_dict", "ensemble"]
+           "pixel_features", "build_model", "init_model", "train", "predict", "prediction_dict", "ensemble",
+           "loss_event", "LOSS_SPIKE_FACTOR", "LOSS_SPIKE_MIN"]

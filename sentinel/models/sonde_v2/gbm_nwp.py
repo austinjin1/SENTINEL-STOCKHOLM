@@ -19,6 +19,9 @@ Rows (identical rule in step 1 and CV, for both GBM arms):
   issue + h ≤ 2021-09-30, a recent observation and an observed target) ∩ the reference-window issue rule
   (``data.issue_ok``) ∩ a finite anomaly target. No ``fit_end`` and no calibration slice inside the train block
   (``fit_cal_masks`` of the frozen file is not used).
+* Climatology-derived inputs (the context anomaly of another variable) are blanked where the row's issue day is
+  before the end of THAT variable's reference window (:func:`blank_unusable_context`), and the pooled scale floor
+  is computed from fit sites whose window ends inside the train block (lead ruling of 2026-11-12 on F-03).
 * FULL ROWS (lead GBM ruling of 2026-11-10, G-2): every fit row that passes those masks is used; no cap is applied
   to fit rows (``max_fit_rows`` must be ``None``; :meth:`SondeGBMNWP.fit_var_nwp` refuses anything else).
 * early-stopping rows = the same rule on the early-stopping sites (the inner 15 % of in-fold basin groups), after
@@ -53,7 +56,7 @@ from sentinel.models.sonde.gbm import GBMConfig, SondeGBM
 
 from . import nwp as NWP
 from . import physics_features as PF
-from .prep import NOT_MODELLED
+from .prep import NOT_MODELLED, clim_usable, window_ends_in_train_block
 
 QLEVELS = (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)
 MIN_FIT_ROWS = 1000
@@ -110,6 +113,33 @@ def stratified_cap(si: np.ndarray, cap: int | None, rng: np.random.Generator) ->
     return np.flatnonzero(rank < quota[inv])
 
 
+def blank_unusable_context(X, data, si, ti, *, target: str, log=None) -> dict:
+    """Lead ruling of 2026-11-12 on F-03: NaN the context anomaly column ``anom0_<u>`` of every variable u whose
+    reference window has not ended by the row's issue day, so that no observation later than the issue day — in
+    particular no val-block observation — reaches a fit or a forecast through u's normaliser. LightGBM reads NaN
+    as missing. The raw-level columns (``last``, ``logq``, roll statistics, weather, statics) carry no
+    climatology and are untouched; the target's own anomaly columns are covered by the issue rule, which this
+    function asserts. Returns the counts written to the record."""
+    cols = [(u, f"anom0_{u}") for u in data.cube.variables if f"anom0_{u}" in X.columns]
+    if not clim_usable(data, si, ti, variables=[target]).all():
+        raise RuntimeError(f"rows violate the reference-window issue rule of {target!r}")
+    ok = clim_usable(data, si, ti, variables=[u for u, _ in cols])
+    per, n_cells = {}, 0
+    for k, (u, c) in enumerate(cols):
+        bad = ~ok[:, k]
+        nb = int(bad.sum())
+        if nb:
+            X.loc[bad, c] = np.nan
+            per[u] = nb
+            n_cells += nb
+    rows_hit = int((~ok).any(axis=1).sum()) if cols else 0
+    out = {"n_rows": int(len(X)), "n_rows_blanked": rows_hit, "n_cells_blanked": n_cells,
+           "blanked_per_variable": per, "columns": [c for _, c in cols]}
+    if log is not None and rows_hit:
+        log(f"[gbm_nwp] F-03 blanking: {rows_hit} of {len(X)} rows, {n_cells} cells, {sorted(per)}")
+    return out
+
+
 def _one_product(nwp_x) -> np.ndarray:
     if not isinstance(nwp_x, np.ndarray) or nwp_x.ndim != 4:
         raise ValueError("exactly one declared NWP product tensor (S, T, L, F) is allowed; got "
@@ -124,6 +154,8 @@ class SondeGBMNWP(SondeGBM):
         self.qmodels: dict = {}     # (var, h) -> list of boosters (quantile mode)
         self.smodels: dict = {}     # (var, h) -> scale booster (location_scale)
         self.rows_info: dict = {}   # (var, h) -> row counts and fit window
+        self.scale_floor_sites: dict = {}   # var -> fit sites the pooled scale floor was computed from (F-03)
+        self.blanked: dict = {}             # (var, h) -> F-03 blanking counts of the fit and early-stopping table
 
     # ------------------------------------------------------------------ features
     def _builder(self, data: SondeData) -> FeatureBuilder:
@@ -234,9 +266,13 @@ class SondeGBMNWP(SondeGBM):
             store_root = tmp.name
         fb = self._builder(data)
         j = data.cube.var_index(var)
-        cs_train = data.clim_std[train_sites, :, j]
+        # pooled scale floor: only fit sites whose reference window ends inside the train block (F-03 ruling)
+        clean = window_ends_in_train_block(data)[np.asarray(train_sites), j]
+        cs_train = data.clim_std[np.asarray(train_sites)[clean], :, j]
         self.scale_floor[var] = float(self.cfg.scale_floor_frac * np.nanmedian(cs_train)) \
-            if np.isfinite(cs_train).any() else 1e-3
+            if cs_train.size and np.isfinite(cs_train).any() else 1e-3
+        self.scale_floor_sites[var] = {"n_fit_sites": int(np.asarray(train_sites).size),
+                                       "n_used": int(clean.sum()), "value": self.scale_floor[var]}
         nwp_es = nwp_fit if nwp_es is None else nwp_es
         dates = data.cube.dates
         out = {}
@@ -275,6 +311,11 @@ class SondeGBMNWP(SondeGBM):
             return {"skipped": True, **info}
         X_fit = fb.table(var, si, ti, h, blocks=self.blocks_h(data, var, nwp_fit, h))
         X_es = fb.table(var, esi, eti, h, blocks=self.blocks_h(data, var, nwp_es, h))
+        bl = {"fit": blank_unusable_context(X_fit, data, si, ti, target=var),
+              "es": blank_unusable_context(X_es, data, esi, eti, target=var)}
+        self.blanked[(var, h)] = bl
+        info["blanked"] = {k: {kk: v[kk] for kk in ("n_rows", "n_rows_blanked", "n_cells_blanked",
+                                                    "blanked_per_variable")} for k, v in bl.items()}
         self.feature_columns = cols = list(X_fit.columns)
         base = self._params()
         xf, xe = GR.frame_sha(X_fit), GR.frame_sha(X_es)
@@ -339,6 +380,7 @@ class SondeGBMNWP(SondeGBM):
             if (var, h) not in self.qmodels and (var, h) not in self.smodels:
                 continue
             X = fb.table(var, si, ti, h, blocks=self.blocks_h(data, var, nwp_eval, h))
+            blank_unusable_context(X, data, si, ti, target=var)
             cm_t, cs_t = fb.clim_at(var, ti, si, shift=h)
             if (var, h) in self.qmodels:
                 pk = np.stack([b.predict(X) for b in self.qmodels[(var, h)]], 1)

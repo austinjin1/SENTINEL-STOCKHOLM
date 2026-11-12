@@ -187,6 +187,16 @@ class TaxonBlocks:
         A = self.M[m][r[r >= 0]]
         return pd.Series(np.asarray((A > 0).sum(0)).ravel(), index=self.cols[m])
 
+    def raw_counts(self, m: str, ids, taxa, missing: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+        """(raw counts of ``taxa``, row-has-sample mask). The published MEMLM input form: no row-wise closure, so
+        a taxon's value does not depend on the other taxa of its sample (comparator table §9, 2026-11-12T06:25Z)."""
+        r = self.pos(m, ids)
+        has = r >= 0
+        out = np.full((len(r), len(taxa)), missing, float)
+        if has.any() and len(taxa):
+            out[has] = self.M[m][r[has]][:, self.cols[m].get_indexer(pd.Index(taxa))].toarray()
+        return out, has
+
     def hellinger(self, m: str, ids, taxa, missing: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
         """(Hellinger values of ``taxa``: square root of the share of the sample total count, row-has-sample mask)."""
         r = self.pos(m, ids)
@@ -245,6 +255,7 @@ class FFeaturizer:
     max_taxa: dict | None = None
     max_cols: int | None = None
     nan_blocks: bool = False
+    taxon_form: str = "hellinger"              # "hellinger" (§1 shared rule) or "raw" (published MEMLM input form)
     taxa_: dict = field(default_factory=dict)
     fill_: dict = field(default_factory=dict)
     cats_: dict = field(default_factory=dict)
@@ -294,8 +305,11 @@ class FFeaturizer:
         S = TB.S.loc[ids]
         miss = np.nan if self.nan_blocks else 0.0
         parts = []
+        if self.taxon_form not in ("hellinger", "raw"):
+            raise ValueError(f"taxon_form is 'hellinger' or 'raw', not {self.taxon_form!r}")
         for m in self.modalities:
-            H, has = TB.hellinger(m, ids, self.taxa_[m], miss)
+            block = TB.hellinger if self.taxon_form == "hellinger" else TB.raw_counts
+            H, has = block(m, ids, self.taxa_[m], miss)
             parts.append(H)
             if self.descriptors:
                 parts.append(TB.descriptors(m, ids, miss))
@@ -347,6 +361,20 @@ ML_SPECS = {
                                 "numeric": F.CONTEXT_COLS_NO_COORDS, "tokens": True, "max_taxa": dict(TABPFN_TAXA),
                                 "max_cols": TABPFN_MAX_COLS, "nan_blocks": True}),
 }
+# MEMLM (reimplemented), published settings (comparator table §9, 2026-11-12T06:05Z and 06:25Z): three
+# 1,000-tree ensembles stacked by a multiple linear regression whose weights come from an internal 5-fold CV.
+# The input form is decided by measurement, so both forms are fitted on the measurement cell and only the
+# stronger one is the comparator of record. The reduced-budget variant is never the comparator.
+MEMLM_PARAMS = {"n_estimators": 1000, "min_samples_leaf": 3, "max_features": 0.3, "cv_folds": 5}
+MEMLM_REDUCED = 300
+MEMLM_SPECS = {                                  # name -> (taxon form, trees per member, is the comparator form?)
+    "memlm__raw": ("raw", MEMLM_PARAMS["n_estimators"], True),
+    "memlm__hellinger": ("hellinger", MEMLM_PARAMS["n_estimators"], True),
+    "memlm_rb300__raw": ("raw", MEMLM_REDUCED, False),
+    "memlm_rb300__hellinger": ("hellinger", MEMLM_REDUCED, False),
+}
+MEMLM_LABEL = {True: "MEMLM (reimplemented)",
+               False: f"MEMLM reduced-budget variant ({MEMLM_REDUCED} trees, not the published setting)"}
 SIMPLE = ("pool_mean", "month_clim", "rf_geography", "nearest_station")
 TRANSFER = ("wapls2", "knn_mat")
 INDEX_MODELS = ("idx_ols", "idx_ols_geo", "idx_rf", "idx_rf_geo")
@@ -363,6 +391,66 @@ B2_POOL = "all"                 # members train on the rows of #7 (invertebrate 
 
 def _strata(S: pd.DataFrame) -> np.ndarray:
     return (S["source"].astype(str) + "|" + S["region"].astype(str)).to_numpy()
+
+
+def memlm_fit_predict(Xtr: np.ndarray, y: np.ndarray, Xte: np.ndarray, *, seed: int = 0, n_jobs: int = 5,
+                      n_estimators: int | None = None, cv_folds: int | None = None,
+                      info: dict | None = None) -> np.ndarray:
+    """MEMLM of Sun, Holden & Birks 2024 (doi:10.5194/cp-20-2373-2024, §2), as the comparator table fixes it.
+
+    Layer 1: random forest, extremely randomised trees and LightGBM, ``n_estimators`` trees each. Layer 2:
+    multiple linear regression (with intercept) of the three members' predictions, its weights fitted on the
+    members' **out-of-fold** predictions from an internal ``cv_folds``-fold cross-validation of the training rows
+    (the paper's rule; equal weights would be averaging, which this is not). Members are then refitted on all
+    training rows and the regression is applied to their test predictions. ``info`` receives the weights, the
+    intercept and the per-member fit seconds — the cost figures the lead asked to see before the full run.
+    """
+    import time
+
+    import lightgbm as lgb
+    from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
+    from sklearn.linear_model import LinearRegression
+    from sklearn.model_selection import KFold
+
+    from sentinel.models.bioassess import xdev as XD  # shared LightGBM rules, comparator table §1
+
+    n_est = int(n_estimators or MEMLM_PARAMS["n_estimators"])
+    folds = int(cv_folds or MEMLM_PARAMS["cv_folds"])
+    tree = {"n_estimators": n_est, "min_samples_leaf": MEMLM_PARAMS["min_samples_leaf"],
+            "max_features": MEMLM_PARAMS["max_features"]}
+
+    def members(s):
+        return {
+            "rf": RandomForestRegressor(**tree, random_state=s, n_jobs=n_jobs),
+            "ert": ExtraTreesRegressor(**tree, random_state=s, n_jobs=n_jobs),
+            "gbm": lgb.LGBMRegressor(**{**XD.GBM_PARAMS, "n_estimators": n_est}, random_state=s, n_jobs=n_jobs),
+        }
+
+    names = ("rf", "ert", "gbm")
+    y = np.asarray(y, float)
+    oof = np.full((len(y), len(names)), np.nan)
+    secs = dict.fromkeys(names, 0.0)
+    kf = KFold(n_splits=min(folds, max(2, len(y))), shuffle=True, random_state=seed)
+    for k, (itr, iva) in enumerate(kf.split(Xtr)):
+        ms = members(seed + 1000 * (k + 1))
+        for j, nm in enumerate(names):
+            t0 = time.time()
+            oof[iva, j] = ms[nm].fit(Xtr[itr], y[itr]).predict(Xtr[iva])
+            secs[nm] += time.time() - t0
+    use = np.isfinite(oof).all(1)
+    meta = LinearRegression().fit(oof[use], y[use])
+    full, P = members(seed), np.empty((len(Xte), len(names)))
+    for j, nm in enumerate(names):
+        t0 = time.time()
+        P[:, j] = full[nm].fit(Xtr, y).predict(Xte)
+        secs[nm] += time.time() - t0
+    if info is not None:
+        info.update(memlm_n_estimators=n_est, memlm_cv_folds=int(kf.get_n_splits()),
+                    memlm_weights=dict(zip(names, map(float, meta.coef_))),
+                    memlm_intercept=float(meta.intercept_),
+                    memlm_member_seconds={k: round(v, 1) for k, v in secs.items()},
+                    memlm_fit_seconds=round(sum(secs.values()), 1))
+    return meta.predict(P)
 
 
 def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_ids, test_ids, *, seed: int = 0,
@@ -430,6 +518,15 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
         from sklearn.neighbors import KNeighborsRegressor
 
         return KNeighborsRegressor(n_neighbors=10, weights="distance", n_jobs=n_jobs).fit(Htr, y).predict(Hte)
+    if name in MEMLM_SPECS:
+        form, n_est, is_comparator = MEMLM_SPECS[name]
+        pick = XD.stratified_subsample(strata, RF_MAX_ROWS, seed)
+        fz = FFeaturizer(descriptors=True, taxon_form=form).fit(TB, lab)
+        if info is not None:
+            info.update(fz.info_, n_fit_rows=len(pick), n_labelled=len(lab), taxon_form=form,
+                        label=MEMLM_LABEL[is_comparator], is_comparator_form=bool(is_comparator))
+        return memlm_fit_predict(fz.transform(TB, lab[pick]), y[pick], fz.transform(TB, test_ids), seed=seed,
+                                 n_jobs=n_jobs, n_estimators=n_est, info=info)
     if name in ML_SPECS:
         kind, kw = ML_SPECS[name]
         cap = TABPFN_MAX_ROWS if kind == "tabpfn" else RF_MAX_ROWS
@@ -444,4 +541,4 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
 
 __all__ = ["UKDev", "TaxonBlocks", "FFeaturizer", "fit_predict", "fold_tag", "ML_SPECS", "SIMPLE", "TRANSFER",
            "INDEX_MODELS", "ENSEMBLES", "MEMBERS_B2", "UK_REFERENCES", "UKDEV_DIR", "INDEX_COLS", "TRACK",
-           "GUARD_DESIGN"]
+           "GUARD_DESIGN", "MEMLM_PARAMS", "MEMLM_SPECS", "MEMLM_LABEL", "MEMLM_REDUCED", "memlm_fit_predict"]

@@ -533,7 +533,11 @@ before any code it names was changed or run and before any test value was read).
   `sentinel_runs/bioassess/x_final_dryrun_dev_20261111T141649`, 1,046 units over all 9 X-L and 19 X-U folds.
   Chunks: a GPU chunk queued on the shared GPU lock (GPU 1), a CPU chunk killed by PID and started again (no unit
   refitted), and a `--cpu-smoke` chunk fitting GPU-kind units on the CPU beside it. Prediction phase 28 min; seal
-  141 files; `--score` killed 12 s in (abort recorded); `--rescore-from-saved` recomputed everything in 1 h 40 min
+  141 files; `--score` killed 12 s in — **corrected per freeze ruling R-7: the abort was NOT recorded.** The
+  rehearsal kill was a SIGKILL, so no `ABORTED_*` marker and no `look_aborted` row exist; what happened, and what
+  the design intends, is that `--rescore-from-saved` recovered from the marker-only state. The pinned rehearsal
+  record is not edited (it is hashed into the freeze); the freeze `note` is its correction. Then
+  `--rescore-from-saved` recomputed everything in 1 h 40 min
   and wrote 12 confirmatory rows and 569 registry rows in one locked append. An earlier rehearsal refused to seal
   while 190 units were missing (v11 item 2.4 holds). `--verify-scored` was started and stopped by hand to free the
   CPU; it is not part of X-B4 and its logic is unit-tested.
@@ -573,3 +577,44 @@ before any code it names was changed or run and before any test value was read).
   256 dimensions, 1,000 epochs) are separate models and are not proposed. The line is NOT yet written into
   `bioassess_f_comparators.md`: the lead asked to be told before that file is edited again, and the cost
   question is with the lead.
+
+## 2026-11-12 01:1x–02:3x EST — lead rulings of 2026-11-12 01:15 EST, carried out (engineer)
+
+- **MEMLM line written (§9 of the comparator table).** Faithful published settings, per ruling point 1: layer 1 =
+  random forest + extremely randomised trees + LightGBM, **1,000 trees each**, on the same [community] taxon
+  block every other §1 comparator gets; layer 2 = multiple linear regression (with intercept) of the three
+  members' predictions, per target, its weights fitted on out-of-fold predictions of an internal 5-fold
+  cross-validation inside that fold's own training rows. **CORRECTED 2026-11-12 06:25Z (lead ruling of 01:12
+  EST):** the first version of this entry claimed Hellinger values could stand in for the paper's raw abundances
+  because the transform is "monotone per-feature". That is wrong and is withdrawn — `sqrt(count / sample total)`
+  is a row-wise closure, so a taxon's value depends on the whole sample, two samples with equal raw counts can
+  swap order, and the fitted trees genuinely differ. The input form is now decided by measurement: MEMLM runs on
+  one track and one seed in **both** forms (raw abundances as published, and the §1 Hellinger features), both
+  results and CPU-hours are registered before any paired comparison against a SENTINEL candidate, and the
+  stronger form by MEMLM's own score becomes the comparator of record. Row budget ≤ 60,000 as for RF / LightGBM. One track and one
+  seed are measured first and the CPU-hours go to the lead before the rest is launched; if the total is beyond
+  the campaign the work stops and is reported ("not compared, with reason"), never a cheaper tree count under
+  the MEMLM name. A 300-tree run may be made in addition, labelled "MEMLM reduced-budget variant (300 trees,
+  not the published setting)", never the comparator. MEMLMe / MEMLMc (GloVe) are named as not implemented.
+  `docs/preregistration/bioassess_f_comparators.md` sha256
+  `1b4cb348d9c918f5d9ce48cbc325cb6dff551f4475337d6e5f6bf7688d723f19` (was `e30c4654…81d1`); nothing above §9 was
+  touched — the sha256 of everything above §9 is `ef3a19b4bcc4b251b1f67e308c76d85aee6f908c9af1c8dc507c3f9007916a2d`.
+- **`sentinel/models/bioassess/ftestlook.py` written to the M5-X v11 structure** (ruling point 2): four commands
+  (claim / chunk / seal / score), label-free prediction phase, write-once units with their own sha256, pinned
+  read-only code snapshot (`$SENTINEL_RUNS/bioassess_f/code_<sha>/`, marker `M5F_CODE_SNAPSHOT.json`),
+  single-shot scoring with one locked registry append, aborts recorded. M5-F specifics: `ftrack.assert_stamped`
+  (G0 / L1) first in every entry point, then `assert_deviations_stamped` — **the module refuses every look until
+  the lead's `docs/preregistration/bioassess_f_deviations.md` exists, is read-only and is stamped** — then G2 for
+  the record, and **G4 at every label read** (`require_scoring`). Scoring-code closure covers `fevents.py` and
+  the shared `sentinel/eval/events.py`, and refuses a missing entry point instead of dropping it from the hash.
+  Data pins: the UK processed tables, the harmonised taxonomy, the extractor's `processed/naiades_f` output (a
+  whole-directory content hash: its file set is not known before the pull ends) and the locked store — pinned by
+  the fetch manifest, the lock / codes / split files, the extractor's markers and the number of stored responses,
+  **never by opening a stored response** (a unit test asserts no `.csv.gz` is opened). Holm family fixed at 36.
+- **Tests:** `tests/test_bioassess_f_testlook.py`, 8 tests, all pass (and the 4 of
+  `tests/test_bioassess_f_ukdev.py` still pass): the deviations gate's four refusals, the closure, the snapshot
+  (read-only, content-addressed, live-tree edit ignored, snapshot edit refused, real mode refuses another tree),
+  the locked-store pin, the freeze-only rule with its five refusals, the whole claim → units → seal → scoring
+  sequence, and the recorded abort.
+- **M5-X untouched while the delta review reads it:** candidate sha256 `a4b506b6…4bebb`, scoring-code hash
+  `16f39015…` still matches the record, pinned snapshot still verifies, 42 tests pass.

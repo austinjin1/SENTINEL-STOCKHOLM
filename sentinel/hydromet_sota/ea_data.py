@@ -154,20 +154,40 @@ MAX_SNAP_M = 1000.0   # same rule in both domains (EA eligibility, hydromet_ea_p
 
 
 def load_us_common(roles=("train", "val"), blocks=("train", "val"), *, log=print,
-                   max_snap_m: float | None = MAX_SNAP_M) -> D.HydroMetData:
+                   max_snap_m: float | None = MAX_SNAP_M, i_have_the_lead_ruling: bool = False) -> D.HydroMetData:
     """US FINAL train/val-role eligible sites in the T-E common schema: gridMET site-cell forcings (11 channels), the
     RiverATLAS COMMON_STATIC set (``elev_m`` = ``ele_mt_cav`` as for EA stations), M6 targets. Training-grade guard
-    (never test blocks or test-role sites). Sites whose nearest RiverATLAS reach is farther than ``max_snap_m`` (or
-    absent) are left out, as EA stations are (metadata-only rule; ``None`` keeps every site)."""
+    (never test blocks or test-role sites). Sites whose nearest RiverATLAS reach is farther than ``max_snap_m`` are
+    left out, as EA stations are: a location farther from any reach would be given another river's attributes.
+
+    Reach-distance rule approved by the lead (ruling file E-4, 2026-11-12 03:50 EST) as a **data-quality** rule, with
+    its conditions enforced here: the 1 km threshold is **symmetric** in both domains and ``max_snap_m`` is not
+    overridden per run (another threshold is a new configuration and goes to the lead first, hence
+    ``i_have_the_lead_ruling``); no test-role site and no M1-reserved location enters the subset; and the drop counts
+    go into ``data.info["us_common_snap"]`` so that **every** T-E write-up can state them, because they change the
+    training set and a reader comparing a T-E figure with a US figure must see that the row sets differ."""
     from ..data.reserved import assert_no_reserved
 
+    bad = sorted(set(roles) - {"train", "val"} | set(blocks) - {"train", "val"})
+    if bad:
+        raise EAProtectedError(f"T-E US common-schema load refused: {bad} is not a training-grade role/block")
+    if max_snap_m != MAX_SNAP_M and not i_have_the_lead_ruling:
+        raise EAProtectedError(
+            f"max_snap_m={max_snap_m} overrides the approved {MAX_SNAP_M:.0f} m reach-distance rule (lead ruling E-4): "
+            "another threshold is a new configuration and comes to the lead first")
     sp, info = D.load_split()
     sites, _ = D.eligible_sites(sp, tuple(roles))
+    n_in, snap_info = len(sites), {"rule": "lead ruling E-4 (2026-11-12); symmetric with the EA eligibility rule",
+                                   "max_snap_m": max_snap_m, "n_sites_before": len(sites)}
     if max_snap_m is not None:
         snap = common_static_us(D.site_table().loc[sites, "site_key"].tolist())["snap_m"].to_numpy(dtype="float64")
         keep = np.isfinite(snap) & (snap <= float(max_snap_m))
         log(f"[us-common] {int(keep.sum())} of {len(sites)} sites have a RiverATLAS reach within {max_snap_m:.0f} m")
         sites = [s for s, k in zip(sites, keep) if k]
+        snap_info.update({"n_no_reach_within_5km": int(np.sum(~np.isfinite(snap) | (snap > 5000.0))),
+                          "n_1km_to_5km": int(np.sum(np.isfinite(snap) & (snap > float(max_snap_m)) & (snap <= 5000.0)))})
+    snap_info.update({"n_sites_kept": len(sites), "n_sites_dropped": n_in - len(sites), "roles": sorted(roles),
+                      "disclose": "state these counts in every T-E write-up, not only in the registry"})
     assert_no_reserved(sites, where="T-E US common-schema load")
     data = D.prepare_data(sp, info, sites, blocks=tuple(blocks), training=True, log=log)
     st = D.site_table().loc[sites]
@@ -178,4 +198,5 @@ def load_us_common(roles=("train", "val"), blocks=("train", "val"), *, log=print
     static.insert(2, "elev_m", static["ele_mt_cav"].to_numpy())
     data.static = static
     data.info["static_schema"] = "T-E common (RiverATLAS COMMON_STATIC)"
+    data.info["us_common_snap"] = snap_info
     return data

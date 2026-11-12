@@ -1,0 +1,372 @@
+{
+ "status": "CANDIDATE \u2014 not frozen; independent pre-test review, then the lead writes FREEZE_downstream_troutrefuge.json",
+ "prepared": "2026-11-12T04:35:46",
+ "app": "troutrefuge",
+ "what_is_authorised": "ONE test look of D7 covering BOTH pre-registered tracks, scored in one event, both tracks' predictions sealed in one file before either is scored; no rescore unless the lead asks.",
+ "split_file": "docs/preregistration/downstream_troutrefuge_split.json",
+ "split_sha256": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
+ "split_sha256_expected_by_code": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
+ "scoring_code_sha256": "64d4ff20c62ee0f7ab53e89c251bc821da7cec381be41a93076c67f12f147dc8",
+ "scoring_files": {
+  "docs/preregistration/downstream_troutrefuge.md": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
+  "docs/preregistration/downstream_troutrefuge_data_pins.json": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "scripts/train/downstream_troutrefuge.py": "72ccc9bf936978d96682b4cbe3e87ccf80da726abf845e3997de58c0ec19c674",
+  "scripts/train/downstream_troutrefuge_test.py": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "sentinel/eval/bootstrap.py": "024404c6f2def9efbef19fa42715acf9b5209efd114e11755c43929eb6948e68",
+  "sentinel/eval/metrics.py": "02882bad06cedbec6dbac9c6f4b2c49920a0eb6d64bab8a0bddf4ba6fd1dd89d",
+  "sentinel/eval/splits.py": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95",
+  "sentinel/models/downstream/common.py": "f26d66f2ee2d990bb83c7359da4f1f880a4eb6d1b4c7da442c16fd792ddef519",
+  "sentinel/models/downstream/crossfit.py": "3560dd8a13d4a087cc6d31b7bb1c7be2a6009888563b7d375603307a98917f3a",
+  "sentinel/models/downstream/testlook.py": "9babf2cd7f0f2816b829272bd7504204cda045440930b1a9bec2412f6e3e8f8d",
+  "sentinel/models/downstream/troutrefuge.py": "c91f285012b2d3df7288d57df57f65afda3b80665ec12ca1f26597abc034251a",
+  "sentinel/models/downstream/weather.py": "85b0858c98309c6440967296828d91badd981cc42fb505177631f3e3bcfb810d"
+ },
+ "registry_scoring_code_sha256": "d8b4ea24af6895429065b70a9429764df6a32461052d962c69399bdff1102d0b",
+ "registry_scoring_files": {
+  "docs/preregistration/downstream_biointegrity_split.json": "0d9de79a17b33e06e57703e15b2f4309bcabd0dbc55e8e21f3eb2a9558f1601c",
+  "docs/preregistration/downstream_troutrefuge.md": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
+  "docs/preregistration/downstream_troutrefuge_data_pins.json": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "docs/preregistration/downstream_troutrefuge_ecoregion_transfer_design.md": "c7404951532ad0e35eddd9904232dbb7d812f042db0937915914ade24677d35d",
+  "docs/preregistration/downstream_troutrefuge_split.json": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
+  "docs/preregistration/downstream_troutrefuge_transfer_lead_rulings_20261112.md": "2ebe5afc0cf222fd49bb21a15a6bb6d09da5aaa240d67bf212340eddc7f45f13",
+  "scripts/train/downstream_troutrefuge.py": "72ccc9bf936978d96682b4cbe3e87ccf80da726abf845e3997de58c0ec19c674",
+  "scripts/train/downstream_troutrefuge_test.py": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "sentinel/__init__.py": "c56348c43d5fc13068b63471b47901b374fbff7db2ae6c4051f9ae65555d7071",
+  "sentinel/core/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/core/paths.py": "9bbe6f726dfdd9d3879331de3b976c5780bb0bb27814fb48fd9171b8a6de20f3",
+  "sentinel/core/registry.py": "8e1f1733a546b30189335403e3acfc61c9637301195c94f06dd17582a73605f7",
+  "sentinel/core/runlog.py": "e31ef200946e35b5919691f1352c811eefdf35ad0a4232ec94280f69af087720",
+  "sentinel/data/downstream_links.py": "7e4d2904f250b4180e62d9629660c49ca72935e5b4f2a7158765ed7f711b9b98",
+  "sentinel/eval/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/eval/bootstrap.py": "024404c6f2def9efbef19fa42715acf9b5209efd114e11755c43929eb6948e68",
+  "sentinel/eval/metrics.py": "02882bad06cedbec6dbac9c6f4b2c49920a0eb6d64bab8a0bddf4ba6fd1dd89d",
+  "sentinel/eval/splits.py": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95",
+  "sentinel/models/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/models/downstream/__init__.py": "a23af4f5eadfbb55ef36bc25509d780b781d4376045267898f5dd73b50287a4d",
+  "sentinel/models/downstream/biointegrity.py": "f80f4096a8dde2ebc268425d28b72f66e16d5e7132372fa5073182400b0619d0",
+  "sentinel/models/downstream/common.py": "f26d66f2ee2d990bb83c7359da4f1f880a4eb6d1b4c7da442c16fd792ddef519",
+  "sentinel/models/downstream/crossfit.py": "3560dd8a13d4a087cc6d31b7bb1c7be2a6009888563b7d375603307a98917f3a",
+  "sentinel/models/downstream/testlook.py": "9babf2cd7f0f2816b829272bd7504204cda045440930b1a9bec2412f6e3e8f8d",
+  "sentinel/models/downstream/troutrefuge.py": "c91f285012b2d3df7288d57df57f65afda3b80665ec12ca1f26597abc034251a",
+  "sentinel/models/downstream/troutrefuge_guard.py": "c097a90d7ceafacdfb75e5ea7f42644755e34c454f0dca79123e362559804849",
+  "sentinel/models/downstream/troutrefuge_models.py": "992210d7bde692cc1a048968796444824a61bbd8a9c34507316698c4070cc22f",
+  "sentinel/models/downstream/troutrefuge_test.py": "801d5a9b84c488a6876ff7f0112ef50c490f2c614a1e6db65dc9ae7d7e9762d5",
+  "sentinel/models/downstream/troutrefuge_transfer.py": "3af3e6c54b0c0ee7dc2bfeff519ee7f06d3b0af63b40145cf3e8e45e60caeb71",
+  "sentinel/models/downstream/weather.py": "85b0858c98309c6440967296828d91badd981cc42fb505177631f3e3bcfb810d"
+ },
+ "data_pins": {
+  "file": "docs/preregistration/downstream_troutrefuge_data_pins.json",
+  "sha256": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "n_files": 23,
+  "expected": {},
+  "dataset_dirs": [
+   "processed/nars_streams",
+   "processed/downstream_catchment",
+   "processed/d7_mast",
+   "processed/forcings_daily"
+  ],
+  "single_files": [
+   "raw/gridmet/site_cells.parquet"
+  ],
+  "verified_before_claim": true
+ },
+ "data_manifests": [
+  "nars_streams",
+  "downstream_catchment",
+  "forcings_daily",
+  "d7_mast"
+ ],
+ "environment": {
+  "pip_freeze_noeditable_sha256": "19a9cedf1a9621b921757ba4325ad098ea1d930e1ac34286e1d7b65fadba4c67",
+  "note": "the editable install line is excluded, so a repo commit does not move the pin (D4 E2)"
+ },
+ "paths": {
+  "runs_root": "/home/bcheng/STOCKHOLM/sentinel_runs",
+  "data_root": "/home/bcheng/STOCKHOLM/sentinel_data"
+ },
+ "test_scoring_path": {
+  "script": "scripts/train/downstream_troutrefuge_test.py",
+  "sha256": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "module": "sentinel/models/downstream/troutrefuge_test.py",
+  "guard": "sentinel/models/downstream/troutrefuge_guard.py",
+  "run_with": "default SENTINEL_RUNS / SENTINEL_DATA, one CPU slot, <= 6 threads"
+ },
+ "design_documents": {
+  "protocol": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
+  "transfer_design_note": "c7404951532ad0e35eddd9904232dbb7d812f042db0937915914ade24677d35d",
+  "lead_transfer_rulings": "2ebe5afc0cf222fd49bb21a15a6bb6d09da5aaa240d67bf212340eddc7f45f13",
+  "lead_rulings_registry_row": "0d6462029288"
+ },
+ "tracks": {
+  "main": {
+   "question": "coldwater-fish occupancy at reaches with no fish survey (protocol \u00a71-\u00a74)",
+   "fit_rows": "train + validation cycles (NRSA 2008-09, 2013-14, 2018-19)",
+   "scored": "NRSA 2023-24 first visits; PRIMARY set = new locations (no first visit in any fitting cycle), all first visits secondary",
+   "metric": "AUROC, paired HUC4 cluster bootstrap B=2000 (HUC8 secondary)",
+   "comparators_six": [
+    "rf_occupancy_incumbent",
+    "mast_rule",
+    "msst_rule",
+    "airwater_rule",
+    "feature_matched_rf",
+    "location_knn"
+   ],
+   "strongest_simple_fixed_on_validation": "location_knn"
+  },
+  "transfer": {
+   "question": "does it rank reaches INSIDE an ecoregion that has no fish survey at all",
+   "design": "each of the nine ag_eco9 ecoregions held out in turn; fit on train + validation rows outside the block, score 2023-24 first visits inside it",
+   "fit_rows": "train + validation cycles outside the held-out ecoregion (location-overlap rows dropped)",
+   "primary_metric": "within-ecoregion AUROC = pair-weighted mean of the per-block AUROCs (lead ruling 1, fixed blind)",
+   "secondary_metric": "pooled AUROC over the union of the nine blocks (NO decision weight)",
+   "comparators_six": [
+    "rf_occupancy_incumbent",
+    "mast_rule",
+    "msst_rule",
+    "airwater_rule",
+    "feature_matched_rf",
+    "logistic_geo"
+   ],
+   "strongest_simple_fixed_on_validation": "logistic_geo",
+   "conditional_on": "these nine ecoregions held out in turn \u2014 never 'any new region'"
+  }
+ },
+ "claim_rule": "Per track: paired diff > 0 against EACH of the six comparators with the interval excluding 0, Holm over six, AND the paired point estimate > 0 for each of the 3 LightGBM seeds. Bonferroni over the two tracks (lead ruling 2): each track is tested at 2.5 % (97.5 % percentile intervals, Holm at alpha = 0.025). D7 counts toward H-G4 if EITHER track meets its full rule at that level, and the write-up names the track. Otherwise 'competitive' (no comparator significantly better) or 'negative'.",
+ "alpha_per_track": 0.025,
+ "n_boot": 2000,
+ "bootstrap_unit": "HUC4 (HUC8 secondary on the main track; HUC2 sensitivity on the transfer track)",
+ "seed_rule": "3 LightGBM seeds (0, 1, 2); the RF comparators and the logistic use seed 0 and are deterministic",
+ "power_rule": ">= 30 positives and >= 10 HUC4 with positives in the scored set, per track (protocol \u00a74)",
+ "events_power_note": "per-block tests are NOT proposed: on validation-cycle counts only NAP, UMW and XER are evaluable blocks",
+ "configurations": {
+  "log": 36,
+  "cap": 40,
+  "note": "36 of 40. The nine held-out re-fits of each frozen configuration are folds, not configurations (lead ruling 3): no hyperparameter, feature set or selection choice changed. The four free slots may NOT be used now that transfer numbers exist."
+ },
+ "expected_label": "negative or competitive on both tracks (see prior_knowledge.expectation_before_the_look)",
+ "counts_toward_HG4_beats_incumbent": "only if a track meets its full rule at 2.5 %",
+ "numeric_track": {
+  "status": "secondary, descriptive, never in claim_met or H-G4",
+  "target": "NRSA field water temperature (degC) at first visits sampled 1 Jul - 31 Aug",
+  "models": "quantile LightGBM (0.05/0.5/0.95, fixed settings) + CQR margin calibrated on inner LOEO folds of the fitting cycles",
+  "comparators": [
+   "msst",
+   "mast (annual mean \u2014 level not comparable, disclosed)",
+   "airwater",
+   "eco_mean"
+  ]
+ },
+ "deviations_carried": [
+  "MAST/MSST are national published models whose training data covers the held-out ecoregions and the test cycle: not held out, which favours the incumbents (conservative).",
+  "MAST was described as 'mean August' in \u00a73; corrected to mean ANNUAL on 2026-11-10 (the binary MAST <= 20 C rule is therefore nearly vacuous). MSST is the summer form.",
+  "Zero-catch reaches are unlabelled: visits whose fish sample is empty are not in the NRSA fish-count table.",
+  "The air-water comparator is fitted by a second implementation (troutrefuge_transfer.airwater_fit_predict) so that fold re-fits do not grow the configuration log; a unit test asserts it is numerically identical to troutrefuge_models.airwater_rule and logs nothing.",
+  "Forest PREDICTION is single-threaded in the test path (troutrefuge_test.fit_predict_deterministic) so the sealed file is bit-reproducible; fits are unchanged (D4 lesson 2026-11-10).",
+  "Building the unit table reads all cycles' fish counts into memory; test-cycle rows are dropped by common.drop_protected before any count outside an open claim.",
+  "The D5 1-km location-cluster map is reused read-only and is inside the import-closure hash."
+ ],
+ "single_look_guard": {
+  "module": "troutrefuge_guard",
+  "order": "pre_claim -> claim (marker THEN registry row) -> test rows -> seal -> score -> mark_scored",
+  "why_that_order": "lead ruling 2026-11-12: for a TEST look the marker and claim row are written first, so an interrupted look is spent and cannot be quietly re-run; the validation transfer event used the opposite order on purpose.",
+  "checks": [
+   "lead-written FREEZE (status FROZEN, not CANDIDATE, authorised_by/at, frozen, candidate sha, text != candidate)",
+   "split sha",
+   "full import-closure hash over the 30 files above, re-checked before the claim and at every protected read",
+   "pinned SENTINEL_RUNS / SENTINEL_DATA",
+   "data pins (23 files)",
+   "environment pin",
+   "declared dataset folders hold only pinned files and no sub-folder",
+   "no registry row of this look may exist",
+   "test rows only inside the claiming pid/host",
+   "predictions written once, 0444, SHA256SUMS, sealed before any scoring row",
+   "abort is idempotent: one ABORTED.json and one registry row (the D4 double-abort wart is fixed here)",
+   "rescore only from the sealed file whose sha equals the registry seal, refused after SCORED.json"
+  ],
+  "tests": "tests/test_downstream_troutrefuge_look.py (26), tests/test_downstream_troutrefuge_transfer.py (17), tests/test_downstream_troutrefuge.py (4)"
+ },
+ "dry_run_reproducibility": {
+  "predictions": {
+   "dry2": {
+    "sha256": "34df9cb10371a4bc4950ab403f58886f16041d26a7ba35b6de46c5b1b1f020f7",
+    "bytes": 381075
+   },
+   "dry3": {
+    "sha256": "34df9cb10371a4bc4950ab403f58886f16041d26a7ba35b6de46c5b1b1f020f7",
+    "bytes": 381075
+   }
+  },
+  "results": {
+   "dry2": {
+    "sha256": "d050e5084f417ec069fab698f2cb16d536f0974d3516bffe6664dced33635453"
+   },
+   "dry3": {
+    "sha256": "8cf0a4b5683a754020f73222055e68f890de00a98ca8dca706a4a330db497540"
+   }
+  },
+  "predictions_byte_identical": true,
+  "results_byte_identical": false,
+  "n_result_leaves": 1305,
+  "n_auroc_leaves": 426,
+  "auroc_leaves_differing": [],
+  "leaves_differing_excluding_timings": [],
+  "volatile_keys_excluded": [
+   "/wall_seconds",
+   "/prepared",
+   "/claim/",
+   "/seal/"
+  ],
+  "requirement": "two dry runs of identical code must give byte-identical predictions and identical result values; results.json itself differs only in the wall-clock timing it records",
+  "met": true,
+  "prediction_columns": {
+   "n": 29,
+   "n_identical": 29,
+   "differing": []
+  },
+  "rows": {
+   "dry2": 4072,
+   "dry3": 4072,
+   "by_track": {
+    "main": 1594,
+    "transfer": 1594,
+    "numeric": 884
+   }
+  }
+ },
+ "dry_run_on_val": {
+  "results": "/home/bcheng/STOCKHOLM/sentinel_runs/downstream/troutrefuge/testpath_dryrun/results.json",
+  "label": "competitive",
+  "claim_met": {
+   "main_newloc": false,
+   "transfer_within_eco": false
+  },
+  "note": "validation rows in the test role through the identical scoring path; sets named dryrun_val_*"
+ },
+ "prior_knowledge": {
+  "disclosure": "Both tracks' VALIDATION numbers were seen before this candidate was written (lead correction 2026-11-12 03:30 EST). Each track's design, primary metric and decision rule were fixed before that track's numbers existed; the dates below show which number arrived when. This record is NOT written in ignorance of the figures and does not pretend to be.",
+  "main_track_phase1_2026-11-10T17:00Z": {
+   "primary_challenger_selected_by_inner_LOEO_on_training_cycles": "LightGBM (0.9135 vs logistic 0.9092, RF incumbent 0.8939, feature-matched RF 0.9025)",
+   "validation_new_locations_n806_pos201": {
+    "gbm": 0.9515,
+    "rf_occupancy_incumbent": 0.9441,
+    "feature_matched_rf": 0.9475,
+    "logistic": 0.941,
+    "location_knn": 0.9006,
+    "logistic_geo": 0.888,
+    "ecoregion_rate": 0.8659,
+    "mast_rule": 0.8833,
+    "airwater_rule": 0.8498
+   },
+   "paired_gbm_minus_rf_incumbent": {
+    "diff": 0.0074,
+    "ci95": [
+     -0.0027,
+     0.0188
+    ],
+    "p": 0.162,
+    "holm_reject": false
+   },
+   "validation_all_first_visits_n1594": {
+    "gbm": 0.9594,
+    "rf_occupancy_incumbent": 0.9527,
+    "paired_vs_rf": {
+     "diff": 0.0067,
+     "ci95": [
+      0.0004,
+      0.0133
+     ],
+     "p": 0.038,
+     "holm_reject": false
+    }
+   },
+   "reading": "ties the RF occupancy incumbent on validation -> 'competitive' as it stands"
+  },
+  "main_track_phase1b_2026-11-10T18:00Z": {
+   "msst_rule_validation_new_locations": {
+    "auroc": 0.9219,
+    "ci95": [
+     0.896,
+     0.947
+    ],
+    "n": 780
+   },
+   "paired_gbm_minus_msst": {
+    "diff": 0.0295,
+    "ci95": [
+     0.0123,
+     0.0469
+    ]
+   },
+   "holm_over_six_validation_new_locations": "rejected for MAST, MSST, air-water and location kNN; NOT for the RF occupancy incumbent (p 0.16) or the feature-matched RF (p 0.39)",
+   "numeric": {
+    "qgbm_rmse_c": 2.96,
+    "msst_rmse_c": 3.23,
+    "cqr_margin_c": 1.62,
+    "pi90_coverage_after_cqr": 0.935
+   }
+  },
+  "transfer_track_validation_event_2026-11-12T08:24Z": {
+   "primary_metric_fixed_blind": "within-ecoregion AUROC, fixed by the lead 2026-11-12T06:11Z when 0 transfer rows existed",
+   "within_eco_auroc": {
+    "gbm": 0.7826,
+    "msst_rule": 0.8019,
+    "logistic_challenger": 0.7829,
+    "feature_matched_rf": 0.7667,
+    "rf_occupancy_incumbent": 0.7628,
+    "mast_rule": 0.7604,
+    "airwater_rule": 0.68,
+    "logistic_geo": 0.6556,
+    "location_knn": 0.6087
+   },
+   "paired_within_eco": {
+    "rf_occupancy_incumbent": [
+     0.0198,
+     -0.0091,
+     0.0509
+    ],
+    "mast_rule": [
+     0.0208,
+     -0.0327,
+     0.0634
+    ],
+    "msst_rule": [
+     -0.0231,
+     -0.0782,
+     0.0276
+    ],
+    "airwater_rule": [
+     0.1031,
+     0.0496,
+     0.1587
+    ],
+    "feature_matched_rf": [
+     0.0159,
+     -0.0131,
+     0.0477
+    ],
+    "logistic_geo": [
+     0.127,
+     0.0541,
+     0.1905
+    ]
+   },
+   "holm_rejections": "2 of 6 (air-water, logistic-geo only); per-seed rule FAILED (MSST 0/3 seeds > 0)",
+   "pooled_auroc_secondary": {
+    "gbm": 0.9169,
+    "rf_occupancy_incumbent": 0.8936,
+    "msst_rule": 0.9111,
+    "paired_vs_rf": [
+     0.0233,
+     0.0101,
+     0.0395
+    ],
+    "holm_rejections": "4 of 6"
+   },
+   "the_point_to_disclose": "the POOLED metric would have supported a claim against the RF occupancy incumbent and the WITHIN-ECOREGION metric does not; only 7.3 % of pooled pairs are within an ecoregion, so the pooled figure largely measured the ordering of whole ecoregions",
+   "reading": "transfer track negative on its primary metric; a published thermal score (MSST) orders reaches inside an unsurveyed ecoregion slightly better than the challenger"
+  },
+  "expectation_before_the_look": "Both tracks are expected to be reported as NEGATIVE or COMPETITIVE. The look is taken anyway, on the pre-registered schedule, because spending test looks only where validation looks promising would make the reported set of test results a biased sample of the work done (lead, 2026-11-12 03:30 EST)."
+ },
+ "results_file": "docs/preregistration/downstream_troutrefuge_test_results.md (write-ups never go in the frozen protocol)",
+ "agent_restrictions": "the agent does not commit, does not write the FREEZE file and never runs --allow-test"
+}

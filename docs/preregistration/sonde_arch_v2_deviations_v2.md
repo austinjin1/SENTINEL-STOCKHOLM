@@ -1,6 +1,6 @@
 # M1 SENTINEL-Sonde — architecture round v2: consolidated deviations from the stamped amendment (v2)
 
-**Written by:** the M1 engineer (AI-assisted), generated 2026-11-11 18:58 UTC. **Status:** NOT stamped. It takes
+**Written by:** the M1 engineer (AI-assisted), generated 2026-11-12 07:23 UTC. **Status:** NOT stamped. It takes
 effect only when the lead stamps it with a registry row (`M1-sonde` / `sonde/prereg_snapshot`, written by the lead;
 §7). This file is read-only (0444) from the moment it is written and is not edited afterwards; a later change is a new
 dated deviation file that the lead stamps before the affected run (ruling O `DR:73`).
@@ -39,10 +39,9 @@ disk are cited.
 | `docs/preregistration/sonde_arch_v2_dev_lead_rulings.md` | `9bd515416928d31194cb7bcc0c46e69c1202932764a6f3ada5dbd8cb58e547fe` | 444 |
 | `docs/preregistration/sonde_arch_v2_gbm_timing_rule.md` | `9d627602f3868c4b8547bea128862c23effd9a56d7019c47459e24ef253ea658` | 444 |
 | `docs/preregistration/sonde_arch_v2_gbm_lead_ruling_20261110.md` | `3028fc1bd0509152e7428ad8a0ccbe27dece086027da9713bc9dae20bbf32c5b` | 444 |
-| `docs/preregistration/sonde_arch_v2_gbm_lead_ruling_20261110.md` | `3028fc1bd0509152e7428ad8a0ccbe27dece086027da9713bc9dae20bbf32c5b` | 444 |
 | `docs/preregistration/m1n_protocol.md` | `e71770e5de850dbb4a4f80833aa6a91c9c52de17cbae78764c9af5afebba2b51` | 664 |
-| `docs/preregistration/sonde_arch_v2_deviations.md` | `031ddddc8bb8fecb4788ae639bc358f9c28ad042b08cb4ea3d8fd9b1ab2fcd92` | 664 |
-| `docs/preregistration/sonde_arch_v2_deviations_part2.md` | `b17f3ec67af92809f2c2c2b31dca210275d7712c45d9a7a3d8e9930e788a63f4` | 664 |
+| `docs/preregistration/sonde_arch_v2_deviations.md` | `031ddddc8bb8fecb4788ae639bc358f9c28ad042b08cb4ea3d8fd9b1ab2fcd92` | 444 |
+| `docs/preregistration/sonde_arch_v2_deviations_part2.md` | `b17f3ec67af92809f2c2c2b31dca210275d7712c45d9a7a3d8e9930e788a63f4` | 444 |
 | `docs/preregistration/reviews/arch_v2_20261110/M1dev_review.json` | `ef0f26bd755a73727c31af30e1b17133381fd60ec874f9a69f7b09446af14c7d` | 664 |
 | `docs/preregistration/reviews/arch_v2_20261110/M1p2_review_integrity.json` | `3735bb1566ef7193ce423ed878c220c8599bc7e3e273ec17fe50336ca0b2b7c3` | 664 |
 | `docs/preregistration/reviews/arch_v2_20261110/M1p2_review_code.json` | `c7ff02e5a9362bc0b68b4fcbb70e75679763534a17f8e189311ba5de3f7fdba1` | 664 |
@@ -50,10 +49,32 @@ disk are cited.
 | `sentinel/models/sonde/gbm.py` | `3ded64d5623e8d28d71b120657cd1fee707f96fae8b0449c1a5f4de195487df5` | 664 |
 | `sentinel/models/sonde/common.py` | `38524bf14e43f0e8b4679389499269948eb34cf459c1b92d140ba9dd1a2a6281` | 444 |
 
+**Files this round executes but does not edit, and that the runtime guard does not check** (§7). The frozen
+original-track modules and the split file below are read by the code of §6 at every run; an edit to one of them would
+change a model or a row set without changing any hash the guard verifies. Their sha256 at generation time:
+
+| File | sha256 | mode |
+|---|---|---|
+| `sentinel/models/sonde/gbm.py` | `3ded64d5623e8d28d71b120657cd1fee707f96fae8b0449c1a5f4de195487df5` | 664 |
+| `sentinel/models/sonde/features.py` | `00914e31af524659ab43014f534d10938642a4d1729d438b79eda8a7571d7b7f` | 444 |
+| `sentinel/models/sonde/common.py` | `38524bf14e43f0e8b4679389499269948eb34cf459c1b92d140ba9dd1a2a6281` | 444 |
+| `sentinel/models/sonde/data.py` | `40f0226c35aef908af08a6d9978069e18ca3abb491d405a47e14e28b6d31fecd` | 444 |
+| `sentinel/models/sonde/lstm.py` | `ce5c5734dd60de2ebee3edd9636e795ac0b1492ada51e40a5475437812a2cb55` | 664 |
+| `sentinel/models/sonde/runner.py` | `28a1ba006b88c114a05145406251276ddcd85dfe13cbf85f8c62328036bf5ea4` | 444 |
+| `sentinel/models/sonde/gpu_budget.py` | `6cd3f80f57fa8ef48a4afff4842b6cfba61be557565f5524e215489edfa2a30b` | 664 |
+| `sentinel/models/sonde/chronos.py` | `4f3a4cf54bc499aa62278f50a70f6be588930e580db5fe02f1e0228917021d1f` | 664 |
+| `sentinel/models/baselines/sonde_baselines.py` | `bea0955d80a49eec942e5e3b7210a0b916f33b1b71ccea8629c8a747cb14b89d` | 444 |
+| `sentinel/data/sonde_splits.py` | `73634db89768b6f75f07eac01d885714986d24809c61b41bc7bfdfb8df5c83a9` | 444 |
+| `sentinel/data/reserved.py` | `2ff9a4bf2e62d65db1f9a34198efd9b06b6b8e9ae25982d7928ae37a63eee1ae` | 664 |
+| `sentinel/core/gpu.py` | `a2c79b40f3a7a7d32f761a3a09bc6831a9eab00324b75201f006aa0abf9ee77d` | 444 |
+| `sentinel/core/registry.py` | `8e1f1733a546b30189335403e3acfc61c9637301195c94f06dd17582a73605f7` | 444 |
+| `sentinel/core/paths.py` | `9bbe6f726dfdd9d3879331de3b976c5780bb0bb27814fb48fd9171b8a6de20f3` | 444 |
+| `docs/preregistration/sonde_split.json` | `fd4bb14fe7304d05310e286e9aced22675fd6d07aa4dcac6415ed039a1e06a80` | 664 |
+
 ## 1. State when this file was generated
 
-- Registry rows of this round by experiment: `sonde_arch_v2/gefs_pilot` 7. Rows of `sonde_arch_v2/step1`: 0; of
-  `sonde_arch_v2/cv`: 0; of `sonde_arch_v2/declaration`: 0.
+- Registry rows of this round by experiment: `sonde_arch_v2/f03_blanked_inputs` 1; `sonde_arch_v2/gefs_pilot` 7. Rows
+  of `sonde_arch_v2/step1`: 0; of `sonde_arch_v2/cv`: 0; of `sonde_arch_v2/declaration`: 0.
 
 - Run directories under `sentinel_runs/sonde/`: `v2_step1` does not exist; `v2_cv` does not exist; `v2_smoke` holds
   train-block smoke checkpoints (`rnh/`, `sonde_hf/`), the counts records of §4 and the timing records of §5. No
@@ -85,8 +106,8 @@ same array. Counts are in §4.
   date axis: reforecast where it is finite, else operational (`products.py:72`); required month files `prep.py:49–51`.
   Fields: `nwp.py:32`; forecast mean temperature = (Tmax + Tmin) / 2 because R3 extracts no mean (`prep.py:182–183`),
   and the observed mean is formed the same way (`prep.py:134`). A list of products or a second product is refused by
-  the network tensors (`data_v2.py:100–102`), the model builder (`train_v2.py:58–59`) and the Chronos reference
-  (`chronos_cov.py:27–28`); tests `test_sonde_v2.py:788, 1435`. No code of §6 reads the Open-Meteo GFS table. The
+  the network tensors (`data_v2.py:133–135`), the model builder (`train_v2.py:58–59`) and the Chronos reference
+  (`chronos_cov.py:27–28`); tests `test_sonde_v2.py:941, 1588`. No code of §6 reads the Open-Meteo GFS table. The
   network keeps its masked-mean module with one product; where no product is available the embedding is a learned
   vector (`nets.py:42, 53`). The GBM arms get the features and availability flags of the one product (V07).
 - **Reason.** ruling §2 G `DR:92`: GEFS-only for every arm, because the GFS train/val table cannot exist before about
@@ -145,7 +166,7 @@ same array. Counts are in §4.
   window ends 2019-09-30 as stamped (ruling N `DR:71`).
 - **Effect on candidate and references.** One array for every arm of a build; its sha256 is written to each parity
   record, and the step-1 evaluation refuses to run unless the SONDE-HF phase and the GBM phase carry the same hash
-  (`sonde_v2_step1.py:292–293`; `test_sonde_v2.py:1369`). The sample of step 1 and the sample of CV are different
+  (`sonde_v2_step1.py:308–309`; `test_sonde_v2.py:1522`). The sample of step 1 and the sample of CV are different
   arrays, because the date axes differ (V22).
 - **Counts.** §4.2 (fit sites, issue days, standard deviations, correlations, sha256).
 
@@ -154,16 +175,16 @@ same array. Counts are in §4.
 
 - **Stamped text.** "Products, combined in SONDE-HF / R-NH by a masked mean over the available products, with no
   zero-fill" (`AM:88`); SONDE-HF row: "14-step forecast LSTM over a masked-mean NWP embedding" (`AM:52`).
-- **What the code does.** A lead is available when its mean temperature is finite (`data_v2.py:180`). Inside an
+- **What the code does.** A lead is available when its mean temperature is finite (`data_v2.py:226`). Inside an
   available lead, a missing other field enters as 0 after standardisation (the train mean) with a per-field
-  availability flag (`data_v2.py:179`). An unavailable lead is never zero-filled: the embedding is the learned
+  availability flag (`data_v2.py:225`). An unavailable lead is never zero-filled: the embedding is the learned
   no-product vector (V01). The product has leads 1–7 (R3), so leads 8–14 of the 14-step forecast LSTM always get the
   no-product vector plus the deterministic inputs of V17. Standardisation: per field from the fit sites × train block
-  of the stage-1 input, precipitation as log1p (`data_v2.py:108–113`); the same statistics are used for the stage-2
+  of the stage-1 input, precipitation as log1p (`data_v2.py:141–146`); the same statistics are used for the stage-2
   and evaluation inputs.
 - **Reason.** A lead with temperature but without precipitation or shortwave would otherwise be dropped whole. The
   field flag tells the network which value is a fill.
-- **Effect on candidate and references.** Identical batch code for SONDE-HF and R-NH (`data_v2.py:177`); the GBM arms
+- **Effect on candidate and references.** Identical batch code for SONDE-HF and R-NH (`data_v2.py:223`); the GBM arms
   and Chronos-2-cov get NaN, not 0, for a missing value (V07, V19).
 - **Counts.** §4.3: in the step-1 build no GEFS cell with temperature lacks precipitation or shortwave.
 
@@ -178,8 +199,8 @@ same array. Counts are in §4.
   without a forecast, are in past-weather mode for every arm (networks: no-product vector; GBM arms: NaN features and
   availability 0; Chronos-2-cov: NaN future covariates, `chronos_cov.py:47`). Observed weather is never substituted
   for a missing archived forecast in stage 2, in a GBM fit of CV or in any out-of-fold forecast
-  (`sonde_v2_cv.py:183–184`; `sonde_v2_cv.py:303`; `sonde_v2_cv.py:369`). Missing data are hard errors: a missing
-  required month file (`prep.py:158–160`; `test_sonde_v2.py:422`); a share of site × issue-day cells with a finite
+  (`sonde_v2_cv.py:194–195`; `sonde_v2_cv.py:315`; `sonde_v2_cv.py:385`). Missing data are hard errors: a missing
+  required month file (`prep.py:158–160`; `test_sonde_v2.py:574`); a share of site × issue-day cells with a finite
   lead-1 temperature below 0.90 in any required window (`products.py:33`, windows `products.py:55–58`, error
   `products.py:74–76`); the same threshold on the held-out rows of each arm in CV (`sonde_v2_cv.py:143`).
 - **Reason.** rulings §2 D5 `DR:95`, G `DR:57`. The threshold 0.90 is declared here, as ruling G asks.
@@ -200,20 +221,20 @@ same array. Counts are in §4.
   and are not fit sites (`sonde_v2_step1.py:83–84`). Data: train-role sites × train block only
   (`sonde_v2_step1.py:94`). Comparator: GBM-NWP configuration Q19 ("default config" is read as the 19-level
   configuration; `declared.py:58`); no Q or LS run in step 1. Both arms are fitted and evaluated on the same
-  perfect-prog sample (`sonde_v2_step1.py:154, 223, 227`); SONDE-HF is trained by stage 1 only (no stage 2 in step 1).
+  perfect-prog sample (`sonde_v2_step1.py:154, 236, 240`); SONDE-HF is trained by stage 1 only (no stage 2 in step 1).
   Evaluation rows: held-out sites × train-block issue days ≥ 2015-10-01 with the target day inside the train block
   (`declared.py:56`; `sonde_v2_step1.py:109`) that pass the issue rule of V09 (`sonde_v2_step1.py:114`). Statistic:
-  CRPS of a row = 2 × mean pinball loss over the 19 levels (`sonde_v2_step1.py:258–262`); per site with ≥ 30 scored
+  CRPS of a row = 2 × mean pinball loss over the 19 levels (`sonde_v2_step1.py:274–278`); per site with ≥ 30 scored
   rows the skill 1 − mean CRPS(SONDE-HF) / mean CRPS(GBM-NWP); the median over sites per horizon; the mean over h = 3,
-  5, 7 (`sonde_v2_step1.py:265–280`). A row without a finite forecast from either arm is dropped for both and counted
-  (`sonde_v2_step1.py:271`). Rule as stamped, threshold 0.01 (`sonde_v2_step1.py:314–316`). The SONDE-HF phase runs in
-  jobs of ≤ 2 h and resumes from its checkpoint (`sonde_v2_step1.py:182`).
+  5, 7 (`sonde_v2_step1.py:281–296`). A row without a finite forecast from either arm is dropped for both and counted
+  (`sonde_v2_step1.py:287`). Rule as stamped, threshold 0.01 (`sonde_v2_step1.py:330–332`). The SONDE-HF phase runs in
+  jobs of ≤ 2 h and resumes from its checkpoint (`sonde_v2_step1.py:183`).
 - **Reason.** ruling B `DR:47` (Q19 is the step-1 comparator; a later Q or LS run in step 1 would make the gate use
   the best-scoring GBM configuration). The other details are needed to compute the statistic and are fixed here before
   any step-1 number.
 - **Effect on candidate and references.** The comparator is the strongest stamped form of GBM-NWP (19 fitted levels).
   Both arms use identical fit sites, early-stopping sites, evaluation rows and inputs; the evaluation checks equal
-  rows and equal input hashes (`sonde_v2_step1.py:294–297`).
+  rows and equal input hashes (`sonde_v2_step1.py:310–313`).
 
 
 ### V07. GBM-NWP features
@@ -223,13 +244,13 @@ same array. Counts are in §4.
   (`AM:63–65`) "Quantile LightGBM (19 levels), not homoscedastic." (`AM:65`)
 - **What the code does.** For horizon h the features use leads 1..min(h, 7) (`nwp.py:283`): per-lead forecast Tmean,
   Tmax, Tmin (`nwp.py:287`); mean Tmean; cumulative degree-days above 0 °C and exponentially weighted degree-days with
-  weight 0.7^(min(h, 7) − lead) (`nwp.py:296–299`; `gbm_nwp.py:69–70`); precipitation sum and maximum and mean
+  weight 0.7^(min(h, 7) − lead) (`nwp.py:296–299`; `gbm_nwp.py:72–73`); precipitation sum and maximum and mean
   shortwave over those leads, as summaries, not per lead (`nwp.py:300–301, 303`); the Tmean of the target day, which
   for h > 7 is the lead-7 Tmean (`nwp.py:304`); availability shares of temperature and precipitation
   (`nwp.py:305–306`). When the forecast is missing every summary is NaN, never 0 (`nwp.py:298`;
   `test_sonde_v2.py:79`). No member mean or spread. Deterministic target-day clear-sky shortwave and day length are
   added for both GBM arms (V17). The context features of the frozen builder cover every cube variable except the one
-  no model reads (`gbm_nwp.py:133`).
+  no model reads (`gbm_nwp.py:165`).
 - **Reason.** rulings M `DR:69`, item 6 `DR:103`. Members do not exist under R3. The base temperature, the decay, the
   summaries of P and SW and the reading of "leads 1..h" are details the stamped sentence does not fix.
 - **Effect on candidate and references.** GBM-NWP and PF-GBM share these features. The missing member mean and spread
@@ -245,7 +266,7 @@ same array. Counts are in §4.
 - **What the code does.** Four features, none fitted or tuned on any block (`physics_features.py:24–25`): (1) water
   temperature of the target day (for h > 7, of lead 7) from the last observed water temperature relaxed towards max(A0
   + A1·Tair(forecast), 0) with rate κ per day, A0 = 3.0 °C, A1 = 0.8, κ = 0.25 d⁻¹ (`physics_features.py:29–39`;
-  `gbm_nwp.py:159`); (2) Benson–Krause DO saturation at that temperature and the site elevation (`gbm_nwp.py:162`);
+  `gbm_nwp.py:191`); (2) Benson–Krause DO saturation at that temperature and the site elevation (`gbm_nwp.py:194`);
   (3) the Raymond K600 prior from the LAST OBSERVED discharge and the NHDPlus channel slope, NaN where either is
   missing (`physics_features.py:50–58`); (4) SC of the last observation diluted by runoff = 0.2 × forecast
   precipitation sum over leads 1..min(h, 7) × drainage area, as a mean flow over the h days, runoff SC taken as 0
@@ -267,14 +288,14 @@ same array. Counts are in §4.
   build loads gives no climatology in that build (`prep.py:229–230`). The climatology (day-of-year mean and standard
   deviation, ±15-day circular smoothing, window mean/variance where < 2 years support a day of year) replaces the
   training-years climatology of the original track for anomalies, inputs and naive references of this round
-  (`prep.py:263`). Issue rule: a row of variable v at site s is used for training, early stopping, calibration,
+  (`prep.py:296`). Issue rule: a row of variable v at site s is used for training, early stopping, calibration,
   ensemble weights or scoring only if its issue day ≥ window end + 42 days (`prep.py:63–66`). It is applied to the
-  common scored rows (`SondeDataV2.rows`), to the GBM fit and early-stopping rows (`gbm_nwp.py:203`), to the network
-  labels and training rows (`data_v2.py:134, 155`) and to the step-1 evaluation rows (V06). The climatology of a
-  hindcast INPUT variable is not blanked before its own window end: a row of variable v issued after v's window end
-  may have, among its inputs, anomalies of another variable w whose reference window ends later, i.e. w's climatology
-  then contains days after the issue day (train-block or loaded-range days of the same site only). Tests:
-  `test_sonde_v2.py:250, 362`.
+  common scored rows (`SondeDataV2.rows`), to the GBM fit and early-stopping rows (`gbm_nwp.py:235`), to the network
+  labels and training rows (`data_v2.py:167, 188`) and to the step-1 evaluation rows (V06). The climatology of a
+  variable that is only an INPUT of a row is covered by the blanking rule of V24: where variable w's window has not
+  ended by the issue day, every input derived from w's climatology is blanked, so no observation later than the issue
+  day — in particular no val-block observation — reaches a fit or a forecast through w's normaliser. Tests:
+  `test_sonde_v2.py:257, 369`.
 - **Reason.** rulings F `DR:55`, §2 F `DR:88`. The original-track climatology used all training years, which the
   new-site design cannot have.
 - **Effect on candidate and references.** Same build and same mask for the candidate, every reference and the naive
@@ -282,7 +303,45 @@ same array. Counts are in §4.
   2021-09-30) and CV (dates to 2023-09-30): a window that ends after 2021-09-30 exists only in CV, where its rows are
   val-block rows (out-of-fold scoring only). Train-block rows are the same in both builds.
 - **Counts.** §4.1 (site-variables and rows kept or lost, per variable, role and block; rows issued inside the window
-  of another input variable).
+  of another input variable), §4.4 (rows the blanking of V24 touches).
+
+
+### V24. Inputs derived from a variable's climatology are blanked before that variable's window end
+
+- **Stamped text.** "Early stopping on an inner 15 % of train-role basin groups, never on the val block (fixes W6)."
+  (`AM:192`) and "Selection data: 5-fold basin-group CV over train+val-role sites × val block." (`AM:190`) separate
+  the blocks by ROW; the parity list asks for 2-year reference climatologies (`AM:81`). The stamped text says nothing
+  about which days the climatology that normalises an input may be estimated from.
+- **What the code does.** A climatology-derived input of variable w is blanked on every row whose issue day is before
+  the end of w's own 730-day reference window (`prep.py:253, 261`): GBM arms — the context column `anom0_<w>` of the
+  feature table becomes NaN, which LightGBM reads as missing (`gbm_nwp.py:116`, applied to the fit table, the
+  early-stopping table and every forecast table, `gbm_nwp.py:314, 383`); networks — w's standardised anomaly, its site
+  level, its observed flag, its last-anomaly anchor, its target-day climatology and its three per-variable static
+  columns (site mean, log site sd, availability) are set to the value the frozen tensors use for "not available"
+  (`data_v2.py:206`), and the hourly branch's level channels of w with them (`data_v2.py:240`); Chronos-2-cov — w is
+  left out of that row's input altogether, so its known-future climatology covariate cannot reach the other variables
+  of the row (`chronos_cov.py:76`). No row is dropped and no label is touched: the issue rule of V09 is 42 days
+  stricter than the blanking rule, so a blanked variable never carries a target in that row. The cross-site constants
+  pooled over sites are computed only from site-variables whose window ends inside the train block: the GBM scale
+  floor (`gbm_nwp.py:270`) and the networks' variable scale floors, which the frozen tensors receive through their
+  `frozen["floor"]` hook (`data_v2.py:104`; `prep.py:274`). Every parity record carries the counts of what was blanked
+  (`sonde_v2_cv.py:159`; `sonde_v2_step1.py:255`). Tests: `test_sonde_v2.py:409, 431, 471, 489, 519`.
+- **Reason.** In the CV build (dates to 2023-09-30) a 730-day window may end inside the VAL block (§4.1b, column h).
+  Those val-block observations are never scored as rows of w — the issue rule removes them — but without this blanking
+  w's climatological mean and standard deviation, estimated partly from them, would normalise w's anomaly, which is an
+  input to the FIT of the other variables of the same site, and would enter the pooled scale floors. That is
+  validation data reaching training as a preprocessing statistic: it would inflate every validation score of this
+  round relative to an honest one, and the validation-selected models go to a single test look, so the val-to-test
+  estimate would be optimistic by an amount nobody could quantify afterwards. The earlier version of this file (sha256
+  in §8) disclosed the leak instead of removing it; after the independent delta review of 2026-11-12 raised it, the
+  blanking was implemented before any arm had run. The lead's rulings file on this file records the decision.
+- **Effect on candidate and references.** Identical rule, identical mask and the same code for the candidate, every
+  reference and the naive references, in step 1 and in CV: the mask depends only on the site, the issue day and the
+  variable. It removes information from inputs and adds none: the only possible effect is that a model sees fewer
+  inputs on the affected rows. How much it removes is in §4.4: 9.91 % of the CV GBM fit rows have at least one
+  affected context anomaly, and about a third of the affected (row, variable) pairs belong to a reference window that
+  ends in the val block. No row count, no label and no forecast row changes, so every count of §4.1-§4.3 still holds.
+- **Counts.** §4.4.
 
 
 ### V10. Training rows: one rule for networks and tree models; the frozen GBM fit window is not used
@@ -292,16 +351,16 @@ same array. Counts are in §4.
   sites and blocks" (`AM:79`).
 - **What the code does.** Training rows of every learned arm = fit sites × issue days of the train block whose target
   day is ≤ 2021-09-30 by the frozen issue-date rule (`declared.py:83`): GBM arms, target day issue + h
-  (`gbm_nwp.py:18–21`; `sonde/gbm.py:106`); networks, issue + 14 for all leads (`data_v2.py:141`). The fit window
+  (`gbm_nwp.py:18–21`; `sonde/gbm.py:106`); networks, issue + 14 for all leads (`data_v2.py:174`). The fit window
   `fit_end = 2019-09-30` of the original-track GBM (`sonde/gbm.py:49, 63`) is not applied by the v2 subclass, and no
   calibration slice is held back inside the train block. No embargo is added inside the train block; the 42-day
   embargo of the frozen issue-date rule is at the block edges. `sonde/gbm.py` is not edited (sha256 in §0). The fit
   window (first and last issue day, last target day) of every run is written to the parity log (`sonde_v2_cv.py:149`;
-  `sonde_v2_step1.py:233`).
+  `sonde_v2_step1.py:246`).
 - **Reason.** rulings D `DR:51`, §2 D `DR:89`. In CV the GBM arms are fitted on the archived forecasts of the whole
   train block, operational GEFS of 2020-09-23 … 2021-09-30 included, as the networks are in stage 2.
 - **Effect on candidate and references.** The references are fitted on the same years as the candidate (two more water
-  years than the original-track GBM). `test_sonde_v2.py:987`.
+  years than the original-track GBM). `test_sonde_v2.py:1140`.
 
 
 ### V11. Early-stopping rows: 15 % of the in-fold basin groups; in CV these include val-role sites
@@ -314,13 +373,13 @@ same array. Counts are in §4.
   split sites (`sonde_v2_cv.py:100–102`), as stamped for the selection data, so the early-stopping groups contain
   val-role sites; only their train-block rows are used. The same sites serve every arm of a fold
   (`sonde_v2_cv.py:115`). GBM arms: early-stopping rows are drawn after the finite-target mask, at most 400,000 per
-  variable and horizon, by the seeded site-stratified rule (`gbm_nwp.py:261–262`), and the effective counts go to the
+  variable and horizon, by the seeded site-stratified rule (`gbm_nwp.py:297–298`), and the effective counts go to the
   parity log. Networks: at most 30,000 early-stopping samples, drawn once per run (`train_v2.py:43, 137`).
 - **Reason.** "Train-role basin groups" cannot be taken literally in CV, where the in-fold sites are train- and
   val-role sites; the rule keeps the stamped intent (site-wise inner hold-out, never a val-block row). rulings D
   `DR:51`, item 3 `DR:100`.
 - **Effect on candidate and references.** Same sites and same rule for the candidate and every learned reference; no
-  time slice is used for early stopping by any arm. `test_sonde_v2.py:1305`.
+  time slice is used for early stopping by any arm. `test_sonde_v2.py:1458`.
 
 
 ### V12. GBM-NWP and PF-GBM: configurations, LightGBM settings, fit-row rule
@@ -330,31 +389,35 @@ same array. Counts are in §4.
   GBM-w plus per-lead NWP features." (`AM:63`)
 - **What the code does.** Configurations of both arms (`declared.py:41–46`): **Q19** = 19 quantile boosters, one per
   reported level, the mandatory configuration of each arm and the step-1 comparator (`declared.py:49`), the 19
-  predictions of a row sorted (`gbm_nwp.py:311`); **Q** = 7 fitted levels (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)
-  interpolated to 19 (`gbm_nwp.py:58`); **LS** = an L1 location booster and an L2 booster for the log absolute scaled
-  residual, with residual quantiles taken from the early-stopping rows (`gbm_nwp.py:323`). Q and LS are additional
+  predictions of a row sorted (`gbm_nwp.py:352`); **Q** = 7 fitted levels (0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95)
+  interpolated to 19 (`gbm_nwp.py:61`); **LS** = an L1 location booster and an L2 booster for the log absolute scaled
+  residual, with residual quantiles taken from the early-stopping rows (`gbm_nwp.py:364`). Q and LS are additional
   configurations inside the limit of 5 (3 are declared per arm). LightGBM recipe of the original track, unchanged:
   learning rate 0.05, ≤ 2000 rounds, early stopping 100 rounds, 63 leaves, ≥ 200 rows per leaf, feature fraction 0.8,
   bagging 0.8 every round, L2 1.0 (`sonde/gbm.py:39–47`; the same values written out in `declared.py:70–72` and
-  asserted against the frozen file by `test_sonde_v2.py:675`), as GBM ruling G-5 `GB:75` rules; "Proposal E(5)
+  asserted against the frozen file by `test_sonde_v2.py:827`), as GBM ruling G-5 `GB:75` rules; "Proposal E(5)
   (learning rate 0.10, 1000 rounds) is not adopted." (`GB:78–79`) 6 threads, max_bin 255, seed 0, early-stopping rows
   ≤ 400,000 (`declared.py:74`). One model per scored variable and horizon; a variable-horizon with < 1000 fit rows or
-  < 200 early-stopping rows is skipped and recorded (`gbm_nwp.py:59–60, 273`). Each fit logs row counts, the fit
+  < 200 early-stopping rows is skipped and recorded (`gbm_nwp.py:62–63, 309`). Each fit logs row counts, the fit
   window, the number of rounds and, in the quantile modes, the share of early-stopping labels (train-block rows)
-  between the lowest and the highest level (`gbm_nwp.py:312`); no value of a val-block row. Fit rows: every labelled
-  row of V10, with no cap (the seeded site-stratified subsample `gbm_nwp.py:209`, `test_sonde_v2.py:972`, is used for
+  between the lowest and the highest level (`gbm_nwp.py:353`); no value of a val-block row. Fit rows: every labelled
+  row of V10, with no cap (the seeded site-stratified subsample `gbm_nwp.py:241`, `test_sonde_v2.py:1125`, is used for
   the early-stopping rows only). The timing rule `TR` §2–§4 would have set a cap from the benchmark (the first cap of
   the ladder full / 1,500,000 / 1,000,000 / 500,000 / 250,000 whose unit time is ≤ 2 h for PF-GBM on the variable and
   horizon with most labelled fit rows, used by BOTH arms); §4 of that rule is not applied (§5.5). The cap ladder is
   not used: GBM ruling G-2 `GB:52` rules full rows for every configuration of both arms, in step 1 and in CV — "no
   driver applies a row cap to fit rows" (`GB:54`) (`max_fit_rows` is `None` for Q19, Q and LS, `declared.py:75`; the
-  fit path refuses any cap, `gbm_nwp.py:226`; a test recomputes the masked rows of a unit and compares them with the
-  fitted rows, `test_sonde_v2.py:1150`). The ladder stays in `GBM_SETTINGS` because the timing script reads it
-  (`sonde_v2_gbm_timing.py:117`); no driver and no model code reads it, which a test asserts (`test_sonde_v2.py:701`).
+  fit path refuses any cap, `gbm_nwp.py:258`; a test recomputes the masked rows of a unit and compares them with the
+  fitted rows, `test_sonde_v2.py:1303`). The ladder stays in `GBM_SETTINGS` because the timing script reads it
+  (`sonde_v2_gbm_timing.py:117`); no driver and no model code reads it, which a test asserts (`test_sonde_v2.py:853`).
   Device, resume and the GPU-hour account are in V12b. Ruling reference in the code:
   `docs/preregistration/sonde_arch_v2_gbm_lead_ruling_20261110.md`, sha256
   `3028fc1bd0509152e7428ad8a0ccbe27dece086027da9713bc9dae20bbf32c5b` (§0; `declared.py:69`). No GBM arm can run before
-  the ruling is in the code (`declared.py:135–137`; `test_sonde_v2.py:657`).
+  the ruling is in the code (`declared.py:135–137`; `test_sonde_v2.py:809`). Three frozen `GBMConfig` defaults are
+  part of the declared settings without being restated in `GBM_SETTINGS`, and no declared path changes them:
+  `row_stride` 1 (no thinning of the training rows), `fit_end` 2019-09-30 (the v2 subclass does not use it; its rows
+  come from V10) and `scale_floor_frac` 0.05 (the LS scale floor of V24). The effective values of every run are in its
+  parity record, which stores the whole configuration (`sonde_v2_cv.py:353`).
 - **Reason.** rulings B `DR:47`, E `DR:53`, §2 E(1) `DR:90`, item 2 `DR:99` and GBM ruling G-2 `GB:52`, G-5 `GB:75`.
   The ≤ 2 h per job rule of the project is met by resuming, not by a cap (V12b); the timing benchmark and its records
   are in §5.
@@ -375,33 +438,34 @@ same array. Counts are in §4.
   GPU index (`gbm_resume.py:364`, `gbm_resume.py:400`). The file is re-read at once and is the model that forecasts
   (the fitted booster in memory is used for nothing after the check that the two agree on the early-stopping rows,
   `gbm_resume.py:445`); the saved model holds the best iteration only, so every forecast is a plain `predict`
-  (`gbm_nwp.py:344`). A booster whose record exists is never fitted again; a record whose key differs from the key of
+  (`gbm_nwp.py:386`). A booster whose record exists is never fitted again; a record whose key differs from the key of
   this process (fit rows, early-stopping rows, targets, objective, quantile level, seed, every LightGBM setting,
   LightGBM version) stops the run and is never silently refitted (`gbm_resume.py:73`). A process starts a new booster
   only while its elapsed wall time plus 1.5 × the longest booster time it has seen (40 min while it has seen none) is
   ≤ 115 min, and otherwise ends with exit code 75 for the same command to continue (`gbm_resume.py:122`;
-  `sonde_v2_step1.py:248`, `sonde_v2_cv.py:290`). "Seen" counts the boosters this process fitted and the booster
+  `sonde_v2_step1.py:264`, `sonde_v2_cv.py:302`). "Seen" counts the boosters this process fitted and the booster
   records it read. Each unit directory (arm, seed, fold, variable, horizon) holds a record naming every process that
   worked on it, its boosters and how it ended (`gbm_resume.py:374`), and a non-blocking lock keeps two processes off
   the same unit (`gbm_resume.py:347`). Because the booster files of one arm, seed and fold are named by what they are
   (`q05` … `q95`, `ls_loc`, `ls_scale`), configuration Q re-uses the seven boosters of Q19 when their keys are
-  identical (`test_sonde_v2.py:1132`). Device: every GBM fit runs with LightGBM `device_type=gpu`, `gpu_use_dp=False`,
-  max_bin 255, one GPU per process through the lock helper and ≤ 6 CPU threads (`gbm_nwp.py:140`,
+  identical (`test_sonde_v2.py:1285`). Device: every GBM fit runs with LightGBM `device_type=gpu`, `gpu_use_dp=False`,
+  max_bin 255, one GPU per process through the lock helper and ≤ 6 CPU threads (`gbm_nwp.py:172`,
   `gbm_resume.py:279`); before its first booster a process checks with a short synthetic fit, polling `nvidia-smi`
   during the fit, that its own process is on the locked GPU and on no other and that no other user's process is on it
   (`gbm_resume.py:220`, `gbm_resume.py:214`); the same check runs before every further booster, and a foreign process
   appearing on the GPU ends the process (exit 75) instead of sharing it. There is no CPU fallback anywhere in the GBM
   path. Every process writes its GPU wall time (from the lock to the end of the process), its boosters and its device
   to a registry row `sonde_arch_v2/gbm_gpu_hours` (`gbm_resume.py:329`), and the parity record of a run carries the
-  ruling, the device settings, every process and the stopping round of every booster (`sonde_v2_step1.py:239`). Before
+  ruling, the device settings, every process and the stopping round of every booster (`sonde_v2_step1.py:252`). Before
   any CV GBM process the projected CV GPU-hours, re-computed from the step-1 stopping rounds and the fit rows of every
-  CV unit (`sonde_v2_cv.py:404`, `gbm_resume.py:511`), must be on disk and must, with the hours already spent, stay
-  within 300 GPU-h, which only a lead-written registry row can raise (`gbm_resume.py:569`; `sonde_v2_cv.py:475`). Two
+  CV unit (`sonde_v2_cv.py:420`, `gbm_resume.py:511`), must be on disk and must, with the hours already spent, stay
+  within 300 GPU-h, which only a lead-written registry row can raise (`gbm_resume.py:569`; `sonde_v2_cv.py:491`). Two
   readings the ruling leaves to the code, both only protecting the 2 h limit: a booster still running when its process
   is 119 min old is abandoned unsaved and fitted again from its start by the next process (a second abandonment of the
   same booster stops the work), and the forecast step after the fits starts only while the process is ≤ 105 min old
-  (`gbm_resume.py:56–57`). A booster whose own wall time passes 2 h stops the work and is reported
-  (`gbm_resume.py:69`).
+  (`gbm_resume.py:56–57`). A booster whose own wall time passes 2 h is saved, then stops the work with an error
+  (`gbm_resume.py:69`); because its record then exists, re-running the same command would continue past it, so the
+  engineer reports any unit record ending `booster_over_2h` instead of re-running (`gbm_resume.py:467`).
 - **Reason.** GBM ruling G-3 `GB:59`, G-6 `GB:80`, G-7 `GB:90`, which the lead wrote after the benchmark of §5; "each
   booster is fitted whole inside one process and saved to its own file as soon as it is finished, with its stopping
   round and wall time; a booster that has a file is never fitted again" (`GB:61–62`) and "no fit falls back to the CPU
@@ -410,8 +474,10 @@ same array. Counts are in §4.
 - **Effect on candidate and references.** Identical for GBM-NWP and PF-GBM and for every configuration of both;
   nothing of this changes a fitted model: the rows, seeds, settings and the number of rounds of a resumed unit are
   those of an uninterrupted one, which a test shows by refitting an interrupted unit and comparing its forecasts
-  (`test_sonde_v2.py:1085`). The networks, Chronos-2 and the baselines are untouched. GPU-hour rows are a compute
-  account and carry no score.
+  (`test_sonde_v2.py:1238`). The networks, Chronos-2 and the baselines are untouched. GPU-hour rows are a compute
+  account and carry no score. Not exercised by any test, because the unit tests fit on the CPU: the exit-75 return
+  through the drivers, the placement check, the foreign-process check, the 119-minute abandonment and the 2-hour
+  booster error. The first step-1 GBM process is the first exercise of the GPU path and is watched.
 - **Counts.** §5 (benchmark), §6 (`gbm_resume.py` is in the code list).
 
 
@@ -424,15 +490,15 @@ same array. Counts are in §4.
 - **What the code does.** Five configurations (`declared.py:38–40`): R1 CMAL / hidden 128; R2 CMAL / 256; R3
   monotone-quantile head / 128; R4 quantile / 256; R5 CMAL / 128 with learning rate 3e-4. R3 and R4 replace the
   stamped CMAL head by the candidate's quantile head and pinball loss (a head the stamped row does not name; it gives
-  the reference the candidate's loss). One model per scored target (`sonde_v2_cv.py:172`). Training and early-stopping
-  rows are the rows labelled for the model's OWN target (`train_v2.py:102–105`; `sonde_v2_cv.py:185–187`;
-  `test_sonde_v2.py:849`), and the parity record's row count is that number. Inputs: the same daily hindcast channels
+  the reference the candidate's loss). One model per scored target (`sonde_v2_cv.py:183`). Training and early-stopping
+  rows are the rows labelled for the model's OWN target (`train_v2.py:102–105`; `sonde_v2_cv.py:196–198`;
+  `test_sonde_v2.py:1002`), and the parity record's row count is that number. Inputs: the same daily hindcast channels
   (all modelled variables, weather, flags), statics, NWP slot and four deterministic future inputs as SONDE-HF
   (`nets.py:165–166`); the static embedding also enters the head (`nets.py:176`). No hourly branch, no anchor, no
   ordering constraint, one target. Training budget identical to SONDE-HF: one `TrainConfig` (`train_v2.py:37–43`) and
   one stage-2 rule: learning rate / 3, ≤ 10 epochs, patience 3, started from the stage-1 best weights
-  (`declared.py:53`; `sonde_v2_cv.py:190–191`), with AdamW weight decay 1e-5 in both stages, set from the
-  configuration and not from a saved optimiser state (`train_v2.py:130–131`; `test_sonde_v2.py:929`); the optimiser
+  (`declared.py:53`; `sonde_v2_cv.py:201–202`), with AdamW weight decay 1e-5 in both stages, set from the
+  configuration and not from a saved optimiser state (`train_v2.py:130–131`; `test_sonde_v2.py:1082`); the optimiser
   settings are written to each stage's record.
 - **Reason.** rulings J `DR:63`, L `DR:67`, item 5 `DR:102`. The quantile-head configurations use the tuning allowance
   of the stamped parity rule.
@@ -450,14 +516,14 @@ same array. Counts are in §4.
   trained on 20 targets, every cube variable except observed DO % saturation (`prep.py:35–36`): the 8 scored
   variables, 9 auxiliary series of §2d, and pH mean, chlorophyll and fDOM, which are targets of the original track and
   are trained but not written. It writes the 8 scored variables and the auxiliary variables of `declared.py:27–28` (9
-  from their own heads, `sonde_v2_cv.py:239`; DO % saturation by the transform below). "Log discharge mean" is
+  from their own heads, `sonde_v2_cv.py:251`; DO % saturation by the transform below). "Log discharge mean" is
   `discharge_cfs_mean`, modelled in log space with the offset of the original track. C3 trains and writes the five
-  primary variables only (`sonde_v2_cv.py:237`). R-NH, GBM-NWP, PF-GBM and Chronos-2-cov fit and write the 8 scored
-  variables only (`sonde_v2_cv.py:305, 371`). DO % saturation is not a trained head and not an input of any model
+  primary variables only (`sonde_v2_cv.py:249`). R-NH, GBM-NWP, PF-GBM and Chronos-2-cov fit and write the 8 scored
+  variables only (`sonde_v2_cv.py:317, 387`). DO % saturation is not a trained head and not an input of any model
   (`prep.py:38`; `sonde_v2_cv.py:77`): SONDE-HF's forecast is 100 × its DO-mean quantiles / DO_sat(its T-mean median,
-  pressure at site elevation) (`prep.py:266–274`; `sonde_v2_cv.py:253–266`; `test_sonde_v2.py:387`), which ignores the
+  pressure at site elevation) (`prep.py:299–307`; `sonde_v2_cv.py:265–278`; `test_sonde_v2.py:539`), which ignores the
   uncertainty of T. The observed series for scoring is 100 × DO mean / DO_sat(T mean); DO amplitude = DO max − DO min;
-  T 7DADM = 7-day mean of daily max with all 7 days present (`prep.py:296–301`). Gage height (`prep.py:34`, raw feet,
+  T 7DADM = 7-day mean of daily max with all 7 days present (`prep.py:329–334`). Gage height (`prep.py:34`, raw feet,
   no log transform) is a cube variable: an input of every model that reads the cube (network hindcast channels, GBM
   context features, Chronos-2 context) and an output of SONDE-HF only.
 - **Reason.** rulings C `DR:49`, H `DR:59`, §2 H `DR:93`. The superseded statement that no gage-height series exists
@@ -492,8 +558,8 @@ same array. Counts are in §4.
   hourly branch off; C3 primary-only loss; C4 CMAL head; C5 hidden 384/192" (`AM:52`).
 - **What the code does.** C4 builds a CMAL head for all targets and trains it with the CMAL negative log-likelihood;
   its 19 quantiles come from the mixture CDF by bisection, 60 iterations (`nets.py:213–215`; `nets.py:109`;
-  `test_sonde_v2.py:875`). The anchor and the ordering constraints apply with every head: for C4 the anchor shifts the
-  location of every mixture component and the ordering is applied to the quantiles, not inside the likelihood
+  `test_sonde_v2.py:1028`). The anchor and the ordering constraints apply with every head: for C4 the anchor shifts
+  the location of every mixture component and the ordering is applied to the quantiles, not inside the likelihood
   (`nets.py:230–231`). Hidden sizes: daily hindcast LSTM 256, hourly LSTM 128, forecast LSTM 128 (C5: daily 384,
   forecast 192; hourly 128) (`train_v2.py:34–36`).
 - **Reason.** ruling K `DR:65`. In the reviewed state C4 was the same model as C1 (findings U5, P2-09, F09).
@@ -507,18 +573,18 @@ same array. Counts are in §4.
   constraints and the damped-anomaly anchor; AR inputs with observed/missing flags" (`AM:52`). Parity list: "static
   attributes" (`AM:78`).
 - **What the code does.** (a) Hourly branch: five variables (`data_v2.py:34`), the 336 hours of the 14 local days that
-  end with the issue day, the last day of the daily hindcast (`data_v2.py:191`), approved (non-provisional) values
+  end with the issue day, the last day of the daily hindcast (`data_v2.py:238`), approved (non-provisional) values
   only, as levels standardised with the site's daily statistics and clipped to ±8, each with an observed flag, plus
-  hour-of-day sine and cosine in local standard time from the site registry's UTC offset (`data_v2.py:38, 210, 228,
-  231`). The pH slot holds the hourly pH MEAN standardised with the daily pH-median statistics (`data_v2.py:36`). The
+  hour-of-day sine and cosine in local standard time from the site registry's UTC offset (`data_v2.py:38, 265, 283,
+  286`). The pH slot holds the hourly pH MEAN standardised with the daily pH-median statistics (`data_v2.py:36`). The
   daily LSTM runs to day −14, hands its state to the hourly LSTM and continues over the last 14 days; a site without
   hourly data gets a learned vector (`nets.py:236–246`). (b) Deterministic future inputs for both networks: clear-sky
   shortwave, day length and day-of-year sine and cosine of each lead day, from latitude and date only
-  (`data_v2.py:158–161`); the GBM arms get clear-sky shortwave and day length of the target day
-  (`gbm_nwp.py:178–187`). (c) Statics for every model: the NHDPlus channel slope (log10) and the StreamCat catchment
+  (`data_v2.py:191–194`); the GBM arms get clear-sky shortwave and day length of the target day
+  (`gbm_nwp.py:210–219`). (c) Statics for every model: the NHDPlus channel slope (log10) and the StreamCat catchment
   table in addition to the original-track statics (`prep.py:113–117`); the list of static columns is in every parity
   record and must be equal across arms (V20). (d) Anchor: the last observed anomaly within 4 days, damped by a learned
-  weight per target and lead initialised at 0.9^lead, for all SONDE-HF targets (`nets.py:220–221`; `data_v2.py:164`).
+  weight per target and lead initialised at 0.9^lead, for all SONDE-HF targets (`nets.py:220–221`; `data_v2.py:197`).
   (e) Ordering constraints in original units, per quantile level: DO min ≤ DO mean ≤ DO max, T min ≤ T mean ≤ T max
   (`train_v2.py:51–52`; `nets.py:287–289`). (f) Hindcast channels of both networks and context features of the GBM
   arms cover every cube variable except observed DO % saturation (V14).
@@ -533,10 +599,10 @@ same array. Counts are in §4.
 
 - **Stamped text.** Not specified. §2d: "Benson–Krause with pressure from elevation" (`AM:145`).
 - **What the code does.** A missing site elevation is taken as 0 m (sea-level pressure) in the observed DO %
-  saturation, in the transform of V14 and in the PF-GBM DO-saturation feature (`prep.py:272, 297`;
-  `physics_features.py:45`). A missing latitude is taken as 40.0° for the deterministic solar inputs (`data_v2.py:85`;
-  `gbm_nwp.py:183`). A site without a UTC offset in the site registry is taken as UTC−6 for the hourly branch
-  (`data_v2.py:217`).
+  saturation, in the transform of V14 and in the PF-GBM DO-saturation feature (`prep.py:305, 330`;
+  `physics_features.py:45`). A missing latitude is taken as 40.0° for the deterministic solar inputs (`data_v2.py:92`;
+  `gbm_nwp.py:215`). A site without a UTC offset in the site registry is taken as UTC−6 for the hourly branch
+  (`data_v2.py:272`).
 - **Reason.** A value is needed to compute the quantity; the same default is used for the observed series and the
   forecasts.
 - **Effect on candidate and references.** DO % saturation at a site without elevation is biased low or high in the
@@ -554,7 +620,7 @@ same array. Counts are in §4.
   three weather covariates: mean temperature, precipitation (log1p) and shortwave (`chronos_cov.py:20`), with observed
   gridMET as the past values and the archived bias-corrected GEFS of leads 1–7 as the known-future values; leads 8–14
   and issue days without a forecast are NaN (`chronos_cov.py:46–55`). Observed DO % saturation is not given to the
-  model (`chronos_cov.py:61`; `test_sonde_v2.py:757`). Jobs stop at 95 minutes and resume (`sonde_v2_cv.py:387`).
+  model (`chronos_cov.py:70`; `test_sonde_v2.py:909`). Jobs stop at 95 minutes and resume (`sonde_v2_cv.py:403`).
 - **Reason.** The stamped sentence fixes "NWP as known-future covariates"; which fields and how missing leads are
   passed is recorded here.
 - **Effect on candidate and references.** Reference only. It reads the same corrected GEFS array as the other arms
@@ -566,23 +632,23 @@ same array. Counts are in §4.
 - **Stamped text.** "Their configuration lists are declared in the parity log before their CV runs." (`AM:85`) Parity
   list of the amendment at `AM:76–82`.
 - **What the code does.** (a) Stamp guard: every phase of both drivers, the declaration and the registry row of the
-  counts script first call `require_stamp` (`parity.py:150`; `sonde_v2_cv.py:96, 468, 524, 539`;
-  `test_sonde_v2.py:569`). It passes only if this file exists and is read-only, every file matching
+  counts script first call `require_stamp` (`parity.py:150`; `sonde_v2_cv.py:96, 484, 540, 555`;
+  `test_sonde_v2.py:721`). It passes only if this file exists and is read-only, every file matching
   `docs/preregistration/sonde_arch_v2_deviations_v2*.md` is read-only, the code list of §6 names every file of the
   three code globs with its current sha256, and a registry row `M1-sonde` / `sonde/prereg_snapshot` written by the
-  lead carries the sha256 of each of those files and the code hash of §7 (`parity.py:95–143`; `test_sonde_v2.py:479,
-  527`). Any later edit of a listed file closes the drivers. (b) Declaration: `--phase declare` writes the
+  lead carries the sha256 of each of those files and the code hash of §7 (`parity.py:95–143`; `test_sonde_v2.py:631,
+  679`). Any later edit of a listed file closes the drivers. (b) Declaration: `--phase declare` writes the
   configuration lists of all five arms, with every setting that defines a run (configurations, outputs, seeds, row
   rule, product, horizons, GBM settings, network defaults, stage-2 rule, ordering constraints; `declared.py:93–107`),
   once, to a read-only file, to the parity log and to the registry (`sonde_arch_v2/declaration`) with its sha256
   (`parity.py:159–186`). Every run refuses an undeclared configuration, a list that differs from the declared one, or
-  a declaration that is not in the registry (`parity.py:190–207`; `test_sonde_v2.py:582, 618`). (c) Parity record of
+  a declaration that is not in the registry (`parity.py:190–207`; `test_sonde_v2.py:734, 770`). (c) Parity record of
   every run, Chronos-2-cov included: arm, configuration, fold, declaration hash, numbers of training rows and sites,
   hashes of the fit, early-stopping and held-out site sets, site types, feature columns, static columns, hashes of the
   input arrays, fit window (`parity.py:225–237`). (d) Check, not only record: before the step-1 statistic and before
   any combination of CV folds, `check` raises unless all records of a fold agree on held-out sites, static columns,
   number of loaded sites, declaration and shared input hashes, and all fitted arms agree on fit and early-stopping
-  sites (`parity.py:252`; `sonde_v2_cv.py:526, 542`; `test_sonde_v2.py:1257`).
+  sites (`parity.py:252`; `sonde_v2_cv.py:542, 558`; `test_sonde_v2.py:1410`).
 - **Reason.** rulings L `DR:67`, O `DR:73`, R `DR:131`, item 4 `DR:101`. In the reviewed state no guard and no
   declaration existed (findings U7, U8, P2-10, F04, F15).
 - **Effect on candidate and references.** Same mechanism for the candidate and every reference; the candidate's
@@ -616,7 +682,7 @@ same array. Counts are in §4.
   are not the same arrays in step 1 and in CV. Within a use they are the same for every arm. The error-model fit set
   is train-role sites in both. One seed (0) per configuration in step 1 and in CV (`declared.py:50`); the 3 seeds of
   the stamped final training are not run in this round. A CV fold of an arm that has no held-out val row for a
-  variable writes no file for it and records the fact (`sonde_v2_cv.py:555`).
+  variable writes no file for it and records the fact (`sonde_v2_cv.py:571`).
 - **Reason.** Step 1 must not load val-block data (stamped), so its build cannot be the CV build. The superseded
   statement that both drivers use the same date axes was wrong (finding F07).
 - **Effect on candidate and references.** No comparison is made across the two uses; each contrast is inside one use.
@@ -631,7 +697,7 @@ same array. Counts are in §4.
   climatology has no row. (b) The naive references of the original-track module
   (`sentinel/models/baselines/sonde_baselines.py`: damping factors and residual quantiles fitted on all training
   years) are not called by any code of §6, which imports from that module only the constant of the 19 quantile levels
-  (`gbm_nwp.py:49`); the CV scorer, a later file, must fit them inside the same row rule (V21). (c) Standardisation
+  (`gbm_nwp.py:52`); the CV scorer, a later file, must fit them inside the same row rule (V21). (c) Standardisation
   floors and site statistics of the network tensors come from the unedited tensor class, restricted to the fit sites
   of the run (V22). (d) Wording corrections to the superseded files: "6,040 of 6,516 registry sites" described the
   StreamCat site table (6,516 rows, 6,040 with a slope; read again today), not the Sonde site registry; the counts for
@@ -724,7 +790,7 @@ weather-only diagnostic to the registry (`sonde_arch_v2/p3_bias_diagnostic`).
 
 ### 4.1 Reference window and issue rule (V09)
 
-**4.1a Use `step1`** — record `sentinel_runs/sonde/v2_smoke/counts_step1.json`, written 2026-11-11T18:34:32Z; 1,610
+**4.1a Use `step1`** — record `sentinel_runs/sonde/v2_smoke/counts_step1.json`, written 2026-11-12T07:02:34Z; 1,610
 loaded sites (train-role 1,610); dates 2007-10-01 … 2021-09-30; window 730 days, ≥ 365 observed, embargo 42 days. Code
 of the record = the code of §6.
 
@@ -827,7 +893,7 @@ Scored rows (finite target) per horizon, kept / dropped by the issue rule:
 | `discharge_cfs_mean` | train | 3,975,510 / 836,767 | 3,963,435 / 834,425 | 3,954,021 / 832,554 | 3,939,301 / 829,730 | 3,927,541 / 827,497 | 3,912,585 / 824,617 | 3,895,583 / 821,580 |
 | `gage_ft_mean` | train | 1,474,801 / 333,262 | 1,473,097 / 332,881 | 1,471,744 / 332,568 | 1,469,576 / 332,079 | 1,467,705 / 331,709 | 1,465,203 / 331,278 | 1,462,263 / 330,859 |
 
-**4.1b Use `cv`** — record `sentinel_runs/sonde/v2_smoke/counts_cv.json`, written 2026-11-11T18:46:12Z; 1,919 loaded
+**4.1b Use `cv`** — record `sentinel_runs/sonde/v2_smoke/counts_cv.json`, written 2026-11-12T07:12:31Z; 1,919 loaded
 sites (train-role 1,610, val-role 309); dates 2007-10-01 … 2023-09-30; window 730 days, ≥ 365 observed, embargo 42
 days. Code of the record = the code of §6.
 
@@ -1112,7 +1178,62 @@ block; no water-quality value): mean / mean absolute difference per lead.
 | `precip_mm` | -0.108 / 2.55 | -0.112 / 2.79 | -0.083 / 3.04 | -0.075 / 3.28 | -0.010 / 3.61 | +0.047 / 3.83 | -0.043 / 4.06 | 695,232 |
 | `srad_wm2` | -0.377 / 21.50 | -0.524 / 23.08 | -0.585 / 25.07 | -0.592 / 26.71 | -0.924 / 29.36 | -0.548 / 31.11 | -0.074 / 32.68 | 695,232 |
 
-### 4.4 Statics (V17, V18)
+### 4.4 Rows the blanking of V24 touches
+
+A climatology-derived input of variable u is blanked where the issue day is before the end of u's own reference window
+(V24). The CV folds are fixed only after the stamp, so the counts below are taken over EVERY site of the loaded roles;
+the fit and early-stopping rows of each fold are subsets of these rows. No row is dropped by the blanking and no label
+is touched. **Affected** means the blanking removes an input that existed, i.e. u HAS a reference climatology at that
+site; a site-variable without one (most variables are never measured at most sites) had no anomaly to begin with,
+which is why the two counts differ so much.
+
+- Use `step1`, site × issue-day cells (2007-10-01 … 2021-09-16, every loaded site, all 14 leads inside the train
+  block): 8,211,000 cells, of which 3,383,523 (41.21 %) have at least one affected input variable; 18,658,820 (cell,
+  variable) pairs affected, of which 0 belong to a site-variable whose window ends in the VAL block — the case this
+  rule exists for. Affected cells per variable: `temp_c_mean` 2,537,146; `temp_c_min` 2,235,444; `temp_c_max`
+  2,235,401; `temp_c_7dadm` 2,136,111; `discharge_cfs_mean` 1,420,288; `spcond_uscm_mean` 1,341,974; `spcond_uscm_max`
+  1,192,330; `turb_fnu_max` 717,325; `do_mgl_mean` 653,839; `do_mgl_max` 653,030; `do_amp_mgl` 648,409; `do_mgl_min`
+  648,408; `gage_ft_mean` 613,715; `turb_fnu_mean` 594,025; `ph_median` 528,215; `turb_fnu_median` 335,307;
+  `no3no2_mgl_mean` 120,819; `ph_mean` 16,639; `fdom_qse_mean` 16,065; `chl_ugl_mean` 14,330. Counting also the
+  variables that have no climatology at that site, 134,872,520 (cell, variable) pairs are blanked (they held no value
+  before this rule either).
+
+- Use `step1`, GBM fit rows (8 scored variables × 7 horizons, every site of the loaded roles): 39,891,952 rows,
+  3,230,427 (8.10 %) with at least one affected context anomaly, 8,058,201 (row, variable) pairs affected, of which 0
+  belong to a window ending in the val block.
+
+- Use `cv`, site × issue-day cells (2007-10-01 … 2021-09-16, every loaded site, all 14 leads inside the train block):
+  9,786,900 cells, of which 4,572,283 (46.72 %) have at least one affected input variable; 26,490,587 (cell, variable)
+  pairs affected, of which 4,661,400 belong to a site-variable whose window ends in the VAL block — the case this rule
+  exists for. Affected cells per variable: `temp_c_mean` 3,488,244; `temp_c_max` 3,123,635; `temp_c_min` 3,114,128;
+  `temp_c_7dadm` 3,036,483; `spcond_uscm_mean` 2,013,544; `discharge_cfs_mean` 1,845,699; `spcond_uscm_max` 1,819,792;
+  `turb_fnu_max` 1,038,454; `do_mgl_mean` 962,710; `do_mgl_min` 952,898; `do_mgl_max` 952,429; `do_amp_mgl` 947,808;
+  `gage_ft_mean` 853,019; `ph_median` 802,594; `turb_fnu_mean` 791,131; `turb_fnu_median` 494,202; `no3no2_mgl_mean`
+  166,337; `fdom_qse_mean` 41,211; `ph_mean` 26,839; `chl_ugl_mean` 19,430. Counting also the variables that have no
+  climatology at that site, 160,258,487 (cell, variable) pairs are blanked (they held no value before this rule
+  either).
+
+- Use `cv`, GBM fit rows (8 scored variables × 7 horizons, every site of the loaded roles): 49,147,070 rows, 4,868,748
+  (9.91 %) with at least one affected context anomaly, 13,704,447 (row, variable) pairs affected, of which 4,417,518
+  belong to a window ending in the val block.
+
+Share of the CV GBM fit rows with at least one AFFECTED context anomaly, per scored variable and horizon:
+
+| Variable | h=1 | h=2 | h=3 | h=5 | h=7 | h=10 | h=14 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `temp_c_mean` | 8.4 % | 8.4 % | 8.4 % | 8.4 % | 8.5 % | 8.5 % | 8.5 % |
+| `do_mgl_mean` | 8.6 % | 8.6 % | 8.6 % | 8.6 % | 8.6 % | 8.6 % | 8.6 % |
+| `do_mgl_min` | 11.5 % | 11.5 % | 11.5 % | 11.6 % | 11.6 % | 11.6 % | 11.6 % |
+| `spcond_uscm_mean` | 9.7 % | 9.7 % | 9.7 % | 9.7 % | 9.7 % | 9.7 % | 9.8 % |
+| `ph_median` | 13.2 % | 13.2 % | 13.2 % | 13.3 % | 13.3 % | 13.3 % | 13.3 % |
+| `turb_fnu_mean` | 12.4 % | 12.4 % | 12.4 % | 12.5 % | 12.5 % | 12.5 % | 12.6 % |
+| `turb_fnu_median` | 13.5 % | 13.5 % | 13.5 % | 13.5 % | 13.5 % | 13.6 % | 13.6 % |
+| `no3no2_mgl_mean` | 18.4 % | 18.4 % | 18.4 % | 18.4 % | 18.4 % | 18.5 % | 18.5 % |
+
+Registry row `757f077897e3` (`sonde_arch_v2/f03_blanked_inputs`) carries these counts; it is a count, not a result: no
+label value, no label statistic and no forecast enters it.
+
+### 4.5 Statics (V17, V18)
 
 - Use `step1`, train-role sites: 1,610 sites; with NHDPlus slope 1,539; without elevation (default 0 m) 168; without
   latitude (default 40°) 0.
@@ -1164,12 +1285,19 @@ the most labelled fit rows. The cap is used by BOTH GBM arms, in step 1 and in C
   file on disk. The lead allowed any idle GPU through the lock helper in the message reproduced as Annex B of the GBM
   ruling (`GB:150`) and requires the disclosure of this point in GBM ruling G-8 `GB:108` (i).
 
-- **Two starts.** The benchmark was started twice (5.2, 5.3). The first start stopped with an error before any record
-  was written; its log is kept read-only and its five timings are reported below. The second start was ordered by the
-  lead in the message reproduced as Annex A of the GBM ruling (`GB:136`), which also fixes this disclosure; GBM ruling
-  G-8 `GB:108` (ii) repeats it.
+- **Three starts.** The benchmark script was started three times (5.2, 5.3). The FIRST start,
+  `sentinel_runs/sonde/v2_smoke/gbm_timing.log`, sha256
+  `eadb300984be1a36f883a8775e2b18dad2d7e0960b30488e7569c6b7570f09bd` (read-only; the lead set the mode on 2026-11-12
+  after the independent delta review found the log undisclosed), ran 2026-11-10 18:52:05-18:54:27 EST, printed the
+  labelled-row counts and then stopped with an `IndexError` inside the physics features (`k600_raymond` broadcasting a
+  site slope), BEFORE any LightGBM call: it fitted nothing, timed nothing and wrote no record, and it preceded every
+  ruling on the benchmark. The fix is in the physics file of the code list and is covered by `test_sonde_v2.py:551`.
+  The second start (5.2) stopped with an error after the CPU timings; its log is kept read-only and its five timings
+  are reported below. The third start (5.3) produced the record. The second start was ordered by the lead in the
+  message reproduced as Annex A of the GBM ruling (`GB:136`), which also fixes this disclosure; GBM ruling G-8
+  `GB:108` (ii) repeats it.
 
-### 5.2 First start (stopped with an error)
+### 5.2 Second start (stopped with an error; the first start of the loaded benchmark)
 
 Log `sentinel_runs/sonde/v2_smoke/gbm_timing_loaded_crash1.log`, sha256
 `6ec70cf28fa3f791f83c37f8bf83deb90e2bd39d32060ee7f203498503b9143f`, read-only. The CPU full-rows fits completed
@@ -1191,7 +1319,7 @@ earlier file is not on disk). The fix changes no fit, no row and no timing.
 The two starts differ by more than 20 % in every booster; both are reported. With the first start's quantile mean the
 Q19 unit at full rows on CPU is 19 × 2000 × 1.043 s = 11.0 h (binning time not in that log, a few seconds).
 
-### 5.3 Second start (complete record)
+### 5.3 Third start (complete record)
 
 Record `sentinel_runs/sonde/v2_smoke/gbm_timing_loaded.json`, sha256
 `21807d51bb9c2c9193887755437733ba7bd8fa48455527f8338604c8948af4ec`; log `gbm_timing_loaded.log`, sha256
@@ -1280,7 +1408,7 @@ registry row `6cad67b32813`), entered as `GBM_SETTINGS` (`declared.py:66–80`):
 max_bin 255, 6 threads, seed 0, early-stopping rows ≤ 400,000; resume {"process_limit_min": 115,
 "first_booster_allowance_min": 40, "factor": 1.5, "booster_limit_h": 2, "abort_min": 119, "predict_latest_min": 105};
 CV limit 300 GPU-h. The test that compares these values with the frozen `GBMConfig` and with the sha256 of the ruling
-on disk is `test_sonde_v2.py:657`. V12 and V12b say what the code does with them; GBM ruling G-8 `GB:108` (iv) and (v)
+on disk is `test_sonde_v2.py:809`. V12 and V12b say what the code does with them; GBM ruling G-8 `GB:108` (iv) and (v)
 are disclosed there.
 
 **Projected GBM compute** (GBM ruling G-7 `GB:90`, upper bounds of the record at full rows on the GPU, 2000 rounds for
@@ -1304,33 +1432,34 @@ without being listed in a later stamped file `sonde_arch_v2_deviations_v2*.md`.
 
 <!-- CODE-SHA256-BEGIN -->
 ```
-a436f85ff9a0bf6689bc65ae312f0581bb45e1b302efbd320fd147751a19b257  scripts/train/sonde_v2_counts.py
-a0b6228cb00ac0d200eeccef54f99266fb1ef635a7af4239aaef331f8e94b565  scripts/train/sonde_v2_cv.py
+9b660f8f70c4cf40d6beb8e592f79093c019fe96591bb5506400bee4a944d88f  scripts/train/sonde_v2_counts.py
+ec86d78e0662aaaca35a91ff1a73b394f104be43251188e98a2baa1e3e67b971  scripts/train/sonde_v2_cv.py
 193f0439f742eecf50c984028f6a72188168b74d116f0144dcaf591eb8814f50  scripts/train/sonde_v2_gbm_timing.py
 bd885d4761a3a89939e4df27ee21d6b6fe84a636e0f7a5fc202e5cde06c3a95f  scripts/train/sonde_v2_smoke.py
-fe6e162386be0e7d22d7e43fa2092bc35e0dc09762a0bbe3e9e783738d56e278  scripts/train/sonde_v2_step1.py
+1a0151c640800f284d80e5efcb7d2ca5bbc068a524346735cffe60a4bbdcd92e  scripts/train/sonde_v2_step1.py
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  sentinel/models/sonde_v2/__init__.py
-cbf65f8ddfc31ca778a64e05af49ab3bebfad2d07a890028661a7d4dfd940574  sentinel/models/sonde_v2/chronos_cov.py
-ddc54ccfcb28e9c789a249902b0dbe57d929336b9ad5900d5f4b9d55fc1c0919  sentinel/models/sonde_v2/data_v2.py
+47f79a1142ad133c635adbee2cac4544e0d5a59ce3f21c3f63bf6373905d33e3  sentinel/models/sonde_v2/chronos_cov.py
+5a3f749d3b965d399b73a45cd066928cf09c7d4e1aabe340065d6b9e8a52c804  sentinel/models/sonde_v2/data_v2.py
 b2079072b81b995d4ac4e1c6b7c43ea48b702c24a810d1611d3f8ad5c038d3df  sentinel/models/sonde_v2/declared.py
 83963935baaf03d80d5a8669d9e9abbc3d255e973075b31250a32bde2fcdd497  sentinel/models/sonde_v2/ensemble.py
-12f182f85e9706a5804ab074c1b1001b04740eab959bc7db7722a986329b9f12  sentinel/models/sonde_v2/gbm_nwp.py
+2ce2ca461d4cdb58618f7b3dbfe27a5e8bc414747f4889249e94491591c2d3e9  sentinel/models/sonde_v2/gbm_nwp.py
 392d03da0d447d8b46d19b45484c75958ff65a4694b114bdc3da59220c1f9c91  sentinel/models/sonde_v2/gbm_resume.py
 a76fd98bbf624d833ab1b58cf9703ac9b87d28e79328b2c384107cdf9036a58b  sentinel/models/sonde_v2/hourly.py
 15e3bb7c12e6eed85481d54108b827ab822c6826e88d3094f01e0352d5190254  sentinel/models/sonde_v2/nets.py
 922881b06b2477ee1a2494c524b72366f0db5aa5bf8d49d4f386bc7bbe8d3834  sentinel/models/sonde_v2/nwp.py
 21c84591183c4624560cd546a9ae693e260e597dadc33505cb1eb781feffb8fb  sentinel/models/sonde_v2/parity.py
 e46ca5116af51a49826bdfe44ece765369cebdfe99367e3b0345d0429d34b36c  sentinel/models/sonde_v2/physics_features.py
-8f0994a5b1af55b823ecc9109320be6ecb6d104c469740b39ab74590d25877e9  sentinel/models/sonde_v2/prep.py
+cf34b936dd1b2eb3460517f56afffb29c1386a5980514d157bac12d8e2add605  sentinel/models/sonde_v2/prep.py
 d881f63e9df252e5f8bc2727869573c3509218fb8d9c313d39ec137e69b25d5f  sentinel/models/sonde_v2/products.py
 8f0a5dca1ffdb62440440282af395c3cc0598e09ea212bb9a4c2e0e517dff74f  sentinel/models/sonde_v2/train_v2.py
-b10353bcaf41243da79c30041a7be05f0030febb2f93ec0f882e2e270fc33fb8  tests/test_sonde_v2.py
+b814513de5646cd71718c72385c53ba11d591336f8d4e774217ff00e7fef8683  tests/test_sonde_v2.py
 ```
 <!-- CODE-SHA256-END -->
 
-`code_sha256` = `f4de13a0d71965c07946638c2319a2db2365ef89510cf1f2a3126ff04b015526` = sha256 of the UTF-8 text of the
-21 lines above (`<sha256>`, two spaces, `<path>`; lines joined by a single line feed, no line feed after the last
-line; `parity.py:77`).
+`code_sha256` = `cefdb32706c2cd65236b012e363ec4ad7f2cce711cf8bb83d6f11ed5b8ab3ddd` = sha256 of the UTF-8 text of the
+21 lines above (`<sha256>`, two spaces, `<path>`; the lines SORTED BY PATH, exactly in the order printed above —
+sorting them by their text gives a different digest; joined by a single line feed, no line feed after the last line;
+`parity.py:77`).
 
 
 ## 7. Stamp row (ruling R)
@@ -1340,11 +1469,55 @@ This file is stamped by ONE registry row written by the lead (ruling R `DR:131`)
 that contains at least this file, `docs/preregistration/sonde_arch_v2_dev_lead_rulings.md`,
 `docs/preregistration/sonde_arch_v2_gbm_lead_ruling_20261110.md` and the lead's rulings file on this file, and —
 because the guard reads them — EVERY file on disk that matches `docs/preregistration/sonde_arch_v2_deviations_v2*.md`,
-each read-only; and `extra.code_sha256` = the value of §6. The guard accepts nothing else (`parity.py:141–143`). The
-sha256 of this file cannot be written inside it; the engineer sends it to the lead with the path.
+each read-only; and `extra.code_sha256` = the value of §6. The sha256 of this file cannot be written inside it; the
+engineer sends it to the lead with the path.
+
+**What the runtime guard verifies, and what it does not.** It looks for a row of `M1-sonde` / `sonde/prereg_snapshot`
+with `extra.written_by == "lead"` whose `extra.sha256` matches the current sha256 of EVERY file on disk matching
+`docs/preregistration/sonde_arch_v2_deviations_v2*.md` and whose `extra.code_sha256` equals the value of §6
+(`parity.py:141–143`). It checks nothing else: further keys of the row are ignored, and the guard does not look at the
+stamped amendment, the lead rulings files, the GBM ruling or the frozen original-track modules that the code of §6
+executes. The earlier version of this file said the guard "accepts nothing else", which overstated what the code does;
+the independent delta review of 2026-11-12 was right to flag it. The lead's stamp row therefore also lists the sha256
+of the files of the second table of §0 (the frozen modules and the split file), and an edit to one of them after the
+stamp is a stamp violation although the runtime guard would not detect it. Closing that gap in the code — extending
+`parity.py:43` or adding a pinned dependency list that `stamp_status` verifies — belongs to the next dated deviation
+file, together with the refusal of a GBM fit through a hand-built process (V12b).
 
 Order after this file (ruling S `DR:137` and GBM ruling G-9 `GB:113`): independent delta review, asked to check G-2 to
 G-7 against the code → stamp → step 1 (`--phase declare`, then `--phase hf` and `--phase gbm`, which may run side by
 side on idle GPUs, `--phase gbm` repeated while it returns 75 (V12b), then `--phase eval`). Before the first CV GBM
 process: `sonde_v2_cv.py --phase gbm_budget` and the projection to the lead (GBM ruling G-7 `GB:90` (c)). Until the
 stamp row exists no step-1 and no validation number is produced.
+
+
+## 8. The earlier, unstamped version of this file
+
+This file replaces an earlier version of itself, generated 2026-11-11 18:58 UTC, sha256
+`3ee342192e3d38c982eb3c95c8ecac38025cd0f86ed587e823e2e81feb9bdb56`, `code_sha256`
+`f4de13a0d71965c07946638c2319a2db2365ef89510cf1f2a3126ff04b015526`, 1,350 lines. It was never stamped and no run of
+this round ever existed under it. The lead commissioned an independent delta review of it on 2026-11-12; that review
+returned no blocking finding on the GBM ruling (G-2 … G-7 met, the code list and the `code_sha256` re-computed, no
+registry row of any v2 experiment) and four findings that needed a lead decision. The lead's decisions are in the
+lead's rulings file on this file; what changed here is:
+
+1. **The leak that this file previously only disclosed is removed** (V24, §4.4, new code in the list of §6): a
+   climatology-derived input of a variable is blanked before that variable's own reference-window end, and the pooled
+   scale floors use only windows that end inside the train block. The earlier version described the unblanked inputs
+   as a disclosed deviation of V09.
+2. **The count of benchmark starts is three, not two** (§5.1, §5.2): the first start, which stopped inside the physics
+   features before any LightGBM call and timed nothing, was not disclosed in the earlier version. Its log is now
+   read-only and listed with its sha256.
+3. **§7 no longer overstates the guard**: it now says exactly what `stamp_status` verifies, that the frozen modules
+   and the split file of the second table of §0 are pinned by the lead's stamp row instead, and that closing that gap
+   in code belongs to the next dated deviation file, together with the refusal of a GBM fit through a hand-built
+   process (V12b).
+4. **Smaller corrections of wording**, each from the review: the `code_sha256` lines are sorted BY PATH (§6); only the
+   foreign-process check repeats before every booster, not the placement fit, and the GPU wall time is counted from
+   the end of the placement check (V12b); a booster above 2 h is saved before the error, so the engineer reports it
+   instead of re-running (V12b); the five GPU-path behaviours that no test exercises are named (V12b); the three
+   frozen `GBMConfig` defaults that `GBM_SETTINGS` does not restate are named (V12); the duplicate row in the §0 table
+   is gone.
+
+Nothing else changed: the stamped texts, the rulings cited, every other deviation entry and the counts of §4.1-§4.3
+and §5 are those of the reviewed version, re-generated from the same records.

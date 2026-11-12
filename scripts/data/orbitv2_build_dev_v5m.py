@@ -32,6 +32,17 @@ Rules that are constants here, with no switch (lead clarification C-2):
         (devm.audit_artefacts) and the cache is loaded once through the refusing loader.
   R-25  a build needs >= 60 GB free on / after its projected size and writes < 10 GB.
 
+Lead rulings 02 (docs/preregistration/orbit_arch_v2_lead_rulings_02.md):
+
+  L-01  a value-reading build (--mode build, whatever --limit, --sets or --base-version it is given, to any --out)
+        runs only while a lead gate row pins the sha256 of the six reviewed files and those hashes match on disk,
+        and only ONCE IN TOTAL: the count is kept against the build (a registry row written before the first value
+        is read), not against the output folder. Keys-only runs and synthetic or train-only smoke tests are free.
+  L-03  the context-store pin holds no protected chip id (count and sha256 of the withheld list instead), lives
+        inside the cache so the artefact audit covers it, and is written only when the build completes.
+  L-04  the artefact audit raises, its outcome is written into info.json, an empty or tiny key set is a failure,
+        --no-added is not a value-reading build, and the audit also compares row_src_id, item_id and site-dates.
+
 Protected rows never enter: dev_v5 holds none, added rows are dropped by keys right after split assignment, and the
 context cache is built from the development allow-list. Keys of protected rows (site, date, chip id, split columns)
 are held in memory for the Test-S key counts and the audit; no value of theirs is read and prints give counts only.
@@ -57,6 +68,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from sentinel.core import paths  # noqa: E402
+from sentinel.core import registry as REG  # noqa: E402
 from sentinel.models.orbit import data as D  # noqa: E402
 from sentinel.models.orbit import split as SP  # noqa: E402
 from sentinel.models.orbit_v2 import chipfeat as F  # noqa: E402
@@ -67,8 +79,15 @@ from sentinel.models.orbit_v2 import targets as T  # noqa: E402
 
 DEDUPE_RADIUS_M = 100.0       # protocol §2.1: one row per date within 100 m (dev_v5 rows are kept, added rows give way)
 SAMPLE_KEYS = ["point_key", "date", "site_id", "lat", "lon", "provider", "jrc_water_ok"]
-PROT_KEY_COLS = ["source", "row_id", "chip_store", "chip_id", "site_id", "date", "sensing_time_utc", "item_id",
-                 "waterbody", "in_lake", "block", "role", "tblock", "buffer_excluded", "protected"]
+PROT_KEY_COLS = ["source", "row_id", "row_src_id", "chip_store", "chip_id", "site_id", "date", "sensing_time_utc",
+                 "item_id", "waterbody", "in_lake", "block", "role", "tblock", "buffer_excluded", "protected"]
+WORKSTREAM = "M2-orbit"
+GATE_EXPERIMENT = "orbit_arch_v2/dev_v5m_build_gate"     # L-01: the lead writes the gate row; this script only reads it
+BUILD_EXPERIMENT = "orbit_arch_v2/dev_v5m_build"         # L-01: one value-reading build in total, counted here
+BUILD_METRIC = "value_reading_build"
+REVIEWED_FILES = ("sentinel/models/orbit_v2/targets.py", "sentinel/models/orbit_v2/context.py",
+                  "sentinel/models/orbit_v2/devm.py", "sentinel/models/orbit_v2/stamp.py",
+                  "sentinel/models/orbit_v2/m7keys.py", "scripts/data/orbitv2_build_dev_v5m.py")
 MIN_FREE_GB_AFTER = 60.0      # R-25
 MAX_ARTEFACT_GB = 10.0        # R-25
 AQUACORR_UNIT_TARGETS = {"doc": "doc_value", "acdom440": "acdom440_value"}      # R-9
@@ -423,6 +442,52 @@ def context_arrays(cmeta: pd.DataFrame, workers: int) -> dict:
 
 # ------------------------------------------------------------------------------------ main
 
+def reviewed_hashes() -> dict:
+    """sha256 of the six files the R-21 loader-leakage review read, as they are on disk now."""
+    return {f: REG.file_sha256(paths.REPO_ROOT / f) for f in REVIEWED_FILES}
+
+
+def require_build_gate(hashes: dict, registry=None) -> dict:
+    """L-01: a value-reading build runs only with the lead's gate row, and only once in total.
+
+    The gate row is a registry row of :data:`GATE_EXPERIMENT` with ``extra.written_by == "lead"`` whose
+    ``extra.reviewed_sha256`` equals the sha256 of the six reviewed files on disk at this moment. A second
+    value-reading build is refused whatever ``--out`` it is given, because the count is kept against the build (a
+    row of :data:`BUILD_EXPERIMENT`), not against the output folder. Keys-only builds and synthetic or train-only
+    smoke tests never reach this check."""
+    rows = registry if registry is not None else REG.read_registry()
+    gate = [r for r in rows if r.get("experiment") == GATE_EXPERIMENT
+            and str((r.get("extra") or {}).get("written_by", "")).lower() == "lead"]
+    if not gate:
+        raise SystemExit(f"L-01: no lead gate row ({GATE_EXPERIMENT}, extra.written_by = 'lead') is in the registry: "
+                         "a value-reading dev_v5m build is refused until the lead writes it. Send the lead the "
+                         f"sha256 of {len(REVIEWED_FILES)} reviewed files and stop.")
+    row = gate[-1]
+    pinned = dict((row.get("extra") or {}).get("reviewed_sha256") or {})
+    differ = [f for f in sorted(set(pinned) | set(hashes)) if pinned.get(f) != hashes.get(f)]
+    if differ:
+        raise SystemExit(f"L-01: the lead gate row {row.get('id')} does not pin the files on disk: {differ} differ "
+                         "(or are missing from the row). The reviewed code changed after the gate was written: "
+                         "stop and report to the lead.")
+    done = [r for r in rows if r.get("experiment") == BUILD_EXPERIMENT and r.get("metric") == BUILD_METRIC]
+    if done:
+        raise SystemExit(f"L-01: a value-reading dev_v5m build is already registered ({[r.get('id') for r in done]}); "
+                         "once means once in total, not once per output folder: stop and report to the lead.")
+    return row
+
+
+def register_value_reading_build(gate: dict, hashes: dict, out: Path, a) -> dict:
+    """Register the one value-reading build before the first value is read, so a second run is refused (L-01)."""
+    return REG.log_result(
+        workstream=WORKSTREAM, experiment=BUILD_EXPERIMENT, model="orbitv2_build_dev_v5m", metric=BUILD_METRIC,
+        value=1.0, split=f"{DM.VERSION} build (keys and development values; no protected value)", artifacts=[str(out)],
+        notes="L-01: the one value-reading dev_v5m build. Registered before the first value read; a second "
+              "value-reading build to any --out is refused by require_build_gate.",
+        extra={"gate_row": gate.get("id"), "reviewed_sha256": hashes, "out": str(out), "mode": a.mode,
+               "base_version": a.base_version, "no_added": bool(a.no_added), "limit": int(a.limit),
+               "sets": a.sets, "rulings": "docs/preregistration/orbit_arch_v2_lead_rulings_02.md"})
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--mode", choices=("keys", "build"), required=True)
@@ -441,8 +506,16 @@ def main(argv=None):
         raise SystemExit("a smoke build must not write the dev_v5m cache: give --out")
     if a.mode == "build" and out.exists() and any(out.iterdir()):
         raise SystemExit(f"{out} is not empty: a dev_v5m cache is written once and never over an existing one")
-    # the content pin of the context stores (R-7): the real one for a real build, a private one for a smoke build
-    pin_d = CX.pin_dir() if out.resolve() == DM.cache_dir().resolve() else Path(str(out) + "_context_store_pin")
+    gate, hashes = None, None
+    if a.mode == "build":
+        if a.no_added:          # L-04: --no-added leaves the WQP protected keys out of the audited set
+            raise SystemExit("--no-added is a keys-mode switch: a value-reading build always includes the WQP "
+                             "protected keys (lead rulings 02, L-04)")
+        hashes = reviewed_hashes()                   # L-01: the lead's gate row, and once in total
+        gate = require_build_gate(hashes)
+        log(f"[devm] L-01 gate row {gate.get('id')}: the six reviewed files match the pinned sha256")
+    # the content pin of the context stores (R-7), inside the cache folder so the artefact audit covers it (L-03)
+    pin_d = CX.pin_dir(out)
     base_d = paths.RUNS_ROOT / "orbit" / "cache" / a.base_version
     if not (base_d / "table.parquet").exists():
         raise SystemExit(f"base cache {a.base_version} does not exist yet")
@@ -484,6 +557,10 @@ def main(argv=None):
 
     site, sites, counts["join_sites"] = join_sites(rows)
     log(f"[devm] join sites: {counts['join_sites']}; {len(sites)} development sites")
+    if a.mode == "build":                       # L-01: counted before the first value is read
+        brow = register_value_reading_build(gate, hashes, out, a)
+        counts["build_row"] = brow.get("id")
+        log(f"[devm] value-reading build registered: row {counts['build_row']}")
     new, counts["targets"] = join_targets(rows, site, sites, a.mode)
     rows = pd.concat([rows, new], axis=1)
     has_new = np.zeros(len(rows), bool)
@@ -497,6 +574,12 @@ def main(argv=None):
     prot_chip_ids = set(cand.chip_id[cand.protected.to_numpy(bool)]) | set(
         DM.full_chip_ids(prot.chip_store, prot.chip_id))
     prot_row_ids = set(prot.row_id)
+    # L-04: the audit compares source ids, scene ids and site-dates of the protected key rows as well
+    prot_ids = {"protected_src_ids": set(prot.row_src_id.astype(str)),
+                "protected_item_ids": set(prot.item_id.dropna().astype(str)),
+                "protected_site_dates": set(DM.site_date_keys(prot.site_id, prot.date))}
+    counts["protected_key_sets"] = {"n_row_ids": len(prot_row_ids), "n_chip_ids": len(prot_chip_ids),
+                                    **{f"n_{k.removeprefix('protected_')}": len(v) for k, v in prot_ids.items()}}
     # R-21: a chip that a protected key row uses is a protected chip id as well. Such a chip is never a context
     # candidate; an added row on such a chip is dropped; a dev_v5 row on such a chip stops a build (count reported)
     rows, cand, counts["protected_id_overlap"] = drop_protected_ids(rows, cand, prot_row_ids, prot_chip_ids)
@@ -508,15 +591,20 @@ def main(argv=None):
     counts["rows_by_cell"] = {
         t: by[by[t].notna() | by[f"{t}_cens"]].groupby("_c").size().astype(int).to_dict() for t in T.SPECS}
     log(f"[devm] rows: {len(rows)} ({counts['added_rows_kept']} added)")
-    pin_rec = None
-    if a.mode == "build" and not (pin_d / CX.PIN_INFO).exists():           # first build: make the pin (R-7)
-        pin_rec = CX.write_pin(pin_d, CX.pin_table({st: D._index(st) for st in CX.STORES}),
-                               created=time.strftime("%Y-%m-%d %H:%M:%S %Z"), log=log)
-        log(f"[devm] context store pin written: {pin_d} ({pin_rec['n_chips']}, {pin_rec['n_shards']} shard files)")
+    pin_rec, pin_chips, pin_new = None, None, False
     if (pin_d / CX.PIN_INFO).exists():
         pin_chips, pin_rec = CX.load_pin(pin_d)
+    elif a.mode == "build":        # the one build makes the pin: built here, written only when the build completes
+        pin_chips, pin_rec = CX.build_pin({st: D._index(st) for st in CX.STORES}, prot_chip_ids,
+                                          created=time.strftime("%Y-%m-%d %H:%M:%S %Z"), log=log)
+        pin_new = True
+        log(f"[devm] context store pin prepared: {pin_rec['n_chips']} chips, {pin_rec['n_shards']} shard files, "
+            f"{pin_rec['withheld_protected_chip_ids']['n']} protected chip ids withheld (L-03)")
+    if pin_chips is not None:
         cand, counts["context_store_pin"] = CX.apply_pin(cand, pin_chips)
-        counts["context_store_pin"].update(pin_dir=str(pin_d), chips_sha256=pin_rec["chips_sha256"])
+        counts["context_store_pin"].update(pin_dir=str(pin_d), chips_sha256=pin_rec["chips_sha256"],
+                                           written=not pin_new,
+                                           withheld=pin_rec["withheld_protected_chip_ids"])
     else:                                                                    # keys mode before the first build
         counts["context_store_pin"] = {"note": "no pin yet (it is made at the first build): these context counts "
                                        "use every chip now in the two stores and are provisional"}
@@ -564,11 +652,19 @@ def main(argv=None):
                    "platform", "lon", "lat"]],
                    carrays=carrays, allow=allow)
     try:
-        audit = DM.audit_artefacts(out, prot_row_ids, prot_chip_ids)         # R-21: no protected row or chip id
-        DM.load(out, base=base)                                              # the refusing loader accepts it
-    except Exception:
-        shutil.rmtree(out)           # the folder was empty before this build: a cache that fails the audit is not kept
-        log(f"[devm] {out} removed: the written cache failed the artefact audit or the loader")
+        if pin_new:                  # L-03: the pin is written only now, inside the audited folder
+            pin_rec = CX.write_pin(pin_d, pin_chips, pin_rec, log=log)
+            log(f"[devm] context store pin written: {pin_d} ({pin_rec['n_chips']}, {pin_rec['n_shards']} shards)")
+        audit = DM.audit_artefacts(out, prot_row_ids, prot_chip_ids, **prot_ids)   # R-21; raises, never only logs
+        if pin_rec is not None:
+            audit["context_store_pin"] = {k: pin_rec[k] for k in ("chips_sha256", "n_chips", "n_shards",
+                                                                  "withheld_protected_chip_ids")}
+        DM.record_audit(out, audit)                                           # L-04: the outcome is in info.json
+        audit = DM.audit_artefacts(out, prot_row_ids, prot_chip_ids, **prot_ids)  # covers the pin and the record
+        DM.load(out, base=base)                                               # the refusing loader accepts it
+    except BaseException:
+        shutil.rmtree(out, ignore_errors=True)   # empty before this build: a cache that fails the audit is not kept,
+        log(f"[devm] {out} removed: the written cache failed the artefact audit or the loader")   # and nor is its pin
         raise
     size_gb = sum(f.stat().st_size for f in out.rglob("*") if f.is_file()) / 1e9
     log(f"[devm] wrote {out}: {rec['counts']}; sha256 {rec['sha256']}; {size_gb:.2f} GB; audit {audit}")

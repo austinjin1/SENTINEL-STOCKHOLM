@@ -267,12 +267,13 @@ def load_cache(d: Path) -> tuple[pd.DataFrame, dict, dict]:
 STORES = ("aquacorr", "wqp")     # R-7: the context stores are s2_chips/aquacorr and s2_chips/wqp only
 PIN_CHIPS, PIN_INFO = "chips.parquet", "pin.json"
 PIN_COLS = ("store", "store_chip_id", "shard")
+PIN_DIR = "context_store_pin"        # L-03: inside the dev_v5m cache folder, so the artefact audit covers the pin
 
 
-def pin_dir() -> Path:
-    from ...core import paths
-
-    return paths.RUNS_ROOT / "orbit" / "v2" / "context_store_pin"
+def pin_dir(cache) -> Path:
+    """The pin folder of a dev_v5m cache (``devm.pin_dir()`` passes the real one). The pin lives inside the cache
+    because R-21's artefact audit covers everything under it (lead rulings 02, L-03)."""
+    return Path(cache) / PIN_DIR
 
 
 def store_dir(store: str) -> Path:
@@ -293,14 +294,31 @@ def pin_table(index_by_store: dict) -> pd.DataFrame:
     return pd.concat(parts, ignore_index=True).drop_duplicates().sort_values(list(PIN_COLS)).reset_index(drop=True)
 
 
-def write_pin(d: Path, chips: pd.DataFrame, *, shard_file=None, created: str = "", log=print) -> dict:
-    """Write the content pin of the context stores: the chip table and the sha256 of every shard file it names.
-    Made once, at the first dev_v5m build; an existing pin is never replaced (refused)."""
-    d = Path(d)
-    if (d / PIN_INFO).exists() or (d / PIN_CHIPS).exists():
-        raise ContextError(f"{d}: a context store pin exists; it is made once and never replaced")
-    if list(chips.columns) != list(PIN_COLS) or chips.duplicated().any():
-        raise ContextError(f"pin table needs exactly the columns {PIN_COLS}, without duplicate rows")
+def withheld_record(withheld) -> dict:
+    """Count and sha256 of the withheld protected chip ids (L-03): the pin fixes what the stores held without
+    naming a protected chip. The sha256 is over the sorted ``"<store>:<chip id>"`` lines."""
+    ids = sorted(set(map(str, withheld)))
+    h = hashlib.sha256(("\n".join(ids) + "\n" if ids else "").encode()).hexdigest()
+    by = {}
+    for i in ids:
+        by[i.split(":", 1)[0]] = by.get(i.split(":", 1)[0], 0) + 1
+    return {"n": len(ids), "by_store": by, "sha256": h,
+            "rule": "L-03: the chip id of a protected row is never in a dev_v5m artefact (R-21); the withheld list "
+                    "is fixed by this count and hash instead"}
+
+
+def build_pin(index_by_store: dict, protected_chip_ids=(), *, shard_file=None, created: str = "",
+              log=print) -> tuple[pd.DataFrame, dict]:
+    """(chip table, record) of the content pin — nothing is written. The table holds every non-protected chip of
+    the two stores (:data:`PIN_COLS`); the chip id of a protected row is withheld and fixed by
+    :func:`withheld_record` instead (R-21, lead rulings 02 L-03). The record carries the sha256 of every shard
+    file the table names. The pin is never an input to a fit, a selection, a normaliser or a published table."""
+    prot = set(map(str, protected_chip_ids))
+    chips = pin_table(index_by_store)
+    full = (chips["store"].astype(str) + ":" + chips["store_chip_id"].astype(str)).to_numpy()
+    keep = ~pd.Series(full).isin(prot).to_numpy()
+    withheld = withheld_record(full[~keep])
+    chips = chips[keep].reset_index(drop=True)
     shard_file = shard_file or (lambda store, shard: store_dir(store) / "shards" / shard)
     sh = chips.drop_duplicates(["store", "shard"])
     shas = {}
@@ -308,12 +326,30 @@ def write_pin(d: Path, chips: pd.DataFrame, *, shard_file=None, created: str = "
         shas[f"{st}/{s}"] = _sha(shard_file(st, s))
         if (i + 1) % 50 == 0:
             log(f"[pin] hashed {i + 1}/{len(sh)} shard files")
-    d.mkdir(parents=True, exist_ok=True)
-    chips.to_parquet(d / PIN_CHIPS, index=False)
     rec = {"created": created, "rule": "R-7: context stores s2_chips/aquacorr and s2_chips/wqp only, content-pinned "
            "at the first dev_v5m build; any store or chip added after the pin is excluded",
            "stores": list(STORES), "n_chips": {st: int((chips["store"] == st).sum()) for st in STORES},
-           "n_shards": int(len(sh)), "chips_sha256": _sha(d / PIN_CHIPS), "shard_sha256": shas}
+           "n_shards": int(len(sh)), "chips_sha256": None, "shard_sha256": shas,
+           "withheld_protected_chip_ids": withheld}
+    return chips, rec
+
+
+def write_pin(d: Path, chips: pd.DataFrame, rec: dict | None = None, *, shard_file=None, created: str = "",
+              log=print) -> dict:
+    """Write a pin built by :func:`build_pin` (or build one from ``chips`` when ``rec`` is None). Written once, at
+    the end of the one value-reading dev_v5m build; an existing pin is never replaced (refused)."""
+    d = Path(d)
+    if (d / PIN_INFO).exists() or (d / PIN_CHIPS).exists():
+        raise ContextError(f"{d}: a context store pin exists; it is made once and never replaced")
+    if list(chips.columns) != list(PIN_COLS) or chips.duplicated().any():
+        raise ContextError(f"pin table needs exactly the columns {PIN_COLS}, without duplicate rows")
+    if rec is None:
+        _, rec = build_pin({st: chips.loc[chips["store"] == st, ["store_chip_id", "shard"]]
+                            .rename(columns={"store_chip_id": "chip_id"}) for st in STORES},
+                           shard_file=shard_file, created=created, log=log)
+    d.mkdir(parents=True, exist_ok=True)
+    chips.to_parquet(d / PIN_CHIPS, index=False)
+    rec = {**rec, "chips_sha256": _sha(d / PIN_CHIPS)}
     (d / PIN_INFO).write_text(json.dumps(rec, indent=1) + "\n")
     return rec
 

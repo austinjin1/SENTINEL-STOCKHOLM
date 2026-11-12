@@ -263,3 +263,62 @@ def test_joint_mdn_fits_and_reads_out_both_ways():
     bad[:, 1] = 2
     with pytest.raises(C.ComparatorError):
         C.JointMDN(2, n_ens=2, n_iter=5).fit(X, np.nan_to_num(y), bad)
+
+
+# ------------------------------------------------- descriptive block (§6.4; lead decision 2026-11-12, no claim role)
+
+def _index_frame(n=200, seed=3):
+    rs = np.random.default_rng(seed)
+    X = pd.DataFrame({f"rw3_{b}": rs.uniform(0.2, 3.0, n) for b in BANDS})
+    X["ndci"] = (X.rw3_B05 - X.rw3_B04) / (X.rw3_B05 + X.rw3_B04)
+    return X
+
+
+def test_descriptive_names_are_per_target_and_never_claim_comparators():
+    from sentinel.models.orbit_v2 import claims as CL
+    from sentinel.models.orbit_v2 import looks as LK
+
+    assert C.DESCRIPTIVE == LK.DESCRIPTIVE_MODELS == ("index_opt", "global_median", "mdn_gloria", "mdn_official")
+    assert not set(C.DESCRIPTIVE) & {*CL.BASE_COMPARATORS, *CL.TRACK_N_COMPARATORS}
+    assert C.descriptive_for("chla") == C.DESCRIPTIVE and C.descriptive_for("tss") == C.DESCRIPTIVE
+    assert C.descriptive_for("secchi") == C.descriptive_for("turbidity") == C.DESCRIPTIVE[:3]
+    for t in ("tp", "tn", "doc"):
+        assert C.descriptive_for(t) == ("global_median",)      # no index, no GLORIA target, no published head
+    assert "cmpd:" == LK.DESCRIPTIVE_PREFIX and CL.desc_col("index_opt") == "cmpd:index_opt"
+
+
+def test_index_opt_is_v1s_form_and_refuses_a_feature_frame_without_its_inputs():
+    X = _index_frame()
+    y = {t: np.log10(np.asarray(X[f"rw3_{'B05' if t == 'chla' else 'B04'}"], float) * (2.0 if t == "tss" else 1.0))
+         for t in TARGETS}
+    fit, inner = np.arange(200) % 4 != 0, np.arange(200) % 4 == 0
+    pr, info = C.fit_index_opt(X[fit], {t: v[fit] for t, v in y.items()}, X[inner], {t: v[inner] for t, v in y.items()})
+    p = pr(None, C.index_inputs(X))
+    assert set(p) == set(TARGETS) and all(np.isfinite(p[t]).all() for t in TARGETS)
+    assert info["chla"]["index"] in BL.INDEX_DEFS["chla"] and 1 <= info["chla"]["degree"] <= 3
+    assert abs(np.median(p["chla"] - y["chla"])) < 0.2                         # it learns the planted relation
+    with pytest.raises(C.ComparatorError, match="index comparators cannot be formed"):
+        C.index_inputs(X.drop(columns=["ndci"]))
+
+
+def test_global_median_and_the_published_mdn_inputs():
+    y = np.array([1.0, np.nan, 3.0, 5.0])
+    assert C.global_median_log10(y) == 3.0
+    with pytest.raises(C.ComparatorError, match="global median is undefined"):
+        C.global_median_log10([np.nan, np.nan])
+    rw3 = np.arange(12.0).reshape(1, 12) + 1.0
+    g = C.mdn_gloria_inputs(rw3)
+    assert g.shape == (1, len(C.MDN_BANDS7))
+    assert np.allclose(g[0], [rw3[0, BANDS.index(b)] / math.pi for b in C.MDN_BANDS7])
+
+    class _Off:                                   # stand-in for the published network: no weight file is read
+        MSI_BANDS = C.MDN_BANDS7
+
+        def predict_log10(self, X):
+            return {"chl": np.full(len(X), 1.5)}
+
+    off = _Off()
+    assert np.allclose(C.official_predict(off, rw3, "chla"), 1.5)
+    assert np.isnan(C.official_predict(off, rw3, "tss")).all()        # a head the network does not carry
+    assert np.isnan(C.official_predict(off, rw3, "tp")).all()         # a target it has no key for
+    assert C.OFFICIAL_KEYS == {"chla": "chl", "tss": "tss"} and C.OFFICIAL_DIR[0] == "mdn_stream_weights"

@@ -57,6 +57,95 @@ class ComparatorError(RuntimeError):
     pass
 
 
+# ------------------------------------------------ descriptive comparators (amendment §6.4; lead decision 03:44 EST
+# 2026-11-12). These are reported in the descriptive block of the Test-S look, in every table and in words. They are
+# never claim comparators (§6.2 and §2.5 do not list them), never enter a Holm family and never select anything;
+# they exist so that a practitioner can see how the arms compare with the published index retrievals and the
+# published MDN on unseen lakes, not only on development data.
+DESCRIPTIVE = ("index_opt", "global_median", "mdn_gloria", "mdn_official")
+DESCRIPTIVE_TARGETS = {"index_opt": tuple(BL.INDEX_DEFS),          # an index is defined for the four base targets
+                       "global_median": None,                       # defined for every target
+                       "mdn_gloria": tuple(BL.TARGETS),             # GLORIA carries the four base targets
+                       "mdn_official": ("chla", "tss")}             # the published MSI network has these two heads
+DESCRIPTIVE_BLOCK = ("descriptive (amendment §6.4; not a claim comparator, never in a Holm family)")
+MDN_GLORIA_ITERS = 10000
+OFFICIAL_KEYS = {"chla": "chl", "tss": "tss"}
+OFFICIAL_DIR = ("mdn_stream_weights", "MSI", "x2025")
+
+
+def descriptive_for(target: str) -> tuple:
+    """The §6.4 descriptive comparators that are defined for a target."""
+    return tuple(n for n in DESCRIPTIVE
+                 if DESCRIPTIVE_TARGETS[n] is None or target in DESCRIPTIVE_TARGETS[n])
+
+
+def index_inputs(X: pd.DataFrame) -> pd.DataFrame:
+    """The columns v1's index algorithms read (:data:`baselines.INDEX_DEFS`)."""
+    need = [f"rw3_{b}" for b in BANDS] + ["ndci"]
+    missing = [c for c in need if c not in X.columns]
+    if missing:
+        raise ComparatorError(f"the v1 feature set lacks {missing}: the index comparators cannot be formed")
+    return X[need]
+
+
+def fit_index_opt(X_fit: pd.DataFrame, y_fit: dict, X_inner: pd.DataFrame, y_inner: dict):
+    """v1's "-opt" index algorithms, unchanged (:func:`baselines.fit_index`): a polynomial of the best index,
+    index and degree chosen on the inner rows. Returns (predict(df, X), info)."""
+    return BL.fit_index(index_inputs(X_fit), y_fit, index_inputs(X_inner), y_inner)
+
+
+def global_median_log10(y_fit) -> float:
+    v = np.asarray(y_fit, float)
+    if not np.isfinite(v).any():
+        raise ComparatorError("no finite fit-row label: the global median is undefined")
+    return float(np.nanmedian(v))
+
+
+def gloria_training(target: str, log=print) -> tuple:
+    """(X, log10 y, record) of the rows v1 fits ``mdn_gloria`` on: GLORIA, train role, <= 2021
+    (:func:`data.gloria_rows`), reflectance divided by pi as in v1. No dev_v5m row is used."""
+    from ..orbit import data as D1
+
+    g = D1.gloria_rows(log=log)
+    X = np.stack([g[b].to_numpy(float) / math.pi for b in MDN_BANDS7], 1)
+    y = np.log10(g[target].to_numpy(float))
+    m = np.isfinite(y) & np.isfinite(X).all(1)
+    return X[m], y[m], {"source": "processed/gloria/gloria_samples.parquet", "n_gloria_rows": int(len(g)),
+                        "n_fitted": int(m.sum()), "bands": list(MDN_BANDS7), "divisor": "pi"}
+
+
+def fit_mdn_gloria(target: str, *, n_iter: int = MDN_GLORIA_ITERS, seed: int = 0, device: str = "cpu", log=print):
+    """The published MDN form trained on GLORIA (v1's ``mdn_gloria``), descriptive only."""
+    from ..orbit.mdn import MDNRegressor
+
+    X, y, rec = gloria_training(target, log=log)
+    if len(y) < 50:
+        raise ComparatorError(f"mdn_gloria/{target}: only {len(y)} GLORIA rows")
+    model = MDNRegressor(n_iter=n_iter, seed=seed, device=device, x_log=False).fit(X, y)
+    return model, {**rec, "n_iter": n_iter, "seed": seed, "x_log": False}
+
+
+def mdn_gloria_inputs(rw3) -> np.ndarray:
+    idx = [BANDS.index(b) for b in MDN_BANDS7]
+    return np.asarray(rw3, float)[:, idx] / math.pi
+
+
+def official_mdn(root=None):
+    """The published MDN with its released MSI weights (no fitting)."""
+    from ...core import paths
+    from ..orbit.mdn import OfficialMDN
+
+    return OfficialMDN(paths.RAW.joinpath(*OFFICIAL_DIR) if root is None else root)
+
+
+def official_predict(model, rw3, target: str) -> np.ndarray:
+    """log10 prediction of the published MDN; NaN for a target it has no head for."""
+    X = np.stack([np.asarray(rw3, float)[:, BANDS.index(b)] / math.pi for b in model.MSI_BANDS], 1)
+    key = OFFICIAL_KEYS.get(target)
+    p = model.predict_log10(X).get(key) if key else None
+    return np.full(len(X), np.nan) if p is None else np.asarray(p, float)
+
+
 # ------------------------------------------------------------------------------------------------ folds
 
 def role_block_folds(blocks, n_folds: int = N_FOLDS) -> np.ndarray:

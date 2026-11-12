@@ -22,6 +22,7 @@ from sentinel.models.orbit_v2 import devm as DM
 from sentinel.models.orbit_v2 import targets as T
 
 SPLIT_COLS = ["role", "block", "tblock", "waterbody", "buffer_excluded", "protected"]
+SMALL = (0, 0)          # the synthetic caches hold a handful of ids; the real cache keeps the L-04 minimum
 
 
 def _base(n=6):
@@ -290,7 +291,7 @@ def test_no_protected_row_or_chip_id_in_any_artefact(tmp_path):
     base, df = _table()
     df = df.assign(chip_store=["wqp"] * 6 + ["aquacorr"])
     _write(d, df=df)
-    n = DM.audit_artefacts(d, ["p0", "p1"], ["wqp:zz", "aquacorr:k0", "naip_teacher:k9"])
+    n = DM.audit_artefacts(d, ["p0", "p1"], ["wqp:zz", "aquacorr:k0", "naip_teacher:k9"], minimum=SMALL)
     assert n["files"] == 7 and n["n_protected_row_ids"] == 2 and n["n_protected_chip_ids"] == 3
     assert n["string_columns"] >= 6 and n["json_tokens"] > 20
     assert sorted(p.name for p in d.rglob("*") if p.is_file()) == sorted(
@@ -301,7 +302,7 @@ def test_no_protected_row_or_chip_id_in_any_artefact(tmp_path):
                              ([], ["wqp:c1"], f"{CX.META_FILE}:chip_id: 1 entries"),      # a context chip
                              ([], ["aquacorr:c2", "wqp:c0"], f"{CX.META_FILE}:chip_id: 2 entries")):
         with pytest.raises(DM.DevmError, match=msg):
-            DM.audit_artefacts(d, rows, chips)
+            DM.audit_artefacts(d, rows, chips, minimum=SMALL)
     assert DM.full_chip_ids(["wqp", "aquacorr"], ["a", "b"]).tolist() == ["wqp:a", "aquacorr:b"]
 
 
@@ -311,24 +312,25 @@ def test_audit_reads_every_file_type_or_refuses(tmp_path):
     info = json.loads((d / DM.INFO).read_text())
     (d / "extra.json").write_text(json.dumps({"note": "see chip wqp:secret and row", "ids": ["rowsecret"]}))
     with pytest.raises(DM.DevmError, match="extra.json: 1 tokens"):
-        DM.audit_artefacts(d, [], ["wqp:secret"])
+        DM.audit_artefacts(d, [], ["wqp:secret"], minimum=SMALL)
     with pytest.raises(DM.DevmError, match="extra.json: 1 tokens"):
-        DM.audit_artefacts(d, ["rowsecret"], [])
+        DM.audit_artefacts(d, ["rowsecret"], [], minimum=SMALL)
     (d / "extra.json").unlink()
     np.savez(d / "ids.npz", ids=np.array(["x", "rowsecret"]), v=np.zeros(2))
     with pytest.raises(DM.DevmError, match="ids.npz:ids: 1 entries"):
-        DM.audit_artefacts(d, ["rowsecret"], [])
+        DM.audit_artefacts(d, ["rowsecret"], [], minimum=SMALL)
     (d / "ids.npz").unlink()
     (d / "sub").mkdir()
     pd.DataFrame({"anything": ["a", "wqp:secret"]}).to_parquet(d / "sub" / "t.parquet")
     with pytest.raises(DM.DevmError, match="t.parquet:anything: 1 entries"):
-        DM.audit_artefacts(d, [], ["wqp:secret"])
+        DM.audit_artefacts(d, [], ["wqp:secret"], minimum=SMALL)
     (d / "sub" / "t.parquet").unlink()
     (d / "sub" / "notes.csv").write_text("row_id\nrowsecret\n")
     with pytest.raises(DM.DevmError, match="not an auditable artefact type"):
-        DM.audit_artefacts(d, [], [])
+        DM.audit_artefacts(d, [], [], minimum=SMALL)
     (d / "sub" / "notes.csv").unlink()
-    assert DM.audit_artefacts(d, ["rowsecret"], ["wqp:secret"])["files"] == 7 and info["version"] == DM.VERSION
+    assert DM.audit_artefacts(d, ["rowsecret"], ["wqp:secret"], minimum=SMALL)["files"] == 7
+    assert info["version"] == DM.VERSION
 
 
 def _builder():
@@ -338,6 +340,66 @@ def _builder():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_audit_refuses_a_key_set_too_small_to_bite(tmp_path):
+    """L-04: an empty or implausibly small key set is a failed audit, not a pass."""
+    d = tmp_path / "c"
+    _write(d)
+    assert DM.MIN_PROTECTED_IDS == (100, 100)
+    for rows, chips in (([], []), ([f"r{i}" for i in range(100)], [f"wqp:z{i}" for i in range(99)]),
+                        ([f"q{i}" for i in range(99)], [f"wqp:z{i}" for i in range(100)])):
+        with pytest.raises(DM.DevmError, match="too small for an audit"):
+            DM.audit_artefacts(d, rows, chips)
+    n = DM.audit_artefacts(d, [f"q{i}" for i in range(100)], [f"wqp:z{i}" for i in range(100)])
+    assert n["files"] == 7 and n["minimum"] == [100, 100]
+
+
+def test_audit_compares_more_than_row_ids(tmp_path):
+    """L-04: source ids, scene ids, site-dates, categorical columns and parsed json are all audited."""
+    d = tmp_path / "c"
+    base, df = _table()
+    df = df.assign(row_src_id=[f"p{i}|2020-06-01" for i in range(len(df))], item_id=[f"S2A_{i}" for i in range(len(df))],
+                   site_id=[f"S{i}" for i in range(len(df))])
+    df["note"] = pd.Categorical(["keep"] * (len(df) - 1) + ["cat_secret"])
+    _write(d, df=df)
+    ok = dict(minimum=SMALL)
+    assert DM.audit_artefacts(d, ["nothing"], ["wqp:nothing"], **ok)["string_columns"] >= 8
+    with pytest.raises(DM.DevmError, match="row_src_id: 1 entries"):
+        DM.audit_artefacts(d, [], [], protected_src_ids=["p2|2020-06-01"], **ok)
+    with pytest.raises(DM.DevmError, match="item_id: 1 entries"):
+        DM.audit_artefacts(d, [], [], protected_item_ids=["S2A_3"], **ok)
+    with pytest.raises(DM.DevmError, match="site_id\\+date: 1 entries"):
+        DM.audit_artefacts(d, [], [], protected_site_dates=DM.site_date_keys(["S1"], ["2019-07-01"]), **ok)
+    assert not DM.audit_artefacts(d, [], [], protected_site_dates=DM.site_date_keys(["S1"], ["2001-01-01"]),
+                                  **ok)["files"] < 7                                   # another date is no hit
+    with pytest.raises(DM.DevmError, match="note: 1 entries"):                          # a categorical column
+        DM.audit_artefacts(d, ["cat_secret"], [], **ok)
+    (d / "pin").mkdir()
+    pd.DataFrame({"store": ["wqp"], "store_chip_id": ["pinned"], "shard": ["s0.npz"]}).to_parquet(d / "pin" / "c.parquet")
+    with pytest.raises(DM.DevmError, match="store\\+store_chip_id: 1 entries"):
+        DM.audit_artefacts(d, [], ["wqp:pinned"], **ok)
+    (d / "pin" / "c.parquet").unlink()
+    (d / "deep.json").write_text(json.dumps({"a": {"b": ["rowsecret"]}}))               # nested, not top-level
+    with pytest.raises(DM.DevmError, match="deep.json: 1 tokens"):
+        DM.audit_artefacts(d, ["rowsecret"], [], **ok)
+    (d / "deep.json").write_text(json.dumps({"free": "the chip wqp:secret was dropped"}))
+    with pytest.raises(DM.DevmError, match="deep.json: 1 tokens"):                      # an id inside free text
+        DM.audit_artefacts(d, [], ["wqp:secret"], **ok)
+    (d / "deep.json").write_text(json.dumps({"rowsecret": 1}))                          # an id used as a json key
+    with pytest.raises(DM.DevmError, match="deep.json: 1 tokens"):
+        DM.audit_artefacts(d, ["rowsecret"], [], **ok)
+    (d / "deep.json").write_text("{not json")
+    with pytest.raises(json.JSONDecodeError):                                           # parsed, not regex-scanned
+        DM.audit_artefacts(d, [], [], **ok)
+    (d / "deep.json").unlink()
+    audit = DM.audit_artefacts(d, ["x"], ["wqp:x"], protected_src_ids=["y"], protected_item_ids=["z"],
+                               protected_site_dates=["s|2020-01-01"], **ok)
+    rec = DM.record_audit(d, audit)                                                     # L-04: outcome in info.json
+    assert rec["artefact_audit"] == audit and json.loads((d / DM.INFO).read_text())["artefact_audit"]["files"] == 7
+    assert DM.audit_artefacts(d, ["x"], ["wqp:x"], **ok)["files"] == 7                  # the record is auditable
+    assert DM.load(d, assign=_assigner()) is not None                                   # and the loader still accepts
+    assert list(DM.site_date_keys(["S1", "S2"], ["2020-06-01", None])) == ["S1|2020-06-01", "S2|NA"]
 
 
 def test_real_cache_holds_no_protected_id():

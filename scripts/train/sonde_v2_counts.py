@@ -11,6 +11,10 @@ counts and error-model settings of the product build; GEFS availability; and a w
     python -B scripts/train/sonde_v2_counts.py step1|cv     -> <runs>/sonde/v2_smoke/counts_<use>.json
     python -B scripts/train/sonde_v2_counts.py log          -> registry row of the weather-only diagnostic from
                                                                counts_cv.json (refuses without the lead stamp)
+    python -B scripts/train/sonde_v2_counts.py f03          -> registry row with the number of fit rows whose
+                                                               inputs the F-03 blanking touches (counts only, no
+                                                               label value and no score: no stamp required, as
+                                                               the lead asked for it before the stamp)
 """
 
 from __future__ import annotations
@@ -51,6 +55,29 @@ if use == "log":
         extra={"per_field_per_lead": d, "bias_fit": res["products"]["bias_fit"], "sites": res["n_sites"],
                "counts_file": str(f)})
     print(f"registry row {row['id']}")
+    raise SystemExit(0)
+if use == "f03":
+    from sentinel.core import registry
+
+    rec = {u: json.loads((OUT / f"counts_{u}.json").read_text()) for u in ("step1", "cv")
+           if (OUT / f"counts_{u}.json").is_file()}
+    if "cv" not in rec:
+        raise SystemExit("run `cv` first")
+    b = {u: r["f03_blanking"] for u, r in rec.items()}
+    cv = b["cv"]["gbm_fit_rows_all_sites_of_the_roles"]["total"]
+    row = registry.log_result(
+        workstream="M1-sonde", experiment="sonde_arch_v2/f03_blanked_inputs", model="all_arms",
+        metric="share_of_gbm_fit_rows_with_an_affected_input", value=float(cv["share_rows_affected"]),
+        split="train", n=int(cv["n_rows"]),
+        notes="lead ruling of 2026-11-12 on review finding F-03: a climatology-derived input of variable u is "
+              "blanked on issue days before the end of u's own reference window, so no observation later than "
+              "the issue day (in particular no val-block observation) reaches a fit or a forecast through u's "
+              "normaliser. COUNTS ONLY: no label value, no label statistic and no forecast; nothing of this is a "
+              "step-1 or validation result",
+        extra={"per_use": b, "counts_files": {u: str(OUT / f"counts_{u}.json") for u in rec},
+               "code_files": parity.code_files()})
+    print(f"registry row {row['id']}: {cv['n_rows_affected']} of {cv['n_rows']} CV GBM fit rows "
+          f"({100 * cv['share_rows_affected']:.2f} %) have at least one input the blanking removes")
     raise SystemExit(0)
 if use not in ("step1", "cv"):
     raise SystemExit(__doc__)
@@ -121,6 +148,70 @@ for v in list(D.SCORED) + [x for x in D.AUX_REPORTED if x in cube.variables]:
         rr = data.rows(v, b)
         rows[b]["rows_issued_inside_reference_window_of_another_input_variable"] = int(INWIN[rr.si, rr.ti].sum())
     res["variables"][v] = {"pairs": cat, "window_position": pos, "rows": rows}
+# ---- F-03 (lead ruling of 2026-11-12): how many rows does the blanking of climatology-derived inputs touch?
+# A climatology-derived input of variable u (its anomaly, its site level, its target-day climatology, its share of
+# the hourly channels) is blanked on an issue day before the end of u's reference window. The CV folds are fixed
+# only after the stamp, so the counts are taken over EVERY site of the loaded roles; each fold's fit rows and
+# early-stopping rows are subsets of these rows.
+from sentinel.models.sonde_v2.gbm_nwp import GBMNWPConfig, SondeGBMNWP  # noqa: E402
+
+# "Affected" counts only the cells where the blanking REMOVES an input that existed: a site-variable without a
+# reference climatology has no anomaly at all (it was already missing before this rule), and a site-variable whose
+# window ends in the val block is the case the rule exists for.
+we = PR.window_end(data)
+has_clim = np.asarray(data.ref_issue_start) < PR.NEVER
+clean = PR.window_ends_in_train_block(data)
+mod = [v for v in cube.variables if v not in PR.NOT_MODELLED]
+cand = data.issue_idx("train", 14)                      # candidate issue days of the train block (all 14 leads in)
+any_bad = np.zeros((len(data.sites), cand.size), bool)
+any_aff = np.zeros((len(data.sites), cand.size), bool)
+per_var, per_aff, cells, aff_cells, val_cells = {}, {}, 0, 0, 0
+for v in mod:
+    j = cube.var_index(v)
+    bad = cand[None, :] < we[:, j][:, None]
+    aff = bad & has_clim[:, j][:, None]
+    any_bad |= bad
+    any_aff |= aff
+    per_var[v], per_aff[v] = int(bad.sum()), int(aff.sum())
+    cells += per_var[v]
+    aff_cells += per_aff[v]
+    val_cells += int((aff & (has_clim & ~clean)[:, j][:, None]).sum())
+f03 = {"rule": "input of variable u blanked where issue day < end of u's reference window",
+       "site_issue_day_cells": {
+           "n_site_issue_days": int(any_bad.size),
+           "n_with_any_affected_input": int(any_aff.sum()), "n_variable_cells_affected": aff_cells,
+           "n_variable_cells_affected_window_ends_in_val_block": val_cells,
+           "per_variable_affected": per_aff,
+           "n_with_any_blanked_incl_variables_without_a_climatology": int(any_bad.sum()),
+           "n_variable_cells_blanked_incl_variables_without_a_climatology": cells, "per_variable_blanked": per_var,
+           "issue_days": [str(dates[cand[0]].date()), str(dates[cand[-1]].date())],
+           "note": "every loaded site x train-block issue day with all 14 leads inside the block; the networks' "
+                   "training rows are a subset. 'affected' = the variable HAS a reference climatology, so the "
+                   "blanking removes an input that existed; a variable without one had no anomaly anyway"}}
+m = SondeGBMNWP(GBMNWPConfig(**D.CONFIGS["gbm_nwp"]["Q19"], max_fit_rows=None), horizons=D.HORIZONS)
+allsites = np.arange(len(data.sites))
+gbm, tot = {}, {k: 0 for k in ("n_rows", "n_rows_affected", "n_cells_affected", "n_cells_affected_val_window",
+                               "n_rows_blanked", "n_cells_blanked")}
+for v in [x for x in D.SCORED if x in cube.variables]:
+    others = [u for u in mod if u != v]
+    jo = [cube.var_index(u) for u in others]
+    for h in D.HORIZONS:
+        si, ti, *_ = m.labelled_rows(data, v, h, allsites, cap=None, salt=0)
+        ok = PR.clim_usable(data, si, ti, variables=others) if si.size else np.zeros((0, len(others)), bool)
+        bad = ~ok
+        aff = bad & has_clim[np.ix_(si, jo)] if si.size else bad
+        valw = aff & (has_clim & ~clean)[np.ix_(si, jo)] if si.size else aff
+        na = int(aff.any(axis=1).sum())
+        gbm[f"{v}|h{h}"] = {"n_rows": int(si.size), "n_rows_affected": na, "n_cells_affected": int(aff.sum()),
+                            "n_cells_affected_val_window": int(valw.sum()),
+                            "n_rows_blanked": int(bad.any(axis=1).sum()), "n_cells_blanked": int(bad.sum()),
+                            "share_rows_affected": (na / si.size) if si.size else 0.0}
+        for k in tot:
+            tot[k] += gbm[f"{v}|h{h}"][k]
+    print(f"F-03 counts: {v} done ({time.time() - t0:.0f} s)", flush=True)
+tot["share_rows_affected"] = tot["n_rows_affected"] / max(tot["n_rows"], 1)
+f03["gbm_fit_rows_all_sites_of_the_roles"] = {"per_variable_horizon": gbm, "total": tot}
+res["f03_blanking"] = f03
 st_ = data.static
 res["statics"] = {}
 for role in np.unique(data.roles):

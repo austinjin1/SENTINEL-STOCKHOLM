@@ -966,3 +966,55 @@ every phase until the lead stamps the consolidated deviations file.
   `3ee342192e3d38c982eb3c95c8ecac38025cd0f86ed587e823e2e81feb9bdb56`; `code_sha256`
   `f4de13a0d71965c07946638c2319a2db2365ef89510cf1f2a3126ff04b015526` (21 files, §6 of that file). No file of the
   code list is edited from here on. The stamp row (lead, ruling R) is what the drivers wait for.
+
+## 2026-11-12 — delta review of the consolidated file: F-03 ruled not acceptable; blanking implemented
+The independent delta review (verdict `stamp_with_lead_rulings`, no blocking finding on the GBM ruling) raised four
+points needing a lead decision. The lead ruled F-03 **not accepted**, so the stamp waits on the fix.
+- **F-03 (ruled, implemented).** A 730-day reference window may end inside the val block; those val-block
+  observations then normalise that variable's anomaly, which is a context INPUT to the fit of other variables at the
+  same site, and they entered the pooled scale floors. Fix (entry V24 of the consolidated file): a
+  climatology-derived input of variable u is blanked wherever the row's issue day is before the end of u's own
+  window — GBM `anom0_<u>` → NaN; networks: u's anomaly, site level, observed flag, last-anomaly anchor, target-day
+  climatology, its three per-variable static columns and its hourly level channels → the "not available" value;
+  Chronos-2-cov: u is left out of that row's input. Pooled scale floors (GBM and the frozen tensors' `floor`, through
+  the `frozen["floor"]` hook) use only site-variables whose window ends inside the train block. No row, label or
+  forecast row changes: the issue rule is 42 days stricter than the blanking rule. New helpers
+  `prep.window_end/clim_usable/window_ends_in_train_block`; counts in every parity record; `sonde_v2_counts.py`
+  gained the F-03 counts and an `f03` mode that writes the count registry row (`sonde_arch_v2/f03_blanked_inputs`,
+  counts only, no stamp needed). Five new tests (`test_f03_*`).
+- **F-01 (adopted + extended).** The guard pins only `sonde_arch_v2_deviations_v2*.md` and the 21 code files. The
+  lead's stamp row will also list the sha256 of the frozen modules the arms execute (`sonde/gbm.py`, `features.py`,
+  `common.py`, `data.py`, `lstm.py`, `runner.py`, `gpu_budget.py`, `chronos.py`, `sonde_baselines.py`,
+  `sonde_splits.py`, `reserved.py`, `core/gpu.py`, `core/registry.py`, `core/paths.py`, `sonde_split.json`) — now a
+  second table in §0 — and an edit to one of them after the stamp is a stamp violation the runtime guard cannot
+  detect. §7 no longer claims the guard "accepts nothing else". A pinned dependency list (or extended
+  `parity.CODE_GLOBS`) is **required in the next dated deviation**.
+- **F-02 (accepted on condition).** `fit_var_nwp` refuses a GPU fit only when no process is given, so a hand-built
+  `GBMProcess` (gpu −1) would bypass the lock and the placement check. Condition: only the two drivers ever start a
+  GBM process; the refusal and its test go into the next dated deviation.
+- **F-04 (recorded).** A third (chronologically first) benchmark start exists:
+  `sentinel_runs/sonde/v2_smoke/gbm_timing.log`, 0444 (set by the lead), sha256
+  `eadb300984be1a36f883a8775e2b18dad2d7e0960b30488e7569c6b7570f09bd`, 2026-11-10 18:52–18:54 EST; it died in
+  `k600_raymond` before any LightGBM call, so it fitted and timed nothing. §5.1/§5.2 now say three starts.
+- Notes F-05…F-12 folded in: §6 says the code list is sorted BY PATH; V12b corrects "the same check" (only the
+  foreign-process check repeats), the GPU wall time (from the end of the placement check), the 2-hour booster error
+  (the record is written first, so report instead of re-running) and names the five GPU-path behaviours no test
+  exercises; V12 names `row_stride` 1, `fit_end` unused and `scale_floor_frac` 0.05; the §0 duplicate is gone.
+- The superseded, never-stamped version of the consolidated file (sha256
+  `3ee342192e3d38c982eb3c95c8ecac38025cd0f86ed587e823e2e81feb9bdb56`) is archived in the scratchpad as
+  `m1/superseded_deviations_v2_20261111.md` and recorded in §8 of the new file; the two older deviation files are
+  now 0444.
+- **State 2026-11-12 02:25 EST (ready for the diff review).** Tests green (59 passed). Counts re-run on the final
+  code: `counts_step1.json` 07:11Z, `counts_cv.json` 07:22Z; F-03 count registry row `757f077897e3`
+  (`sonde_arch_v2/f03_blanked_inputs`): 4,868,748 of 49,147,070 CV GBM fit rows (9.91 %) have at least one input the
+  blanking removes, 32 % of the affected (row, variable) pairs belong to a window ending in the val block. New
+  consolidated file (0444): sha256 `a534fc7517ea3ff078068a7c2ed11f2bc16c152b28be950195af61d9ce75b657`,
+  `code_sha256` `cefdb32706c2cd65236b012e363ec4ad7f2cce711cf8bb83d6f11ed5b8ab3ddd` (21 files, 1,523 lines). No file
+  of the code list is edited from here on.
+- **2026-11-12 03:00 EST (lead).** The extension of the F-03 blanking to the pooled GBM and network scale floors is
+  **authorised** and within the intent of ruling (b); the lead will say so in the rulings file at the stamp. Package
+  frozen for an independent diff review (it hashes the package at start and end): no change to the 21 code files,
+  `sonde_arch_v2_deviations_v2.md` (sha256 `a534fc75…ce75b657`, `code_sha256` `cefdb327…5b8ab3ddd`) or the counts
+  records until the review returns. The stamp row will also carry the sha256 of the 15 executed-but-unguarded
+  dependency files of the new §0 table; the pinned dependency list and the F-02 refusal are required in the next
+  dated deviation.

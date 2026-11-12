@@ -50,10 +50,18 @@ Reader discipline (ruling N2, as amended by N2-A and G-10)
 ----------------------------------------------------------
 **Five** functions here read a protected table: :func:`load_training_pool`,
 :func:`build_protected_labels`, :func:`load_test_block`, :func:`load_auxiliary_rows` and
-:func:`load_h4_rows`. Any other read of ``ecotox_aquatic.parquet`` or of the raw ECOTOX tables for
-T1/T6 work is a protocol breach that voids the block concerned. "Physically cannot" is read as
-"does not through the guard": every agent runs under one Unix account, so the controls here are
-rules plus hashes plus an audit trail, not file permissions.
+:func:`load_h4_rows`.
+
+Per ruling **G-15**, a breach covers **every file that carries a T1/T6 target**, not only
+``ecotox_aquatic.parquet``. For T1/T6 work, any read of
+``$DATA/processed/ecotox/ecotox_aquatic.parquet``, of
+``$DATA/raw/ecotox/release_2026-09-15/results.parquet`` or ``tests.parquet``, or of
+``$DATA/processed/chemtox_arch_v2/protected_labels_v2.parquet`` outside those five readers is a
+**protocol breach that voids the block concerned**, and the same applies to any later file into
+which a sealed or held-out target is materialised.
+
+"Physically cannot" is read as "does not through the guard": every agent runs under one Unix
+account, so the controls here are rules plus hashes plus an audit trail, not file permissions.
 """
 
 from __future__ import annotations
@@ -135,6 +143,7 @@ PINNED_REPO_FILES = (
     "sentinel/models/chemtox/arch_v2_build.py",
     "sentinel/models/chemtox/prospective.py",
     "scripts/eval/chemtox_arch_v2_h4_report.py",
+    "scripts/eval/chemtox_arch_v2_power_report.py",
     "tests/test_chemtox_arch_v2_guard.py",
     "tests/test_chemtox_arch_v2.py",
     "tests/test_chemtox_arch_v2_power.py",
@@ -683,6 +692,19 @@ def require_authorised(block: str) -> dict:
 
 # ================================================================================== the readers
 
+def _assert_no_sealed_rows(frame: pd.DataFrame, sealed: set[str], *, where: str) -> int:
+    """Defence in depth behind the ``block == "train_pool"`` selection (delta review D14).
+
+    The selection alone already excludes every sealed row, so on correct inputs this never fires.
+    It is a named function so the protection is reachable by a test instead of resting on the
+    selection being right: if the selection is ever widened, this is what stops the row.
+    """
+    n = int(frame["result_id"].astype(str).isin(sealed).sum()) if len(frame) else 0
+    if n:
+        raise ProtectedBlockError(f"{n} sealed row(s) reached {where}")
+    return n
+
+
 def _attach_split(frame: pd.DataFrame, split: pd.DataFrame) -> pd.DataFrame:
     """Add the split's structure columns, keeping the FRAME's value for any shared name.
 
@@ -708,8 +730,7 @@ def load_training_pool(*, columns=None) -> pd.DataFrame:
     e = pd.read_parquet(A.ECOTOX, columns=want)
     out = e[e["result_id"].astype(str).isin(pool_ids)].copy()
     sealed = set(split.loc[split["block"] != "train_pool", "result_id"].astype(str))
-    if out["result_id"].astype(str).isin(sealed).any():
-        raise ProtectedBlockError("a sealed row reached the training-pool loader")
+    _assert_no_sealed_rows(out, sealed, where="the training-pool loader")
     out = _attach_split(out, split)
     out.attrs["pins_sha256"] = pinned["pins_sha256"]
     return out
@@ -866,13 +887,20 @@ def _recheck_seven(frame: pd.DataFrame, *, what: str, track: str,
     def fail(key: str, n: int, detail: str) -> None:
         raise ProtectedBlockError(f"{what} ({track}): re-check {key} found {n} row(s) — {detail}")
 
-    # 1 T2 reserved classes
-    n = 0
-    if class_col and class_col in frame.columns:
+    # 1 T2 reserved classes. NF4: a requested column that is absent FAILS CLOSED, exactly as the
+    # duration-dependent steps below do. Reporting 0 because the column is missing would be a
+    # silent skip of a protection, which is the one thing a re-check must never do.
+    if class_col is None:
+        out["t2_reserved_classes"] = 0
+    else:
+        if class_col not in frame.columns:
+            fail("t2_reserved_classes", len(frame),
+                 f"the class column {class_col!r} was requested but is absent, so the T2 "
+                 f"reserved-class check could not run; the re-check fails closed (NF4, G-9)")
         n = int(frame[class_col].astype("string").isin(A.T2_RESERVED_CLASSES).sum())
-    out["t2_reserved_classes"] = n
-    if n:
-        fail("t2_reserved_classes", n, "a T2 reserved class survived")
+        out["t2_reserved_classes"] = n
+        if n:
+            fail("t2_reserved_classes", n, "a T2 reserved class survived")
 
     # 2, 3 the two spent-id lists
     ids = frame[result_id_col].astype(str)
@@ -1104,7 +1132,13 @@ def load_h4_rows(track: str, **kwargs) -> tuple[pd.DataFrame, dict]:
     out["test_cas"] = out["cas_norm"]
     rep["admissible_for_ablation_A5"] = {track: steps}
     rep["guarded_by"] = "arch_v2_guard.load_h4_rows"
-    rep["cell_rule"] = "pair (CAS, species); H4's duration is an observation duration"
+    rep["cell_rule"] = (
+        "(CAS, species) PAIR, not the (CAS, species, duration) triple. Ruling G-14: for H4 ONLY, "
+        "this DEPARTS FROM THE LITERAL WORDING of amendment 10.2 item 6, because H4's "
+        "obs_duration_mean is an observation duration and not the exposure duration the sealed "
+        "rows carry. The pair set is the projection of the triple set, so the pair rule removes a "
+        "superset and is never weaker. H2, H3 and every other auxiliary target keep the triple. "
+        "Any write-up quoting an H4 count states this.")
     rep["recheck"] = _recheck_seven(out, what="auxiliary H4", track=track,
                                     cas_col="cas_norm", species_col="latin_name",
                                     duration_col="duration_h", class_col="class",

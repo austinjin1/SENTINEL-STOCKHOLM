@@ -170,6 +170,7 @@ def phase_hf() -> int:
                     "issue_max": str(dates[int(tti.max())].date()),
                     "target_max": str((dates[int(tti.max())] + pd.Timedelta(days=D.L)).date()), "rule": D.ROW_RULE},
         extra={"seed": cfg.seed, "loss_targets": lt, "n_es_rows": int(esi.size),
+               "f03_blanking": f03_counts(ten, tsi, tti, esi, eti),
                "es_max_samples": cfg.es_max_samples, "train_config": dataclasses.asdict(cfg),
                "optimizer": {"stage1": {"name": "AdamW", "lr": cfg.lr, "weight_decay": cfg.weight_decay}},
                "nwp_stat_n": ten.nwp_stat_n, "tensor_variables": list(ten.variables),
@@ -197,6 +198,18 @@ def phase_hf() -> int:
     res = json.loads((ck / "DONE").read_text())
     log(f"[hf] done: {res['epochs']} epochs, best {res['best']:.5f}; {si.size} held-out rows predicted")
     return 0
+
+
+def f03_counts(ten, tsi, tti, esi, eti) -> dict:
+    """Counts of the F-03 blanking on the training and early-stopping rows of a network run (lead ruling of
+    2026-11-12): per variable, the rows whose climatology-derived inputs of that variable are blanked."""
+    out = {"rule": "input of variable u blanked where issue day < end of u's reference window"}
+    for name, (si, ti) in (("fit", (tsi, tti)), ("es", (esi, eti))):
+        ok = ten.usable(si, ti)
+        out[name] = {"n_rows": int(si.size), "n_rows_blanked": int((~ok).any(axis=1).sum()),
+                     "n_cells_blanked": int((~ok).sum()),
+                     "blanked_per_variable": {v: int(n) for v, n in zip(ten.variables, (~ok).sum(axis=0)) if n}}
+    return out
 
 
 def phase_gbm() -> int:
@@ -237,6 +250,9 @@ def phase_gbm() -> int:
                              "gbm_ruling": D.GBM_SETTINGS["ruling"], "device": cfg.device,
                              "device_settings": D.GBM_SETTINGS["device_settings"],
                              "gbm_processes": GR.read_processes(store), "store_root": str(store),
+                             "f03_blanking": {f"{v}|h{h}": d.get("blanked") for v, dv in diag.items()
+                                              for h, d in dv.items()},
+                             "f03_scale_floor_sites": dict(m.scale_floor_sites),
                              "rows_per_variable_horizon": {key: {kk: d.get(kk) for kk in (
                                  "n_fit_total", "n_fit", "max_fit_rows", "n_es_total", "n_es", "es_max_rows",
                                  "fit_rows_sha256", "es_rows_sha256", "skipped")} for key, d in rows.items()},

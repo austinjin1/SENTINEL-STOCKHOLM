@@ -1,7 +1,7 @@
 # M4 ChemTox arch-v2 — addendum 01, revision 1: the guarded readers
 
-**Dated 2026-11-10. A separate file (C-7).** It **replaces `chemtox_arch_v2_addendum_01.md` in
-full**. That file, sha256 `9a195e643c420c39b7fd4451053fd3f482e738441d3ca626e85659cd342c9f2e`, is
+**Dated 2026-11-10, revised 2026-11-12 after the delta re-review. A separate file (C-7).** It
+**replaces `chemtox_arch_v2_addendum_01.md` in full**. That file, sha256 `9a195e643c420c39b7fd4451053fd3f482e738441d3ca626e85659cd342c9f2e`, is
 kept byte for byte as the text the independent review read, and is **not** registered (G-12).
 
 **Status: proposed.** It takes effect only when the lead reviews it with the guard and the tests and
@@ -17,8 +17,9 @@ rulings (`553be413…f060`) win over everything here. The lead's guard rulings
 
 ## 1. Every change from the reviewed text
 
-The independent review of 2026-11-10 20:10 EST returned `fix_then_rereview` on findings F1–F14.
-This revision changes the following, and nothing else.
+The independent review of 2026-11-10 20:10 EST returned `fix_then_rereview` on findings F1–F14, and
+the delta re-review of 2026-11-11 13:30 EST returned `fix_then_rereview` on NF1–NF8 with the guard
+logic found sound. This revision changes the following, and nothing else.
 
 | # | Change | Why |
 |---|---|---|
@@ -36,6 +37,10 @@ This revision changes the following, and nothing else.
 | 12 | **The single-look rule is stated to survive a different runs root** (§8). | F5: a copy of the lead's FREEZE in a fresh `SENTINEL_RUNS` allowed a second look. |
 | 13 | **The protected-labels artefact is write-once and hash-verified** (§8). | F6: it was trusted by path; a planted or swapped file was served. |
 | 14 | **The pre-rewrite v2 H4 script could NOT be recovered byte for byte** and is not restored (§5). | G-12: it is not rewritten from memory. |
+| 15 | **G-14** named in §4: the H4 pair rule, the projection argument, and that it departs from the literal wording of §10.2 item 6. | The lead's ruling after the delta review. |
+| 16 | **G-15** in §7: a breach covers every file carrying a T1/T6 target — `ecotox_aquatic.parquet`, the two raw release tables, the protected-labels artefact, and any later file a sealed target is materialised into. | Delta review NF3: the rule named one file and there are four. |
+| 17 | **G-16** in §8: the claim row stays after `build_protected_labels()`, with the lead's reason and the two conditions that hold. | Delta review NF2; the lead took the alternative so a failed build cannot spend a look. |
+| 18 | **G-17** in §8: which record governs the artefact between the first look and the next re-pin. | Delta review NF7. |
 
 Three small corrections the review also noted (F13), made here: the reviewed file's mode was 0664,
 not 0444; its "Dated 19:40" was a minute after its mtime; and "the four tests" of its item (c) were
@@ -126,12 +131,16 @@ itself, each with its own counter:
 6. a row sharing a sealed cell;
 7. on T6 only, a row outside 24–96 h.
 
-**The sealed-cell rule for H4 is the (CAS, species) pair, not the (CAS, species, duration) triple.**
+**The sealed-cell rule for H4 is the (CAS, species) pair, not the (CAS, species, duration) triple
+(ruling G-14).**
 H4's `obs_duration_mean` is an *observation* duration, not the exposure duration the sealed rows
 carry, so the triple would compare incomparable quantities. The pair is a strict superset of the
-triple, so it removes **more** rows. The choice is recorded in every H4 report and is the one place
-this revision departs from the literal wording of §10.2's item 6; it is conservative, and it is
-disclosed rather than silent.
+triple, so it removes **more** rows. The pair set is the **projection** of the triple set, so the pair rule
+removes a superset of the rows the triple removes and is **never weaker**; the delta review verified
+this from the code and on synthetic frames, and a test asserts the projection identity. The choice
+is recorded in every H4 exclusion report, **it is the one place this revision departs from the
+literal wording of §10.2 item 6**, and any write-up that quotes an H4 count states it. **H2, H3 and
+every other auxiliary target keep the triple.**
 
 **The re-check is separate code and fails closed (G-9).** It takes no context from the caller: it
 rebuilds the sealed ids, the held units, the CAS→unit maps and both spent-id lists from the pinned
@@ -189,8 +198,20 @@ report script takes **no output path**.
 
 ## 7. Readers outside the guard are breaches
 
-Per **G-10**, these remain importable and are **not** guarded. Using any of them for T1/T6 work is a
-breach under N2 and **voids the block concerned**:
+**Ruling G-15 — what a breach covers.** Ruling N2 is read to cover **every file that carries a
+T1/T6 target**, not only `ecotox_aquatic.parquet`. For T1/T6 work, any read of
+
+* `$DATA/processed/ecotox/ecotox_aquatic.parquet`,
+* `$DATA/raw/ecotox/release_2026-09-15/results.parquet` or `tests.parquet` (they carry the H4
+  target `bcf1_mean`), or
+* `$DATA/processed/chemtox_arch_v2/protected_labels_v2.parquet` (from the first `authorise()`
+  onwards it holds the targets of **all three** sealed blocks),
+
+outside the five sanctioned readers is a **protocol breach that voids the block concerned**, and the
+same applies to **any later file into which a sealed or held-out target is materialised**.
+
+Per **G-10**, these functions remain importable and are **not** guarded. Using any of them for
+T1/T6 work is a breach under N2 as widened by G-15 and **voids the block concerned**:
 
 * `arch_v2.load_usable_acute`, `arch_v2.build_universe`, `arch_v2.build_split`, and
   `arch_v2.auxiliary_rows` **called directly** rather than through `load_auxiliary_rows`;
@@ -217,6 +238,25 @@ refuses a pre-existing file this guard did not write; it records the sha256 of w
 write-once marker and in `AUTHORISED.json`; `load_test_block()` verifies that sha256 and asserts
 that the artefact's target equals the pinned frame's target for every returned `result_id`. A
 legitimate second or third look reuses the recorded artefact; a planted or swapped one is refused.
+
+**Ruling G-17, and what it means for the pins.** "Refuses a file that already exists" means
+`build_protected_labels()` refuses any protected-labels file **this guard did not write** and any
+file whose sha256 differs from the write-once marker's record. One artefact covers all three blocks,
+so the second and third looks reuse it after that verification, and **the targets of blocks not yet
+unlocked exist on disk from the first look onwards** — reachable only through `load_test_block()`
+for an authorised block, which is why G-15 matters. **Between the first look and the next re-pin the
+write-once marker and the sha256 recorded in `AUTHORISED.json` are the artefact's record; the pins
+keep `null` for that path until the lead re-pins.**
+
+**Ruling G-16, the order of the claim and the labels build.** G-5's "before any sealed row is read"
+is read as "before any sealed row is **returned to a caller**", because `load_test_block()` refuses
+until `AUTHORISED.json` exists. The guard therefore keeps its present order, in which
+`build_protected_labels()` runs before the claim row is appended. The lead's reason is recorded:
+reordering would make a crash during the build spend that block's single pre-registered look. Two
+conditions hold and are tested: the build **returns no row to any caller** before `AUTHORISED.json`
+exists (it returns a path, and `load_test_block()` still refuses afterwards), and it **prints, logs
+and registers no label value** (it writes no registry row, and the marker carries only the path, the
+sha256, a row count and the block name).
 
 ---
 

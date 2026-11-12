@@ -1579,3 +1579,61 @@ hashes are unchanged, and `arch_v2.py` / `arch_v2_power.py` are byte-identical.
 T2 continues unchanged under its own plan; the repair queue (PID 2438617) is still waiting behind
 the CPU queue. Observation for the record only, per the lead's ruling: `is_bf16_supported()` returns
 True on these GPUs, but fp16 AMP with the composition layer in fp32 stays as stamped.
+
+---
+
+# Delta re-review → `fix_then_rereview` (guard sound); NF1/NF4/NF5/NF6 + G-14…G-18 (2026-11-12)
+
+The independent delta re-review found **the guard logic sound** — all six first-review survivors
+resolved, 34 of 39 mutations killed and the five survivors shown not to permit a leak, all 21 hashes
+re-verified, `make_pins()` reproducing the candidate byte for byte, and 379/0/7 exactly as reported.
+Verdict `fix_then_rereview` for **one narrow reason (NF1)**. Review:
+`$SCRATCH/review_m4v2_guard_delta/review.{md,json}`.
+
+## The five fixes
+
+1. **NF1 (blocker, ruling G-18).** G-2 was implemented in the guard suite but **not** in
+   `tests/test_chemtox_arch_v2.py`, where four pre-pins tests would **fail rather than skip** once
+   the pins exist — `test_the_stamp_is_partial_so_nothing_is_unlocked` the moment the pins file is
+   written, the other three on the first authorisation. Added `_skip_if_pins_exist()` and
+   `_skip_if_any_block_authorised()`, mirroring the guard suite. None deleted, none made to pass by
+   a read; the skip comes before any call that could reach a protected table. **Verified** with a
+   throwaway harness that monkeypatches `pins_path()` at a temp file and asserts all four skip with
+   the ruling named, and that the three look-state tests also skip once a block is authorised.
+2. **NF4.** The T2 reserved-class step of `_recheck_seven` reported 0 when `class_col` was requested
+   and absent. It now **fails closed**, like the duration-dependent steps. `class_col=None` still
+   means "this frame has no class dimension", which is a declared absence rather than a silent skip.
+3. **NF5.** Four tests for the protections that had none: **D3** (the lead row's `pins_sha256` is
+   compared full length — a row sharing the first 8 hex characters is refused), **D5** (a missing
+   pinned repo file closes the gate), **D9** (the labels marker is compared by equality, not
+   truthiness), **D14** (the pool loader's sealed-row assertion, now extracted as
+   `_assert_no_sealed_rows()` so the protection is reachable instead of resting on the selection
+   being right). No behaviour changed by these.
+4. **NF6.** `scripts/eval/chemtox_arch_v2_power_report.py` added to `PINNED_REPO_FILES` — now 28
+   repo files.
+5. Candidate pins recomputed; the changed hashes are in the report.
+
+## The rulings, implemented
+
+* **G-14** — the H4 (CAS, species) pair rule now states, in every H4 exclusion report and in
+  addendum rev1 §4, that it **departs from the literal wording of amendment §10.2 item 6**, with the
+  projection argument. A test asserts `_sealed_pairs()` is exactly the projection of
+  `_sealed_cells()`. H2, H3 and every other auxiliary target keep the triple.
+* **G-15** — the breach rule now names **every file carrying a T1/T6 target** in the guard docstring
+  and addendum rev1 §7: `ecotox_aquatic.parquet`, the two raw release tables (`bcf1_mean`), the
+  protected-labels artefact, and any later file a sealed or held-out target is materialised into.
+* **G-16** — no code change, as ruled. **Both conditions confirmed and tested:**
+  `build_protected_labels()` returns a path and **no row to any caller** (`load_test_block()` still
+  refuses afterwards, because the artefact existing is not authorisation), and it **prints, logs and
+  registers no label value** (no registry row; the marker carries only path, sha256, row count and
+  block name).
+* **G-17** — addendum rev1 §8 now states which record governs between the first look and the next
+  re-pin, and that the pins keep `null` for the artefact until the lead re-pins.
+* **G-18** — as NF1.
+
+## State
+
+No pins file, FREEZE, freeze record, claim row or labels artefact; `verify_freeze()` raises; all
+five readers and `authorise()` refuse. Nothing run on real data. The §1.1 hashes and addendum 01
+(`9a195e64…9f2e`) are unchanged. No GPU taken — per the lead's 01:10 note another user holds 2, 3,
+4, 6, 7, 8, 9; GPU 0 and 5 carry M7's chains and GPU 1 carries M6, so a card must be asked for.

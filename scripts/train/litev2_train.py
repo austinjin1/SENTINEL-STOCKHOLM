@@ -254,6 +254,61 @@ def eval_tensors(cfg: dict, block: str, run_dir: Path) -> tuple[FT.Tensors, pd.D
                             with_set=cfg["net"] == "set"), ev
 
 
+OVERFLOW_LOG10 = 308.0           # 10**x is +inf in float64 above this: the frozen scorer back-transforms with 10**x
+ABSURD_LOG10 = 4.0               # a log10 prediction above this is 10,000 units or more of the target
+
+
+def rescore_allowed(name: str, rescore: bool, done: list) -> bool:
+    """Whether ``stage_eval`` may write a second set of validation rows for ``name`` (lead ruling of
+    2026-11-12, item 1). ``True`` only for ``--rescore-fp32`` on one of the four DenseNet comparator arms, whose
+    first rows were written by the fp16 evaluation path; the fp16 rows are kept and named in ``extra.supersedes``.
+    Everything else keeps the one-evaluation rule: a candidate, any other comparator and any block with no rows yet
+    raise, and so does a second fp32 re-score."""
+    if not rescore:
+        if done:
+            raise SystemExit(f"{name} already has {len(done)} validation rows in the registry; it is evaluated once")
+        return False
+    if name not in H.DEEP:
+        raise SystemExit("--rescore-fp32 applies to the four DenseNet comparator arms only (lead ruling "
+                         f"2026-11-12, item 1); {name} is not one of {list(H.DEEP)}")
+    if any((r.get("extra") or {}).get("precision") == "fp32" for r in done):
+        raise SystemExit(f"{name} already has fp32 validation rows; the re-score is done once")
+    return True
+
+
+def instability_report(ev, preds: dict, per_seed_mu: dict) -> dict:
+    """How far a model's log10 predictions run out of range on this block — a record, not a correction.
+
+    Lead ruling of 2026-11-12, item 2: no clipping, no winsorising and no post-hoc change to any comparator's
+    predictions; where the frozen scorer cannot return a finite metric, the row says so and carries these counts.
+    ``median_abs_delta_log10`` is a descriptive statistic of ours, not a protocol metric."""
+    wb = ev["water_body"].astype(str).to_numpy()
+
+    def counts(mu: dict) -> dict:
+        V = np.column_stack([np.asarray(v, float) for v in mu.values()])
+        fin = np.isfinite(V)
+        rows = (~fin).any(1) | (fin & (np.abs(V) > ABSURD_LOG10)).any(1)
+        return {"rows": int(V.shape[0]),
+                "rows_non_finite": int((~fin).any(1).sum()),
+                "rows_above_1e4_units": int((fin & (np.abs(V) > ABSURD_LOG10)).any(1).sum()),
+                "rows_overflowing_the_back_transform": int((fin & (np.abs(V) > OVERFLOW_LOG10)).any(1).sum()),
+                "max_log10_prediction": (float(np.max(V[fin])) if fin.any() else None),
+                "water_bodies_affected": int(pd.unique(wb[rows]).size)}
+
+    med = {}
+    for t, p in preds.items():
+        y = ev[f"y_{t}"].to_numpy(float) if f"y_{t}" in ev.columns else np.full(len(ev), np.nan)
+        d = np.abs(np.asarray(p, float) - y)
+        ok = np.isfinite(d)
+        if ok.any():
+            med[t] = float(np.median(d[ok]))
+    return {"ensemble": counts(preds), "per_seed": {k: counts(FT.prediction_dict({"targets": list(preds)}, v))
+                                                   for k, v in per_seed_mu.items()},
+            "median_abs_delta_log10": med,
+            "note": "counts of the model's own log10 predictions; no prediction was changed. "
+                    "median_abs_delta_log10 is a descriptive statistic of M7, not a protocol metric."}
+
+
 def stage_eval(a, cfg: dict, name: str, run_dir: Path) -> None:
     from sentinel.core.registry import read_registry
 
@@ -264,39 +319,44 @@ def stage_eval(a, cfg: dict, name: str, run_dir: Path) -> None:
         raise SystemExit(f"missing checkpoints: {[c.name for c in cks if not c.is_file()]}")
     done = [r for r in read_registry() if r.get("workstream") == R.WORKSTREAM
             and r.get("model") == H.MODEL_PREFIX + name and r.get("experiment") in H.EXPERIMENT.values()]
-    if done:
-        raise SystemExit(f"{name} already has {len(done)} validation rows in the registry; it is evaluated once")
-    with R.training_run(f"litev2_eval_{name}", {**cfg, "seeds": list(a.seeds)}, run_dir, False) as run:
-        summary = {"name": name, "seeds": list(a.seeds), "candidate": candidate, "blocks": {}}
+    rescore = rescore_allowed(name, bool(getattr(a, "rescore_fp32", False)), done)
+    sfx = "_fp32" if rescore else ""
+    with R.training_run(f"litev2_eval{sfx}_{name}", {**cfg, "seeds": list(a.seeds)}, run_dir, False) as run:
+        summary = {"name": name, "seeds": list(a.seeds), "candidate": candidate, "precision": "fp32", "blocks": {}}
         for b in RW.EVAL_BLOCKS:
             tens, ev = eval_tensors(cfg, b, run_dir)
             mus, sds, per_seed = [], [], {}
             for s, ck in zip(a.seeds, cks):
                 model = _load_model(cfg, ck, a.device)
-                p = FT.predict(model, cfg, tens, device=a.device)
+                p = FT.predict(model, {**cfg, "amp": False}, tens, device=a.device)   # fp32 (lead, 2026-11-12)
                 mus.append(p["mu"])
                 sds.append(p["sd"])
                 per_seed[f"seed{s}"] = H.score_block(b, ev, FT.prediction_dict(cfg, p["mu"]),
                                                      FT.prediction_dict(cfg, p["sd"]))
-                H.save_predictions(run_dir / f"pred_{b}_{name}_seed{s}.parquet", ev, FT.prediction_dict(cfg, p["mu"]),
-                                   FT.prediction_dict(cfg, p["sd"]))
+                H.save_predictions(run_dir / f"pred_{b}_{name}_seed{s}{sfx}.parquet", ev,
+                                   FT.prediction_dict(cfg, p["mu"]), FT.prediction_dict(cfg, p["sd"]))
                 del model
             mu, sd = FT.ensemble(mus, sds)
             preds, sig = FT.prediction_dict(cfg, mu), FT.prediction_dict(cfg, sd)
+            inst = instability_report(ev, preds, {f"seed{s}": m for s, m in zip(a.seeds, mus)})
             if any(not np.isfinite(v).all() for v in preds.values()):
-                raise RuntimeError(f"{name}: non-finite predictions on {b}")
+                raise RuntimeError(f"{name}: non-finite predictions on {b} (fp32): {inst['ensemble']}")
             scores = H.score_block(b, ev, preds, sig)
-            f = run_dir / f"pred_{b}_{name}.parquet"
+            f = run_dir / f"pred_{b}_{name}{sfx}.parquet"
             H.save_predictions(f, ev, preds, sig)
             H.log_block(b, name, scores, cfg=cfg, artifacts=[f, *cks], is_baseline=not candidate, notes=NOTES,
                         extra={"seeds": list(a.seeds), "ensemble": "mean mu; var = mean var + var of mu",
                                "per_seed": {k: {t: v["value"] for t, v in sc.items()} for k, sc in per_seed.items()},
+                               "precision": "fp32", "instability": inst,
+                               "supersedes": [r["id"] for r in done if (r.get("extra") or {}).get("block") == b],
                                "init_run": LA.init_run_dir(not a.no_kd).name if cfg["net"] == "anchor" else None})
             for t, sc in scores.items():
                 run.metric(f"{b}/{name}/{t}/{sc['primary']}", sc["value"])
-            summary["blocks"][b] = {"ensemble": scores, "per_seed": per_seed, "n_rows": int(len(ev))}
+            summary["blocks"][b] = {"ensemble": scores, "per_seed": per_seed, "n_rows": int(len(ev)),
+                                    "instability": inst}
             print(b, name, {t: round(sc["value"], 3) for t, sc in scores.items()}, flush=True)
-        R.write_json(run_dir / "summary.json", summary)
+            print(b, name, "instability", json.dumps(inst["ensemble"]), flush=True)
+        R.write_json(run_dir / f"summary{sfx}.json", summary)
 
 
 @torch.no_grad()
@@ -349,9 +409,16 @@ def main(argv=None) -> int:
                     help="optional: must name the corrected-label re-run directory the job starts from (checked)")
     ap.add_argument("--gpu-budget-h", type=float, default=None, help="GPU-hour budget of this job (ledger; ≤ 2)")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--rescore-fp32", action="store_true",
+                    help="lead ruling 2026-11-12: re-score one of the four DenseNet comparator arms from its saved "
+                         "checkpoints in fp32 (no refit); the fp16 rows stay in the registry and are named in "
+                         "extra.supersedes")
     a = ap.parse_args(argv)
     if set(a.seeds) - {0, 1, 2}:
         raise SystemExit("the registered seeds are 0, 1 and 2")
+    if a.rescore_fp32 and a.stage != "eval":
+        raise SystemExit("--rescore-fp32 re-scores saved checkpoints and needs --stage eval: there is no refit "
+                         "(lead ruling 2026-11-12, item 1)")
     stamp.require_stamp(f"v2 neural arm {a.arm} (stage {a.stage})")
     on_gpu = str(a.device).startswith("cuda")
     job = (lambda nm: LA.gpu_job(nm, gpu_block(a), gpu_budget(a))) if on_gpu else (lambda nm: contextlib.nullcontext())

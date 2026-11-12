@@ -133,6 +133,10 @@ def check_artifacts(freeze: dict) -> dict:
     if S.verify_sums(root) != freeze["weights_sha256"].get("comparators"):
         raise SystemExit(f"{root}: SHA256SUMS is not the frozen comparator set")
     bundle = S.load_pickle(root / "bundle.pkl")
+    have = sorted({n for t in bundle["claim_targets"] for n in bundle.get("descriptive", {}).get(t, {})})
+    if sorted(sm.get("descriptive", [])) != have:
+        raise SystemExit(f"sealed_models['descriptive'] is {sorted(sm.get('descriptive', []))}, the comparator "
+                         f"bundle holds {have} (§6.4 descriptive block)")
     schemes = {"comparators": bundle["fit_scheme"]}
     import torch
 
@@ -243,6 +247,8 @@ def long_tables(df: pd.DataFrame, feats: dict, cells: dict, preds: dict, meta: d
              "year": pd.to_datetime(df["date"]).dt.year.to_numpy(int), "added": added,
              "n_context": (np.asarray(feats["cidx"]) >= 0).sum(1), **meta}
     nan = np.full(n, np.nan)
+    desc_names = sorted({k[len(S.DESC_PREFIX):] for v in preds["cmp"].values() for k in v
+                         if k.startswith(S.DESC_PREFIX)})            # exactly the bundle's §6.4 comparators
     tabs = {c: [] for c in cells}
     for j, t in enumerate(targets):
         drop = added if t in base else np.zeros(n, bool)                   # §5: no added row under a base target
@@ -265,6 +271,8 @@ def long_tables(df: pd.DataFrame, feats: dict, cells: dict, preds: dict, meta: d
             col.update({qcol(model, lv): (v[:, ja] if ja is not None else nan) for lv, v in pr[1]["q"].items()})
         for c in S.CLAIM:
             col[CL.cmp_col(c)] = np.asarray(preds["cmp"].get(t, {}).get(c, nan), float)
+        for c in desc_names:                                 # §6.4 block; no claim path reads a "cmpd:" column
+            col[CL.desc_col(c)] = np.asarray(preds["cmp"].get(t, {}).get(S.DESC_PREFIX + c, nan), float)
         tab = pd.DataFrame(col)
         for cell, m in cells.items():
             tabs[cell].append(tab[has & m])
@@ -352,6 +360,18 @@ def descriptive_tables(tab: pd.DataFrame, cell: str, n_boot: int) -> pd.DataFram
     return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
 
 
+def descriptive_comparator_tables(tab: pd.DataFrame, cell: str, n_boot: int) -> pd.DataFrame:
+    """§6.4's descriptive comparator block (index algorithms, global median, MDN-GLORIA, MDN-official): reported
+    for every target and the small-lake stratum, never in a family and never a claim comparator."""
+    out = []
+    for t in sorted(tab["target"].unique()):
+        for stratum in ("all", "small_lake"):
+            d = CL.descriptive_comparators(tab, t, stratum=stratum, n_boot=n_boot)
+            if len(d):
+                out.append(d.assign(cell=cell))
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame()
+
+
 def interval_tables(tab: pd.DataFrame, cell: str, offsets: dict | None) -> pd.DataFrame:
     """Coverage and width of the mixture intervals of v1 and v2, raw and (when the freeze names validation-fitted
     offsets) split-conformal."""
@@ -398,10 +418,12 @@ def score(pred_dir: Path, freeze: dict, cells: dict, n_boot: int) -> dict:
     if (freeze.get("artifacts") or {}).get("conformal"):
         offsets = json.loads(resolve(freeze["artifacts"]["conformal"]).read_text())
     desc = [descriptive_tables(lake, cells["lake"], n_boot)]
+    dcmp = [descriptive_comparator_tables(lake, cells["lake"], n_boot)]
     ints, cen = [interval_tables(lake, cells["lake"], offsets)], [censored_table(lake, cells["lake"])]
     if nonlake.is_file():
         nl = pd.read_parquet(nonlake)
         desc.append(descriptive_tables(nl, cells["nonlake"], n_boot))
+        dcmp.append(descriptive_comparator_tables(nl, cells["nonlake"], n_boot))
         ints.append(interval_tables(nl, cells["nonlake"], offsets))
         cen.append(censored_table(nl, cells["nonlake"]))
     labels = {name: [{"target": t, "arm": a, "label": f"{CL.label_scope(primary)}",
@@ -412,11 +434,15 @@ def score(pred_dir: Path, freeze: dict, cells: dict, n_boot: int) -> dict:
                "n_labels": int(sum(len(v) for v in labels.values())),
                "n_hypotheses": {k: f["n_hypotheses"] for k, f in fam.items()},
                "under_powered": {k: sorted({t for (t, _), e in f["endpoints"].items() if not e["confirmatory"]})
-                                 for k, f in fam.items()}}
+                                 for k, f in fam.items()},
+               "descriptive_block": {"rule": CL.DESCRIPTIVE_BLOCK, "models": list(LK.DESCRIPTIVE_MODELS),
+                                     "sealed": sorted(sm.get("descriptive", [])), "claim_comparator": False,
+                                     "in_holm_family": False}}
     return {"summary": summary,
             "tables": {"endpoints": pd.concat([e1, e2], ignore_index=True),
                        "members": pd.concat([m1, m2], ignore_index=True),
                        "descriptive": pd.concat(desc, ignore_index=True),
+                       "descriptive_comparators": pd.concat(dcmp, ignore_index=True),
                        "intervals": pd.concat(ints, ignore_index=True),
                        "censored": pd.concat(cen, ignore_index=True)}}
 
@@ -465,6 +491,14 @@ def register_scores(res: dict, freeze: dict, cells: dict, out_dir: Path) -> int:
                     target=r["target"], split=f"{LOOK} {r['cell']} / {r['stratum']} (descriptive)",
                     n=int(r["n_common"]), is_baseline=str(r["model"]).startswith(LK.COMPARATOR_PREFIX),
                     notes="descriptive (§6.4)", **common)
+        n += 1
+    dc = res["tables"]["descriptive_comparators"]
+    for r in (dc[dc["model"].notna()].to_dict("records") if len(dc) else []):
+        _log_result(model=r["model"], metric="mdsa", value=float(r["mdsa"]), ci_low=float(r["mdsa_ci_low"]),
+                    ci_high=float(r["mdsa_ci_high"]), ci_method="role-block cluster bootstrap (percentile)",
+                    target=r["target"], split=f"{LOOK} {r['cell']} / {r['stratum']} (descriptive block)",
+                    n=int(r["n_common"]), is_baseline=True, notes=CL.DESCRIPTIVE_BLOCK,
+                    extra={"block": "descriptive", "claim_comparator": False, "in_holm_family": False}, **common)
         n += 1
     for r in res["tables"]["intervals"].to_dict("records"):
         if r["n"]:

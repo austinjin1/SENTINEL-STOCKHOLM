@@ -156,6 +156,17 @@ def fit_window(dates, ti: np.ndarray, h: int) -> dict:
 
 # ----------------------------------------------------------------------------------------------- networks
 
+def f03_counts(ten, tsi, tti, esi, eti) -> dict:
+    """Counts of the F-03 blanking on the rows of a network run (lead ruling of 2026-11-12)."""
+    out = {"rule": "input of variable u blanked where issue day < end of u's reference window"}
+    for name, (si, ti) in (("fit", (tsi, tti)), ("es", (esi, eti))):
+        ok = ten.usable(si, ti)
+        out[name] = {"n_rows": int(si.size), "n_rows_blanked": int((~ok).any(axis=1).sum()),
+                     "n_cells_blanked": int((~ok).sum()),
+                     "blanked_per_variable": {v: int(n) for v, n in zip(ten.variables, (~ok).sum(axis=0)) if n}}
+    return out
+
+
 def run_net(a, data, prod, out_dir, t0) -> int:
     import torch
 
@@ -207,7 +218,8 @@ def run_net(a, data, prod, out_dir, t0) -> int:
                              "stage2": {"name": "AdamW", "lr": cfg2.lr, "weight_decay": cfg2.weight_decay,
                                         "max_epochs": cfg2.max_epochs, "patience": cfg2.patience}},
                "nwp_stat_n": ten.nwp_stat_n, "tensor_variables": list(ten.variables),
-               "cross_site_constants": "fit sites"})
+               "cross_site_constants": "fit sites", "scale_floor_source": ten.floor_source,
+               "f03_blanking": f03_counts(ten, tsi, tti, esi, eti)})
     ck1, ck2 = out_dir / "stage1", out_dir / "stage2"
     budget = lambda: 95 - (time.time() - t0) / 60  # noqa: E731
     if not (ck1 / "DONE").exists():
@@ -319,6 +331,7 @@ def _gbm_variables(a, data, prod, out_dir, cfg, proc, store_root, common, parity
             common.save_forecast(f, model=name, rows=r, q=m.predict_rows_nwp(data, v, r, x), horizons=HORIZONS,
                                  meta={"fold": k, "oof": True, "nwp_lead1_share": share})
         dg.write_text(json.dumps({"diag": diag, "feature_columns": m.feature_columns, "held_rows": r is not None,
+                                  "f03_scale_floor_sites": m.scale_floor_sites.get(v),
                                   "minutes": round((time.time() - t1) / 60, 1)}, indent=1, default=str))
         for h in HORIZONS:                         # boosters are not needed after the OOF forecast
             for store in (m.qmodels, m.smodels, m.models):
@@ -329,6 +342,7 @@ def _gbm_variables(a, data, prod, out_dir, cfg, proc, store_root, common, parity
         log(f"{len(diags)} of {len(scored)} variables done")
         return 0
     rows = {f"{v}|h{h}": d for v, dv in diags.items() for h, d in dv["diag"].items()}
+    blanking = {v: dv.get("f03_scale_floor_sites", {}) for v, dv in diags.items()}
     fw = {key: {kk: d.get(kk) for kk in ("fit_issue_min", "fit_issue_max", "fit_target_max")}
           for key, d in rows.items()}
     parity.record(f"cv_{tag_of(a)}_f{k}", data=data, use="cv", arm=arm, config=cname, fold=k, fit_sites=fit,
@@ -340,6 +354,8 @@ def _gbm_variables(a, data, prod, out_dir, cfg, proc, store_root, common, parity
                          "gbm_ruling": D.GBM_SETTINGS["ruling"], "device": cfg.device,
                          "device_settings": D.GBM_SETTINGS["device_settings"],
                          "gbm_processes": GR.read_processes(store_root), "store_root": str(store_root),
+                         "f03_blanking": {key: d.get("blanked") for key, d in rows.items()},
+                         "f03_scale_floor_sites": blanking,
                          "rows_per_variable_horizon": {key: {kk: d.get(kk) for kk in (
                              "n_fit_total", "n_fit", "max_fit_rows", "n_es_total", "n_es", "es_max_rows",
                              "fit_rows_sha256", "es_rows_sha256", "n_residual_rows", "skipped")}

@@ -114,6 +114,7 @@ def _cmp_pred(df, targets):
         h = np.array([int(hashlib.sha256(f"{r}|{t}".encode()).hexdigest()[:6], 16) / 16 ** 6 for r in df["row_id"]])
         out[t] = {c: base + 0.2 * (k + 1) * (h - 0.5) for k, c in enumerate(CL.TRACK_N_COMPARATORS)
                   if c != "trophic_ols" or t in ("tp", "tn", "doc")}
+        out[t]["desc:global_median"] = np.full(len(df), 0.5)      # §6.4 descriptive block, never a claim comparator
     return out
 
 
@@ -161,11 +162,14 @@ def world(M, tmp_path_factory):
     claim7 = [t for t in targets if t in D.TARGETS or t in M.S.TRACK_N]
     croot = root / "cmp"
     croot.mkdir()
-    bundle = {"fit_scheme": cfg["fit_scheme"], "claim_targets": claim7, "targets": targets}
+    bundle = {"fit_scheme": cfg["fit_scheme"], "claim_targets": claim7, "targets": targets,
+              "descriptive": {t: {"global_median": {"meta": {"median_log10": 0.5}, "file": None}} for t in claim7},
+              "descriptive_block": CL.DESCRIPTIVE_BLOCK}
     (croot / "bundle.pkl").write_bytes(pickle.dumps(bundle))
     cp = _cmp_pred(df, claim7)
     val = pd.concat([pd.DataFrame({"target": t, "cell": "valxany_lake", "row_id": df["row_id"].astype(str),
-                                   **{CL.cmp_col(c): cp[t].get(c, np.nan) for c in M.S.CLAIM}}) for t in claim7])
+                                   **{CL.cmp_col(c): cp[t].get(c, np.nan) for c in M.S.CLAIM},
+                                   "cmpd:global_median": cp[t]["desc:global_median"]}) for t in claim7])
     val.to_parquet(croot / "val_rows.parquet", index=False)
     (croot / "SHA256SUMS").write_text("".join(
         f"{hashlib.sha256((croot / n).read_bytes()).hexdigest()}  {n}\n" for n in ("bundle.pkl", "val_rows.parquet")))
@@ -173,7 +177,8 @@ def world(M, tmp_path_factory):
     arm_spec = {"arm": ARM_NAME, "root": str(root / "nets")}
     cand = {"artifacts": {"v1": {"satwq_checkpoints": ckpts, "fitted_baselines": None, "blend_with": None},
                           "v2": arm_spec, "track_n": dict(arm_spec), "comparators": {"root": str(croot)}},
-            "sealed_models": {"v1_networks": 2, "v2": True, "track_n": True, "comparators": list(M.S.CLAIM)},
+            "sealed_models": {"v1_networks": 2, "v2": True, "track_n": True, "comparators": list(M.S.CLAIM),
+                              "descriptive": ["global_median"]},
             "weights_sha256": weights, "v1_weights_sha256": v1w}
     cfile = root / "candidate.json"
     cfile.write_text(json.dumps(cand))
@@ -308,14 +313,24 @@ def test_dry_run_seals_scores_and_registers_nothing(M, world, sandbox):
     assert base["cmp:trophic_ols"].isna().all() and (tab["v2"].to_numpy() == tab["track_n"].to_numpy()).all()
     nl = pd.read_parquet(d / "predictions" / "cell_valxany_nonlake.parquet")
     assert len(nl) and not set(nl["row_id"]) & set(tab["row_id"])
+    assert tab["cmpd:global_median"].eq(0.5).all()                       # §6.4 block sealed beside the claim set
+    assert [c for c in tab.columns if c.startswith("cmpd:")] == ["cmpd:global_median"]
+    dc = pd.read_csv(d / "scores" / "descriptive_comparators.csv")
+    assert (dc["block"] == CL.DESCRIPTIVE_BLOCK).all() and not dc["claim_comparator"].any()
+    assert not dc["in_holm_family"].any() and set(dc["model"].dropna()) == {"cmpd:global_median"}
+    assert set(dc["stratum"]) == {"all", "small_lake"} and set(dc["cell"]) <= set(M.DRY_CELLS.values())
     s = json.loads((d / "scores" / "summary.json").read_text())
     assert s["dry_run"] == "t1" and s["assumed"] == ["test_s_primary_cell = all_rows", "every endpoint confirmatory"]
+    assert s["descriptive_block"] == {"rule": CL.DESCRIPTIVE_BLOCK, "models": list(LK.DESCRIPTIVE_MODELS),
+                                      "sealed": ["global_median"], "claim_comparator": False,
+                                      "in_holm_family": False}
     assert s["parity"]["v2"]["max_abs_diff_log10"] < M.PARITY_TOL and s["parity"]["comparators"]["n_rows"] > 0
     assert s["n_hypotheses"] == {"H1-S": 2, "H2-S": 6, "TrackN": 3, "small_lakes": 32}
     assert s["scope"] == "unseen lakes, archive years 2015–2023, scenes shared with training"
     assert s["n_labels"] == 0                                              # untrained networks beat no comparator
     e = pd.read_csv(d / "scores" / "endpoints.csv")
     assert set(e["analysis"]) == {"primary", "sensitivity"} and set(e["family"]) == set(CL.FAMILIES)
+    assert not e["comparator"].astype(str).str.contains("global_median").any()     # no descriptive in a family
     p = e[(e["analysis"] == "primary") & (e["family"] == "H1-S")]
     assert len(p) == 2 * 4 and np.isfinite(p["diff"]).all() and not p["label"].any()                 # untrained
     assert (p["p_holm"] == 1.0).all() and (p["divisor"] == 2).all()

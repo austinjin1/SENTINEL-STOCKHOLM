@@ -11,7 +11,7 @@
 - GPU use by both: lock helper, `SENTINEL_GPU_MIN_FREE_MB=10000`, ≤ 2 h per job; CPU: one heavy job per agent, ≤ 6 threads;
   disk: check `df` before any build, stop below 60 GB free.
 
-## SOTA levers (lever engineer; updated 2026-11-11 12:59 EST)
+## SOTA levers (lever engineer; updated 2026-11-12 01:10 EST)
 - **Pre-registration:** `docs/preregistration/hydromet_sota_protocol.md` v1.0 + §10 rows A1 (lead rulings: lever budget
   ≤ 8 EA-LSTM configs = C1a, C1b, C2a, C2b, C12 gated, lever 4 ≤ 3 gated; lever 3 retired; A* replaced by the arch-v2 budget),
   A2 (data-hygiene rules 1–5; rule 3 drops 2 USGS sites), A3 (lever 4 = one configuration C4a, defined before any lever
@@ -35,6 +35,43 @@
   predict|score` refuse, and **nobody opens the val-cell prediction files that the training scripts write at the end of a fit
   or joins them to labels** (lead, 15:12 EST: the write step stays, the files are not deleted). Inner-split rows continue
   (`inner --register`).
+- **Joint validation step (Step A) — procedure FIXED by the lead, step NOT released (2026-11-12 01:04 EST).** Ruling
+  `docs/preregistration/hydromet_joint_val_lead_ruling_20261112.md` (0444, sha256 `5dd453a5…123c`, registry row
+  `1d0ecb11990f`, `M6-hydromet` / `hydromet_sota/lead_joint_val_ruling`, 2026-11-12T06:03:07Z; `releases_step` false).
+  It rules on my procedure document
+  `scratchpad/sota/joint_scoring_procedure.md` (sha256 `ee328554…0357`, cited in the ruling and in the registry row, so
+  that file is left unedited); **where the two differ the ruling wins**, as does the ruling over any lead message.
+  In force: (1) `HOLD_VAL_SCORING` stays and comes off only by a separate dated lead message — the ruling is not that
+  message; (2) Step A is **one invocation** over the lever AND arch-v2 prediction directories, a lever-only run is not
+  authorised now or later (the cell-entry rule makes the row set a function of the model set), and it cannot run before
+  the arch-v2 arms have validation predictions on disk and their own release; (3) the lead fixes the model set in
+  writing before the run — neither engineer picks it at the prompt, and a changed set is a new invocation with a new
+  ruling, both sets' rows kept; (4) I run it (the scorer is mine) and read the arch-v2 **prediction** files only — no
+  checkpoint, inner table or run record of that workstream; (5) every number is descriptive (the cell was selected on in
+  six cycles) — no label, no "state of the art" wording, the `split` string stays; (6) every table carries an
+  **input-set column** and every write-up says in words that the compared models do not see the same inputs (arch-v2 =
+  v2 US input set, levers = v1 inputs + upstream forcings): same rows and same metric code are the claim, same inputs
+  are not; (7) the §6 refusals are conditions of the authorisation, the GBM-bag gain rows stay beside each
+  configuration, and the measured wall time goes into the record (25–45 min is an estimate only);
+  (8) **track N is NOT in this step** — it keeps its own hold and gets its own ruling.
+  **Scorer built to that form (2026-11-12 01:10 EST; prepared before the release at the lead's request, 01:05 EST).**
+  `scripts/eval/sota_hydromet_score.py` (sha256 before `9ec79b9d…9e11`, after **`6b394fc2…c9ab`**; not a snapshot file,
+  no fit touched, nothing run against a real prediction file): `val` now means Step A and takes
+  `--model-set <lead-written JSON under docs/preregistration/> --model-set-sha256 <sha from the release message>`
+  plus optional `--dirs`. `--configs` is gone, so no hardcoded comparator list and no config path can add a model.
+  `load_model_set()` refuses a missing file, a sha256 other than the stated one, an entry without a name / prediction
+  directory / input set, a duplicate name, a named directory that does not exist, and any `--dirs` path the file does
+  not name; a relative directory is read under `RUNS_ROOT`. `input_set_map()` gives every scored model its input set
+  from the file only — a seed ensemble inherits its members' set, and a mixed set or a member outside the set is a hard
+  failure, never a blank cell. Each lever configuration is compared with its own GBM bag, its own physics member(s),
+  the GBM-bag gain row, and `joint:<name>` for every other model of the set (the arch-v2 arms among them). Tables and
+  rows carry `input_set`, `comparator_input_set` and `same_inputs`: `site_metrics_val.parquet`, `summary_val.csv`,
+  `parity_val.csv`, the printed table, and the `M6SOTA/val_v1` registry extra (also `model_set_sha256`,
+  `prereg_snapshot_row`, `wall_time_min`). `model_set_used.json` records the set, its sha, the models scored, anything
+  found in a named directory but not in the set, and the **measured** wall time; the 25–45 min figure is printed as the
+  estimate it was. Tests `tests/test_hydromet_sota_score.py` (sha256 `cb6e2ce1…2d4b`): 11 pass, one per refusal above
+  (including a directory outside the set and the hold check), on synthetic directories only; 45 pass with
+  `test_hydromet_sota_{ea,parity}.py` and `test_reserved_loaders.py`.
 - **Code (unhashed; signatures kept stable for the arch-v2 engineer):** `sentinel/hydromet_sota/{sites,data,lstm,gbm,physics,runner,ea,ea_geo,ea_data,ea_split}.py`;
   `scripts/data/sota_hydromet_{build_lever_data,ea_build,ea_forcing}.py`; `scripts/train/sota_hydromet_{lstm,gbm,physics,make_c12}.py`;
   `scripts/eval/sota_hydromet_{score,trackn}.py`; `configs/hydromet_sota/C*.yaml`; tests `tests/test_hydromet_sota_{lstm,parity,ea}.py`
@@ -91,12 +128,51 @@
     Results are registered by hand with `sota_hydromet_score.py inner --register` (idempotent). C12 and lever 4 are gated,
     not automated.
 
-## EA build: what is ready and where (lever engineer; for the arch-v2 engineer — read-only consumers; updated 2026-11-10 15:12 EST)
+## EA build: what is ready and where (lever engineer; for the arch-v2 engineer — read-only consumers; updated 2026-11-12 03:57 EST)
 - **Reservation:** nothing dated ≥ 2023-10-01 is requested or stored (`sentinel/hydromet_sota/ea.py::RESERVED_FROM`; every parsed
   row checked). Test-role groups become fully reserved when `docs/preregistration/hydromet_ea_split.json` is frozen (not yet).
+- **Critical path (lead, 2026-11-12 01:05 EST):** the ERA5/Open-Meteo forcing pull runs at its own 40 % politeness cap
+  against a public API (~300 requests per 24 h window, 300 of 2,416 done, about a week to go). **At this rate the
+  forcings, not the lead's stamped T-E entry, are the critical path for track T-E**, and the lead writes that entry
+  knowing the data arrive about a week later; the delay is not a hold on the science. **Do not stop the pull and do not
+  raise the cap** — being a nuisance to a data provider is not a trade the lead will make, and a provider-side block
+  would cost far more than a week. PID at the time of writing 2216143; log `logs/ea_forcing_pull.out`.
 - **On hold by the lead (rulings §2.4):** T-E is stamped by reference only. **No England reading is QC-summarised, aggregated,
   fitted or scored by anyone** until the lead stamps the T-E entry and runs the split writer once himself. Order afterwards:
   M6 split freeze → M1's draw (`docs/preregistration/sonde_ea_split.json`, exists even if empty) → first M6 England fit.
+- **The four open England items are RULED (2026-11-12 03:57 EST).** `docs/preregistration/hydromet_ea_lead_rulings_01.md` (0444,
+  sha256 `279af8b2…e957`, registry row `c54aa0c085a0`, `M6-hydromet` / `hydromet_ea/lead_rulings_01`,
+  2026-11-12T08:51:17Z). Ruled deliberately early, with the data unseeable: no England reading touched, 0 `M6EA` rows,
+  no split file on disk. **It releases nothing** — T-E stays on hold and the split writer has not been run; where the
+  protocol and that file differ, the file wins.
+  - **E-1 (gate on an underpowered cell):** G-D1b is a **direction-only** gate on the zero-shot cell — the point
+    estimate decides, the interval is reported and carries no weight, and the gate can only **block**: it never
+    licenses a claim or contributes to a label. Wherever its outcome appears, G_eff (6.53 temperature / 6.18 DO), the
+    minimum of 8 and the words "below the power minimum; direction only" appear with it. The fine-tuned cell at
+    G_eff ≈ 3.1 decides **nothing, not even direction**; whether that arm proceeds is the lead's decision in writing.
+    The minimum of 8 is not lowered, and the test cell's **realised** G_eff inside the look (not the metadata 11.15 /
+    12.07) decides whether it is confirmatory.
+  - **E-2 (role tie-break):** confirmed as written — most closed role wins, test before val before train. It decides a
+    label on a closed station, never whether a station may be used. 0 stations today; if a later catalogue build makes
+    it bite, register the count and tell the lead **before any fit on that build** (the rule does not change, the
+    disclosure does). `ea_split.tie_break_stations()` counts them and the writer seals them as a non-core `tie_break`
+    extra, so the hashed core is untouched.
+  - **E-3 (M1 file contract):** confirmed with three conditions — M6 reads the contract fields and nothing else of M1's
+    reasoning; a violation is a hard failure, never a warning; an **empty `m1_test_groups` list is valid** and is not a
+    missing file. Lead addition: `hydromet_ea_split_sha256` ties the draw to one M6 split, so a rewritten M6 split makes
+    M1's file **invalid** and M1 draws again; M1's file must exist and verify before any England fit of any workstream.
+  - **E-4 (reach-distance rule):** approved as a **data-quality** rule (PROPOSED → APPROVED in §3), on four conditions:
+    symmetric in both domains or nothing; the drop counts in **every** T-E write-up, not only the registry (US FINAL
+    1,625 of 1,712 train-role and 279 of 300 val-role kept; 429 of 445 new USGS lever sites; 6,483 of 7,609 WQP); no
+    test-role and no M1-reserved location in the subset; `max_snap_m=1000` never overridden per run. `load_us_common`
+    now refuses a non-training-grade role or block, refuses any other `max_snap_m` unless `i_have_the_lead_ruling` is
+    passed, and records the kept/dropped counts in `data.info["us_common_snap"]` for the write-ups.
+  - **Protocol v1.1** (2026-11-12 03:57 EST; §3, §4, §5, §6 and the deviations table), sha256 **`317ca4e0…ef51`** (was `23e88d79…39eb`).
+    Code: `ea_split.py` `9c8941bb…4934`, `ea_data.py` `5327cd4b…345d`, `sota_hydromet_ea_build.py` `97ffc1f6…0195`.
+    Tests: 14 in `tests/test_hydromet_sota_ea.py` (`fb24ebb2…7b3a`), 48 with the score, parity and reserved files.
+    The metadata-only preview was re-run afterwards: the canonical core sha256 is **unchanged**
+    (`1395957e…0246`), as are all counts and `min_groups` cells — the rulings changed no hashed field.
+    New registry snapshot row **`0b9a1292f287`** (supersedes `b60e89141d7d`; 7 files; `check_snapshot` passes).
 - **Submitted for the stamp (15:11 EST):** `docs/preregistration/hydromet_ea_protocol.md` **v1.0**, sha256 23e88d79…39eb
   (snapshot row `b60e89141d7d`). Split rule (S = 0.50, ruled) in ONE module, `sentinel/hydromet_sota/ea_split.py`: canonical
   core (`CORE_KEYS`, incl. salt / share_test / share_val / pins), `core_sha256`, `verify` / `load` (re-draws the roles; never

@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-11 21:01 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 03:13 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -44,6 +44,38 @@
   13:19 EST for approval, implement with the first `CODE PIN CHANGE` entry; B-5 `synthetic.py` stays unpinned; B-6
   five dedicated tests — DONE 13:20 EST (guard test file 29 passed; full arch-v2 set 139 passed, 0 failed, 13:22 EST).
 - `docs/preregistration/hydromet_arch_v2_cpu_lead_ruling_20261111.md` (see "What is running").
+
+- **Lead answers of 2026-11-12 ~01:00 EST (binding versions go into the entry-3 rulings file):** (1) B-4 fit-code
+  class approved as proposed incl. `criterion.py`; addition: same-kind runs must agree on the labels that decide
+  their own output (stacks: `stack/*` + stack driver; gate evaluations: `gates.py`) — implement with the first
+  `CODE PIN CHANGE` entry. (2) No registry row for killed GBM attempts; the resource facts go into the entry: 4 guard
+  kills, 554 + 5,965 + 1,354 + 571 = 8,444 CPU s lost, member cached only on completion. (3) Start threshold load1
+  ≤ 42 (stop 48) — in effect 00:59:45 EST 2026-11-12 via `worker_load42.sh`. (4) Ablation (b) as stamped over
+  grab-form g1; the table text must say it is read against the no-grab claim configuration. (5) g1 grab-form refits
+  NOT run; any table showing g1 grab form states the figures are early-stopped inner ones. G-D1a reported as failed,
+  once, row `29ec9b38f6f1`; nobody re-reads the threshold. Entry-2 review: `append_with_lead_rulings`; items the
+  lead's files assigned to entry 2 (P totals etc.) move to **entry 3** (lead writes). **On the lead's word for the
+  append: run `launch/pause_queues.sh`, stop any launcher by PID, confirm to the lead that nothing is launching;
+  restart workers from the `*.rest` queues after the new stamp.** Not yet triggered.
+
+- **Entry-2 lead rulings** `docs/preregistration/hydromet_arch_v2_entry2_lead_rulings.md` (0444, sha256
+  `1d4fe733…aff12`, row `129fa226305d`, 2026-11-12 01:07 EST): E-1 entry 2 appended as drafted, later obligations
+  → entry 3; **E-2 B-2 enforced by a dedicated test, NOT by editing `gso_mt/runner.py`** (done:
+  `test_b2_closure_files_bind_at_the_confirmed_hashes`, 140 passed 01:11 EST; the code-pin record is never
+  rewritten); E-3 kill-rule record accepted, the 183-input cause is the normaliser fitted on the 20 smoke fit sites;
+  E-4 D2 released with nominal ρ·c_p, page citation in entry 3 (NIST WebBook / IAPWS-95 read 01:09 EST; proposal: no
+  pin change), learned depth / exchange scale never reported as physical; E-5 D2 grid only after the lead's written
+  word and only on the **no-grab** set; E-6 nothing launches during the append window. **Sequence:** finish the
+  no-grab seeds → stacks → `table --rescore` → tell the lead → `pause_queues.sh` + written confirmation → lead
+  appends entry 2 and stamps → row id → resume queues → D2 grid opens (no-grab).
+- **Entry-3 draft written** 01:11 EST: `docs/preregistration/hydromet_arch_v2_entry3_draft.md` (CPU ruling §3 quoted
+  byte for byte, P chain figures, worker kills — five, 23,133 CPU s — and the 00:59:45 threshold change, B-6/B-2
+  tests, B-4 class list, ρ·c_p citation, D1/G-D1a state, E-3/E-5). Lead's answers of 01:14 EST carried in:
+  ρ·c_p stays 4.184e6, **nominal**, no pin change (NIST/IAPWS-95 citation, 20 °C product, 0–30 °C range, 0.18 %
+  absorbed by learned `exchange_scale`/`depth_ref_m`; never reported as physical); the five-kill total 23,133 CPU s
+  (~6.5 core-hours) stated next to C-2 — **a sixth kill is reported at once**; E-2 discharge by the B-2 test with
+  the reason the four labels are NOT in `code_pin_targets()`. **Not final:** §9 (stacks, table) is filled when
+  those runs end; then re-hash and send the sha256 to the lead for the independent review.
 
 ## Order of work (entry-1 rulings §3) — where we are
 1. Batch of edits (F1, F4, F6, F9, release record, code-pin check) — DONE 2026-11-10 ~20:30 EST.
@@ -116,7 +148,27 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
   (15:04 EST) whether to hold cpu2 until P ends or to allow a stricter start threshold. After the gate failed the
   no-grab GBM forms became the critical path (stack members), so cpu2 was restarted 16:31 EST at load1 35.7 (worker
   PID 2869325) within C-2 with `q_cpu2.txt` reordered: g1_nograb_s0–2, g2_nograb_s0–2, then g1/g2_sel_s1–2.
-  **Fourth guard kill 16:36:25** (load1 48.06). Restarted 20:26:18 EST at load1 26.6, worker PID 2920899. No GBM no-grab seed exists yet; each job ~1.5–2 h. Note for the lead: the host's load oscillates 38–51 from other
+  **Fourth guard kill 16:36:25** (load1 48.06). Restarted 20:26:18 EST at load1 26.6, worker PID 2920899. `g1_nograb_s0` DONE 21:43 (77 min, 23,000 CPU s).
+- Third worker `cpu3` (`worker_load.sh cpu3 q_cpu3.txt`, PID 2948677) started 21:44:40 at load1 14.5 under C-2 (two
+  M6 CPU jobs at once now that P's worker is gone): G2 jobs g2_nograb_s0–2, g2_sel_s1–2; `q_cpu2.txt` cut at cpu2's
+  consumed byte and now holds g1_nograb_s1–2, g1_sel_s1–2. Logs `launch/cpu2.log`, `launch/cpu3.log`.
+- 2026-11-12 00:59 EST: g1_nograb s0–2 and g2_nograb_s0 done; cpu2 on `g1_sel_s1` (since 00:14), cpu3 on
+  `g2_nograb_s1` (since 00:00). Both queues cut after the current job; chains `chain_cpu2b.sh` (PID 3007994 →
+  `worker_load42.sh cpu2b q_cpu2b.txt`: g1_sel_s2, g2_sel_s2) and `chain_cpu3b.sh` (PID 3008000 → cpu3b
+  `q_cpu3b.txt`: g2_nograb_s2, g2_sel_s1) start when the old workers exit. Then stacks + `table --rescore`.
+- 01:06:22 **fifth guard kill** (cpu2, g1_sel_s1, load1 48.07, 14,689 CPU s lost; the stop rule at 48 is
+  unchanged); cpu2 exited, chain started `cpu2b` (`worker_load42.sh`, start ≤ 42) on g1_sel_s2 at 01:07:03;
+  g1_sel_s1 re-queued at the end of `q_cpu2b.txt`. cpu3 (PID 2948677) on g2_nograb_s1 since 00:00:12.
+- 02:50 g1_sel_s2 done; 02:55 g2_nograb_s1 done (cpu3 queue finished); cpu2b on g2_sel_s2 since 02:50:34.
+  **03:08:15 SIXTH guard kill** (cpu3b, g2_nograb_s2, load1 48.47, 1,627 CPU s; total 24,760). Not restarted —
+  reported to the lead 03:10 with the proposal: kill cpu2b's grab-form job by PID and run g2_nograb_s2 as the one
+  M6 CPU job (no second worker, no guard), then stacks and table. **Lead 03:13 EST: approved; ruling C-2
+  WITHDRAWN** (delivered 5 of 6 no-grab seeds; cost 24,760 CPU s ≈ 6.9 core-hours; load premise lapsed, benefit
+  nil). **Never start a second M6 CPU worker again without a new written ruling.** Executed 03:10:32: g2_sel_s2
+  killed by PID (3081896; 3,155 CPU s), re-queued in `launch/q_cpu5_grab.txt` (g2_sel_s2, g2_sel_s1, g1_sel_s1 —
+  start only after the append/resume, one at a time). Single unguarded worker `launch/worker.sh cpu4 q_cpu4.txt`
+  started 03:11: g2_nograb_s2 → stack_d3 → stack_ref → stack_ref_w → table_rescore (logs `launch/cpu4.log`,
+  `launch/<job>.out`). GPUs 0 and 1 are reserved for SENTINEL-Lite's comparator re-score: leave them alone. Note for the lead: the host's load oscillates 38–51 from other
   workstreams, so a stricter START threshold (e.g. ≤ 42) at the next restart would waste less; stop stays at 48. Queue: G1/G2 seeds 1–2 and no-grab forms (10 jobs). Log
   `launch/cpu2.log` (with `cpu_s` per process). If it stops on load (rc 6 in the log), restart it by hand when load1
   ≤ 48; it never runs a finished job twice (drivers return "already done").

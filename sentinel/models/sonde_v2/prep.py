@@ -250,6 +250,39 @@ def reference_window(cube, *, days: int = REF_DAYS, min_obs: int = REF_MIN_OBS, 
     return mean, std, start
 
 
+def window_end(data) -> np.ndarray:
+    """(S, V) first issue index whose own reference window lies wholly in the past = ``ref_issue_start`` −
+    ``REF_EMBARGO`` (the window covers first … first + REF_DAYS − 1). Huge where there is no climatology."""
+    if data.ref_issue_start is None:
+        raise RuntimeError("reference-window issue rule not built (apply_reference_window_climatology)")
+    return np.asarray(data.ref_issue_start) - REF_EMBARGO
+
+
+def clim_usable(data, si, ti, variables=None) -> np.ndarray:
+    """(n, len(variables)) bool: may the climatology-derived inputs of each variable be used for the rows
+    (si, ti)? True where the row's issue day is at or after the end of THAT variable's reference window, so no
+    observation of a later day entered the mean/std that normalise it (lead ruling of 2026-11-12 on F-03: a
+    730-day window may end inside the val block, and the val-block observations of a variable must not reach the
+    inputs of a fit through its own anomaly). A variable without a climatology is never usable (its anomaly is
+    NaN anyway). The variable's own forecast rows are stricter still: ``issue_ok`` adds ``REF_EMBARGO`` days."""
+    cube = data.cube
+    jj = [cube.var_index(v) for v in (variables if variables is not None else cube.variables)]
+    we = window_end(data)[:, jj]
+    return np.asarray(ti, dtype=np.int64)[:, None] >= we[np.asarray(si, dtype=np.int64)]
+
+
+def window_ends_in_train_block(data) -> np.ndarray:
+    """(S, V) bool: this site-variable has a climatology and its reference window ends inside the TRAIN block, so
+    no value of the val block entered it. Cross-site constants pooled over sites (the GBM scale floor, the
+    network scale floors) are computed from these site-variables only (same lead ruling)."""
+    import pandas as pd
+
+    from sentinel.data.sonde_splits import TIME_BLOCKS
+
+    te = int(np.searchsorted(data.cube.dates, pd.Timestamp(TIME_BLOCKS["train"][1]), side="right"))
+    return (window_end(data) <= te) & (np.asarray(data.ref_issue_start) < NEVER)
+
+
 def reference_window_climatology(cube, **kw) -> tuple[np.ndarray, np.ndarray]:
     """(mean, std) of :func:`reference_window`."""
     return reference_window(cube, **kw)[:2]

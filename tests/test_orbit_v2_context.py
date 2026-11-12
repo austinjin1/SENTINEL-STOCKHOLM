@@ -281,6 +281,37 @@ def test_pin_covers_exactly_the_two_stores(tmp_path):
     assert not (tmp_path / "pin2").exists()
 
 
+def test_pin_withholds_the_chip_id_of_a_protected_row(tmp_path):
+    """L-03: the pin names no protected chip id; the withheld part is fixed by a count and a sha256, and the pin
+    folder sits inside the cache so the artefact audit covers it."""
+    import hashlib
+
+    idx, shard_file, _ = _pin_fixture(tmp_path)
+    prot = ["wqp:w1", "aquacorr:a2"]
+    chips, rec = CX.build_pin(idx, prot, shard_file=shard_file, created="t", log=lambda *a: None)
+    assert not (tmp_path / "pin").exists()                                  # build_pin writes nothing
+    full = set(chips["store"].astype(str) + ":" + chips["store_chip_id"].astype(str))
+    assert full == {"aquacorr:a0", "aquacorr:a1", "wqp:w0"} and not full & set(prot)
+    w = rec["withheld_protected_chip_ids"]
+    assert w["n"] == 2 and w["by_store"] == {"aquacorr": 1, "wqp": 1}
+    assert w["sha256"] == hashlib.sha256(b"aquacorr:a2\nwqp:w1\n").hexdigest()
+    assert rec["n_chips"] == {"aquacorr": 2, "wqp": 1} and rec["chips_sha256"] is None
+    assert sorted(rec["shard_sha256"]) == ["aquacorr/s0.npz", "wqp/s0.npz"]  # a withheld chip's lone shard is not pinned
+    d = CX.pin_dir(tmp_path / "cache")
+    assert d == tmp_path / "cache" / CX.PIN_DIR and CX.PIN_DIR == "context_store_pin"
+    out = CX.write_pin(d, chips, rec, log=lambda *a: None)
+    assert out["chips_sha256"] and out["withheld_protected_chip_ids"] == w
+    back, brec = CX.load_pin(d)
+    assert back.equals(chips) and brec == out
+    with pytest.raises(CX.ContextError, match="made once and never replaced"):
+        CX.write_pin(d, chips, rec)
+    kept, counts = CX.apply_pin(pd.DataFrame({"store": ["wqp", "wqp"], "store_chip_id": ["w0", "w1"],
+                                              "shard": ["s0.npz", "s0.npz"]}), chips)
+    assert kept["store_chip_id"].tolist() == ["w0"] and counts["n_not_in_pin_dropped"] == 1   # protected chip: not in
+    empty = CX.withheld_record([])
+    assert empty["n"] == 0 and empty["by_store"] == {} and empty["sha256"] == hashlib.sha256(b"").hexdigest()
+
+
 def test_pin_excludes_later_chips_and_other_stores(tmp_path):
     idx, shard_file, _ = _pin_fixture(tmp_path)
     chips = CX.pin_table(idx)
