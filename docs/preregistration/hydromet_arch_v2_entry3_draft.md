@@ -280,6 +280,15 @@ Labels exactly as `code_pin_targets()` names them, plus the four B-2 files (whic
 
 ### 9. Stacks and the inner table (to be filled before this draft is final)
 
+_Two defects found on 2026-11-12 when this step was first run, both reported to the lead at once and both in
+code-pinned files; neither produced a row or an artefact: (a) 06:21:58 `stack_d3` refused the no-grab GBM members
+(`stack/build.py` `load_member` aligns a member's hour-resolved predictions to the stack's grab set, which is empty
+in the no-grab form); (b) 06:29:24 `table --rescore` found that `d1_abl_indep_s2` registers the numbers of epoch 8
+while its saved state is epoch 2 (`gso_mt/trainer.py` reports `argmin(J)`, but keeps `best_state` only on an
+improvement above min_delta = 1e-4; the two epochs differ by 8e-5 in J). Replaying the gating on every finished
+neural run (23) shows this one run affected and no other; the gate, the selection, the references and the stack
+members are unaffected. The lead's rulings on both go here with the lines they require._
+
 _Not yet run: the stacks `d3`, `ref_stack` and `ref_stack_w` (label form nograb) wait for `g2_nograb_s1` and
 `g2_nograb_s2`; then `table --rescore`. This section is filled with their run names, rows, members, weights and the
 table's combined-runs audit before the draft is sent for review._

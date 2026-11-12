@@ -288,7 +288,8 @@ def test_pin_withholds_the_chip_id_of_a_protected_row(tmp_path):
 
     idx, shard_file, _ = _pin_fixture(tmp_path)
     prot = ["wqp:w1", "aquacorr:a2"]
-    chips, rec = CX.build_pin(idx, prot, shard_file=shard_file, created="t", log=lambda *a: None)
+    known = ["aquacorr:a0", "aquacorr:a1", "aquacorr:a2", "wqp:w0", "wqp:w1"]     # every chip classified
+    chips, rec = CX.build_pin(idx, prot, known, shard_file=shard_file, created="t", log=lambda *a: None)
     assert not (tmp_path / "pin").exists()                                  # build_pin writes nothing
     full = set(chips["store"].astype(str) + ":" + chips["store_chip_id"].astype(str))
     assert full == {"aquacorr:a0", "aquacorr:a1", "wqp:w0"} and not full & set(prot)
@@ -310,6 +311,60 @@ def test_pin_withholds_the_chip_id_of_a_protected_row(tmp_path):
     assert kept["store_chip_id"].tolist() == ["w0"] and counts["n_not_in_pin_dropped"] == 1   # protected chip: not in
     empty = CX.withheld_record([])
     assert empty["n"] == 0 and empty["by_store"] == {} and empty["sha256"] == hashlib.sha256(b"").hexdigest()
+
+
+def _big_index(tmp_path, n=200):
+    """A chip index large enough that one withheld chip stays under the G-02 tripwire."""
+    files = tmp_path / "stores"
+    idx = {"aquacorr": pd.DataFrame({"chip_id": [f"a{i}" for i in range(n)], "shard": "s0.npz"}),
+           "wqp": pd.DataFrame({"chip_id": [f"w{i}" for i in range(n)], "shard": "s1.npz"})}
+    for st, df in idx.items():
+        (files / st).mkdir(parents=True)
+        for sh in df["shard"].unique():
+            (files / st / sh).write_bytes(f"{st}/{sh}".encode())
+    return idx, (lambda store, shard: files / store / shard)
+
+
+def test_an_unclassified_chip_is_withheld_from_the_pin(tmp_path):
+    """G-02 fail-closed: a chip that was not positively classified as non-protected never enters the pin, and the
+    record says how many were withheld for which reason."""
+    idx, shard_file = _big_index(tmp_path)
+    everything = [f"{st}:{c}" for st, df in idx.items() for c in df["chip_id"]]
+    known = [i for i in everything if i != "aquacorr:a1"]                      # a1 cannot be classified
+    chips, rec = CX.build_pin(idx, ["wqp:w1"], known, shard_file=shard_file, log=lambda *a: None)
+    full = set(chips["store"] + ":" + chips["store_chip_id"])
+    assert "aquacorr:a1" not in full and "wqp:w1" not in full and len(full) == 398
+    w = rec["withheld_protected_chip_ids"]
+    assert (w["n"], w["n_protected"], w["n_unclassified"]) == (2, 1, 1) and "withheld" in w["fail_closed"]
+    assert rec["n_index_chips"] == 400 and rec["n_kept"] == 398
+    assert w["unclassified_fraction"] == 0.0025 and w["max_unclassified_fraction"] == CX.MAX_UNCLASSIFIED_FRACTION
+    assert "admitted with unknown status" in w["fail_closed"]                  # the asymmetry is stated
+    small, shard_small = _pin_fixture(tmp_path / "small")[:2]
+    none, _ = CX.build_pin(small, [], None, shard_file=shard_small, log=lambda *a: None)
+    assert len(none) == 5                                                      # no classification given: unchanged
+
+
+def test_a_large_unclassified_share_of_the_index_stops_the_build(tmp_path):
+    """G-02 tripwire (lead condition, 2026-11-12): a withheld chip is caution, a withheld slice of the store is a
+    defect pretending to be caution. The limit is a declared constant, not a bare number."""
+    assert CX.MAX_UNCLASSIFIED_FRACTION == 0.01
+    files = tmp_path / "stores"
+    idx = {"aquacorr": pd.DataFrame({"chip_id": [f"a{i}" for i in range(400)], "shard": "s0.npz"}),
+           "wqp": pd.DataFrame({"chip_id": [f"w{i}" for i in range(400)], "shard": "s0.npz"})}
+    for st in idx:
+        (files / st).mkdir(parents=True)
+        (files / st / "s0.npz").write_bytes(st.encode())
+    shard_file = lambda store, shard: files / store / shard                       # noqa: E731
+    everything = [f"{st}:{c}" for st, df in idx.items() for c in df["chip_id"]]
+    chips, rec = CX.build_pin(idx, [], everything[:-8], shard_file=shard_file, log=lambda *a: None)   # 8/800 = 1.0%
+    assert len(chips) == 792 and rec["withheld_protected_chip_ids"]["unclassified_fraction"] == 0.01
+    with pytest.raises(CX.ContextError, match=r"could not be classified, above the declared 1% limit"):
+        CX.build_pin(idx, [], everything[:-9], shard_file=shard_file, log=lambda *a: None)            # 9/800 > 1%
+    with pytest.raises(CX.ContextError, match="1.12%"):                           # the message states the share
+        CX.build_pin(idx, [], everything[:-9], shard_file=shard_file, log=lambda *a: None)
+    prot = everything[:400]                                                       # protected is not unclassified
+    kept, rec2 = CX.build_pin(idx, prot, everything, shard_file=shard_file, log=lambda *a: None)
+    assert len(kept) == 400 and rec2["withheld_protected_chip_ids"]["n_unclassified"] == 0
 
 
 def test_pin_excludes_later_chips_and_other_stores(tmp_path):

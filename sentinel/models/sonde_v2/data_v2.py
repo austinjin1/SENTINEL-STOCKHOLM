@@ -10,7 +10,9 @@
   perfect-prog observed weather + error model; "real" = archived forecasts for stage 2; "eval" = archived issued
   forecasts). Standardised with the finite TRAIN-block values of the fit sites of the first "train" registration;
   missing → masked. Registering a second product is a hard error.
-* Cross-site constants (scale floors, weather / static standardisation) come from the fit sites (``stat_sites``).
+* Cross-site constants (scale floors, weather / static standardisation) come from the fit sites (``stat_sites``);
+  the climatology-derived ones (scale floors, ``m_<v>`` / ``logs_<v>`` static standardisation) from those fit
+  site-variables whose reference window ends inside the train block only (F-03, F03-1).
 * Reference-window issue rule (lead ruling F): a target of variable v at issue day t is a label only if
   t ≥ ``data.ref_issue_start[s, v]``; :meth:`V2Tensors.labelled` gives the usable training rows per target set.
 * Deterministic future inputs per lead: clear-sky shortwave (0.75 × extraterrestrial), day length, DOY sin/cos.
@@ -68,7 +70,9 @@ class V2Tensors:
                  hourly: bool = False, utc_offset: dict | None = None, stat_sites: np.ndarray | None = None):
         """``stat_sites``: the fit sites. The cross-site constants of the frozen tensors (variable scale floors,
         weather and static standardisation) are then computed from these sites only (lead ruling L3), through a
-        role proxy handed to the unedited ``SondeTensors``; without it they come from the train-role sites."""
+        role proxy handed to the unedited ``SondeTensors``; without it they come from the train-role sites. The
+        two climatology-derived kinds of constant (floors, per-variable static standardisation) are computed here
+        from the clean site-variables and handed through ``frozen`` (F-03, F03-1)."""
         self.data = data
         self.L = L
         src, roles = data, ("train",)
@@ -79,13 +83,27 @@ class V2Tensors:
             roles = ("__fit__",)
         fz = frozen
         if frozen is None:
-            # F-03 ruling: the pooled variable scale floors are computed from the site-variables whose reference
-            # window ends inside the train block, so no val-block observation enters a cross-site constant. Every
-            # other cross-site constant of the frozen tensors comes from the fit sites through ``roles`` above.
-            fz = {"floor": self._clean_floor(data, src, roles, variables)}
+            # F-03 ruling and its F03-1 follow-up (independent review of 2026-11-12, lead ruling F-1): the two
+            # climatology-derived cross-site constants of the frozen tensors — the pooled variable scale floors
+            # and the per-variable static standardisation ``static_stats["m_<v>"]`` / ``["logs_<v>"]`` (mean and
+            # sd across sites of the site-level climatological mean and log scale) — are computed HERE from the
+            # site-variables for which ``prep.window_ends_in_train_block`` is True and handed to the unedited
+            # ``SondeTensors`` through ``frozen`` (``lstm.py`` consumes ``frozen["floor"]`` and the complete
+            # ``frozen["static_stats"]``). What is guaranteed, and by that predicate alone: no val-block
+            # observation enters either constant. The remaining cross-site constants (lat, lon, elev_m,
+            # log_drain_area_km2, ``sc_*`` and the weather standardisation) carry no climatology and come from the
+            # fit sites exactly as the frozen code computes them (``roles`` above).
+            # Excluding a site-variable from the POOLED statistics is not blanking it: a site-variable whose window
+            # ends in the val block keeps its own static columns in the tensors (standardised with the clean
+            # constants), and those columns are blanked row by row in :meth:`batch` through ``usable`` wherever the
+            # issue day precedes ITS window end — on all its train-block rows, in particular. Neither the exclusion
+            # nor the blanking changes the blanking of any other site-variable.
+            floor = self._clean_floor(data, src, roles, variables)
+            fz = {"floor": floor, "static_stats": self._clean_static_stats(data, src, roles, variables, floor)}
         self.st = SondeTensors(src, variables=variables, horizons=tuple(range(1, L + 1)), context=365,
                                frozen=fz, use_weather=use_weather, train_roles=roles)
         self.floor_source = None if frozen is not None else "reference windows ending in the train block"
+        self.static_stats_source = self.floor_source
         self.stat_sites = None if stat_sites is None else np.asarray(stat_sites)
         self.variables = self.st.variables
         lat = data.static["lat"].to_numpy(float)
@@ -115,6 +133,47 @@ class V2Tensors:
         with np.errstate(invalid="ignore"):
             floor = scale_floor_frac * np.nanmedian(cs, axis=(0, 1))
         return np.where(np.isfinite(floor), floor, 1e-3).tolist()
+
+    @staticmethod
+    def _clean_static_stats(data, src, roles, variables, floor) -> dict:
+        """The frozen tensors' complete ``static_stats`` (``lstm.py`` takes the whole dict from ``frozen`` or none
+        of it): ``lat``, ``lon``, ``elev_m``, ``log_drain_area_km2``, ``sc_*`` with the frozen formula over the
+        statistics sites (no climatology in them), and ``m_<v>`` / ``logs_<v>`` — mean and sd across sites of the
+        per-site climatological level ``m_site`` and log scale ``s_site`` (frozen formulas, ``lstm.py:106-110``,
+        with the same ``floor``) — over the statistics sites whose reference window for v ends inside the train
+        block (:func:`prep.window_ends_in_train_block`) only (F03-1). This chooses who defines the pooled scale; it
+        blanks nothing (see :meth:`batch`)."""
+        import warnings
+
+        from .prep import window_ends_in_train_block
+
+        cube = data.cube
+        vs = [v for v in variables if v in cube.variables]
+        jj = [cube.var_index(v) for v in vs]
+        sites = src.site_idx(roles)
+        st = data.static
+        out = {}
+        for c in ("lat", "lon", "elev_m", "log_drain_area_km2") + tuple(
+                c for c in st.columns if str(c).startswith("sc_")):
+            x = st[c].to_numpy(dtype=float)
+            xt = x[sites][np.isfinite(x[sites])]
+            out[c] = (float(xt.mean()), float(max(xt.std(), 1e-3))) if xt.size >= 3 else (0.0, 1.0)
+        cm = data.clim_mean[:, :, jj]
+        cs = data.clim_std[:, :, jj]
+        fl = np.asarray(floor, dtype=float)
+        with warnings.catch_warnings(), np.errstate(invalid="ignore", divide="ignore"):
+            warnings.simplefilter("ignore", RuntimeWarning)
+            m_site = np.nanmean(cm, axis=1)                                                      # (S, V)
+            s_site = np.sqrt(np.nanmean(cs ** 2 + (cm - m_site[:, None, :]) ** 2, axis=1))
+            s_site = np.maximum(s_site, fl[None, :])
+            logs_site = np.log(s_site)
+        clean = window_ends_in_train_block(data)[np.ix_(sites, jj)]                              # (n_sites, V)
+        for k, v in enumerate(vs):
+            for name, x in (("m", m_site[sites, k]), ("logs", logs_site[sites, k])):
+                xs = x[clean[:, k] & np.isfinite(x)]
+                out[f"{name}_{v}"] = (float(xs.mean()), float(max(xs.std(), 0.05))) if xs.size >= 3 else \
+                    ((float(xs.mean()), 1.0) if xs.size else (0.0, 1.0))
+        return out
 
     # ------------------------------------------------------------------ rows
     def usable(self, si: np.ndarray, ti: np.ndarray) -> np.ndarray:
@@ -240,8 +299,10 @@ class V2Tensors:
             nh = len(self.hourly_vars)                           # F-03: same blanking on the hourly channels
             for j, k in enumerate(self.hourly_vmap):
                 if k >= 0:
-                    xh[~ok[:, k], j] = 0.0
-                    xh[~ok[:, k], nh + j] = 0.0
+                    # channel j (level) and nh + j (observed) over EVERY hour of the blanked rows. The reviewed
+                    # code indexed ``xh[rows, j]``, i.e. hour j of every channel (F03-2 (ii) test, 2026-11-12).
+                    xh[~ok[:, k], :, j] = 0.0
+                    xh[~ok[:, k], :, nh + j] = 0.0
             out["x_hourly"] = xh
             out["has_hourly"] = has & (np.abs(xh).sum(axis=(1, 2)) > 0)
         return out

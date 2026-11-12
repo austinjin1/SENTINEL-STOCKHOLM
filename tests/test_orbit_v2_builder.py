@@ -8,7 +8,11 @@ column, no chip and nothing under the runs root is read or written."""
 
 import hashlib
 import importlib.util
+import json
+import os
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -18,7 +22,8 @@ from sentinel.models.orbit_v2 import devm as DM
 from sentinel.models.orbit_v2 import m7keys as M7
 from sentinel.models.orbit_v2 import targets as T
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "data" / "orbitv2_build_dev_v5m.py"
+REPO = Path(__file__).resolve().parents[1]
+SCRIPT = REPO / "scripts" / "data" / "orbitv2_build_dev_v5m.py"
 M = 1.0 / 111_195.0                      # one metre of latitude, in degrees
 
 
@@ -144,6 +149,201 @@ def test_main_refuses_the_build_before_it_reads_anything(B, tmp_path, monkeypatc
         B.main(["--mode", "keys"])
     for d in ("c", "c2", "c3"):
         assert not (tmp_path / d).exists()
+
+
+# ---------------------------------------------------- lead rulings 03: G-01, G-02, G-04 to G-07 (gate review fixes)
+
+def _retry_row(failed, rid="t1", lead=True):
+    return {"id": rid, "experiment": "orbit_arch_v2/dev_v5m_build_retry", "metric": "retry_released",
+            "extra": {"written_by": "lead" if lead else "m2", "failed_build_row": failed}}
+
+
+def test_a_build_row_is_released_only_by_a_lead_retry_row_that_names_it(B):
+    """G-07: a build row is never deleted; only a lead retry row releases it, the gate row cites it, and at most
+    three builds are ever spent."""
+    h = B.reviewed_hashes()
+    g, b1 = _gate_row(h), _build_row(rid="b1")
+    with pytest.raises(SystemExit, match=r"build rows \['b1'\] are registered and not released"):
+        B.require_build_gate(h, registry=[g, b1])
+    with pytest.raises(SystemExit, match="not released"):                       # a retry nobody signed
+        B.require_build_gate(h, registry=[g, b1, _retry_row("b1", lead=False)])
+    with pytest.raises(SystemExit, match="does not cite the released build rows"):   # released but not cited
+        B.require_build_gate(h, registry=[g, b1, _retry_row("b1")])
+    g2 = {**g, "id": "g2", "extra": {**g["extra"], "releases_build_rows": ["b1"]}}
+    row = B.require_build_gate(h, registry=[g, b1, _retry_row("b1"), g2])
+    assert row["id"] == "g2" and row["_builds_spent"] == 1
+    spent = [_build_row(rid=f"b{i}") for i in (1, 2, 3)]
+    g3 = {**g, "id": "g3", "extra": {**g["extra"], "releases_build_rows": ["b1", "b2", "b3"]}}
+    retries = [_retry_row(f"b{i}", rid=f"t{i}") for i in (1, 2, 3)]
+    with pytest.raises(SystemExit, match="dev_v5m route for this round has ended"):
+        B.require_build_gate(h, registry=[g, *spent, *retries, g3])
+    assert B.MAX_BUILDS == 3 and B.RETRY_EXPERIMENT == "orbit_arch_v2/dev_v5m_build_retry"
+
+
+def _worker(tmp_path):
+    w = tmp_path / "claim_worker.py"
+    w.write_text(
+        "import importlib.util, sys\n"
+        "from pathlib import Path\n"
+        f"spec = importlib.util.spec_from_file_location('b', {str(SCRIPT)!r})\n"
+        "B = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(B)\n"
+        "B.log = lambda *a: None\n"
+        "class A:\n"
+        "    mode, base_version, no_added, limit, sets = 'build', 'dev_v5', False, 0, ''\n"
+        "try:\n"
+        "    g, h, row = B.claim_value_reading_build(Path(sys.argv[2]), A(), registry_path=sys.argv[1])\n"
+        "    print('OK', row['id'])\n"
+        "except SystemExit as e:\n"
+        "    print('REFUSED', str(e).replace(chr(10), ' ')[:200])\n")
+    return w
+
+
+def test_two_concurrent_processes_leave_exactly_one_build_row(B, tmp_path):
+    """G-04: the gate check and the build row are one exclusive section."""
+    import subprocess
+
+    reg = tmp_path / "registry.jsonl"
+    reg.write_text(json.dumps(_gate_row(B.reviewed_hashes())) + "\n")
+    w = _worker(tmp_path)
+    env = {**os.environ, "SENTINEL_RUNS": str(tmp_path / "runs"), "OMP_NUM_THREADS": "1"}
+    procs = [subprocess.Popen([sys.executable, "-B", str(w), str(reg), str(tmp_path / f"out{i}")],
+                              stdout=subprocess.PIPE, text=True, env=env, cwd=str(REPO)) for i in (0, 1)]
+    outs = [p.communicate()[0].strip() for p in procs]
+    rows = [json.loads(line) for line in reg.read_text().splitlines()]
+    builds = [r for r in rows if r.get("experiment") == B.BUILD_EXPERIMENT]
+    assert len(builds) == 1, outs
+    assert sum(o.startswith("OK") for o in outs) == 1 and sum("REFUSED" in o for o in outs) == 1
+    assert "not released" in [o for o in outs if "REFUSED" in o][0]
+    assert (tmp_path / "runs" / "orbit" / B.BUILD_LOCK).exists()
+
+
+# ------------------------------------------------------------- main() to the first value read (G-01, G-05, G-06)
+
+def _base_table(n=40):
+    r = np.random.default_rng(0)
+    day = pd.to_datetime("2019-06-01") + pd.to_timedelta(np.arange(n) % 7, unit="D")
+    df = pd.DataFrame({
+        "row_id": [f"r{i}" for i in range(n)], "source": "wqp", "row_src_id": [f"p{i}" for i in range(n)],
+        "chip_store": "wqp", "chip_id": [f"c{i}" for i in range(n)], "site_id": [f"S{i % 5}" for i in range(n)],
+        "date": day, "sensing_time_utc": day.strftime("%Y-%m-%dT10:00:00Z"),
+        "item_id": [f"S2A_T10SEG_{i % 3}" for i in range(n)], "lat": 50 + 0.01 * np.arange(n), "lon": 10.0,
+        "waterbody": [f"L{i % 4}" for i in range(n)], "in_lake": True, "block": [f"b{i % 4}" for i in range(n)],
+        "role": np.where(np.arange(n) % 5 == 0, "val", "train"), "tblock": "train", "buffer_excluded": False,
+        "protected": False, "turbidity_fnu": np.nan})
+    for t in ("chla", "tss", "turbidity", "secchi"):
+        df[t] = r.uniform(1, 10, n)
+    return df
+
+
+@pytest.fixture
+def harness(B, tmp_path, monkeypatch):
+    """main() with every read, write and fit replaced: the flow and its order are real, the data are not."""
+    runs = tmp_path / "runs"
+    (runs / "orbit" / "cache" / "dev_v5").mkdir(parents=True)
+    (runs / "orbit" / "cache" / "dev_v5" / "table.parquet").write_bytes(b"x" * 1000)
+    monkeypatch.setattr(B.paths, "RUNS_ROOT", runs)
+    base = _base_table()
+    prot = pd.DataFrame({"source": "wqp", "row_id": [f"pr{i}" for i in range(120)],
+                         "row_src_id": [f"pp{i}" for i in range(120)], "chip_store": "wqp",
+                         "chip_id": [f"pc{i}" for i in range(120)], "site_id": [f"P{i}" for i in range(120)],
+                         "date": pd.to_datetime("2019-06-01"), "sensing_time_utc": "2019-06-01T10:00:00Z",
+                         "item_id": [f"S2A_T10SEG_{i % 3}" for i in range(120)],       # shared scenes on purpose
+                         "waterbody": "LP", "in_lake": True, "block": "pb", "role": "test", "tblock": "train",
+                         "buffer_excluded": False, "protected": True})
+    cand = pd.DataFrame({"chip_id": ["wqp:k0", "wqp:k1"], "store": "wqp", "store_chip_id": ["k0", "k1"],
+                         "shard": "s0.npz", "protected": False, "qc_ok": True, "waterbody": "L0",
+                         "in_lake": True, "block": "b0",
+                         "role": "train", "tblock": "train", "buffer_excluded": False,
+                         "date": pd.to_datetime("2019-06-01"), "aot": 0.1, "platform": "S2A", "lon": 10.0,
+                         "lat": 50.0})
+    calls = []
+    new_cols = {c: np.nan for c in B.DM.new_cols()}
+    monkeypatch.setattr(B.M7, "load_list", lambda *a, **k: pd.DataFrame({"m2_waterbody": []}))
+    monkeypatch.setattr(B, "c1_key_counts", lambda *a, **k: {"matched_and_removed": 0, "before": {"all": {}}})
+    monkeypatch.setattr(B, "aquacorr_unit_check", lambda: {t: {"unit_stated": False} for t in B.AQUACORR_UNIT_TARGETS})
+    monkeypatch.setattr(B.D, "load_dev", lambda v, **k: (base.copy(), {"refl": np.zeros((len(base), 8, 12))},
+                                                         {"n_rows_final": len(base)}))
+    monkeypatch.setattr(B, "aquacorr_protected_keys", lambda: prot.copy())
+    monkeypatch.setattr(B, "added_rows",         # an added row carries no target column, as added_rows builds it
+                        lambda b, sets=None: (b.iloc[:0].drop(columns=["turbidity_fnu"]), prot.copy(), {"n": 0}))
+    monkeypatch.setattr(B, "join_sites", lambda rows, **k: (np.zeros(len(rows), int),
+                                                            pd.DataFrame({"site_id": ["S0"]}), {"n": 1}))
+
+    def join_targets(rows, site, sites, mode):
+        calls.append("join_targets")
+        return pd.DataFrame({**{c: np.full(len(rows), v) for c, v in new_cols.items()}}), {"mode": mode}
+    monkeypatch.setattr(B, "join_targets", join_targets)
+    monkeypatch.setattr(B.DM, "store_candidates", lambda **k: cand.copy())
+    monkeypatch.setattr(B.CX, "build_pin", lambda *a, **k: (pd.DataFrame({"store": ["wqp"], "store_chip_id": ["k0"],
+                                                                         "shard": ["s0.npz"]}),
+                                                            {"n_chips": {"wqp": 1}, "n_shards": 1,
+                                                             "chips_sha256": None, "shard_sha256": {},
+                                                             "withheld_protected_chip_ids": {"n": 0}}))
+    monkeypatch.setattr(B.CX, "write_pin", lambda d, chips, rec=None, **k: {**rec, "chips_sha256": "s"})
+    monkeypatch.setattr(B.CX, "apply_pin", lambda c, chips: (c, {"n_in_pin": len(c)}))
+    monkeypatch.setattr(B.CX, "dev_allow_list", lambda c: c["chip_id"].tolist())
+    monkeypatch.setattr(B.CX, "select", lambda rctx, c: (np.zeros((len(rctx), B.CX.K), int) - 1,
+                                                         np.full((len(rctx), B.CX.K), np.nan), {"n": 0}))
+    monkeypatch.setattr(B.CX, "check_pinned_shards", lambda *a, **k: 1)
+    monkeypatch.setattr(B, "row_features", lambda rows, pix, workers: {k: np.zeros(len(rows)) for k in B.DM.ROW_ARRAYS})
+    monkeypatch.setattr(B, "context_arrays", lambda cmeta, workers: {k: np.zeros((len(cmeta), 2)) for k in B.DM.CONTEXT_ARRAYS})
+    monkeypatch.setattr(B, "check_no_protected_ids", lambda *a, **k: None)
+    audits = []
+
+    def write(out, rows, pix, feats, info, **k):
+        Path(out).mkdir(parents=True, exist_ok=True)
+        (Path(out) / "table.parquet").write_bytes(b"y" * 2000)
+        (Path(out) / B.DM.INFO).write_text(json.dumps(info, default=str))
+        return {"counts": {"n": len(rows)}, "sha256": {}}
+    monkeypatch.setattr(B.DM, "write", write)
+    monkeypatch.setattr(B.DM, "audit_artefacts", lambda d, rows, chips, **kw: audits.append(kw) or {"files": 1})
+    monkeypatch.setattr(B.DM, "load", lambda *a, **k: None)
+    monkeypatch.setattr(B.shutil, "disk_usage", lambda p: type("U", (), {"free": 500e9})())
+    rows = []
+    monkeypatch.setattr(B.REG, "read_registry", lambda *a, **k: list(rows))
+    monkeypatch.setattr(B.REG, "log_result", lambda **kw: rows.append({"id": "bnew", **kw}) or {"id": "bnew", **kw})
+
+    def register(gate, hashes, out, a, registry_path=None):
+        calls.append("register")
+        return B.REG.log_result(workstream="M2-orbit", experiment=B.BUILD_EXPERIMENT, metric=B.BUILD_METRIC,
+                                model="m", value=1.0, split="s")
+    monkeypatch.setattr(B, "register_value_reading_build", register)
+    rows.append(_gate_row(B.reviewed_hashes()))
+    return SimpleNamespace(out=tmp_path / "cache", calls=calls, audits=audits, base=base, prot=prot, runs=runs)
+
+
+def test_the_build_row_is_registered_before_the_first_value_is_read(B, harness):
+    """G-05: the order is asserted from the recorded calls, not from the source text."""
+    B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
+    assert harness.calls == ["register", "join_targets"]                  # the row exists before any value is read
+    src = SCRIPT.read_text()
+    assert src.index("claim_value_reading_build(out, a)") < src.index("join_targets(rows, site, sites, a.mode)")
+
+
+def test_scene_sharing_is_disclosed_as_a_count_and_item_ids_are_not_audited(B, harness):
+    """G-01: the audit no longer raises on a scene id; the count and the (site_id, item_id) pairs are recorded."""
+    counts = B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
+    d = counts["shared_scene_disclosure"]
+    assert d["n_dev_rows"] == len(harness.base) and d["n_rows_sharing_a_scene"] == len(harness.base)
+    assert d["n_scenes_shared"] == 3 and d["n_site_scene_pairs_shared"] == 0      # measured, not assumed
+    assert "one Sentinel-2 acquisition covers sites of every role" in d["sentence"]
+    info = json.loads((harness.out / B.DM.INFO).read_text())
+    assert info["shared_scene_disclosure"] == d                                   # recorded with the cache
+    assert harness.audits and all("protected_item_ids" not in kw for kw in harness.audits)
+    assert all(set(kw) == {"protected_src_ids", "protected_site_dates"} for kw in harness.audits)
+
+
+def test_a_cache_over_the_size_limit_is_removed_with_its_pin(B, harness, monkeypatch):
+    """G-06: the R-25 size refusal is inside the try, so neither the cache nor its pin survives it. The limit is
+    lowered inside the written-cache block (by the loader stub, which runs just before the size check) so that the
+    projected-size check before the build still passes: the point is where the refusal lands, not its value."""
+    def lower(*a, **k):
+        monkeypatch.setattr(B, "MAX_ARTEFACT_GB", 1e-9)
+    monkeypatch.setattr(B.DM, "load", lower)
+    with pytest.raises(SystemExit, match="disk rule R-25: the cache is"):
+        B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
+    assert not harness.out.exists()
 
 
 # ------------------------------------------------------------------------------------ C-1 counts

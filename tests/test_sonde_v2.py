@@ -536,6 +536,204 @@ def test_f03_chronos_leaves_an_unusable_variable_out_of_the_row(synth_v2):
     assert f.n_blanked >= 1
 
 
+# ----------------------------------------------------------------------------- F03-1 / F03-2 (independent review of
+# 2026-11-12 on the F-03 fix; lead rulings F-1 and F-2)
+
+def _val_block_window(data, site: int, var: str, perturb: float | None = None):
+    """Copy of ``data`` whose cube for (site, var) starts 400 days before the end of the train block, so the
+    730-day reference window of that site-variable ends 330 days INTO the val block and its climatology is built
+    from val-block observations (the reviewer's F03-1 probe). ``perturb``: added to the val-block observations
+    inside that window ONLY (days te .. te + 329), nothing else. The climatology and issue rule are rebuilt."""
+    from copy import copy
+
+    from sentinel.models.sonde_v2 import prep as PR
+
+    te = int(np.searchsorted(data.cube.dates, pd.Timestamp("2021-09-30"), side="right"))
+    j = data.cube.var_index(var)
+    y = data.cube.y.copy()
+    y[site, :te - 400, j] = np.nan
+    if perturb is not None:
+        y[site, te:te + PR.REF_DAYS - 400, j] += perturb
+    d = copy(data)
+    d.cube = copy(data.cube)
+    d.cube.y = y
+    d._rows, d._bl = {}, {}
+    PR.apply_reference_window_climatology(d)
+    assert d.ref_issue_start[site, j] == te - 400 + PR.REF_DAYS + PR.REF_EMBARGO
+    assert PR.window_end(d)[site, j] == te + PR.REF_DAYS - 400 and not PR.window_ends_in_train_block(d)[site, j]
+    assert np.isfinite(d.clim_mean[site, :, j]).all()                   # it has a climatology (clean = False)
+    return d
+
+
+def test_f03_1_static_standardisation_uses_train_block_windows_only(synth_v2):
+    """F03-1 (lead ruling F-1): the cross-site mean/sd that standardise the per-variable site-level statics
+    (``static_stats['m_<v>']``, ``['logs_<v>']``) are computed from site-variables whose reference window ends in
+    the train block only. Perturbing ONLY the val-block observations inside a window that ends in the val block
+    must leave ``static_stats``, the floor and every standardised static input of train-block fit rows unchanged.
+    Exclusion from the POOLED statistics is not blanking: the perturbed site keeps its own static columns in the
+    tensors (blanked row by row in ``batch`` where its window has not ended), and no other site's blanking changes.
+    """
+    from sentinel.models.sonde_v2 import prep as PR
+
+    var = "do_mgl_mean"
+    base = _val_block_window(synth_v2, 0, var)
+    pert = _val_block_window(synth_v2, 0, var, perturb=3.0)
+    te = int(np.searchsorted(base.cube.dates, pd.Timestamp("2021-09-30"), side="right"))
+    jd = base.cube.var_index(var)
+    changed = np.isfinite(base.cube.y) & np.isfinite(pert.cube.y) & (base.cube.y != pert.cube.y)
+    si_c, ti_c, j_c = np.nonzero(changed)
+    assert changed.sum() == PR.REF_DAYS - 400 and set(si_c) == {0} and set(j_c) == {jd}
+    assert ti_c.min() >= te                                                # val-block observations only
+    assert not np.array_equal(base.clim_mean[0, :, jd], pert.clim_mean[0, :, jd])   # its own climatology moved
+    a, b = _tensors(base), _tensors(pert)
+    k = a.variables.index(var)
+    assert np.array_equal(PR.window_ends_in_train_block(base), PR.window_ends_in_train_block(pert))
+    assert a.st.floor.tolist() == b.st.floor.tolist()
+    assert a.st.static_stats == b.st.static_stats, {
+        key: (a.st.static_stats[key], b.st.static_stats[key]) for key in a.st.static_stats
+        if a.st.static_stats[key] != b.st.static_stats[key]}
+    V, n_base = len(a.variables), a.st.static.shape[1] - 3 * len(a.variables)
+    cols = slice(n_base + 3 * k, n_base + 3 * k + 3)
+    assert a.st.static[0, cols][2] == 1.0 and b.st.static[0, cols][2] == 1.0    # site 0's own DO statics stay
+    assert not np.array_equal(a.st.static[0, cols], b.st.static[0, cols])       # populated (and move with it)
+    rest = FIT[FIT != 0]
+    with_do = rest[np.isfinite(base.clim_mean[rest, 0, jd])]                     # site 3 never observed DO
+    assert 3 in set(rest.tolist()) and 3 not in set(with_do.tolist()) and with_do.size >= 3
+    assert np.array_equal(a.st.static[rest], b.st.static[rest])                  # every other site: unchanged
+    # standardised static inputs of train-block fit rows (every site of FIT, incl. site 0)
+    si, ti = a.train_rows(FIT, "train")
+    assert 0 in set(si.tolist()) and (ti < te).all()
+    pick = np.sort(np.random.default_rng(0).choice(si.size, size=min(si.size, 1500), replace=False))
+    si, ti = si[pick], ti[pick]
+    ok_a, ok_b = a.usable(si, ti), b.usable(si, ti)
+    assert np.array_equal(ok_a, ok_b) and not ok_a[si == 0, k].any() and ok_a[np.isin(si, with_do), k].all()
+    ba, bb = a.batch(si, ti, use="train"), b.batch(si, ti, use="train")
+    assert np.array_equal(ba["x_static"], bb["x_static"])
+    assert not ba["x_static"][si == 0, cols].any()                              # blanked on its own rows
+    assert ba["x_static"][np.isin(si, with_do), cols].any(axis=1).all()         # nobody else is blanked
+    assert np.array_equal(ba["x_dyn"][si != 0], bb["x_dyn"][si != 0])
+    assert a.static_stats_source == b.static_stats_source == "reference windows ending in the train block"
+
+
+def test_f03_2_gbm_blanking_reaches_the_lightgbm_frames(synth_v2, monkeypatch):
+    """F03-2 (i): the blanking must be on the frames LightGBM receives — the fit and early-stopping Datasets and
+    every forecast frame given to ``predict`` — not on a copy whose counts are recorded."""
+    import lightgbm as lgb
+
+    from sentinel.models.sonde_v2 import prep as PR
+    from sentinel.models.sonde_v2.gbm_nwp import GBMNWPConfig, SondeGBMNWP
+
+    data, x = synth_v2, _synth_product(synth_v2)
+    late = _late_window(_late_window(_late_window(data, 0, "do_mgl_mean", 4000), 6, "do_mgl_mean", 4000),
+                        8, "do_mgl_mean", 5600)                   # a fit site, an early-stopping site, a held site
+    seen = {"ds": {}, "pred": {}}
+    real_ds, real_pred = lgb.Dataset, lgb.Booster.predict
+
+    class Dataset(real_ds):
+        def __init__(self, data, *a, **kw):
+            seen["ds"][id(data)] = data
+            super().__init__(data, *a, **kw)
+
+    def predict(self, X, *a, **kw):
+        seen["pred"][id(X)] = X
+        return real_pred(self, X, *a, **kw)
+
+    monkeypatch.setattr(lgb, "Dataset", Dataset)
+    monkeypatch.setattr(lgb.Booster, "predict", predict)
+    kw = dict(quantile_levels=7, max_rounds=3, early_stopping_rounds=3, num_threads=2, es_max_rows=300)
+    m = SondeGBMNWP(GBMNWPConfig(**kw), horizons=(3,))
+    si, ti, *_ = m.labelled_rows(late, "temp_c_mean", 3, FIT, cap=None, salt=0)
+    esi, eti, *_ = m.labelled_rows(late, "temp_c_mean", 3, ES, cap=300, salt=1)
+    assert si.size != esi.size
+    m.fit_var_nwp(late, "temp_c_mean", train_sites=FIT, es_sites=ES, nwp_fit=x, log=lambda s: None)
+
+    def check(frame, si_, ti_):
+        col = frame["anom0_do_mgl_mean"].to_numpy()
+        ok = PR.clim_usable(late, si_, ti_, variables=["do_mgl_mean"])[:, 0]
+        assert len(frame) == si_.size and (~ok).sum() > 0 and ok.sum() > 0
+        assert np.isnan(col[~ok]).all(), "blanked rows reach LightGBM unblanked"
+        assert np.isfinite(col[ok]).all()
+
+    frames = list(seen["ds"].values())
+    assert {len(f) for f in frames} == {si.size, esi.size}
+    for f in frames:
+        check(f, *((si, ti) if len(f) == si.size else (esi, eti)))
+    assert any(len(f) == esi.size for f in seen["pred"].values())    # read-back check and es_cov90 on the ES frame
+    seen["pred"].clear()
+    rows = PR.subset_rows(late.rows("temp_c_mean", "val"), np.isin(late.rows("temp_c_mean", "val").si, HELD))
+    q = m.predict_rows_nwp(late, "temp_c_mean", rows, x)
+    assert np.isfinite(q).all() and len(seen["pred"]) == 1
+    check(next(iter(seen["pred"].values())), rows.si.astype(np.int64), rows.ti.astype(np.int64))
+
+
+def test_f03_2_hourly_channels_are_blanked(synth_v2, tmp_path, monkeypatch):
+    """F03-2 (ii): with ``hourly=True`` the hourly level and observed channels of a variable whose window has not
+    ended by the issue day are blanked, those of the other variables and of usable rows are not."""
+    import sentinel.models.sonde.subdaily as SD
+    from sentinel.models.sonde_v2.data_v2 import H_HOURS, HOURLY_COLS, HOURLY_VARS, V2Tensors
+    from sentinel.models.sonde_v2.prep import NOT_MODELLED
+
+    late = _late_window(synth_v2, 0, "do_mgl_mean", 5600)
+    cube, T = late.cube, len(late.cube.dates)
+    idx = pd.date_range(cube.dates[0], periods=T * 24, freq="h", tz="UTC")
+    rng = np.random.default_rng(5)
+    for s in (0, 1):
+        df = pd.DataFrame(index=idx)
+        for v in HOURLY_VARS:
+            if v in cube.variables:
+                col, prov = HOURLY_COLS[v]
+                df[col] = np.repeat(cube.y[s, :, cube.var_index(v)].astype(float), 24) + rng.normal(0, 0.05, T * 24)
+                df[prov] = False
+        df.to_parquet(tmp_path / f"{cube.sites[s]}.parquet")
+    monkeypatch.setattr(SD, "HOURLY_DIR", tmp_path)
+    ten = V2Tensors(late, variables=[v for v in cube.variables if v not in NOT_MODELLED], L=14, use_weather=False,
+                    hourly=True, utc_offset={s: 0.0 for s in cube.sites}, stat_sites=FIT)
+    ten.set_products("train", _synth_product(late), stat_sites=FIT)
+    assert ten.hourly.shape == (2, T * 24, 2 * len(HOURLY_VARS) + 2) and ten.hourly_row[:2].tolist() == [0, 1]
+    k, nh = ten.variables.index("do_mgl_mean"), len(ten.hourly_vars)
+    j, jt = ten.hourly_vars.index("do_mgl_mean"), ten.hourly_vars.index("temp_c_mean")
+    assert ten.hourly_vmap[j] == k
+    si, ti = np.array([0, 0, 1]), np.array([3000, 5700, 5700])
+    b = ten.batch(si, ti, use="train")
+    assert ten.usable(si, ti)[:, k].tolist() == [False, True, True]
+    xh = b["x_hourly"]
+    assert xh.shape == (3, H_HOURS, 2 * nh + 2) and b["has_hourly"].all()
+    assert not xh[0, :, j].any() and not xh[0, :, nh + j].any()             # DO level + observed flag: blanked
+    assert xh[0, :, jt].any() and (xh[0, :, nh + jt] == 1).all()            # temperature of the same row: kept
+    assert xh[1, :, j].any() and (xh[1, :, nh + j] == 1).all()              # same site, window ended: kept
+    assert xh[2, :, j].any() and (xh[2, :, nh + j] == 1).all()              # other site: kept
+    assert b["n_rows_blanked"] == 1
+
+
+def test_f03_2_chronos_reassembles_grouped_rows_in_their_own_order(synth_v2):
+    """F03-2 (iii): with several rows per usability pattern, interleaved, every row gets ITS OWN prepared input
+    back (the frozen routine's output for that issue day and that variable set), not another row's of its group.
+    """
+    from sentinel.models.sonde.chronos import ChronosConfig, ChronosForecaster
+    from sentinel.models.sonde_v2.chronos_cov import ChronosCovForecaster
+    from sentinel.models.sonde_v2.prep import NOT_MODELLED, REF_EMBARGO
+
+    data = _late_window(synth_v2, 0, "do_mgl_mean", 4000)
+    vs = [v for v in data.cube.variables if v not in NOT_MODELLED]
+    f = ChronosCovForecaster(_chronos_pipe(), ChronosConfig(mode="multi", context=8, future_clim=True),
+                             nwp_x=_synth_product(data))
+    ti = np.array([3000, 4200, 3100, 4300, 3200])                   # two patterns, three and two rows, interleaved
+    inputs, tv = f.prepared_inputs(data, 0, ti, vs)
+    assert all(inp is not None for inp in inputs)
+    for i, t in enumerate(ti.tolist()):
+        keep = [v for v in vs if v != "do_mgl_mean"] if t < 4000 - REF_EMBARGO else vs
+        assert tv[i] == keep
+        ref, ref_tv = ChronosForecaster.prepared_inputs(f, data, 0, np.array([t]), keep)   # frozen, one row
+        assert ref_tv[0] == keep
+        n = ref[0]["context"].shape[0]
+        assert np.array_equal(inputs[i]["context"][:n].numpy(), ref[0]["context"].numpy(), equal_nan=True)
+        assert np.array_equal(inputs[i]["future_covariates"][:n].numpy(), ref[0]["future_covariates"].numpy(),
+                              equal_nan=True)
+        assert np.array_equal(inputs[i]["future_covariates"][n:].numpy(),
+                              f._future_nwp(0, np.array([t]), f.Hmax)[0], equal_nan=True)
+    assert not np.array_equal(inputs[0]["context"][0].numpy(), inputs[2]["context"][0].numpy())
+
+
 def test_do_pctsat_transform():
     from sentinel.models.sonde_v2 import prep as PR
 

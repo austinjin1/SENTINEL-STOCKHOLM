@@ -123,8 +123,35 @@ def check_dev_rows(df: pd.DataFrame) -> None:
 
 # ------------------------------------------------------------------------------------ context candidates
 
+def _shape(v: str) -> str:
+    """The shape of a timestamp string: digits as 9, letters as A, everything else kept. Never a value (R-21)."""
+    return "".join("9" if c.isdigit() else "A" if c.isalpha() else c for c in str(v))[:40]
+
+
 def sensing_date(sensing_time_utc) -> pd.Series:
-    return pd.to_datetime(pd.Series(np.asarray(sensing_time_utc)), utc=True, errors="coerce").dt.tz_localize(None).dt.normalize()
+    """UTC sensing date, parsed as ISO 8601 with **no coercion** (lead rulings 03, G-02): an unparseable value
+    raises, naming how many there are and their string shapes, never a value.
+
+    This is the population that must raise: a development row is going into the table, and an unreadable timestamp
+    means its protected status cannot be established, so continuing would admit something of unknown status. The
+    chip index is the other population — there an unknown is withheld instead (:func:`sensing_date_classified`,
+    :func:`context.build_pin`), because a candidate we are free not to use costs nothing to exclude."""
+    v = pd.Series(np.asarray(sensing_time_utc), dtype=object)
+    out = pd.to_datetime(v, utc=True, format="ISO8601", errors="coerce")
+    bad = out.isna() & v.notna()
+    if bad.any() or (out.isna() & v.isna()).any():
+        shapes = sorted({_shape(x) for x in v[out.isna()].head(50)})
+        raise DevmError(f"{int(out.isna().sum())} chip sensing times are not ISO 8601 (shapes {shapes}): a date "
+                        f"that cannot be read is never treated as a readable one (G-02)")
+    return out.dt.tz_localize(None).dt.normalize()
+
+
+def sensing_date_classified(sensing_time_utc) -> tuple:
+    """(dates, readable) without raising, for the population where an unknown is **withheld** rather than admitted:
+    the chip index (G-02). The withheld share is itself guarded by ``context.MAX_UNCLASSIFIED_FRACTION``."""
+    v = pd.Series(np.asarray(sensing_time_utc), dtype=object)
+    out = pd.to_datetime(v, utc=True, format="ISO8601", errors="coerce")
+    return out.dt.tz_localize(None).dt.normalize(), out.notna().to_numpy()
 
 
 def context_candidates(index: pd.DataFrame, store: str, split: pd.DataFrame) -> pd.DataFrame:
@@ -168,15 +195,22 @@ def store_candidates(log=print, index=D._index) -> pd.DataFrame:
     """Candidates of the context stores (:data:`CONTEXT_STORES`, nothing else), with split columns from the frozen
     rule. The lake assignment is read-only (:func:`targets.lakes_readonly`): the shared lake cache is never
     written. The caller applies the content pin (:func:`context.apply_pin`)."""
-    parts = []
+    parts, dropped = [], {}
     for st in CONTEXT_STORES:
-        idx = index(st)
-        dates = sensing_date(idx["sensing_time_utc"])
+        idx = index(st).reset_index(drop=True)
+        dates, readable = sensing_date_classified(idx["sensing_time_utc"])
+        dropped[st] = int((~readable).sum())            # G-02: a chip whose date cannot be read is not classified
+        if dropped[st]:
+            log(f"[devm] context candidates {st}: {dropped[st]} chips have no readable ISO 8601 sensing time; "
+                f"they are not candidates and are withheld from the pin (fail closed)")
+        idx, dates = idx[readable].reset_index(drop=True), dates[readable].reset_index(drop=True)
         lon, lat = idx["lon"].to_numpy(float), idx["lat"].to_numpy(float)
         sp = SP.assign(lon, lat, dates.to_numpy(), lakes=T.lakes_readonly(lon, lat, log=log), log=log)
         parts.append(context_candidates(idx, st, sp))
         log(f"[devm] context candidates {st}: {len(parts[-1])} chips")
-    return pd.concat(parts, ignore_index=True)
+    out = pd.concat(parts, ignore_index=True)
+    out.attrs["unclassified_chips"] = dropped
+    return out
 
 
 def context_chip_arrays(chip: np.ndarray, layers=None) -> tuple[np.ndarray, np.ndarray, int, np.ndarray]:
@@ -333,13 +367,51 @@ def _json_strings(obj, out: list) -> None:
             _json_strings(v, out)
 
 
+SHARED_SCENE_SENTENCE = (
+    "Imagery scenes are shared between roles because one Sentinel-2 acquisition covers sites of every role. "
+    "{n_rows} of {n_dev_rows} development rows ({n_scenes} distinct scenes) share a scene id with a protected key "
+    "row; {n_site_scene} (site_id, item_id) pairs are shared. No protected row id, chip id, source id or site-date "
+    "appears in any dev_v5m artefact. Whether shared pixels for different sites are input leakage is a separate, "
+    "pre-registered question governed by the site-level split rule; this identifier audit does not settle it.")
+
+
+def shared_scene_disclosure(dev_item_id, dev_site_id, prot_item_id, prot_site_id) -> dict:
+    """G-01: scene sharing between development rows and protected key rows, as a disclosed **count**.
+
+    A scene id (``item_id``) names an acquisition, not a row, so it is not one of the sets the audit raises on (the
+    four row-level sets are). The count is measured and recorded, never assumed, and the (site_id, item_id) pair
+    count is reported beside it: the same site on the same scene is the same site-date, which the site-date set
+    forbids, so it is expected to be 0 and is measured rather than assumed."""
+    dev = pd.DataFrame({"item_id": pd.Series(np.asarray(dev_item_id), dtype=object).astype(str),
+                        "site_id": pd.Series(np.asarray(dev_site_id), dtype=object).astype(str)})
+    pro = pd.DataFrame({"item_id": pd.Series(np.asarray(prot_item_id), dtype=object).astype(str),
+                        "site_id": pd.Series(np.asarray(prot_site_id), dtype=object).astype(str)})
+    scenes = set(pro["item_id"]) - {"nan", "None", ""}
+    hit = dev["item_id"].isin(scenes).to_numpy()
+    pairs = set(pro["site_id"] + "|" + pro["item_id"])
+    pair_hit = (dev["site_id"] + "|" + dev["item_id"]).isin(pairs).to_numpy()
+    rec = {"n_dev_rows": int(len(dev)), "n_rows_sharing_a_scene": int(hit.sum()),
+           "n_scenes_shared": int(dev.loc[hit, "item_id"].nunique()),
+           "n_protected_scenes": len(scenes),
+           "n_site_scene_pairs_shared": int(pair_hit.sum()),
+           "n_distinct_site_scene_pairs_shared": int(pd.unique(
+               (dev["site_id"] + "|" + dev["item_id"])[pair_hit]).size),
+           "rule": "G-01: item_id is an acquisition id, not a row id; it is disclosed, not audited"}
+    rec["sentence"] = SHARED_SCENE_SENTENCE.format(
+        n_rows=rec["n_rows_sharing_a_scene"], n_dev_rows=rec["n_dev_rows"], n_scenes=rec["n_scenes_shared"],
+        n_site_scene=rec["n_site_scene_pairs_shared"])
+    return rec
+
+
 def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids, *, protected_src_ids=(),
-                    protected_item_ids=(), protected_site_dates=(), minimum=MIN_PROTECTED_IDS) -> dict:
+                    protected_site_dates=(), minimum=MIN_PROTECTED_IDS) -> dict:
     """Raise if any file under the cache folder ``d`` names a protected id (R-21, as ruled in lead rulings 02 L-04).
 
     Forbidden strings: ``protected_row_ids`` (as ``row_id``), ``protected_chip_ids`` ("<store>:<chip id>"),
-    ``protected_src_ids`` (``row_src_id``), ``protected_item_ids`` (``item_id``) and ``protected_site_dates``
-    ("<site id>|<YYYY-MM-DD>", :func:`site_date_keys`). Every file is read: each string, string-like or
+    ``protected_src_ids`` (``row_src_id``) and ``protected_site_dates`` ("<site id>|<YYYY-MM-DD>",
+    :func:`site_date_keys`) — the four sets that identify a protected **row**. A scene id (``item_id``) is not
+    audited: it names an acquisition that covers sites of every role, so it is disclosed as a count instead
+    (:func:`shared_scene_disclosure`, G-01). Every file is read: each string, string-like or
     categorical column of a parquet table, each string array of an npz file and each string of a *parsed* json
     document (whole string and its id-like tokens) is compared with all of them; a table's (``chip_store``,
     ``chip_id``) and (``store``, ``store_chip_id``) pairs are compared as "<store>:<chip id>" and its
@@ -350,20 +422,21 @@ def audit_artefacts(d: Path, protected_row_ids, protected_chip_ids, *, protected
 
     d = Path(d)
     rows, chips = set(map(str, protected_row_ids)), set(map(str, protected_chip_ids))
-    srcs, items = set(map(str, protected_src_ids)), set(map(str, protected_item_ids))
+    srcs = set(map(str, protected_src_ids))
     sdates = set(map(str, protected_site_dates))
     if len(rows) < minimum[0] or len(chips) < minimum[1]:
         raise DevmError(f"the protected key sets are too small for an audit ({len(rows)} row ids, {len(chips)} chip "
                         f"ids; minimum {tuple(minimum)}): an empty or tiny set would pass vacuously (R-21, L-04)")
-    both = rows | chips | srcs | items | sdates
+    both = rows | chips | srcs | sdates
     n = {"files": 0, "string_columns": 0, "string_arrays": 0, "json_strings": 0, "json_tokens": 0,
          "n_protected_row_ids": len(rows), "n_protected_chip_ids": len(chips), "n_protected_src_ids": len(srcs),
-         "n_protected_item_ids": len(items), "n_protected_site_dates": len(sdates), "minimum": list(minimum)}
+         "n_protected_site_dates": len(sdates), "minimum": list(minimum),
+         "item_id_audited": False, "item_id_rule": "disclosed as a count (G-01), not audited"}
 
     def hit(values, what):
         k = int(pd.Series(np.asarray(values, dtype=object).ravel()).astype(str).isin(both).sum())
         if k:
-            raise DevmError(f"{what}: {k} entries name a protected row, chip, source id, scene or site-date")
+            raise DevmError(f"{what}: {k} entries name a protected row, chip, source id or site-date")
 
     for f in sorted(p for p in d.rglob("*") if p.is_file()):
         rel = f.relative_to(d)

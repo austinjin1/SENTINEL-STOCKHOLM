@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 03:13 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 07:03 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -168,7 +168,45 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
   killed by PID (3081896; 3,155 CPU s), re-queued in `launch/q_cpu5_grab.txt` (g2_sel_s2, g2_sel_s1, g1_sel_s1 —
   start only after the append/resume, one at a time). Single unguarded worker `launch/worker.sh cpu4 q_cpu4.txt`
   started 03:11: g2_nograb_s2 → stack_d3 → stack_ref → stack_ref_w → table_rescore (logs `launch/cpu4.log`,
-  `launch/<job>.out`). GPUs 0 and 1 are reserved for SENTINEL-Lite's comparator re-score: leave them alone. Note for the lead: the host's load oscillates 38–51 from other
+  `launch/<job>.out`). GPUs 0 and 1 are reserved for SENTINEL-Lite's comparator re-score: leave them alone.
+- 06:18 **all six no-grab GBM seeds done.** 06:21:58 **BLOCKER: `stack_d3` failed before any fit** (no artefact, no
+  row): code-pinned `stack/build.py` `load_member` raises when a member carries `inst` predictions (GBM no-grab
+  members and P have 358 inner grab rows) while the no-grab stack's grab set is empty (n_grab_inner 0). Proposed
+  one-condition fix (`if "inst" in z.files and n_grab_inner > 0:`), NOT applied: diff at
+  `/tmp/claude-1016/-home-bcheng-STOCKHOLM/dbc009e4-477d-4528-910a-e89e964c5c0f/scratchpad/m6v2/stackfix/build.py.diff`,
+  patched sha256 `47e9f277aaffda58bafc9d4b2da21e541787d0610106229466377e0bea8dc94c`. Needs the first
+  `CODE PIN CHANGE` line (build.py, stack class; lead reads the diff), a ruling on B-4's "implemented with the
+  first line" (proposal: defer the runner.py comparison), and the append order (entry 2+3 together, or stacks wait
+  for entry 3). Sent 06:25 EST; **waiting for the lead.**
+- 06:29:24 **`table --rescore` FAILED (second defect, code-pinned `gso_mt/trainer.py`):** the reported best epoch is
+  `argmin(J)` (lines 300–301) while `best_state` is kept only on an improvement > min_delta 1e-4 (lines 271–273).
+  Exactly one of 23 neural runs is affected: `d1_abl_indep_s2` (ablation (b) seed 2, reported only) — artefacts are
+  epoch 2 (J 0.16367, J_sonde 0.11683, J_grab 0.35105), the three registry rows report epoch 8 (J 0.16359,
+  J_sonde 0.12479, J_grab 0.31881; weights never saved). Gate, selection, references and stack members are not
+  affected (replay of the gating on every history, 06:30 EST). Proposed: correction row + entry-3 record; trainer
+  fix (report the saved-state epoch) under a `CODE PIN CHANGE` line with the stack fix; no `--rescore` until ruled.
+  Sent 06:32 EST. No table written. Grab-form seeds (`q_cpu5_grab.txt`) wait.
+- **Lead rulings S-1..S-5 (06:50 EST, by message; binding form to follow):** S-1 build.py line approved with a
+  counted skip (`inst_ignored` in the stack's audit record) + two stack tests; S-2 B-4 comparison deferred until a
+  code-pin line whose diff changes a fit, or the first runner.py entry (corrected wording), premise test required;
+  S-3 trainer line approved on the 23-row before/after table + resumed-run demonstration, runs under it stay
+  combinable; S-4 the three rows of d1.abl_indep_s2 superseded by the saved-state numbers (correction row
+  `1ddb0d51985f` written 06:56); S-5 three entries: entry 2 (lead appends — I do NOT touch the file; confirmed
+  with the lead), entry 3 small (lines + diffs + S-2 + S-4), entry 4 (stacks, table, former §9). `table` waits.
+- **Entry-3 small draft written** `docs/preregistration/hydromet_arch_v2_entry3_small_draft.md` (sha256
+  `9df1c212…a495`, 07:00 EST) with both live lines: build.py `e2272cf0…44eb` (counting version; the earlier
+  47e9f277 is stale), trainer.py `08fbcb65…3e0d`; diffs in `scratchpad/m6v2/{stackfix,trainerfix}/`; demonstration
+  tests `scratchpad/m6v2/test_fix_demo.py` (7 passed against pinned + patched). S-2(b) premise test added to the
+  guard test file (passes). The earlier entry-3 draft (`hydromet_arch_v2_entry3_draft.md`) becomes entry 4.
+- **Pause confirmed 06:55 EST** (nothing running or launching). **Entry 2 APPENDED AND STAMPED by the lead:
+  row `12419170b007`** (supersedes `e956ed69fd42`); deviations file now sha256 `ef1807ee…edef7` (0444); the guard
+  returns that row; D2 token present; code states {}. Entry-2 draft file stays as the reviewed copy.
+- S-4 done the registry's way (07:02 EST): three field-based rows with `supersedes` — `86f5342a6c8c` (J),
+  `e6cd443c8d83` (J_sonde), `e781d74d0ed2` (J_grab) — plus the narrative row `1ddb0d51985f`; the default frame now
+  serves the saved-state numbers for `d1.abl_indep_s2`.
+- **Holding until the lead's entry-3 row id** (lead: "hold where you are"): then apply both fixes so the two files
+  hash to the stamped shas, add tests (i)–(iv) to the unpinned test files, full test run, single worker: stacks →
+  `table --rescore` → grab-form seeds (`q_cpu5_grab.txt`, one at a time) → entry 4 (former entry-3 draft file). Note for the lead: the host's load oscillates 38–51 from other
   workstreams, so a stricter START threshold (e.g. ≤ 42) at the next restart would waste less; stop stays at 48. Queue: G1/G2 seeds 1–2 and no-grab forms (10 jobs). Log
   `launch/cpu2.log` (with `cpu_s` per process). If it stops on load (rc 6 in the log), restart it by hand when load1
   ≤ 48; it never runs a finished job twice (drivers return "already done").

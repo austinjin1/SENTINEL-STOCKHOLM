@@ -95,6 +95,32 @@ compares (CPU), ssl3 s0–s4 and its compares, the §6 re-application, then the 
   of regex-tokenising; the builder audits, writes the outcome into `info.json` (`DM.record_audit`), audits again and
   raises; `--no-added` is refused in build mode.
 
+## 2026-11-12 05:45 EST: gate review returned fix_then_rereview; G-01 to G-07 applied
+
+**No gate row yet, dev_v5m build still shut.** Lead rulings 03 ruled seven items; all code fixes are in and the
+record for the re-reviewer is `docs/preregistration/orbit_dev_v5m_gate_fixes_20261112.md` (sha256
+`44889c6452239133…`). **Do not touch the nine files until the re-review reports.**
+- **G-01** `item_id` is no longer audited (a scene id names an acquisition, not a row); scene sharing is a disclosed
+  count. Measured: **10,266 of 54,733 dev rows, 2,449 distinct scenes, and 0 (site_id, item_id) pairs** shared with
+  the 40,125 protected key rows. The standing sentence (shared acquisitions; the four row-level sets clean; the
+  pixel question is separate and pre-registered) is in `info.json` under `shared_scene_disclosure` and **must appear
+  in every write-up that reports a dev_v5m number**.
+- **G-02** ISO 8601 parsing with no coercion (raises with a count and masked shapes, never a value); unclassifiable
+  index chips are withheld from the pin; tripwire `context.MAX_UNCLASSIFIED_FRACTION = 0.01`. Pin re-run: index
+  307,748 → kept 217,122, withheld 90,626 (all protected, **0 unclassified**, 0 unreadable timestamps; withheld-list
+  sha256 `5bcf305b36fcdf26…`). The review's 11 unclassifiable chips parse under `format="ISO8601"` — the indexes
+  carry fractional seconds in two widths — so nothing is withheld for unparseability now. Asymmetry documented as a
+  decision: a dev row that cannot be classified **raises** (it would otherwise be admitted with unknown status), an
+  index chip is **withheld** (a candidate we are free not to use). 0 of 54,733 dev rows are unparseable.
+- **G-04** gate check and build-row append in one `flock` (`claim_value_reading_build`); two concurrent processes
+  leave exactly one row. **G-05** the ordering guard asserts the recorded call order and was verified by mutant
+  (builder restored byte-identically). **G-06** the R-25 size refusal is inside the `try`. **G-07** "once" = no build
+  row unreleased by a lead retry row (`orbit_arch_v2/dev_v5m_build_retry`, `extra.failed_build_row`), the gate row
+  cites every released row in `extra.releases_build_rows`, `MAX_BUILDS = 3`, and the record reports builds **spent**.
+- Hashes for the gate row: `devm.py d2b11a5aee92b2ee…`, `context.py c4ebf0ff2d12b7bd…`, builder
+  `fca67534bc7c6be5…`, `targets.py`/`stamp.py`/`m7keys.py` unchanged; tests `devm 14e7e5c366ee3950…`,
+  `context 0d4bb4d3a749f148…`, `builder 80a0c41bad40f8be…` (39 + 1 skipped, 25, 18 passing).
+
 **Review hold (lead, 03:34):** the lead commissioned an independent review limited to the rulings-02 diff before
 writing the L-01 gate row, because the builder, `devm.py` and `context.py` are the leakage surface. **Change none of
 the nine files** (`targets.py`, `context.py`, `devm.py`, `stamp.py`, `m7keys.py`, `scripts/data/orbitv2_build_dev_v5m.py`

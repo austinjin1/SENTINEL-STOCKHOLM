@@ -268,6 +268,10 @@ STORES = ("aquacorr", "wqp")     # R-7: the context stores are s2_chips/aquacorr
 PIN_CHIPS, PIN_INFO = "chips.parquet", "pin.json"
 PIN_COLS = ("store", "store_chip_id", "shard")
 PIN_DIR = "context_store_pin"        # L-03: inside the dev_v5m cache folder, so the artefact audit covers the pin
+# G-02 tripwire (lead, 2026-11-12): withholding an unclassifiable chip is caution; withholding a large slice
+# of the index is a defect pretending to be caution. A withheld fraction above this constant stops the build
+# so that a future parse or format change cannot shrink the context store silently.
+MAX_UNCLASSIFIED_FRACTION = 0.01
 
 
 def pin_dir(cache) -> Path:
@@ -307,18 +311,47 @@ def withheld_record(withheld) -> dict:
                     "is fixed by this count and hash instead"}
 
 
-def build_pin(index_by_store: dict, protected_chip_ids=(), *, shard_file=None, created: str = "",
-              log=print) -> tuple[pd.DataFrame, dict]:
-    """(chip table, record) of the content pin — nothing is written. The table holds every non-protected chip of
-    the two stores (:data:`PIN_COLS`); the chip id of a protected row is withheld and fixed by
-    :func:`withheld_record` instead (R-21, lead rulings 02 L-03). The record carries the sha256 of every shard
-    file the table names. The pin is never an input to a fit, a selection, a normaliser or a published table."""
+def build_pin(index_by_store: dict, protected_chip_ids=(), classified_non_protected=None, *, shard_file=None,
+              created: str = "", log=print) -> tuple[pd.DataFrame, dict]:
+    """(chip table, record) of the content pin — nothing is written.
+
+    The table holds the chips that were **positively classified as non-protected**; the chip id of a protected row
+    and of any chip that could not be classified at all are withheld and fixed by :func:`withheld_record` instead
+    (R-21, lead rulings 02 L-03; fail-closed rule of lead rulings 03 G-02: unknown means withheld).
+
+    The two populations fail closed differently, and that asymmetry is a decision, not an inconsistency: a
+    development row whose sensing time will not parse **raises** (:func:`devm.sensing_date`), because that row is
+    going into the table and an unreadable timestamp means its protected status cannot be established, so
+    continuing would admit something of unknown status; an index chip that will not parse is **withheld**, because
+    a candidate we are free not to use costs nothing to exclude. Withholding is silent where raising is not, so a
+    withheld fraction above :data:`MAX_UNCLASSIFIED_FRACTION` stops the build (G-02 tripwire).
+
+    The record carries the sha256 of every shard file the table names. The pin is never an input to a fit, a
+    selection, a normaliser or a published table."""
     prot = set(map(str, protected_chip_ids))
+    known = None if classified_non_protected is None else set(map(str, classified_non_protected))
     chips = pin_table(index_by_store)
     full = (chips["store"].astype(str) + ":" + chips["store_chip_id"].astype(str)).to_numpy()
     keep = ~pd.Series(full).isin(prot).to_numpy()
+    n_prot = int((~keep).sum())
+    if known is not None:
+        keep &= pd.Series(full).isin(known).to_numpy()
+    n_unclassified = int(len(full) - keep.sum() - n_prot)
+    share = (n_unclassified / len(full)) if len(full) else 0.0
+    if share > MAX_UNCLASSIFIED_FRACTION:      # G-02 tripwire: caution must not shrink the store unannounced
+        raise ContextError(
+            f"{n_unclassified} of {len(full)} index chips ({share:.2%}) could not be classified, above the declared "
+            f"{MAX_UNCLASSIFIED_FRACTION:.0%} limit: a parse or format change is shrinking the context store; stop "
+            "and report to the lead (G-02)")
     withheld = withheld_record(full[~keep])
+    withheld.update(n_protected=n_prot, n_unclassified=n_unclassified, unclassified_fraction=round(share, 6),
+                    max_unclassified_fraction=MAX_UNCLASSIFIED_FRACTION,
+                    fail_closed="G-02: a chip not positively classified as non-protected is withheld; a development "
+                                "row that cannot be classified raises instead, because it would otherwise be "
+                                "admitted with unknown status")
     chips = chips[keep].reset_index(drop=True)
+    log(f"[pin] {len(chips)} of {len(full)} index chips kept; withheld {n_prot} protected and {n_unclassified} "
+        f"unclassified")
     shard_file = shard_file or (lambda store, shard: store_dir(store) / "shards" / shard)
     sh = chips.drop_duplicates(["store", "shard"])
     shas = {}
@@ -330,6 +363,7 @@ def build_pin(index_by_store: dict, protected_chip_ids=(), *, shard_file=None, c
            "at the first dev_v5m build; any store or chip added after the pin is excluded",
            "stores": list(STORES), "n_chips": {st: int((chips["store"] == st).sum()) for st in STORES},
            "n_shards": int(len(sh)), "chips_sha256": None, "shard_sha256": shas,
+           "n_index_chips": int(len(full)), "n_kept": int(len(chips)),
            "withheld_protected_chip_ids": withheld}
     return chips, rec
 

@@ -342,6 +342,37 @@ def _builder():
     return mod
 
 
+def test_scene_sharing_is_measured_and_disclosed_not_audited():
+    """G-01: item_id names an acquisition, so sharing is a disclosed count — measured, never assumed — with the
+    (site_id, item_id) pair count beside it."""
+    dev_item = ["A", "A", "B", "C", None]
+    dev_site = ["s1", "s2", "s3", "s4", "s5"]
+    rec = DM.shared_scene_disclosure(dev_item, dev_site, ["A", "B", "Z"], ["p1", "s3", "p2"])
+    assert rec["n_dev_rows"] == 5 and rec["n_rows_sharing_a_scene"] == 3 and rec["n_scenes_shared"] == 2
+    assert rec["n_protected_scenes"] == 3                       # "Z" is protected-only
+    assert rec["n_site_scene_pairs_shared"] == 1                # (s3, B) is the same site on the same scene
+    assert rec["n_distinct_site_scene_pairs_shared"] == 1
+    assert "one Sentinel-2 acquisition covers sites of every role" in rec["sentence"]
+    assert "3 of 5 development rows (2 distinct scenes)" in rec["sentence"]
+    assert "identifier audit does not settle it" in rec["sentence"]
+    none = DM.shared_scene_disclosure(["A"], ["s1"], [], [])
+    assert none["n_rows_sharing_a_scene"] == 0 and none["n_site_scene_pairs_shared"] == 0
+
+
+def test_sensing_times_are_iso8601_and_never_coerced():
+    """G-02: an unparseable sensing time raises, naming a count and the string shapes, never a value."""
+    ok = ["2020-06-01T10:00:00Z", "2020-06-02T10:00:00.123456Z", "2021-01-01T00:00:00+00:00"]
+    assert list(DM.sensing_date(ok).astype(str)) == ["2020-06-01", "2020-06-02", "2021-01-01"]
+    for bad in (["2020-06-01T10:00:00Z", "01/06/2020 10:00"], ["2020-06-01T10:00:00Z", None],
+                ["2020-06-01T10:00:00Z", "secret-site-42"]):
+        with pytest.raises(DM.DevmError, match="not ISO 8601") as e:
+            DM.sensing_date(bad)
+        assert "1 chip sensing times" in str(e.value) and str(bad[1]) not in str(e.value)   # shape, not value
+    assert DM._shape("2020-06-01T10:00:00Z") == "9999-99-99A99:99:99A"
+    dates, readable = DM.sensing_date_classified(["2020-06-01T10:00:00Z", "nope"])
+    assert list(readable) == [True, False] and str(dates.iloc[0].date()) == "2020-06-01"
+
+
 def test_audit_refuses_a_key_set_too_small_to_bite(tmp_path):
     """L-04: an empty or implausibly small key set is a failed audit, not a pass."""
     d = tmp_path / "c"
@@ -367,7 +398,9 @@ def test_audit_compares_more_than_row_ids(tmp_path):
     assert DM.audit_artefacts(d, ["nothing"], ["wqp:nothing"], **ok)["string_columns"] >= 8
     with pytest.raises(DM.DevmError, match="row_src_id: 1 entries"):
         DM.audit_artefacts(d, [], [], protected_src_ids=["p2|2020-06-01"], **ok)
-    with pytest.raises(DM.DevmError, match="item_id: 1 entries"):
+    assert DM.audit_artefacts(d, ["x"], ["wqp:x"], **ok)["item_id_audited"] is False     # G-01: never audited
+    assert "item_id" in set(pd.read_parquet(d / DM.TABLE).columns)       # the column is there and is not forbidden
+    with pytest.raises(TypeError):                                        # the parameter itself is gone
         DM.audit_artefacts(d, [], [], protected_item_ids=["S2A_3"], **ok)
     with pytest.raises(DM.DevmError, match="site_id\\+date: 1 entries"):
         DM.audit_artefacts(d, [], [], protected_site_dates=DM.site_date_keys(["S1"], ["2019-07-01"]), **ok)
@@ -393,7 +426,7 @@ def test_audit_compares_more_than_row_ids(tmp_path):
     with pytest.raises(json.JSONDecodeError):                                           # parsed, not regex-scanned
         DM.audit_artefacts(d, [], [], **ok)
     (d / "deep.json").unlink()
-    audit = DM.audit_artefacts(d, ["x"], ["wqp:x"], protected_src_ids=["y"], protected_item_ids=["z"],
+    audit = DM.audit_artefacts(d, ["x"], ["wqp:x"], protected_src_ids=["y"],
                                protected_site_dates=["s|2020-01-01"], **ok)
     rec = DM.record_audit(d, audit)                                                     # L-04: outcome in info.json
     assert rec["artefact_audit"] == audit and json.loads((d / DM.INFO).read_text())["artefact_audit"]["files"] == 7
