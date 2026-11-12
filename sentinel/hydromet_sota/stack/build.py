@@ -53,16 +53,23 @@ def load_member(dirs, *, n_inner: int, n_grab_inner: int, date_start: str, relea
     if len(done) != len(dirs):
         raise RuntimeError(f"{len(done)} of {len(dirs)} seeds are complete under {Path(dirs[0]).parent}")
     combined = VR.assert_combinable(done, release, what)
-    daily, inst = [], []
+    daily, inst, ignored = [], [], []
     for d in done:
         z = np.load(Path(d) / "inner_pred.npz")
         if int(z["n_inner"]) != n_inner or str(z["date_start"]) != date_start:
             raise RuntimeError(f"{d}: inner predictions are not on the pinned pool's inner rows")
         daily.append(z["daily"].astype("float64"))
         if "inst" in z.files:
-            if int(z["n_grab_inner"]) != n_grab_inner:
-                raise RuntimeError(f"{d}: hour-resolved inner predictions are not on the inner grab set")
-            inst.append(z["inst"].astype("float64"))
+            if n_grab_inner == 0:
+                # no-grab label form: the stack has no inner grab set to align to, so a member's reported-only
+                # hour-resolved predictions (GBM, P) are ignored and the inst endpoints take the daily weights
+                # (stack.yaml inst_weights_nograb; entry 1 §9.4). The skip is counted, never silent (lead ruling S-1).
+                ignored.append(Path(d).name)
+            else:
+                if int(z["n_grab_inner"]) != n_grab_inner:
+                    raise RuntimeError(f"{d}: hour-resolved inner predictions are not on the inner grab set")
+                inst.append(z["inst"].astype("float64"))
+    combined["inst_ignored"] = {"n_runs": len(ignored), "runs": ignored, "n_grab_inner_of_stack": int(n_grab_inner)}
     if inst and len(inst) != len(daily):
         raise RuntimeError(f"{Path(dirs[0]).parent}: some seeds lack hour-resolved inner predictions")
     return {"daily": np.mean(daily, axis=0), "inst": np.mean(inst, axis=0) if inst else None, "n_seeds": len(done),

@@ -226,59 +226,75 @@ def test_access_refused_when_the_closure_hash_moves(env, monkeypatch):
         G.require_open(SPLIT)
 
 
-# --------------------------------------------------------------------------- rescore
-def test_rescore_needs_claim_and_seal(env):
-    tmp, rows, cand = env
-    _good_freeze(tmp, cand)
-    G.pre_claim(SPLIT)
-    G.claim(SPLIT)
-    with pytest.raises(C.ProtectedDataError, match="claim and seal"):
-        G.rescore_load(SPLIT)
+# --------------------------------------------------------------------------- no rescore path (D7-1)
+def test_there_is_no_rescore_entry_point():
+    """Lead ruling D7-1: scoring again from saved predictions is the capability a single look exists to prevent."""
+    for name in ("rescore_load", "authorise_rescore", "rescore"):
+        assert not hasattr(G, name), name
+    assert "rescore" not in [m for m in dir(G) if not m.startswith("_")]
+    from sentinel.models.downstream import troutrefuge_test as TE
+    with pytest.raises(ValueError, match="no rescore path"):
+        TE.run("rescore", {}, SPLIT)
 
 
-def test_rescore_refuses_tampered_predictions(env):
-    tmp, rows, cand = env
-    _good_freeze(tmp, cand)
-    G.pre_claim(SPLIT)
-    G.claim(SPLIT)
-    G.seal(SPLIT, _pred())
-    p = TL.look_dir("troutrefuge") / "predictions.parquet"
-    os.chmod(p, 0o644)
-    _pred(8).to_parquet(p, index=False)
-    with pytest.raises(C.ProtectedDataError, match="differ from the registry seal"):
-        G.rescore_load(SPLIT)
+def test_the_runner_rejects_a_rescore_flag():
+    import subprocess
+    import sys
+    r = subprocess.run([sys.executable, "-B", "scripts/train/downstream_troutrefuge_test.py", "--rescore-from-saved"],
+                       capture_output=True, text=True)
+    assert r.returncode != 0 and "no rescore path" in (r.stdout + r.stderr)
 
 
-def test_rescore_refuses_an_unlisted_file_in_the_look_folder(env):
-    tmp, rows, cand = env
-    _good_freeze(tmp, cand)
-    G.pre_claim(SPLIT)
-    G.claim(SPLIT)
-    G.seal(SPLIT, _pred())
-    (TL.look_dir("troutrefuge") / "notes.txt").write_text("x")
-    with pytest.raises(C.ProtectedDataError, match="unlisted files"):
-        G.rescore_load(SPLIT)
-
-
-def test_rescore_refused_after_scoring(env):
+def test_nothing_is_written_to_the_look_folder_after_the_seal(env):
     tmp, rows, cand = env
     _good_freeze(tmp, cand)
     G.pre_claim(SPLIT)
     G.claim(SPLIT)
     G.seal(SPLIT, _pred())
-    G.mark_scored({"claim_met": {"main_newloc": False}})
-    with pytest.raises(C.ProtectedDataError, match="already scored"):
-        G.rescore_load(SPLIT)
+    assert set(os.listdir(TL.look_dir("troutrefuge"))) == G.SEALED_FOLDER_CONTENTS
 
 
-def test_rescore_returns_the_sealed_frame(env):
+# --------------------------------------------------------------------------- frozen phase-1 artifact (D7-2)
+def test_frozen_phase1_record_is_pinned_read_only_and_verified():
+    rec = G.verify_frozen_artifacts()
+    assert rec["mode"] == "444"
+    pins = json.loads(TL.pins_path("troutrefuge").read_text())
+    assert pins["expected"]["phase1_results_sha256"] == rec["sha256"] == G.phase1_results_sha256()
+
+
+def test_a_changed_phase1_record_is_refused(env, monkeypatch, tmp_path):
     tmp, rows, cand = env
     _good_freeze(tmp, cand)
-    G.pre_claim(SPLIT)
-    G.claim(SPLIT)
-    G.seal(SPLIT, _pred())
-    back = G.rescore_load(SPLIT)
-    assert list(back["visit_id"]) == [f"v{i}" for i in range(6)]
+    monkeypatch.setattr(G, "verify_pinned_folders", lambda app="troutrefuge": None)
+    monkeypatch.setattr(G, "phase1_results_sha256", lambda: "c0ffee" * 10 + "abcd")
+    with pytest.raises(C.ProtectedDataError, match="phase-1 record changed"):
+        G.pre_claim(SPLIT)
+
+
+def test_a_writable_phase1_record_is_refused(monkeypatch, tmp_path):
+    fake = tmp_path / "phase1_results.json"
+    fake.write_text("{}")
+    fake.chmod(0o664)
+    monkeypatch.setattr(G, "phase1_results_path", lambda: fake)
+    with pytest.raises(C.ProtectedDataError, match="writable"):
+        G.verify_frozen_artifacts()
+
+
+def test_pins_without_the_phase1_sha_are_refused(monkeypatch, tmp_path):
+    pins = json.loads(TL.pins_path("troutrefuge").read_text())
+    p = tmp_path / "pins.json"
+    p.write_text(json.dumps({**pins, "expected": {}}))
+    monkeypatch.setattr(TL, "pins_path", lambda app: p)
+    with pytest.raises(C.ProtectedDataError, match="do not pin phase1_results_sha256"):
+        G.verify_frozen_artifacts()
+
+
+def test_freeze_recording_another_phase1_sha_is_refused(env, monkeypatch):
+    tmp, rows, cand = env
+    fr = _good_freeze(tmp, cand)
+    C.freeze_file("troutrefuge").write_text(json.dumps({**fr, "frozen_artifacts": {"phase1_results_sha256": "0" * 64}}))
+    with pytest.raises(C.ProtectedDataError, match="differs from the sha recorded in the FREEZE"):
+        G.pre_claim(SPLIT)
 
 
 # --------------------------------------------------------------------------- closure and pins (real files)
@@ -305,7 +321,9 @@ def test_closure_hash_moves_when_a_covered_file_moves(tmp_path, monkeypatch):
 
 def test_every_pin_is_inside_a_declared_dataset_folder_or_a_declared_file():
     pins = json.loads(TL.pins_path("troutrefuge").read_text())
-    assert pins["expected"] == {}                      # the environment pin lives in the candidate, not here (D4 E2)
+    # the environment pin is NOT here (D4 E2: it moves with the editable install); the only expected value is the
+    # frozen phase-1 record's sha256 (D7-2)
+    assert set(pins["expected"]) == {"phase1_results_sha256"}
     for rel in pins["files"]:
         assert rel in G.PINNED_SINGLE_FILES or any(rel.startswith(d + "/") for d in G.PINNED_DATASET_DIRS), rel
     G.verify_pinned_folders()                          # the real data folders must be clean

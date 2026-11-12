@@ -13,6 +13,12 @@ import pandas as pd
 from . import controls as C
 from .prep import RIVER, WEATHER
 
+# Causal-ladder cap (protocol §12 v1.6; docs/records/sim_causal_method_selection_2026-11-12.md).
+# Step 1 (simulation recovery) failed for Bagged-PCMCI+ (recall 0.709) and for LPCMCI+FDR (0.667, ceiling
+# 0.700), so rungs 3 and 4 are unreachable for this project and every link is labelled with the reason.
+RUNG_CAP = 2
+RUNG_CAP_REASON = "method failed simulation recovery"
+
 
 def _load(p: Path):
     z = np.load(p, allow_pickle=False)
@@ -155,6 +161,8 @@ def run_step4(out: Path, d, val_sites, *, register: bool = False, n_boot: int = 
         if r is None:
             continue
         c["step4"] = {k: (None if isinstance(v, float) and not np.isfinite(v) else v) for k, v in r.to_dict().items()}
+        if c.get("rung_cap") is not None:
+            continue                      # capped: step 4 is descriptive only, it can never promote a link
         if c["rung"] >= 3 and bool(r["step4_pass"]):
             c["rung"] = 4
             c["label"] = "causal evidence (with stated assumptions)"
@@ -190,13 +198,24 @@ def summarise(out: Path, d, huc2: pd.Series, *, register: bool = False, step1_pa
         rung = 2 if r["share_robust"] > 0 else (1 if r["n_sites"] else 0)
         if r["step3_pass"] and step1_pass and s2["pass"]:
             rung = 3
+        label = {3: "robust candidate causal link", 2: "conditionally dependent (rung 2)",
+                 1: "associated", 0: "untested"}[rung]
+        if not step1_pass:
+            # Step-1 simulation recovery failed for every method tried (protocol §12 v1.6, lead decision
+            # 2026-11-12): no link may be called a causal candidate, whatever steps 2-4 show.
+            rung = min(rung, RUNG_CAP)
+            label = f"{label} — CAPPED at rung {RUNG_CAP}: {RUNG_CAP_REASON}"
         cards.append({**r.to_dict(), "step1_gate": step1_pass, "step2_gate": s2["pass"], "step4": "not run",
-                      "rung": rung,
-                      "label": {3: "robust candidate causal link", 2: "conditionally dependent (rung 2)",
-                                1: "associated", 0: "untested"}[rung]})
-    summ = {"step1_gate_pass": step1_pass, "step1_tag": step1_tag, "step2": s2, "n_links_tested": int(len(rep)),
+                      "rung": rung, "rung_cap": RUNG_CAP if not step1_pass else None,
+                      "rung_cap_reason": RUNG_CAP_REASON if not step1_pass else None, "label": label})
+    summ = {"step1_gate_pass": step1_pass, "step1_tag": step1_tag, "step2": s2,
+            "rung_cap": RUNG_CAP if not step1_pass else None,
+            "rung_cap_reason": RUNG_CAP_REASON if not step1_pass else None, "n_links_tested": int(len(rep)),
             "n_links_step3_pass": int(rep["step3_pass"].sum()) if len(rep) else 0,
-            "causal_evidence_links": [], "note": "no link is 'causal evidence' until step 4 passes"}
+            "causal_evidence_links": [],
+            "note": ("no link is 'causal evidence' until step 4 passes" if step1_pass else
+                     f"CAPPED at rung {RUNG_CAP}: {RUNG_CAP_REASON}. Step 1 failed for every method tried; "
+                     "rungs 3-4 are unreachable. See docs/records/sim_causal_method_selection_2026-11-12.md")}
     (out / "ladder_summary.json").write_text(json.dumps({"summary": summ, "cards": cards}, indent=1, default=str))
     if register:
         from ...core.registry import log_result
@@ -225,7 +244,11 @@ def summarise(out: Path, d, huc2: pd.Series, *, register: bool = False, step1_pa
                        metric="share_sites_robust", value=c["share_robust"], n=int(c["n_sites"]),
                        target=f"{c['cause']}->{c['effect']}", split="train_sites_train_block", config=cfg,
                        artifacts=art, data_manifests=["sonde_daily", "forcings_daily"],
-                       notes=f"rung {c['rung']}: {c['label']}", extra={k: c[k] for k in
-                                                                      ("n_regions_ok", "modal_sign", "modal_lag",
-                                                                       "val_share_detected", "step3_pass")})
+                       notes=f"rung {c['rung']}: {c['label']}"
+                             + ("" if step1_pass else f" [step-1 gate FAILED; capped at rung {RUNG_CAP}]"),
+                       extra={"step1_gate_pass": bool(step1_pass), "rung_cap": c.get("rung_cap"),
+                              "rung_cap_reason": c.get("rung_cap_reason")}
+                             | {k: c[k] for k in
+                                       ("n_regions_ok", "modal_sign", "modal_lag", "val_share_detected",
+                                        "step3_pass")})
     return summ

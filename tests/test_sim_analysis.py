@@ -274,3 +274,34 @@ def test_e3_gap_rule_drops_year():
     full = e3.site_metrics(_sine_site(0.0), 0, wy_range=(2008, 2011))
     gapped = e3.site_metrics(_sine_site(0.0, gap=(400, 431)), 0, wy_range=(2008, 2011))   # 31-day gap in WY2009
     assert full["n_years"] == 4 and gapped["n_years"] == 3
+
+
+def test_rung_cap_when_step1_gate_failed(tmp_path, monkeypatch):
+    """Protocol §12 v1.6: with a failed step-1 gate no link may exceed rung 2, the reason is on every card,
+    and step 4 can never promote one."""
+    import json
+
+    import pandas as pd
+
+    from sentinel.analysis.causal import ladder as LD
+
+    rep = pd.DataFrame([{"cause": "tair", "effect": "tw", "n_sites": 9, "share_robust": 0.9,
+                         "n_regions_eligible": 3, "n_regions_ok": 3, "modal_sign": 1.0, "sign_ok": True,
+                         "modal_lag": 0, "lag_ok": True, "val_n_sites": 6, "val_share_detected": 0.8,
+                         "step3_pass": True}])
+    monkeypatch.setattr(LD, "step2", lambda out, d=None: {"pass": True, "recall_by_control": [],
+                                                          "fpr_by_class": [], "mean_recall": 1.0,
+                                                          "min_recall": 1.0, "fpr_pooled": 0.0, "n_sites": 9})
+    monkeypatch.setattr(LD, "step3", lambda out, d, huc2: rep)
+    monkeypatch.setattr(LD, "_glob_any", None, raising=False)
+    (tmp_path / "discovery").mkdir()
+    (tmp_path / "discovery" / "s.npz").write_bytes(b"")     # make the step3 branch run
+
+    summ = LD.summarise(tmp_path, d=None, huc2=pd.Series(dtype=str), register=False, step1_pass=False)
+    cards = json.loads((tmp_path / "ladder_summary.json").read_text())["cards"]
+    assert len(cards) == 1
+    c = cards[0]
+    assert c["rung"] == LD.RUNG_CAP == 2          # would have been rung 3 without the cap
+    assert LD.RUNG_CAP_REASON in c["label"] and c["rung_cap_reason"] == LD.RUNG_CAP_REASON
+    assert summ["rung_cap"] == 2 and LD.RUNG_CAP_REASON in summ["note"]
+    assert summ["causal_evidence_links"] == []

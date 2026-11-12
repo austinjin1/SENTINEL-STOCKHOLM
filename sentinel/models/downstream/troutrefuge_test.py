@@ -24,6 +24,7 @@ predictions must be bit-reproducible (D4 lesson, lead ruling 2026-11-10).
 from __future__ import annotations
 
 import json
+import os
 import time
 
 import numpy as np
@@ -38,6 +39,11 @@ from . import troutrefuge_transfer as TX
 ALPHA = TX.ALPHA              # 0.025: Bonferroni over the two D7 tracks
 N_BOOT = C.N_BOOT
 SEEDS = TM.SEEDS
+#: Thread count of the look, pinned here rather than taken from the caller's environment. LightGBM and the forests
+#: reduce in thread order, so a 4-thread run and a 6-thread run of the same code agreed only to ~1e-13 — small
+#: enough to change no result and large enough that "nearly deterministic" would have to be written down. The run
+#: sets this itself and records it, so the sealed file depends on the code and the data, not on who launched it.
+PINNED_THREADS = C.N_THREADS  # 6
 
 #: Pre-registered comparator family of six, per track. The strongest simple baseline of each track was fixed on
 #: validation: main track = location kNN (protocol §8, phase-1 validation); transfer track = logistic-on-geography
@@ -91,8 +97,16 @@ def _paired(y, a, b, groups, seed: int = 0) -> dict:
 
 
 def _decide(paired: dict, comparators: list[str]) -> dict:
-    """The pre-registered rule, applied at 2.5 %: every comparator beaten with the interval excluding 0, Holm over
-    six, and the per-seed point estimate positive for each of the 3 seeds."""
+    """The pre-registered rule at 2.5 %, and the losing verdict as well (lead ruling D7-3, 2026-11-12).
+
+    A claim needs every comparator beaten with the interval excluding 0, Holm over six, and a positive paired point
+    estimate for each of the 3 seeds. The label can also be **negative**: if any comparator is significantly
+    *better* than the challenger — its paired interval excludes 0 on the comparator's side — then the honest word
+    is ``negative``, not ``competitive``. That direction is deliberately **not** Holm-corrected: a correction would
+    make it harder to admit a loss, and the validation result of this very track is a published thermal score ahead
+    of the challenger inside an unsurveyed ecoregion. ``competitive`` means only that no comparator is
+    significantly better and the claim rule is unmet.
+    """
     from sentinel.eval import bootstrap as B
 
     pv = {b: paired[b]["p_value"] for b in comparators}
@@ -101,9 +115,17 @@ def _decide(paired: dict, comparators: list[str]) -> dict:
         paired[b]["holm_reject"] = bool(h[b])
     ci_ok = all(paired[b]["ci_low"] > 0 for b in comparators)
     seed_ok = all(all(x > 0 for x in paired[b]["per_seed_diff"]) for b in comparators)
+    claim = bool(all(h.values()) and ci_ok and seed_ok)
+    worse = [b for b in comparators if paired[b]["ci_high"] < 0]
+    seeds_against = [b for b in comparators if all(x < 0 for x in paired[b]["per_seed_diff"])]
+    label = "beats incumbents" if claim else ("negative" if worse else "competitive")
     return {"alpha": ALPHA, "m": len(comparators), "p_values": pv, "reject": {k: bool(v) for k, v in h.items()},
             "holm_ok": bool(all(h.values())), "all_ci_exclude_zero": bool(ci_ok), "seed_rule_ok": bool(seed_ok),
-            "claim_met": bool(all(h.values()) and ci_ok and seed_ok)}
+            "claim_met": claim, "comparators_significantly_better": worse,
+            "comparators_ahead_on_every_seed": seeds_against, "label": label,
+            "label_rule": ("'beats incumbents' = the full rule met at 2.5 %; 'negative' = at least one comparator's "
+                           "paired interval excludes 0 on the comparator's side (not Holm-corrected, so a loss is "
+                           "never harder to declare than a win); otherwise 'competitive'.")}
 
 
 def _power(y, groups) -> dict:
@@ -226,7 +248,7 @@ def score_main(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) -> d
     d = pred[pred["track"] == "main"].reset_index(drop=True)
     comparators = ["rf_occupancy_incumbent", "mast_rule", "msst_rule", "airwater_rule", "feature_matched_rf", MAIN_SIMPLE]
     models = _defined_models(d)
-    pre = "test_" if mode in ("test", "rescore") else "dryrun_val_"
+    pre = "test_" if mode == "test" else "dryrun_val_"
     seed_cols = sorted(c for c in d.columns if c.startswith("s_gbm_seed"))
     out = {"comparators": comparators, "sets": {}}
     for sname, m in ((pre + "newloc", d["newloc"].to_numpy(bool)), (pre + "all", np.ones(len(d), bool))):
@@ -248,14 +270,14 @@ def score_main(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) -> d
             r["paired"][b] = p
         r["decision"] = _decide(r["paired"], comparators)
         out["sets"][sname] = r
-        if mode in ("test", "rescore"):
+        if mode == "test":
             for name, v in r["scores"].items():
                 G.TL.log_test_metric(app=TT.APP, split_sha=split_sha, experiment="test_look/main", model=name,
                                      metric="auroc", value=v["point"], split=sname, n=v["n"],
                                      ci={"ci_low": v["ci_low"], "ci_high": v["ci_high"]},
                                      ci_method=f"cluster bootstrap over huc4, B={N_BOOT}, {100*(1-ALPHA):.1f} %",
                                      is_baseline=name != "gbm_challenger", data_manifests=manifests,
-                                     extra={"n_pos": v["n_pos"], "rescore": mode == "rescore"})
+                                     extra={"n_pos": v["n_pos"], "mode": mode})
             for b, p in r["paired"].items():
                 G.TL.log_test_metric(app=TT.APP, split_sha=split_sha, experiment="test_look/main",
                                      model=f"gbm_challenger-{b}", metric="auroc_diff_paired_huc4", value=p["diff"],
@@ -263,7 +285,7 @@ def score_main(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) -> d
                                      ci_method=f"paired cluster bootstrap over huc4, B={N_BOOT}, {100*(1-ALPHA):.1f} %",
                                      data_manifests=manifests,
                                      extra={"p_value": p["p_value"], "holm_reject": p["holm_reject"],
-                                            "per_seed_diff": p["per_seed_diff"], "rescore": mode == "rescore"})
+                                            "per_seed_diff": p["per_seed_diff"], "mode": mode})
     return out
 
 
@@ -303,7 +325,7 @@ def score_transfer(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) 
     out["per_block"] = {e: {**v, "gbm_challenger": TX.within_eco_auroc(y[eco == e], d.loc[eco == e, "s_gbm_challenger"].to_numpy(float), eco[eco == e]),
                             "rf_occupancy_incumbent": TX.within_eco_auroc(y[eco == e], d.loc[eco == e, "s_rf_occupancy_incumbent"].to_numpy(float), eco[eco == e])}
                         for e, v in out["counts"]["by_eco"].items()}
-    if mode in ("test", "rescore"):
+    if mode == "test":
         for mname in TX.METRICS:
             for name, v in out["scores"][mname].items():
                 G.TL.log_test_metric(app=TT.APP, split_sha=split_sha, experiment="test_look/transfer", model=name,
@@ -311,7 +333,7 @@ def score_transfer(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) 
                                      ci={"ci_low": v["ci_low"], "ci_high": v["ci_high"]},
                                      ci_method=f"cluster bootstrap over huc4, B={N_BOOT}, {100*(1-ALPHA):.1f} %",
                                      is_baseline=name != "gbm_challenger", data_manifests=manifests,
-                                     extra={"primary_metric": mname == "within_eco_auroc", "rescore": mode == "rescore"})
+                                     extra={"primary_metric": mname == "within_eco_auroc", "mode": mode})
             for b, p in out["paired"][mname].items():
                 G.TL.log_test_metric(app=TT.APP, split_sha=split_sha, experiment="test_look/transfer",
                                      model=f"gbm_challenger-{b}", metric=f"{mname}_diff_paired_huc4", value=p["diff"],
@@ -320,7 +342,7 @@ def score_transfer(pred: pd.DataFrame, *, mode: str, split_sha: str, manifests) 
                                      data_manifests=manifests,
                                      extra={"p_value": p["p_value"], "holm_reject": p["holm_reject"],
                                             "per_seed_diff": p["per_seed_diff"],
-                                            "primary_metric": mname == "within_eco_auroc", "rescore": mode == "rescore"})
+                                            "primary_metric": mname == "within_eco_auroc", "mode": mode})
     return out
 
 
@@ -349,12 +371,23 @@ def score_numeric(pred: pd.DataFrame, margin: float) -> dict:
 
 # --------------------------------------------------------------------------- the look
 def run(mode: str, split: dict, sha: str) -> dict:
-    """``mode`` is 'test' (the one authorised look), 'rescore' (from the sealed file) or 'dryrun' (validation)."""
+    """``mode`` is 'test' (the one authorised look) or 'dryrun' (validation rows through the identical path).
+
+    There is no rescore mode (lead ruling D7-1, 2026-11-12): if a scoring run dies between the seal and the result,
+    the recovery is a lead ruling naming the spent look, not a flag.
+    """
+    if mode not in ("test", "dryrun"):
+        raise ValueError(f"mode must be 'test' or 'dryrun' (there is no rescore path): {mode!r}")
     from sentinel.core.runlog import TrainingRun
 
     from . import troutrefuge_guard as G
 
     t0 = time.time()
+    C.limit_threads(PINNED_THREADS)           # pinned, not inherited: see PINNED_THREADS
+    bad = {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
+           if os.environ.get(v) not in (None, str(PINNED_THREADS))}
+    if bad:
+        raise RuntimeError(f"thread count is not pinned at {PINNED_THREADS}: {bad}")
     manifests = list(TT.DATA_MANIFESTS) + ["d7_mast"]
     p1 = json.loads((C.run_dir(TT.APP, "phase1") / "phase1_results.json").read_text())
     if p1["split_sha256"] != sha:
@@ -362,65 +395,70 @@ def run(mode: str, split: dict, sha: str) -> dict:
     sel = {k: v["params"] for k, v in p1["selection"].items()}
     if p1["primary_challenger"] != "gbm_challenger":
         raise RuntimeError(f"unexpected frozen primary challenger: {p1['primary_challenger']}")
-    fit_roles = ("train", "val") if mode in ("test", "rescore") else ("train",)
-    eval_role = "test" if mode in ("test", "rescore") else "val"
-    out_dir = C.run_dir(TT.APP, "test_look" if mode in ("test", "rescore") else "testpath_dryrun")
+    fit_roles = ("train", "val") if mode == "test" else ("train",)
+    eval_role = "test" if mode == "test" else "val"
+    out_dir = C.run_dir(TT.APP, "test_look" if mode == "test" else "testpath_dryrun")
     res = {"mode": mode, "split_sha256": sha, "alpha_per_track": ALPHA, "fit_roles": list(fit_roles),
            "eval_role": eval_role, "frozen_configurations": sel,
            "tracks": ["main (new locations, protocol §2/§4)", "transfer (nine ecoregions held out, lead ruling 1)"],
-           "is_claim": mode in ("test", "rescore"),
+           "is_claim": mode == "test",
            "prior_knowledge": "validation numbers of both tracks were seen before this look; see the freeze candidate"}
 
-    if mode == "rescore":
-        pred = G.rescore_load(sha)
-        margin = float(json.loads((out_dir / "numeric_margin.json").read_text())["cqr_margin_c"])
-    else:
+    if mode == "test":
+        G.pre_claim(sha)
+        rec = G.claim(sha)              # marker and claim row FIRST: a crash spends the look (lead ruling 2)
+        res["claim"] = rec
+    try:
+        u, blocks = TT.build_frame(include_test=mode == "test", split_sha=sha)
+        if mode == "dryrun":
+            C.assert_no_test(u)
+        main, res["main_diag"] = main_track_predictions(u, blocks, sel, fit_roles=fit_roles, eval_role=eval_role)
+        tr, res["transfer_diag"] = TX.transfer_predictions(u, blocks, sel, fit_roles=fit_roles,
+                                                           eval_role=eval_role,
+                                                           fit_predict=fit_predict_deterministic)
+        tr = tr.assign(track="transfer", newloc=False,
+                       huc8=lambda f: f["visit_id"].map(dict(zip(u["visit_id"], u["huc8"].astype(str)))))
+        num, res["numeric_diag"] = numeric_predictions(u, blocks, fit_roles=fit_roles, eval_role=eval_role)
+        margin = res["numeric_diag"]["cqr_margin_c"]
+        cols = sorted(set(main.columns) | set(tr.columns) | set(num.columns))
+        pred = pd.concat([main.reindex(columns=cols), tr.reindex(columns=cols), num.reindex(columns=cols)],
+                         ignore_index=True)
+        res["sealed_rows"] = {"main": int(len(main)), "transfer": int(len(tr)), "numeric": int(len(num))}
         if mode == "test":
-            G.pre_claim(sha)
-            rec = G.claim(sha)          # marker and claim row FIRST: a crash spends the look (lead ruling 2)
-            res["claim"] = rec
-        try:
-            u, blocks = TT.build_frame(include_test=mode == "test", split_sha=sha)
-            if mode == "dryrun":
-                C.assert_no_test(u)
-            main, res["main_diag"] = main_track_predictions(u, blocks, sel, fit_roles=fit_roles, eval_role=eval_role)
-            tr, res["transfer_diag"] = TX.transfer_predictions(u, blocks, sel, fit_roles=fit_roles,
-                                                               eval_role=eval_role,
-                                                               fit_predict=fit_predict_deterministic)
-            tr = tr.assign(track="transfer", newloc=False,
-                           huc8=lambda f: f["visit_id"].map(dict(zip(u["visit_id"], u["huc8"].astype(str)))))
-            num, res["numeric_diag"] = numeric_predictions(u, blocks, fit_roles=fit_roles, eval_role=eval_role)
-            margin = res["numeric_diag"]["cqr_margin_c"]
-            cols = sorted(set(main.columns) | set(tr.columns) | set(num.columns))
-            pred = pd.concat([main.reindex(columns=cols), tr.reindex(columns=cols), num.reindex(columns=cols)],
-                             ignore_index=True)
-            res["sealed_rows"] = {"main": int(len(main)), "transfer": int(len(tr)), "numeric": int(len(num))}
-            if mode == "test":
-                res["seal"] = G.seal(sha, pred)                      # sealed BEFORE any scoring row
-            else:
-                out_dir.mkdir(parents=True, exist_ok=True)
-                pred.to_parquet(out_dir / "predictions.parquet", index=False)
-            C.write_json(out_dir / "numeric_margin.json", {"cqr_margin_c": margin})
-        except BaseException as e:   # noqa: BLE001
-            if mode == "test":
-                G.abort(sha, f"{type(e).__name__}: {e}")
-            raise
+            res["seal"] = G.seal(sha, pred)                      # sealed BEFORE any scoring row
+        else:
+            out_dir.mkdir(parents=True, exist_ok=True)
+            pred.to_parquet(out_dir / "predictions.parquet", index=False)
+    except BaseException as e:   # noqa: BLE001
+        if mode == "test":
+            G.abort(sha, f"{type(e).__name__}: {e}")
+        raise
 
-    with TrainingRun(C.WORKSTREAM, f"{TT.APP}/{'test_look' if mode in ('test', 'rescore') else 'testpath_dryrun'}",
+    with TrainingRun(C.WORKSTREAM, f"{TT.APP}/{'test_look' if mode == 'test' else 'testpath_dryrun'}",
                      config={"split_sha256": sha, "mode": mode, "alpha": ALPHA}, data=manifests,
                      plan_ref=C.PLAN_REF, artifacts_dir=str(out_dir)):
         res["main"] = score_main(pred, mode=mode, split_sha=sha, manifests=manifests)
         res["transfer"] = score_transfer(pred, mode=mode, split_sha=sha, manifests=manifests)
         res["numeric"] = score_numeric(pred, margin)
     main_primary = next(k for k in res["main"]["sets"] if k.endswith("newloc"))
-    res["claim_met"] = {"main_newloc": res["main"]["sets"][main_primary]["decision"]["claim_met"],
-                        "transfer_within_eco": res["transfer"]["decision"]["claim_met"]}
-    res["label"] = ("beats incumbents" if any(res["claim_met"].values()) else "competitive")
-    res["label_note"] = ("Bonferroni over the two tracks (2.5 % each): D7 counts toward H-G4 if either track meets "
-                         "its full rule; the write-up names the track. 'competitive' covers a result where no "
-                         "comparator is significantly better than the challenger; otherwise 'negative'.")
+    main_dec = res["main"]["sets"][main_primary]["decision"]
+    tr_dec = res["transfer"]["decision"]                 # the WITHIN-ecoregion decision, never the pooled one
+    res["claim_met"] = {"main_newloc": main_dec["claim_met"], "transfer_within_eco": tr_dec["claim_met"]}
+    res["track_labels"] = {"main_newloc": main_dec["label"], "transfer_within_eco": tr_dec["label"]}
+    if any(res["claim_met"].values()):
+        res["label"] = "beats incumbents"
+    elif "negative" in res["track_labels"].values():
+        res["label"] = "negative"
+    else:
+        res["label"] = "competitive"
+    res["label_note"] = ("Bonferroni over the two tracks (2.5 % each): D7 counts toward H-G4 only if a track meets "
+                         "its full rule, and the write-up names the track. A track is 'negative' when a comparator "
+                         "is significantly better than the challenger on that track's PRIMARY metric; the app label "
+                         "is 'negative' if either track is. The transfer verdict comes from the within-ecoregion "
+                         "decision (lead ruling 1); the pooled decision is reported beside it and decides nothing.")
     res["wall_seconds"] = round(time.time() - t0, 1)
-    C.write_json(out_dir / ("results.json" if mode != "dryrun" else "results.json"), res)
-    if mode in ("test", "rescore"):
+    res["threads"] = PINNED_THREADS
+    C.write_json(out_dir / "results.json", res)
+    if mode == "test":
         G.mark_scored({"claim_met": res["claim_met"], "label": res["label"]})
     return res

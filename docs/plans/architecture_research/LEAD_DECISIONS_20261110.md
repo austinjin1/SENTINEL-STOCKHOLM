@@ -1379,3 +1379,105 @@ pinning I verified the pre-commitment rather than taking it on trust: zero `lite
 or `anchor_set`, and all seven cited slot-7 rows carrying the target and metric the entry claims. The 48 `nokd`
 rows in the registry are v1 model names and not the twin — the kind of near-miss that a substring scan would have
 mistaken for a contradiction, which is why the scan was on parsed fields.
+
+## part 14 — 2026-11-12 07:58 EST: three gates closed, an unbounded job killed, and a cap I had forgotten
+
+Header generated from `date` in the same command that appended it.
+
+### 14.1 SENTINEL-Sonde stamped, and the first review's conclusion corrected
+
+Row `98a9e9cd0bc3`; the live guard returns `stamped: true` and I consulted it rather than assuming it. The row
+carries both files the guard requires, read out of `stamp_status()["files"]` rather than typed by me, so the row
+cannot disagree with the guard about what it is stamping.
+
+**Ruling F-5 is the important one.** Writing the hourly test that F-2 ordered revealed that the hourly blanking was
+not merely unguarded but **wrong**: `xh[~ok[:, k], j]` on a `(B, H_HOURS, C)` array zeroes *hour j of every
+channel* instead of *channel j across every hour*. The unusable climatology-derived values the blanking exists to
+remove were left in the input, and zeros were written into unrelated channels. A second reviewer confirmed it
+independently on a `(3, 336, 12)` probe, and established that the package's **old** guards let the same mutant
+survive — the guard gap and the defect were the same gap.
+
+So the first review's conclusion that the leak was "closed on every one of the four named paths" is **wrong for the
+hourly channels of the network-batch path**, and `sonde_arch_v2_f03_lead_rulings_addendum_02.md` (sha256
+`b68454544b5f783b9d763fa01ecee0e06e808a757cfe7e26c2efd36e4fd53dd7`, 0444) records the correction. Nothing was
+fitted, so nothing is retracted. No write-up may say the hourly channels are blanked, or that the F-03 path is
+closed, without naming F03-1 and F-5.
+
+**F-2 is vindicated in the strongest possible way.** I refused to let those tests wait for a later deviation. Had
+they waited, this would have entered the first fit. The general rule now stands on evidence rather than principle:
+**a test ordered because a guard is missing is not deferrable, because the missing guard and a live defect are
+frequently the same thing.**
+
+### 14.2 SENTINEL-Hydro: entries 2 and 3 stamped, the first two code-pin changes of the campaign
+
+Entry 2 at row `12419170b007`, entry 3 at `c0cc484556f4`. Entry 3 carries both `CODE PIN CHANGE` lines, whose
+diffs I read before stamping, as B-3 requires.
+
+The trainer defect is worth recording for its shape: the trainer kept weights only on an improvement above
+`min_delta` but reported the epoch of the bare `argmin(J)`, so for one run of twenty-three the three registered
+numbers described **weights that were never saved**. I stamped the fix on a demonstration rather than an argument —
+a 23-row before/after table replayed from every history, plus a scripted sequence and a four-process resume run
+against both the pinned and the patched module with the saved state bit-identical. The correction went in through
+the registry's own `supersedes` field, after the engineer asked whether a single narrative row would do: it would
+not, because `registry_frame` drops superseded rows by default and a correction that does not reach the default
+view is a comment, not a correction.
+
+**An ordering error of mine:** my entry-3 script asserted `stamped_code_states` immediately after the append, but
+that function returns `{}` until a stamp row exists, so the assertion failed after the append and before the row.
+That closes `assert_entry_released` for every arch-v2 entry point. The workstream was paused under E-6 so nothing
+was affected, and I completed the row rather than reverting — reverting would have meant editing a 0444 file to
+remove a correctly appended entry.
+
+### 14.3 SENTINEL-Lite: A1 decomposes the architecture, and corrects a sentence I had adopted
+
+A1 removes the anchor entirely and is also beaten (Secchi 9 of 23), but with S6 and slot 7 beside it the three arms
+decompose the design. Net-only, hybrid and anchor-only order **differently per target**: TSS 77.8 < 97.4 < 104.4,
+so the anchor actively hurts and the bounded residual cannot escape it; `val_p2` 163.8 ≪ 283.5 < 350.7, so the
+anchor carries it and the network is harmful out of domain. **The anchor's contribution is a property of the
+target, not of the architecture.**
+
+That also disproves a sentence I had adopted into entry 17 — "κ is not what binds". It does bind: the bound removes
+about 67 MdSA points on P2; it simply cannot recover the anchor's accuracy. Entry 17 keeps its bytes and entry 18
+carries the correction, attributed as mine to adopt and the workstream's to offer.
+
+A1 owns the best TSS in the whole set, comparators included. It is recorded as a **development-block ordering and
+not a claim**: the paired comparisons happen once at selection and have not run, and the frozen §8a label still
+fails at the first fence.
+
+**And the cap I had forgotten.** I declared a new arm — a per-target anchor weight — and the workstream pointed out
+that ruling F6 fixes the cap at eight counted configurations, all eight already spoken for. Ruled option (1), round
+3, with the cap as the *second* reason: the first is that ablation A4 tests the gate's own premise and has not
+reported, so building on it now is the wrong order. I refused the "uncounted and unselectable" option explicitly,
+because a new architecture run that way is a selection candidate in waiting, and the pressure to count it would be
+pressure we had created ourselves. Entries 18 and 19 pinned at row `3ff4e4948452`, verified beforehand to precede
+both their own arm and A4.
+
+### 14.4 A job with no stopping rule, killed after three and a half days
+
+Two processes had been pinned at 100% CPU since Sunday night writing to a log that was still **zero bytes**. The
+workstream's account, when I asked for one, was better than my question: 18 of 20 sites had finished — 16 of them
+in under four minutes — and the two outstanding had been running for 84 hours each; the LPCMCI search was left at
+tigramite's `inf` defaults and so was **structurally unbounded**; and there was no data-level predictor, the two
+sites' missingness and correlation sitting inside the range of sites that finished in minutes.
+
+It also corrected my reading of the process table: I had taken a worker for the parent and inferred that four
+workers had died, when all six were alive and the pool was in its correct steady state.
+
+**The decisive fact was none of those: the two processes held 200 GB, about 40% of a shared 503 GB host, growing
+linearly at ~2.3 GB/h with no plateau.** That is other users' risk. Authorised the kill, parent first, by PID only,
+and ordered the cheap diagnostic *after* the kill, since it reads the 18 completed files and never needed the job
+alive. The 168 core-hours are sunk and accepting that is correct; the alternative was spending more on a search
+with no stopping rule.
+
+**New campaign rule, which the workstream articulated before I did:** a job expected to run longer than an hour
+declares its expected wall-clock **with the basis for that estimate**, prints progress to a file someone can read,
+and has a bound after which it stops and reports. Its progress meter existed on disk the whole time, which is
+precisely why nobody looked at it.
+
+### 14.5 Rule 7, amended after a seed was lost to an invisible wait
+
+SENTINEL-Orbit lost an ssl3 seed to `timeout` at its 2 h cap having produced nothing: between the hand check and
+the lock acquisition another workstream took the card, and with a **one-card list** there was no fallback and the
+wait was silent. Rule 7 now reads: a GPU job names an explicit permitted card list and a memory figure, **the list
+contains every card that passes all three tests — no other user's compute process, the memory figure, and the
+project lock actually free under `flock -n` — and if no card passes, the job is not launched at all.**

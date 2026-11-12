@@ -271,6 +271,7 @@ class Trainer:
                 if jv < best - cfg.min_delta or not np.isfinite(best):
                     best, bad = jv, 0
                     best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
+                    h["kept"] = True                         # the state written to disk is this epoch's
                 else:
                     bad += 1
                     if bad >= cfg.patience:
@@ -297,8 +298,10 @@ class Trainer:
                 log(f"[v2.{cfg.arm}] job budget {job_minutes} min used after epoch {epoch}; resume checkpoint written")
                 raise ResumeNeeded(str(resume_path))
         self.state = best_state or {k: v.detach().cpu() for k, v in net.state_dict().items()}
-        js_hist = [h.get("J") if h.get("J") is not None else np.inf for h in self.history]
-        kb = int(np.argmin(js_hist)) if js_hist and not refit else len(self.history) - 1
+        # the reported best epoch is the epoch whose weights were kept (an improvement above min_delta), never a later
+        # epoch whose J is lower by less than min_delta and whose weights were not saved
+        kept = [i for i, h in enumerate(self.history) if h.get("kept")]
+        kb = kept[-1] if kept and not refit else len(self.history) - 1
         self.info.update({"arm": cfg.arm, "n_params": n_params(net), "epochs": len(self.history), "refit_epochs": refit_epochs,
                           "best_epoch": None if refit else kb, "best_J": None if refit else self.history[kb].get("J"),
                           "best_j_sonde": None if refit else self.history[kb].get("j_sonde"),

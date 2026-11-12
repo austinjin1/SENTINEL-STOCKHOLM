@@ -282,3 +282,30 @@ Supersedes the candidate hashes and the "NOT byte-identical" bullet of the 18:30
 - Next: the lead commissions an independent pre-test review, then writes `FREEZE_downstream_troutrefuge.json` and
   runs the single `--allow-test`. The agent does not commit, does not write the FREEZE file and never runs
   `--allow-test`.
+
+## 2026-11-12 (07:47 EST): D7 pre-test review fixes applied — new candidate `4bfce98c…` ready for re-review
+- Review verdict `fix_then_rereview`, upheld by the lead; the look is NOT spent and no FREEZE exists (0 D7 test rows,
+  no look folder). D7-1 to D7-4 applied, then the pins, then the candidate last.
+- **New candidate** `docs/preregistration/FREEZE_CANDIDATE_downstream_troutrefuge.json` sha256
+  `4bfce98c263781710819f35c78d3bd6400b03b74b7f4afcd34e0288a912d6611` (was `b9751e46…`); closure (30 files)
+  `2636efa446ca18c8…`; shared scoring hash `217b9708761ecb25…`; pins `f67fc9916a19…` (23 files, `expected` now holds
+  `phase1_results_sha256`); env pin `19a9cedf…` unchanged; split unchanged.
+- **D7-1:** `--rescore-from-saved`, `troutrefuge_guard.rescore_load` and the `rescore` mode are gone; the runner
+  rejects the flag; nothing is written to the look folder after the seal (the CQR margin moved into `results.json`),
+  so the sealed folder holds exactly the four listed files.
+- **D7-2:** `phase1_results.json` is 0444, pinned (`expected.phase1_results_sha256 = d84f67a3…`, the value phase 1b
+  already recorded) and verified by `verify_frozen_artifacts` before the claim marker is written; the FREEZE may
+  record it too and is then cross-checked.
+- **D7-3:** `_decide` emits `negative` when a comparator's paired 97.5 % interval excludes 0 on the comparator's
+  side; that direction is not Holm-corrected. The app label is negative if either track is. Also recorded:
+  `comparators_significantly_better` and `comparators_ahead_on_every_seed` — on the validation dry run the transfer
+  track is `competitive` with MSST listed as ahead on all three seeds, which is the honest middle state.
+- **D7-4:** `tests/test_downstream_troutrefuge_decide.py` (16) kills the named mutants, including `claim_met` from
+  the pooled decision and MSST dropped from either family. D7 tests now 70 (8 + 17 + 29 + 16); the full downstream
+  suite is **209 passed** (15 `tests/test_downstream_*.py` files, 635 s) — the candidate quotes these measured
+  numbers.
+- **Threads pinned** at 6 by `run()` itself, which refuses to continue if the environment disagrees.
+- **Dry runs after the fixes:** two runs byte-identical (`predictions.parquet` `34df9cb10371a4bc…`, the same file the
+  pre-review runs produced — none of D7-1 to D7-3 moves a number), all 426 AUROC leaves and every other result value
+  identical, only wall seconds differ. Dry-run label `competitive` on both tracks.
+- Next: the lead sends the same reviewer back for the scoped re-review; the look follows only if that passes.

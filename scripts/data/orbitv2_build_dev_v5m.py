@@ -43,7 +43,8 @@ Lead rulings 02 (docs/preregistration/orbit_arch_v2_lead_rulings_02.md):
   L-04  the artefact audit raises, its outcome is written into info.json, an empty or tiny key set is a failure,
         --no-added is not a value-reading build, and the audit also compares row_src_id and site-dates.
 
-Lead rulings 03 (docs/preregistration/orbit_arch_v2_lead_rulings_03.md), after the gate review:
+Gate-review lead rulings (docs/preregistration/orbit_arch_v2_gate_lead_rulings.md, sha256
+05c76481f715e670e768f6cd8e34f3817b62792200d308b02d0ce6c1120cc8e6, registry row d5fbb6d0fb5c):
 
   G-01  item_id is NOT one of the sets the audit raises on: a scene id names an acquisition that covers sites of
         every role. Scene sharing is a disclosed count instead (devm.shared_scene_disclosure, written to
@@ -113,7 +114,7 @@ BUILD_EXPERIMENT = "orbit_arch_v2/dev_v5m_build"         # L-01: one value-readi
 BUILD_METRIC = "value_reading_build"
 RETRY_EXPERIMENT = "orbit_arch_v2/dev_v5m_build_retry"   # G-07: a lead ruling that releases a failed build
 MAX_BUILDS = 3                     # G-07: the one build plus at most two lead-released retries
-BUILD_LOCK = ".dev_v5m_build.lock"  # G-04: the gate check and the build row are one atomic section
+BUILD_LOCK = ".dev_v5m_build.lock"  # G-04/O-2: the atomic section, locked beside the registry it protects
 REVIEWED_FILES = ("sentinel/models/orbit_v2/targets.py", "sentinel/models/orbit_v2/context.py",
                   "sentinel/models/orbit_v2/devm.py", "sentinel/models/orbit_v2/stamp.py",
                   "sentinel/models/orbit_v2/m7keys.py", "scripts/data/orbitv2_build_dev_v5m.py")
@@ -227,7 +228,7 @@ def aquacorr_protected_keys() -> pd.DataFrame:
     idx = D._index("aquacorr").rename(columns={"request_key": "chip_request_key"})
     df = sel.merge(plan, on="chip_request_key", how="left").merge(
         idx[["chip_request_key"] + [c for c in D.IMG_COLS if c in idx.columns]], on="chip_request_key", how="inner")
-    st = pd.to_datetime(df.sensing_time_utc, utc=True, format="ISO8601")   # G-02: ISO 8601, no coercion
+    st = DM.sensing_date(df.sensing_time_utc)        # O-1: one parse, one error path (count and shape, no value)
     same_acq = (df.platform == df.sensor) & (st.dt.strftime("%Y-%m-%d") == pd.to_datetime(df.date_insitu).dt.strftime(
         "%Y-%m-%d")) & df.match_kind.isin(["designated", "alternate_tile"])
     a = pd.DataFrame({"source": "aquacorr", "row_src_id": df.matchup_id.astype(str), "site_id": df.site_id.astype(str),
@@ -476,14 +477,16 @@ def reviewed_hashes() -> dict:
     return {f: REG.file_sha256(paths.REPO_ROOT / f) for f in REVIEWED_FILES}
 
 
-def build_lock_path() -> Path:
-    return paths.RUNS_ROOT / "orbit" / BUILD_LOCK
+def build_lock_path(registry_path=None) -> Path:
+    """O-2: beside the registry the lock protects, not under RUNS_ROOT — a lock an environment variable can move
+    is not a lock on the registry."""
+    return Path(registry_path or paths.REGISTRY_PATH).with_name(BUILD_LOCK)
 
 
 @contextlib.contextmanager
-def build_lock():
+def build_lock(registry_path=None):
     """G-04: one exclusive section for "check the gate, then append the build row"."""
-    f = build_lock_path()
+    f = build_lock_path(registry_path)
     f.parent.mkdir(parents=True, exist_ok=True)
     with open(f, "a+") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
@@ -541,7 +544,7 @@ def claim_value_reading_build(out: Path, a, registry_path=None) -> tuple:
     """G-04: (gate row, hashes, build row). The gate is re-checked, the hashes recomputed and compared, zero
     unreleased build rows re-asserted and the build row appended inside **one** exclusive lock, so two processes
     cannot both pass the check and both append."""
-    with build_lock():
+    with build_lock(registry_path):
         hashes = reviewed_hashes()
         gate = require_build_gate(hashes, registry=REG.read_registry(registry_path))
         row = register_value_reading_build(gate, hashes, out, a, registry_path=registry_path)
@@ -558,9 +561,10 @@ def register_value_reading_build(gate: dict, hashes: dict, out: Path, a, registr
               "value-reading build to any --out is refused by require_build_gate.",
         extra={"gate_row": gate.get("id"), "reviewed_sha256": hashes, "out": str(out), "mode": a.mode,
                "base_version": a.base_version, "no_added": bool(a.no_added), "limit": int(a.limit),
-               "sets": a.sets, "builds_spent_before": int(gate.get("_builds_spent", 0)),
+               "sets": a.sets, "builds_spent": int(gate.get("_builds_spent", 0)) + 1,   # G-07: spent, incl. this one
+               "builds_spent_before": int(gate.get("_builds_spent", 0)), "max_builds": MAX_BUILDS,
                "rulings": ["docs/preregistration/orbit_arch_v2_lead_rulings_02.md",
-                           "docs/preregistration/orbit_arch_v2_lead_rulings_03.md"]})
+                           "docs/preregistration/orbit_arch_v2_gate_lead_rulings.md"]})
 
 
 def main(argv=None):

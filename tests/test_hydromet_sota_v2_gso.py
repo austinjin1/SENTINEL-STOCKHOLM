@@ -401,3 +401,56 @@ def test_grab_share_is_required_and_rtd_share_is_fixed():
     assert {k: v for k, v in pub["net"].items()} == {k: v for k, v in rtd["net"].items()}   # one configuration
     with pytest.raises(ValueError, match="required"):
         Trainer(TrainCfg(net=NET, **{k: v for k, v in CFG.items() if k != "grab_share"}))
+
+
+# ----------------------------------------- entry 3 (stamp row c0cc484556f4), lead ruling S-3: code-pin change of
+# gso_mt/trainer.py (sha256 08fbcb65…3e0d): the reported best epoch is the epoch whose weights were kept.
+SCRIPT_J = [0.30, 0.20, 0.19995, 0.21, 0.21, 0.21]       # epoch 2 improves J by 5e-5 < min_delta: weights not kept
+KEPT_CFG = {**CFG, "max_epochs": 8, "patience": 2, "min_delta": 1e-4}
+
+
+def _scripted_J(monkeypatch):
+    calls = {"n": 0}
+
+    def combine(js, jg):
+        j = SCRIPT_J[calls["n"]]
+        calls["n"] += 1
+        return j
+    monkeypatch.setattr(C, "combine", combine)
+    return calls
+
+
+def test_reported_best_epoch_is_the_kept_epoch(v2, monkeypatch):
+    """(iii) A later epoch that lowers J by less than min_delta does not replace the saved state, and the reported
+    best epoch, best_J, best_j_sonde and best_j_grab are those of the kept epoch (1), not the bare argmin (2). The
+    saved state equals a same-seed run stopped after epoch 1."""
+    _scripted_J(monkeypatch)
+    m = Trainer(TrainCfg(net=NET, **KEPT_CFG))
+    info = m.fit(v2, device="cpu", log=QUIET)
+    assert [round(h["J"], 5) for h in m.history] == [0.3, 0.2, 0.19995, 0.21]           # stopped by patience 2
+    assert [h.get("kept", False) for h in m.history] == [True, True, False, False]
+    assert info["best_epoch"] == 1 and info["best_J"] == m.history[1]["J"]
+    assert info["best_j_sonde"] == m.history[1]["j_sonde"] and info["best_j_grab"] == m.history[1]["j_grab"]
+    monkeypatch.undo()
+    ref = Trainer(TrainCfg(net=NET, **{**KEPT_CFG, "max_epochs": 2}))
+    ref.fit(v2, device="cpu", log=QUIET)
+    for k in ref.state:
+        assert torch.equal(ref.state[k], m.state[k]), k
+
+
+def test_resumed_run_reports_the_kept_epoch(v2, monkeypatch, tmp_path):
+    """(iv) The kept flag travels with the history in the resume checkpoint: a run resumed after every epoch reports
+    the kept epoch (the live path — g2_nograb_s0..2 each resumed once)."""
+    calls = _scripted_J(monkeypatch)
+    rp, jobs = tmp_path / "resume.pt", 0
+    while True:
+        m = Trainer(TrainCfg(net=NET, **KEPT_CFG))
+        jobs += 1
+        try:
+            info = m.fit(v2, device="cpu", log=QUIET, resume_path=rp, job_minutes=1e-9)
+            break
+        except ResumeNeeded:
+            pass
+    assert jobs >= 3 and calls["n"] == 4
+    assert info["best_epoch"] == 1 and info["best_J"] == m.history[1]["J"]
+    assert [h.get("kept", False) for h in m.history] == [True, True, False, False]

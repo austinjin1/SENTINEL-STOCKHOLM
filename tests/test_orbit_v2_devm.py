@@ -359,6 +359,28 @@ def test_scene_sharing_is_measured_and_disclosed_not_audited():
     assert none["n_rows_sharing_a_scene"] == 0 and none["n_site_scene_pairs_shared"] == 0
 
 
+def test_store_candidates_withholds_a_chip_whose_date_cannot_be_read(monkeypatch):
+    """M25: the fail-closed path today's data never exercises — an index chip without a readable sensing time is
+    not a context candidate, and the count is carried on the frame for the pin to withhold it."""
+    idx = pd.DataFrame({"chip_id": ["k0", "k1", "k2"], "shard": "s0.npz", "lon": 10.0, "lat": 50.0,
+                        "sensing_time_utc": ["2020-06-01T10:00:00Z", "not a time", "2020-06-03T10:00:00.123456Z"],
+                        "aot_c3": 0.1, "sun_zenith": 30.0, "view_zenith": 5.0, "sun_azimuth": 150.0,
+                        "view_azimuth": 100.0, "processing_baseline": "05.00", "item_id": ["i0", "i1", "i2"],
+                        "platform": "S2A", "scene_cloud_cover": 1.0, "n_water": 9, "cloud_frac": 0.0,
+                        **{c: 1.0 for c in DM.RW3_COLS}})
+    split = pd.DataFrame({"waterbody": "L1", "in_lake": True, "block": "b1", "role": "train", "tblock": "train",
+                          "buffer_excluded": False, "protected": False}, index=range(2))
+    monkeypatch.setattr(DM.SP, "assign", lambda lon, lat, dates, **k: split.iloc[: len(lon)].reset_index(drop=True))
+    monkeypatch.setattr(DM.T, "lakes_readonly", lambda lon, lat, **k: None)
+    monkeypatch.setattr(DM.D, "image_qc", lambda df: pd.Series(True, index=df.index))
+    logged = []
+    cand = DM.store_candidates(log=logged.append, index=lambda st: idx.copy())
+    assert set(cand["store_chip_id"]) == {"k0", "k2"} and len(cand) == 4            # two stores x two readable chips
+    assert cand.attrs["unclassified_chips"] == {"aquacorr": 1, "wqp": 1}
+    assert any("no readable ISO 8601 sensing time" in m for m in logged)
+    assert any("withheld from the pin" in m for m in logged)
+
+
 def test_sensing_times_are_iso8601_and_never_coerced():
     """G-02: an unparseable sensing time raises, naming a count and the string shapes, never a value."""
     ok = ["2020-06-01T10:00:00Z", "2020-06-02T10:00:00.123456Z", "2021-01-01T00:00:00+00:00"]

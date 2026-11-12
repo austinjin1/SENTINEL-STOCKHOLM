@@ -114,18 +114,22 @@ def test_once_means_once_in_total_whatever_the_output_folder(B):
             B.require_build_gate(h, registry=[_gate_row(h), done])
 
 
-def test_the_build_row_is_registered_before_the_first_value_is_read(B, monkeypatch, tmp_path):
-    src = SCRIPT.read_text()
-    assert src.index("register_value_reading_build(gate") < src.index("join_targets(rows, site, sites, a.mode)")
+def test_the_build_row_carries_the_gate_the_hashes_and_the_builds_spent(B, monkeypatch, tmp_path):
+    """O-3: this body used to share a name with the ordering test below and was never collected. O-5: the row
+    carries `builds_spent`, the figure G-07 names, not only `builds_spent_before`."""
     rows = []
     monkeypatch.setattr(B.REG, "log_result", lambda **k: rows.append(k) or {"id": "b9", **k})
     a = type("A", (), {"mode": "build", "base_version": "dev_v5", "no_added": False, "limit": 0, "sets": ""})()
-    out = B.register_value_reading_build({"id": "g1"}, {"f": "0" * 64}, tmp_path / "c", a)
+    out = B.register_value_reading_build({"id": "g1", "_builds_spent": 1}, {"f": "0" * 64}, tmp_path / "c", a)
     assert out["id"] == "b9" and len(rows) == 1
     r = rows[0]
     assert r["workstream"] == "M2-orbit" and r["experiment"] == B.BUILD_EXPERIMENT and r["metric"] == B.BUILD_METRIC
     assert r["extra"]["gate_row"] == "g1" and r["extra"]["reviewed_sha256"] == {"f": "0" * 64}
     assert r["extra"]["out"] == str(tmp_path / "c") and "before the first value read" in r["notes"]
+    assert (r["extra"]["builds_spent"], r["extra"]["builds_spent_before"]) == (2, 1)       # this build included
+    assert r["extra"]["max_builds"] == B.MAX_BUILDS == 3
+    assert r["extra"]["rulings"][-1].endswith("orbit_arch_v2_gate_lead_rulings.md")        # O-4: the file that exists
+    assert (REPO / r["extra"]["rulings"][-1]).is_file() and all((REPO / f).is_file() for f in r["extra"]["rulings"])
 
 
 def test_main_refuses_the_build_before_it_reads_anything(B, tmp_path, monkeypatch):
@@ -199,6 +203,47 @@ def _worker(tmp_path):
     return w
 
 
+def test_the_claim_waits_for_the_lock_and_then_sees_the_row_written_under_it(B, tmp_path):
+    """M13: the critical section without a race. A holder takes the lock, appends a build row and releases; the
+    claim cannot enter meanwhile and, once it does, refuses because the row is there."""
+    import threading
+    import time
+
+    reg = tmp_path / "registry.jsonl"
+    reg.write_text(json.dumps(_gate_row(B.reviewed_hashes())) + "\n")
+    assert B.build_lock_path(reg) == reg.with_name(B.BUILD_LOCK)          # O-2: beside the registry it protects
+    entered = threading.Event()
+    release = threading.Event()
+
+    def holder():
+        with B.build_lock(reg):
+            with open(reg, "a") as fh:
+                fh.write(json.dumps(_build_row(rid="held")) + "\n")
+            entered.set()
+            release.wait(10)
+    t = threading.Thread(target=holder)
+    t.start()
+    assert entered.wait(10)
+    a = type("A", (), {"mode": "build", "base_version": "dev_v5", "no_added": False, "limit": 0, "sets": ""})()
+    done = []
+
+    def claim():
+        try:
+            B.claim_value_reading_build(tmp_path / "out", a, registry_path=reg)
+            done.append("claimed")
+        except SystemExit as e:
+            done.append(str(e))
+    c = threading.Thread(target=claim)
+    c.start()
+    time.sleep(0.5)
+    assert not done, "the claim entered the section while the lock was held"
+    release.set()
+    t.join(10)
+    c.join(10)
+    assert len(done) == 1 and "not released" in done[0]                   # it saw the row appended under the lock
+    assert sum(json.loads(ln).get("experiment") == B.BUILD_EXPERIMENT for ln in reg.read_text().splitlines()) == 1
+
+
 def test_two_concurrent_processes_leave_exactly_one_build_row(B, tmp_path):
     """G-04: the gate check and the build row are one exclusive section."""
     import subprocess
@@ -207,15 +252,18 @@ def test_two_concurrent_processes_leave_exactly_one_build_row(B, tmp_path):
     reg.write_text(json.dumps(_gate_row(B.reviewed_hashes())) + "\n")
     w = _worker(tmp_path)
     env = {**os.environ, "SENTINEL_RUNS": str(tmp_path / "runs"), "OMP_NUM_THREADS": "1"}
+    env2 = {**env, "SENTINEL_RUNS": str(tmp_path / "other_runs")}         # O-2: a moved RUNS_ROOT must not move it
     procs = [subprocess.Popen([sys.executable, "-B", str(w), str(reg), str(tmp_path / f"out{i}")],
-                              stdout=subprocess.PIPE, text=True, env=env, cwd=str(REPO)) for i in (0, 1)]
+                              stdout=subprocess.PIPE, text=True, env=(env, env2)[i], cwd=str(REPO))
+             for i in (0, 1)]
     outs = [p.communicate()[0].strip() for p in procs]
     rows = [json.loads(line) for line in reg.read_text().splitlines()]
     builds = [r for r in rows if r.get("experiment") == B.BUILD_EXPERIMENT]
     assert len(builds) == 1, outs
     assert sum(o.startswith("OK") for o in outs) == 1 and sum("REFUSED" in o for o in outs) == 1
     assert "not released" in [o for o in outs if "REFUSED" in o][0]
-    assert (tmp_path / "runs" / "orbit" / B.BUILD_LOCK).exists()
+    assert reg.with_name(B.BUILD_LOCK).exists()                           # the lock sat beside the registry
+    assert not (tmp_path / "runs" / "orbit" / B.BUILD_LOCK).exists()
 
 
 # ------------------------------------------------------------- main() to the first value read (G-01, G-05, G-06)

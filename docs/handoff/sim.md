@@ -45,7 +45,7 @@ The queue script `/tmp/claude-1016/-home-bcheng-STOCKHOLM/dbc009e4-477d-4528-910
 
 ## Open issues
 - The step-1 smoke run (2 sites, 2 bootstraps) gave recall 0.77 and FPR 0.13, so the gate may fail.
-- LPCMCI rejects our link assumptions, so it runs unconstrained.
+- LPCMCI rejects our link assumptions, so it runs unconstrained. **Its v1 figure (recall 0.80 / FPR 0.057) was measured WITHOUT FDR correction; corrected it is recall 0.667 / FPR 0.0175** — see `docs/records/sim_causal_method_selection_2026-11-12.md`.
 - J-PCMCI+ ran in the smoke run, but its use is unreviewed.
 - **Thresholds:** the Appalachia (L3 69/70) NRSA positive control has only 102 eligible samples. A dev check gave HC05 ≈ 790 µS/cm (20 bootstraps), so a likely non-replication. The national bootstrap CI excluded its own point estimate (only 5 bootstrap replicates); recheck with B = 1000.
 - **Validation cells are small:** val DO has 28 sites in 9 groups; Powell val has 21 sites in 5 groups.
@@ -79,3 +79,27 @@ To do on resume: append "Sim — analysis addendum" to REVIEW_REPORT_PRE_TRAININ
   - `assert_preclaim_clean` (pre-claim audit).
 - Tests: `tests/test_reserved_loaders.py`.
 - **Edited by M1 (no frozen file; verified against every FREEZE_*/pin record):** `sentinel/models/sim/data.py` (`build`: `assert_no_reserved(cand)`; split-gated, so no behaviour change) and `sentinel/analysis/causal/diel.py` (`has_hourly` returns False for reserved sites). `sim_causal_real.py` / `sim_e1` / `sim_e3` / `causal/ladder.py` load sites through `sim.data.build` (split-gated) and were not edited. Any new Sim loader that reads the sonde tiers by index or glob must call the helper.
+
+
+## Update 2026-11-12 — causal ladder capped at rung 2; LPCMCI job killed
+
+- **Causal ladder step 1 FAILED for every method.** Bagged-PCMCI+ confirm: recall 0.709 / FPR 0.051.
+  LPCMCI+FDR confirm2 (18 of 20 sites): recall 0.667 / FPR 0.0175, with a ceiling of 0.700 had the two
+  unfinished sites been perfect — it could not have passed however long it ran.
+  **Real-data causal links are capped at rung 2, labelled "method failed simulation recovery"**
+  (protocol §12 v1.6 draft; enforced in `ladder.py` and behind `sim_causal_real.py --capped-rung2`).
+- **Methodological record:** `docs/records/sim_causal_method_selection_2026-11-12.md` — LPCMCI was selected on
+  an uncorrected number. Every quotation of recall 0.80 / FPR 0.057 must carry 0.667 / 0.0175 beside it.
+- **The LPCMCI confirm2 job was killed** on 2026-11-12 after 3.5 days: unbounded conditioning search
+  (tigramite caps left at `inf`), two workers holding 200 GB of a shared 503 GB host and growing ~2.3 GB/h.
+  Lesson now a campaign rule: any job over an hour declares expected wall-clock with its basis, prints progress
+  to a readable file, and has a bound after which it stops and reports. Its progress meter — the per-site
+  `.npz` files — existed on disk from minute four and nobody looked.
+- **Results that landed (val, development):** S-H1 passes (8/8 lower bounds > 0); S-H3 passes (GPP median
+  Spearman 0.512 [0.362, 0.582]); **S-H2 fails** (M1c, M4, M6-DO, M7, M9-brightSW); baseline gate fails at
+  DO h7 vs physics_only. **S-H4 passes** (train-cool/test-hot, skill loss vs control −0.01 to −0.046).
+  **Hard track:** region-held-out pooled passes 8/8 (7–12 basin groups); low-flow passes; heatwave and
+  high-flow fail on DO. *Caveat:* fold F1 has a single basin group, so its per-fold CI is degenerate
+  (lo = point) and its "pass" is not interpretable — read the pooled number.
+- **Running now:** iteration cycle 1 (protocol §12 v1.5), v2a/v2b on CPU, ~4.5–5 h, progress in
+  `$SENTINEL_RUNS/sim/logs/cycle1_status.txt`, 2 h per-run bound.

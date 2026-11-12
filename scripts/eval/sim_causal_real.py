@@ -56,12 +56,12 @@ def _code_sha() -> str:
     return h.hexdigest()[:12]
 
 
-def gate_config(tag: str) -> dict:
+def gate_config(tag: str, *, capped: bool = False) -> dict:
     """Step-1 gate check (review W2): the named configuration must have passed on the confirm sites."""
     from sentinel.analysis.causal.ladder import step1_selection
 
     sel = step1_selection(SYN)
-    if tag != sel["winner"]:
+    if not capped and tag != sel["winner"]:
         raise SystemExit(f"'{tag}' is not the dev-selected configuration ({sel['winner']}); dev results {sel['dev']}")
     confirmed = [p.parent.name for p in SYN.glob("*/confirm/step1_results.json")]
     if len(confirmed) > 1:
@@ -71,12 +71,21 @@ def gate_config(tag: str) -> dict:
         raise SystemExit(f"step-1 results for configuration '{tag}' not found ({f})")
     s = json.loads(f.read_text())["summary"]
     c = s.get("config", {})
-    if c.get("site_set") != "confirm" or not s.get("gate_pass"):
+    passed = c.get("site_set") == "confirm" and bool(s.get("gate_pass"))
+    if not passed and not capped:
         raise SystemExit(f"step-1 gate not passed on the confirm sites for '{tag}' "
-                         f"(site_set={c.get('site_set')}, gate_pass={s.get('gate_pass')}); no real-data causal run")
-    if s["bagged_pcmciplus"]["n_sites"] < 20 or c.get("boot") != 50:
+                         f"(site_set={c.get('site_set')}, gate_pass={s.get('gate_pass')}); no real-data causal run. "
+                         "Step 1 failed for every method tried (protocol §12 v1.6): run with --capped-rung2 to "
+                         "produce the descriptive, rung-2-capped analysis instead.")
+    if not passed:
+        print(f"*** STEP-1 GATE FAILED for '{tag}' -- running CAPPED at rung 2: method failed simulation "
+              "recovery. No link may be called a causal candidate. "
+              "See docs/records/sim_causal_method_selection_2026-11-12.md", flush=True)
+    if passed and (s["bagged_pcmciplus"]["n_sites"] < 20 or c.get("boot") != 50):
         raise SystemExit("confirm run incomplete (needs 20 sites, 50 bootstraps)")
-    return {"step1_tag": tag, "pc_alpha": float(c["pc_alpha"]), "fdr_q": float(c["fdr_q"]),
+    return {"step1_tag": tag, "step1_gate_pass": passed, "rung_cap": None if passed else 2,
+            "rung_cap_reason": None if passed else "method failed simulation recovery",
+            "pc_alpha": float(c["pc_alpha"]), "fdr_q": float(c["fdr_q"]),
             "recall": s["bagged_pcmciplus"]["recall"], "fpr": s["bagged_pcmciplus"]["fpr"]}
 
 
@@ -211,11 +220,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--phase", required=True, choices=["controls", "diel", "discovery", "summarise", "step4"])
     ap.add_argument("--step1-tag", required=True)
+    ap.add_argument("--capped-rung2", action="store_true",
+                    help="step 1 failed for every method (protocol §12 v1.6): run the descriptive analysis "
+                         "with every link capped at rung 2, labelled 'method failed simulation recovery'")
     ap.add_argument("--n-sites", type=int, default=40)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--register", action="store_true")
     a = ap.parse_args(argv)
-    gc = gate_config(a.step1_tag)
+    gc = gate_config(a.step1_tag, capped=a.capped_rung2)
     alpha, fdr_q = gc["pc_alpha"], gc["fdr_q"]
     for sub in ("controls", "discovery", "diel"):
         paths.ensure(OUT / sub)

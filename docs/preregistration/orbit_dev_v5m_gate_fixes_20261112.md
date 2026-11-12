@@ -3,7 +3,10 @@
 **Written by M2:** Thu 12 Nov 2026 5:42 AM EST. **Status:** record of code changes and measurements, not a
 pre-registration change. It adds no family, changes no threshold, hypothesis or gate, and releases nothing: the
 value-reading dev_v5m build still waits for a lead gate row, which comes only after the scoped re-review passes.
-Governing file: `docs/preregistration/orbit_arch_v2_lead_rulings_03.md` (it wins byte for byte).
+Governing file: **`docs/preregistration/orbit_arch_v2_gate_lead_rulings.md`**, sha256
+`05c76481f715e670e768f6cd8e34f3817b62792200d308b02d0ce6c1120cc8e6`, 0444, registry row `d5fbb6d0fb5c`
+(it wins byte for byte). An earlier draft of this record cited a non-existent `…lead_rulings_03.md`; that
+dangling citation is corrected here and in the builder docstring and the build row (O-4).
 
 ## 1. The measurements the re-review should see (keys only; no protected value was read; nothing was written)
 
@@ -68,9 +71,24 @@ would raise on ordinary text. Recorded in the builder docstring as well.
 
 ## 4. Tests
 
-`tests/test_orbit_v2_builder.py` 18, `tests/test_orbit_v2_devm.py` 39 (1 skipped until the cache exists),
-`tests/test_orbit_v2_context.py` 25 — all passing, plus the rest of the v2 suite and `tests/test_platform.py`.
-Each refusal of G-01, G-02, G-04, G-06 and G-07 has a test, and the G-05 guard was verified by mutant.
+Measured counts, not claimed ones: `tests/test_orbit_v2_builder.py` **20 passed**,
+`tests/test_orbit_v2_devm.py` **41 passed, 1 skipped** (the real-cache test, until the cache exists),
+`tests/test_orbit_v2_context.py` **25 passed**, plus the rest of the v2 suite and `tests/test_platform.py`.
+(The first draft of this record said 18 and 39; the figures above are what the run prints. A claimed count that
+does not match the measured one erodes the counts that matter.) Each refusal of G-01, G-02, G-04, G-06 and G-07
+has a test, and the G-05 guard was verified by mutant.
+
+## 4a. The five confirmation-pass fixes (O-1 to O-5) and the two notes
+
+| Item | Change |
+|---|---|
+| **O-1** | The AquaCorr parse in the builder now goes through `DM.sensing_date`, so there is one parse with one error path. Previously it used `format="ISO8601"` directly, and pandas' own `ValueError` would have printed the raw timestamp of a protected AquaCorr key row — a protected value in an error message. It fires on no data today, which is why it would have survived unnoticed. |
+| **O-2** | The build lock moved from `RUNS_ROOT/orbit/` to **beside the registry it protects**: `build_lock_path(registry_path)` = the registry's directory. A lock whose location `SENTINEL_RUNS` can move is not a lock on the registry; the concurrency test now runs its two processes with **different** `SENTINEL_RUNS` and still gets exactly one build row. |
+| **O-3** | The builder test file defined the ordering test **twice under one name**, so the first body — the only assertions on the build row's `extra` fields — was never collected. Renamed to `test_the_build_row_carries_the_gate_the_hashes_and_the_builds_spent`; both bodies now run. Every other v2 test file was scanned for duplicate names: none. |
+| **O-4** | The dangling `orbit_arch_v2_lead_rulings_03.md` citation is replaced by `orbit_arch_v2_gate_lead_rulings.md` with its sha256 and registry row, in the builder docstring, in the build row's `extra.rulings`, and here. The test asserts every cited rulings file exists on disk. |
+| **O-5** | The build row carries **`builds_spent`** (this build included), the figure G-07 names, beside `builds_spent_before` and `max_builds`. |
+| **M13** | A deterministic companion to the race test: a holder takes the lock, appends a build row and releases; the claim provably cannot enter meanwhile and then refuses because the row is there. The timing-dependent two-process test is kept as well. |
+| **M25** | `store_candidates` now has a test for the fail-closed path today's data never exercises: a chip with an unreadable sensing time is not a candidate, the per-store count lands on the frame for the pin to withhold, and both log lines are asserted. |
 
 ## 5. File hashes at writing (the six reviewed files and the three test files)
 
@@ -78,13 +96,13 @@ Each refusal of G-01, G-02, G-04, G-06 and G-07 has a test, and the G-05 guard w
 |---|---|
 | `sentinel/models/orbit_v2/targets.py` | `99495fa790a193cef5957a52f00ec7d667ee235abfe3a054bcc79ec59cbe6ed9` (unchanged) |
 | `sentinel/models/orbit_v2/context.py` | `c4ebf0ff2d12b7bd443cc1966bb4ceb7492eb110b638a8dc0d96627c22f41d82` |
-| `sentinel/models/orbit_v2/devm.py` | `d2b11a5aee92b2ee0280ab035dfa429ee93ec90912ad78252906f9c5ae5aed69` |
+| `sentinel/models/orbit_v2/devm.py` | `d2b11a5aee92b2ee0280ab035dfa429ee93ec90912ad78252906f9c5ae5aed69` (unchanged by O-1 to O-5) |
 | `sentinel/models/orbit_v2/stamp.py` | `370ea2667169738630c140ac26b8ea13b8fb9294f3b2771779f9dc0563a436db` (unchanged) |
 | `sentinel/models/orbit_v2/m7keys.py` | `99c94712083e04e53c0fdbb72111d643dd86579b723bd4c7c6f4b7d55e490157` (unchanged) |
-| `scripts/data/orbitv2_build_dev_v5m.py` | `fca67534bc7c6be599ff4aa95159880994be04454ccd00b6b4880fd457477263` |
-| `tests/test_orbit_v2_devm.py` | `14e7e5c366ee3950bd8f06af8867d15ae1049799281d87b571b779582213ab48` |
+| `scripts/data/orbitv2_build_dev_v5m.py` | `ca71ae9285a39bad0c3fc5572e2f3c4c087f7e2392b0c26705d484a0633a8275` (O-1, O-2, O-4, O-5) |
+| `tests/test_orbit_v2_devm.py` | `80a5a0244ddd379b5a6f437d6b8a6886fdd94bc63f05dc8f5915f4142948f8e7` (M25) |
 | `tests/test_orbit_v2_context.py` | `0d4bb4d3a749f148964389e80a017141981ae966103ef233e072ec17c975fbd3` |
-| `tests/test_orbit_v2_builder.py` | `80a0c41bad40f8bedbce54c5df571ac28d82cfa0a577d2fb86d0be46aa40ce83` |
+| `tests/test_orbit_v2_builder.py` | `d93a4a045e31a139932f802d0ebacbb559024c026a157fd396a68dbafd6a6948` (O-3, O-5, M13) |
 
 The lead recomputes these when writing the gate row; the measurement script is
 `…/scratchpad/m2v2/g01_g02_measure.py` and reads keys only.

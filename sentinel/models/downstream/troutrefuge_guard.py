@@ -9,6 +9,8 @@ be retried, a test look may not.
 
     pre_claim  ->  claim  ->  (test rows readable)  ->  seal  ->  score  ->  mark_scored
 
+There is no way back into any of those arrows.
+
 * **pre_claim**: the FREEZE must be lead-written (status starts FROZEN and does not contain CANDIDATE,
   ``authorised_by`` / ``authorised_at`` / ``frozen`` / ``candidate_record_sha256`` present, that sha equal to the
   candidate record on disk, FREEZE text not a verbatim copy of the candidate); split sha; **full import-closure
@@ -22,8 +24,10 @@ be retried, a test look may not.
 * **seal**: both tracks' predictions in one file, written once, 0444, ``SHA256SUMS``, ``test_sealed`` registry row —
   before any scoring row.
 * **abort**: any ``BaseException`` before sealing writes ``ABORTED.json`` + a ``test_aborted`` row.
-* **rescore_load**: only with claim + seal rows and no scoring row, only from the file whose sha equals the registry
-  seal, only if the look folder holds no unlisted file, and refused once ``SCORED.json`` exists.
+**There is no rescore path and no ``--rescore-from-saved`` flag** (lead ruling D7-1, 2026-11-12): a flag whose
+purpose is to score again from saved predictions is the capability a single-look protocol exists to prevent. If a
+scoring run ever dies between the seal and the result, the recovery is a lead ruling naming the spent look, not a
+flag anyone can pass.
 """
 
 from __future__ import annotations
@@ -41,7 +45,8 @@ from . import testlook as TL
 APP = "troutrefuge"
 SCORING_EXPERIMENT = f"{APP}/test_look"
 CLAIM_EXPERIMENT = f"{APP}/test_look_claim"
-ALLOWED_BEFORE_SCORING = {"TEST_LOOK.json", "PREDICTIONS_SAVED.json", "predictions.parquet", "SHA256SUMS"}
+#: What the look folder may hold once the predictions are sealed. Nothing writes to it after the seal.
+SEALED_FOLDER_CONTENTS = {"TEST_LOOK.json", "PREDICTIONS_SAVED.json", "predictions.parquet", "SHA256SUMS"}
 
 #: Full import closure of the D7 test path (protocol §6: hashed at freeze time, re-checked before the claim).
 SCORING_FILES = (
@@ -190,8 +195,39 @@ def env_pin() -> str:
     return C.sha256_text(out)
 
 
+#: The frozen phase-1 record, relative to ``SENTINEL_RUNS``. It carries the selected hyperparameters and the name of
+#: the primary challenger, so the test path's models are decided by this file: it is pinned (``expected`` of the data
+#: pins), kept read-only and verified before the claim marker is written (lead ruling D7-2, 2026-11-12).
+PHASE1_RESULTS = "downstream/troutrefuge/phase1/phase1_results.json"
+
+
+def phase1_results_path():
+    return paths.RUNS_ROOT / PHASE1_RESULTS
+
+
+def phase1_results_sha256() -> str:
+    return TL.file_sha(phase1_results_path())
+
+
+def verify_frozen_artifacts() -> dict:
+    """The frozen phase-1 record must exist, be read-only, and match the sha256 pinned in the data pins."""
+    p = phase1_results_path()
+    if not p.is_file():
+        raise C.ProtectedDataError(f"frozen phase-1 record missing: {p}")
+    mode = os.stat(p).st_mode & 0o777
+    if mode & 0o222:
+        raise C.ProtectedDataError(f"frozen phase-1 record is writable (mode {mode:o}); it must be 0444")
+    want = json.loads(TL.pins_path(APP).read_text()).get("expected", {}).get("phase1_results_sha256")
+    if not want:
+        raise C.ProtectedDataError("the data pins do not pin phase1_results_sha256")
+    got = phase1_results_sha256()
+    if got != want:
+        raise C.ProtectedDataError(f"frozen phase-1 record changed since the freeze ({got[:12]} != {want[:12]})")
+    return {"path": str(p), "sha256": got, "mode": f"{mode:o}"}
+
+
 def verify_frozen_state(split_sha: str) -> dict:
-    """Every check that must hold for both a claim and a rescore (D4 E4)."""
+    """Every check that must hold before the claim (D4 E4: the whole frozen state, not just the code hash)."""
     fr = load_freeze()
     if fr.get("split_sha256") != split_sha:
         raise C.ProtectedDataError("split sha mismatch")
@@ -207,6 +243,10 @@ def verify_frozen_state(split_sha: str) -> dict:
         raise C.ProtectedDataError("python environment (pip freeze --exclude-editable) differs from the pinned one")
     TL.verify_data(APP)
     verify_pinned_folders()
+    verify_frozen_artifacts()                  # D7-2: the frozen phase-1 record (models + primary challenger)
+    want_p1 = (fr.get("frozen_artifacts") or {}).get("phase1_results_sha256")
+    if want_p1 and want_p1 != phase1_results_sha256():
+        raise C.ProtectedDataError("frozen phase-1 record differs from the sha recorded in the FREEZE")
     C.check_roles(APP, {"train", "val", "test"}, allow_test=True, split_sha=split_sha)
     return fr
 
@@ -269,7 +309,7 @@ def seal(split_sha: str, pred) -> dict:
 def abort(split_sha: str, reason: str) -> None:
     d = TL.look_dir(APP)
     if (d / "PREDICTIONS_SAVED.json").exists():
-        return                                             # sealed: only a rescore (if no scoring row) remains
+        return                                             # already sealed: the look is spent either way
     if (d / "ABORTED.json").exists():
         return                                             # already closed (D4 wart: no second abort, no second row)
     try:
@@ -281,29 +321,6 @@ def abort(split_sha: str, reason: str) -> None:
         log_result(workstream=C.WORKSTREAM, experiment=CLAIM_EXPERIMENT, model="abort", metric="aborted", value=1.0,
                    split="test_aborted", n=None, notes=reason[:500],
                    extra={"pid": os.getpid(), "host": socket.gethostname(), "split_sha256": split_sha, "test_look": True})
-
-
-def rescore_load(split_sha: str):
-    import pandas as pd
-
-    verify_frozen_state(split_sha)          # freeze, split, closure hash, paths, pins, env, folders
-    TL.require_authorised(APP, split_sha)
-    st = registry_state()
-    if not st["claim"] or not st["sealed"]:
-        raise C.ProtectedDataError("rescore needs registry claim and seal rows")
-    if st["scoring"]:
-        raise C.ProtectedDataError("scoring rows exist — a partial-scoring crash goes to the lead, no rescore")
-    d = TL.look_dir(APP)
-    if (d / "SCORED.json").exists() or (d / "ABORTED.json").exists():
-        raise C.ProtectedDataError("look already scored or aborted")
-    unlisted = sorted(set(os.listdir(d)) - ALLOWED_BEFORE_SCORING)
-    if unlisted:
-        raise C.ProtectedDataError(f"unlisted files in the look folder: {unlisted}")
-    want = st["sealed"][-1]["extra"]["sha256"]
-    p = d / "predictions.parquet"
-    if TL.file_sha(p) != want:
-        raise C.ProtectedDataError("sealed predictions differ from the registry seal")
-    return pd.read_parquet(p)
 
 
 def mark_scored(summary: dict) -> None:

@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 07:03 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 15:58 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -204,9 +204,31 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
 - S-4 done the registry's way (07:02 EST): three field-based rows with `supersedes` — `86f5342a6c8c` (J),
   `e6cd443c8d83` (J_sonde), `e781d74d0ed2` (J_grab) — plus the narrative row `1ddb0d51985f`; the default frame now
   serves the saved-state numbers for `d1.abl_indep_s2`.
-- **Holding until the lead's entry-3 row id** (lead: "hold where you are"): then apply both fixes so the two files
-  hash to the stamped shas, add tests (i)–(iv) to the unpinned test files, full test run, single worker: stacks →
-  `table --rescore` → grab-form seeds (`q_cpu5_grab.txt`, one at a time) → entry 4 (former entry-3 draft file). Note for the lead: the host's load oscillates 38–51 from other
+- **Entry 3 APPENDED AND STAMPED by the lead: row `c0cc484556f4`**, deviations sha `1148d38e…a042`;
+  `stamped_code_states` returns both labels. §6 executed 07:48–07:50 EST: fixes applied (`stack/build.py`
+  `e2272cf0…44eb`, `gso_mt/trainer.py` `08fbcb65…3e0d`; `verify_code_pins` lists both under
+  `code_changed_under_stamp`), tests (i)–(ii) in the stack test file, (iii)–(iv) in the gso test file, S-2(b)
+  premise test in the guard file; **145 passed, 0 failed**. Single worker `launch/worker.sh cpu6 q_cpu6.txt`
+  (PID 3229769, started 07:50:40): stack_d3 → stack_ref → stack_ref_w → table_rescore → g2_sel_s2 → g2_sel_s1 →
+  g1_sel_s1. Earlier entry-3 draft renamed `docs/preregistration/hydromet_arch_v2_entry4_draft.md` (header and
+  stamps updated; §9 to fill with the stacks and the table). Campaign rule 7 addition (GPU card list = every card
+  passing all three tests, else no launch) noted; no GPU work now.
+- **08:02 three stacks DONE** (d3 / ref_stack / ref_stack_w, nograb, rows J + J_sonde; `inst_ignored` counted; both
+  entry-3 labels in their release records); entry 4 §9 stacks part filled. **08:07 `table --rescore` FAILED again**
+  on `d1_abl_indep_s2`: the pinned inner script reads `train_info.json`, not the registry, so the S-4 rows cannot
+  reach it. Three remedies sent to the lead 08:09 (A: stamped rewrite of that run's `train_info.json` to what the
+  fixed trainer would have written, old file kept beside it — recommended; B: a code-pin line for the inner script;
+  C: re-run into a new directory). **Waiting for the ruling; no table exists.**
+- Grab-form seeds: worker `cpu7` (08:08) was refused at 08:18 by the guard — g2_sel_s2's directory held a
+  release.json of the killed 03:10 attempt (old code-pin state); likewise g1_sel_s1. Both void directories moved
+  aside (`g2/g2_sel_s2.void_20261112T0819`, `g1/g1_sel_s1.void_20261112T0819`; no .done, no row, skipped by every
+  reader). Single worker `launch/worker.sh cpu8 q_cpu5_grab.txt` (PID 3241864, since 08:20:01): g2_sel_s2 →
+  g2_sel_s1 → g1_sel_s1, fresh directories. Lead informed 08:21. 14:10 EST: g2_sel_s2 DONE 11:23 (two
+  processes, rows J/J_sonde/J_grab); g2_sel_s1 in its second process since 13:25; g1_sel_s1 next. Registry:
+  102 `M6V2/inner_v1` rows, 7 `decisions_v1`. **15:56 EST: grab-form seeds DONE** (g2_sel_s1 14:14, g1_sel_s1
+  15:56); worker cpu8 exited. **Every released run is complete and registered: 108 inner rows.** Nothing runs.
+  The only open item is `table --rescore`, which waits for the lead's ruling (A/B/C) on `d1_abl_indep_s2`'s
+  `train_info.json`; then entry 4 §9 is completed and its final sha256 sent. Note for the lead: the host's load oscillates 38–51 from other
   workstreams, so a stricter START threshold (e.g. ≤ 42) at the next restart would waste less; stop stays at 48. Queue: G1/G2 seeds 1–2 and no-grab forms (10 jobs). Log
   `launch/cpu2.log` (with `cpu_s` per process). If it stops on load (rc 6 in the log), restart it by hand when load1
   ≤ 48; it never runs a finished job twice (drivers return "already done").

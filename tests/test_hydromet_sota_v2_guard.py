@@ -826,3 +826,27 @@ def test_b2_closure_files_bind_at_the_confirmed_hashes():
     assert not bad, f"B-2 closure file(s) changed: {bad} — fits made after the change are void until the lead rules"
     assert not set(B2_HASHES) & set(VR.code_pin_targets()), "a B-2 label entered code_pin_targets(): E-2 says only " \
                                                             "under an entry that changes runner.py"
+
+
+# -------------------------------------------------------------------- S-2(b) (lead rulings on entry 3, 2026-11-12):
+# the B-4 comparison of code_changed_under_stamp is deferred because no run record carries a code-pin change other
+# than the two reporting-only / stack-class lines of entry 3. This test is the premise of that deferral: it fails
+# the moment any non-smoke run record under sota_v2/ holds another label or another hash.
+ENTRY3_CODE_LINES = {
+    "sentinel/hydromet_sota/stack/build.py": "e2272cf03224d30362a66b20c084861639fe0589aad7d7b3ffdda32ee1f744eb",
+    "sentinel/hydromet_sota/gso_mt/trainer.py": "08fbcb6538d268fcba3eea04822b14808ee042142c9a9a809fa1035d79843e0d",
+}
+
+
+def test_s2_premise_every_code_pin_map_is_empty_or_entry3_only():
+    """Every release.json under the real sota_v2/ root has code_changed_under_stamp == {} or a subset of the two
+    entry-3 labels at exactly their stamped hashes. Another label or hash means the B-4 comparison must be
+    implemented before the next run (S-2 bound (a)); tell the lead."""
+    recs = sorted(VR.ROOT.glob("*/*/release.json")) if VR.ROOT.is_dir() else []
+    bad = {}
+    for f in recs:
+        m = json.loads(f.read_text()).get("code_changed_under_stamp", {})
+        extra = {k: v for k, v in m.items() if ENTRY3_CODE_LINES.get(k) != v}
+        if extra:
+            bad[str(f.parent.relative_to(VR.ROOT))] = extra
+    assert not bad, f"code-pin changes outside entry 3 in run records: {bad} — implement the B-4 comparison first"

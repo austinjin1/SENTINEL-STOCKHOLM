@@ -203,9 +203,15 @@ CODE PIN CHANGE: sentinel/hydromet_sota/gso_mt/trainer.py sha256 08fbcb6538d268f
 The three `M6V2/inner_v1` rows of `d1.abl_indep_s2` — `e53f6337eccf` (J 0.16359), `ddfba2a8fa81` (J_sonde 0.12479),
 `c1f219b579e1` (J_grab 0.31881), 2026-11-11T23:27:01Z — report epoch 8, whose weights were never saved; they are
 wrong, not stale, and are **superseded** by the saved state's numbers: epoch 2, J 0.16367, J_sonde 0.11683,
-J_grab 0.35105. Correction row `1ddb0d51985f` (`M6V2/decisions_v1`, model `d1.abl_indep_s2`, metric
-`correction_saved_state_J_sonde`, written 2026-11-12 06:56 EST) names the three superseded ids and the mechanism in
-its note; the registry is append-only, so the superseded rows stay visible. Run artefacts untouched. The affected run
+J_grab 0.35105. Four rows record this (lead's answer on S-4, 2026-11-12 07:00 EST): the narrative row
+`1ddb0d51985f` (`M6V2/decisions_v1`, model `d1.abl_indep_s2`, metric `correction_saved_state_J_sonde`, 06:56 EST)
+names the three superseded ids and explains the mechanism in prose; and three field-based rows written 07:02 EST
+under `M6V2/inner_v1`, model `d1.abl_indep_s2`, each with the registry's own `supersedes` field — `86f5342a6c8c`
+(J 0.16367, supersedes `e53f6337eccf`), `e6cd443c8d83` (J_sonde 0.11683, supersedes `ddfba2a8fa81`),
+`e781d74d0ed2` (J_grab 0.35105, supersedes `c1f219b579e1`) — so that the registry's default view
+(`registry_frame`, which drops superseded rows) serves the saved-state numbers, while the append-only file keeps
+the wrong rows visible for anyone auditing the sequence. Verified after writing: the default frame lists exactly
+the three new rows for `d1.abl_indep_s2`. Run artefacts untouched. The affected run
 is ablation (b) seed 2, reported only; the gate G-D1a, the selection, every reference and every stack member were
 checked by replaying the gating on every history (§3 table) and agree between saved state and reported epoch.
 

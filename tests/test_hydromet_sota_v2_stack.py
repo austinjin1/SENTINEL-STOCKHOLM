@@ -444,3 +444,35 @@ def test_multi_layer_network_trains_and_one_layer_keeps_its_parameter_names():
     out["mu"].sum().backward()
     g = [p.grad for p in deep.parameters() if p.grad is not None]
     assert g and all(torch.isfinite(x).all() for x in g)
+
+
+# --------------------------------------------- entry 3 (stamp row c0cc484556f4), lead ruling S-1: code-pin change of
+# stack/build.py (sha256 e2272cf0…44eb). Tests (i) and (ii) guard the fix on both sides.
+def test_nograb_stack_ignores_member_inst_and_counts_it(tmp_path):
+    """(i) In the no-grab label form (n_grab_inner 0) a member's hour-resolved predictions (GBM, P carry 358 inner
+    grab rows) are ignored, the daily predictions are used, and the skip is counted in the audit record that every
+    stack writes (``inst_ignored``: n_runs, runs, n_grab_inner_of_stack) — never silent."""
+    dirs = [tmp_path / "g2" / f"g2_nograb_s{s}" for s in range(3)]
+    for s, d in enumerate(dirs):
+        _run(d, np.full((2, 4, 7), float(s)), inst=np.zeros((358, 4, 2)), n_grab_inner=358)
+    z = B.load_member(dirs, n_inner=2, n_grab_inner=0, date_start="2005-10-01", release=REL)
+    assert z["inst"] is None and z["n_seeds"] == 3 and np.allclose(z["daily"], 1.0)
+    assert z["combined"]["inst_ignored"] == {"n_runs": 3, "runs": [d.name for d in dirs], "n_grab_inner_of_stack": 0}
+    nn = [tmp_path / "d1" / f"d1_abl_nograb_s{s}" for s in range(3)]        # a member without inst: nothing ignored
+    for d in nn:
+        _run(d, np.zeros((2, 4, 7)), n_grab_inner=0)
+    z = B.load_member(nn, n_inner=2, n_grab_inner=0, date_start="2005-10-01", release=REL)
+    assert z["inst"] is None and z["combined"]["inst_ignored"]["n_runs"] == 0
+
+
+def test_grab_stack_still_raises_on_a_mismatched_grab_set(tmp_path):
+    """(ii) The grab form keeps its alignment check: a member whose inst rows are not the stack's inner grab set is
+    refused; the matching set is accepted with zero ignored members."""
+    dirs = [tmp_path / "g2" / f"g2_sel_s{s}" for s in range(3)]
+    for d in dirs:
+        _run(d, np.zeros((2, 4, 7)), inst=np.zeros((358, 4, 2)), n_grab_inner=358)
+    with pytest.raises(RuntimeError, match="inner grab set"):
+        B.load_member(dirs, n_inner=2, n_grab_inner=100, date_start="2005-10-01", release=REL)
+    z = B.load_member(dirs, n_inner=2, n_grab_inner=358, date_start="2005-10-01", release=REL)
+    assert z["inst"].shape == (358, 4, 2) and z["combined"]["inst_ignored"] == {"n_runs": 0, "runs": [],
+                                                                               "n_grab_inner_of_stack": 358}
