@@ -753,3 +753,62 @@ experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is st
 - Released by the gate row and waiting for the lead's go (no new fit before it): `niche_s_tax`, the family-G
   comparators, `xgb_v4mr` G (V-5 freeze ends with its merge), `xgb_v4clr_3000` G (V-10), the GEO power file (once),
   the G10 choice row. No GPU is held. No git commit.
+
+### E33 — lead decision: slot #8 (D3b) NOT RUN; gate row format-corrected; step 4 released and started (logged 2026-11-13 19:45 UTC)
+
+- **Slot #8 is reported as not run under §11.2 / OQ12** (lead message of 2026-11-13, accepting M3's recommendation
+  of E32). Reason, to be reported as a finding and not as an absence: the pre-registered arm `xgb_v4mr_stack`
+  costs 98–107 CPU-h on `lodo` for family P (117–126 for P + G) against a stamped 12 CPU-h per track (§3.3) —
+  8–9 times the figure. Derivation: the D3a unit cost was under-estimated ×6.9 (6 CPU-h per track stamped;
+  18.78 CPU-h measured for P alone, 41.6 projected for P + G), and the stacking multiplier was set at ×2 where the
+  construction needs (102 auxiliary + 48 main fits) / 48 = ×3.1, a further ×1.56; cross-checked by the per-fit
+  cost ratio `xgb_v4mr` : `xgb_clr` = 148 : 12.2 = 12.1 applied to the measured twin (12.1 × 9.64 = 117 CPU-h).
+  The stamped 12 CPU-h is below the measured cost of D3a alone, so no reduction leaves it the pre-registered
+  arm; variants with fewer inner folds or fewer master dimensions would be a different arm under the old name.
+  Development evidence pointed the same way: `xgb_v4mr` 0.3186 equals its cap twin `xgb_v4clr_3000` 0.3188 (a cap
+  effect, §3.1), and stacking on genus features gained +0.004 (`xgb_clr_stack` 0.2930 vs `xgb_clr` 0.2893).
+  Configurations of the round: #6 `niche_s` (gate failed), #7 `xgb_v4mr`, #8 not run. G5/G6 are not run.
+- **Gate row corrected by the lead:** `f24d408cb4fe` (2026-11-13T19:38:19Z) supersedes `0dd1bce4203f`, same
+  values, `extra.d1_gate` = "fail" added, note states that the gate was evaluated once and this is not a second
+  evaluation. Verified: exactly two rows of `microbe/d1_gate_evaluation` exist; `archv2.require_d1_gate_row`
+  accepts `f24d408cb4fe`. No slot-#8 arm is started from it.
+- **Step 4 released (lead, CPU only, at most two jobs at once, 6 threads each, declared bounds).** Launched
+  19:41:38 UTC, load 11.74, no M3 process alive before:
+  - **Lane f** (`archv2_lane_f.jobs`; sharded comparators one model at a time, ruling B): `xgb_v4mr` family G
+    (G3; ends the V-5 freeze at its merge) — six one-thread shards, PIDs 3657266, 3657268, 3657270, 3657271,
+    3657272, 3657273, shard set `_shards/xgb_v4mr__G`, 30 CPU-h cap per family (V-2). Expected ~3.75 h wall;
+    basis: the P set measured 18.78 CPU-h / 3 h 45 min wall at load ~50, timing record projects G = P. Then
+    `xgb_v4clr_3000` G (V-10; appended 19:44 UTC after its family-G bit-for-bit case was rerun green at this code
+    state, 19:41:14–19:41:38 UTC, 2 passed, rc 0); expected ~3.5 h (P: 16.62 CPU-h / 3 h 32 min). The tuned
+    genus-CLR grids on G (`rf_clr_tuned`, `xgb_clr_tuned`) are appended only after their cases are rerun green
+    (running in the background at 4 threads).
+  - **Lane g** (`archv2_lane_g.jobs`): `niche_s_tax` (A1, counted, key under the amendment stamp, 6 CPU-h budget)
+    as six one-thread shards — PIDs 3657262, 3657263, 3657264, 3657265, 3657267, 3657269 — then one merge;
+    expected ~40 min (basis: `niche_s` 1.985 CPU-h / 32 min, same inversion). Then, one job at a time at 6
+    threads: `ridge_clr`+`ridge_v4clr` G, `xgb_v4clr` G (G7), `xgb_v4clr_context` G (G8), `rf_clr` G, `xgb_clr` G,
+    `rf_clr_context` G, `xgb_clr_context` G, `rf_v4clr` G, `xgb_gfo` G, `xgb_v4clr_mo` G, Ens[Ridge+XGB] genus G,
+    Ens[V4-Ridge+V4-XGB] G (G9), calibration reference `xgb_v4clr` G. Expected ~18 h wall in all; basis: the
+    measured P wall times of the same models at 6 threads on this runner (`xgb_v4clr_mo` 5 h 38 min, `xgb_gfo`
+    2 h 33 min, `rf_v4clr` 1 h 07 min), feature-scaled for the 500-unit tables — an upper figure, since the
+    E30 feature-scaled estimate was 2.5× above the measurement.
+  - **Bounds:** `archv2_lane_watchdog.sh` (sha256 7ff03754…68c0; PIDs 3657239 for lane f, 3657240 for lane g),
+    30 h each: stops that lane's descendant processes by PID and records it in the lane status. Progress: one
+    line per fold or model in `archv2_<job>.log` / `archv2_<tag>_shard{0..5}.log`, status in
+    `archv2_lane_{f,g}.status`. 12 one-thread processes alive at 19:42 UTC (load 20.1): two 6-thread jobs.
+- Still to run after the lanes: the GEO power file once (after G1, G3, G7, G8, G9 are finished; G5 reported not
+  run; D2–D4 script match), then the mechanical G10 choice logged with row ids (B8), then `niche_s_qmp` only if
+  G10 names G1. No GPU is held or requested. No git commit.
+
+### E34 — tuned genus-CLR grids on G appended to lane f (logged 2026-11-13 19:52 UTC)
+- Bit-for-bit shard cases `rf_clr_tuned` G and `xgb_clr_tuned` G rerun at this code state, 4 threads,
+  19:42:52–19:50:17 UTC: 2 passed, rc 0 (ruling B: green before the real run). Appended to
+  `archv2_lane_f.jobs` at 19:52 UTC as its third and fourth shard sets (`rf_clr_tuned` G, then `xgb_clr_tuned` G;
+  one model at a time, six one-thread shards each, one merge each; no `CPU_BUDGET_H` entry, CPU time recorded).
+  Expected wall: the W6 runs of the same grids on family P (`cv_lodo_tuned.log`, 6 threads, unsharded) are the
+  basis, see the figures printed with this entry's launch record; the synthetic cases ran 529 s (RF) and 127 s
+  (XGB), so the RF grid is the heavier of the two. Lane f's 30 h watchdog covers them.
+- Basis figures (W6, family P, `cv_lodo_tuned.log`): `xgb_clr_tuned` scored 2026-11-10 12:16:36 UTC,
+  `rf_clr_tuned` 18:17:06 UTC, run one after the other at 6 threads → the RF grid took about 6 h wall; the XGB
+  grid's own duration is not in that log, the synthetic ratio puts it near 1.5 h. Expected for G, sharded at six
+  one-thread processes: RF ~6 h, XGB ~1.5 h (estimates). Lane f in all: ~3.75 + 3.5 + 6 + 1.5 ≈ 15 h, inside the
+  30 h bound. Appended 19:50:42 UTC; lane f was still on its first shard set (`xgb_v4mr` G).

@@ -1722,3 +1722,39 @@ added a pattern pass for such wording to its pre-send checks. Its verification h
 precisely the check SENTINEL-Lite widened the night before — and a document can be perfectly sourced and still
 contradict itself. Both checks now exist in this campaign because each workstream found the gap the other's method
 left.
+
+## part 18 — 2026-11-13 16:09 EST: a measured answer, a corrected row of my own, and the last novel architecture on a card
+
+Header from `date` in the same command.
+
+| row | what |
+|---|---|
+| `f24d408cb4fe` | D1 gate **format correction** — adds `extra.d1_gate="fail"`; NOT a second evaluation |
+| `00643e95cffb` | SENTINEL-Sonde stamp with follow-up 03 — the batch-size question closed by measurement |
+
+**The gate row defect was mine and the workstream found it.** My row omitted `extra.d1_gate`, which
+`archv2.require_d1_gate_row` requires, so the runner would have refused to launch any slot-#8 arm from it. The
+correction row carries identical values and consequences, adds the key, and says in terms that the gate was
+evaluated once and this is not a re-evaluation. I verified the guard accepts the new row. The workstream flagged it
+while noting it was moot under the expected ruling — correcting it anyway, because a malformed row nothing reads
+today is a trap for whoever reads it next.
+
+**Follow-up 03 answers a question I had refused to accept on explanation.** The byte-identity test of the
+re-prediction **failed**, and the workstream reported that against its own fix rather than explaining it away. One
+authorised standalone comparison turned the explanation into numbers: across bs 1,024 and bs 256 the NaN patterns
+are identical, 4,682,783 of 20,931,027 finite cells differ and **none by more than 1.144e-05 °C or 3.815e-06
+mg/L**, mean 1.7e-07, **zero cells above 1e-4**, and the median change of the median quantile is 0 for every
+variable and horizon. Two bs-256 runs are **bit-identical**. So the fix changed no number a score can see, and the
+per-row, batch-size-independent claim it rested on is measured on the GPU rather than asserted from a CPU test.
+
+The reorder is measured too: **two seconds** between taking the card and the first allocation against about eight
+minutes before — exactly the window in which three launches were lost to another user's scheduler.
+
+**SENTINEL-Microbe slot #8: not run**, reported with the arithmetic. The stamped 12 CPU-h is below the measured
+cost of D3a alone, so "fits the budget" and "is the pre-registered arm" are mutually exclusive; every reduction
+that fits breaks the construction or the parity with its twin and would be a different arm under the old name.
+
+**The last novel architecture of SENTINEL-Hydro is on a card.** D2 ThermOx-T grid point g1, GPU 0, 14:39:45 EST,
+under a stop rule written **before** the launch: continue only if the selected point's seed-0 J_sonde ≤ 0.11890,
+derived from D1's own measured grid-to-claim ratio with one pooled seed-SD of leniency; otherwise stop at three
+fits. The prior, recorded before the fits, is about one in five.

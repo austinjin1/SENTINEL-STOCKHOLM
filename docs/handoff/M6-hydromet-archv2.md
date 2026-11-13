@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-13 14:32 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-13 15:38 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -262,8 +262,21 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
   pooled seed-SD of 1.48 %; alternatives k=0 0.11717, k=2 0.12064; ratio uncertainty ≈ ±0.0025). Continue only if
   the selected point (lowest J) has seed-0 J_sonde ≤ 0.11890, else stop at 3 fits and report. Prior recorded: ≈ 1
   in 5; expected grid best J_sonde 0.120–0.130; a point below 0.11587 (G2 no-grab translated) would be the first
-  physics-structured model to beat the best reference. **Waiting for the lead's confirmation of the number and
-  the card set.** Then: write `sota_v2/d2/stop_rule.json` (rule, arithmetic, confirmation), launch
+  physics-structured model to beat the best reference. **Lead confirmed 14:35 EST: bar 0.11890, k = 1; cards =
+  the cap 0,1,3,4,5,6,7,8,9 filtered by rule 7 at launch time.** `sota_v2/d2/stop_rule.json` written 14:39 EST
+  (rule, arithmetic, the three k values with their consequences, reference marks, prior, context, confirmation,
+  release record). D2 grid launched 14:40 EST through `gpu_launch.sh d2a q_d2a.txt` (see `launch/d2a.log` for the
+  card and `launch/d2_g1_s0.out` for the fit). **D2 GRID DONE 15:27 EST on GPU 0** (g1 14:39–14:53, g2 14:53–15:09,
+  g3 15:09–15:27; ≈ 0.8 GPU-h). Seed-0 J_sonde: g1 0.12029, g2 0.13976, g3 0.12439; selection by J → **g3** (row
+  `1571ad368d84`). **STOP RULE FIRED: 0.12439 > 0.11890 → D2 STOPPED at three fits** (even the grid minimum
+  0.12029 is above the bar); outcome in `sota_v2/d2/stop_outcome.json` + a decisions row (15:29). No seed,
+  ablation, no-grab variant or refit of D2; DO stage / G-DO closed. `table --rescore` rerun on worker `cpu10`
+  (15:30) to show the three D2 points — DONE 15:36 (20 labels, 42 runs). Stop row `1458e5a6dc86`;
+  `stop_outcome.json` sha `03f36e3d…52ce`. **Entry-5 draft written and sent 15:37 EST:**
+  `docs/preregistration/hydromet_arch_v2_entry5_draft.md`, sha256 `f4b06106…3393` — do not edit; the lead
+  appends and stamps. **Workstream at a stopping point: nothing runs, nothing on a GPU.** Still closed: the DO
+  stage / G-DO, T-E, Tier 2, any validation-cell scoring or look (lead's decision, §6 item 2 of entry 5).
+  Earlier plan text follows for the record: write `sota_v2/d2/stop_rule.json` (done), launch
   `launch/gpu_launch.sh d2a q_d2a.txt` with `ALLOWED="<cards>"` (rule 7: lists every card passing the three
   tests at launch time, launches nothing if none passes; worker_gpu.sh, lock helper, ≤ 2 h per process), report
   job/GPU/PID/start at once; after the 3 fits: `select --arm d2`, apply the stop rule, report; if continuing:
