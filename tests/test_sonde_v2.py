@@ -744,10 +744,10 @@ def test_fu02_card_entry_threshold_is_derived_and_acquire_never_waits(monkeypatc
     from sentinel.models.sonde import gpu_budget, runner
     from sentinel.models.sonde_v2 import gpu_entry as GE
 
-    assert GE.MEASURED_PEAK_MIB == 4607 and GE.GROWTH_FACTOR == 1.3 and GE.HEADROOM_MIB == 1500
-    assert GE.ALLOWANCE_MIB == 6000 and GE.ENTRY_FREE_MIB == 7500 == GE.entry_free_mib()
-    assert GE.accepts(9048) and GE.accepts(7500) and not GE.accepts(7499)
-    assert not GE.accepts(11019 - 6200) and GE.accepts(11019 - 3500)        # 6.2 GB neighbour: no; 3.5 GB: yes
+    assert GE.MEASURED_PEAK_MIB == 8167 and GE.TRAINING_PEAK_MIB == 4609 and GE.GROWTH_FACTOR == 1.0
+    assert GE.HEADROOM_MIB == 1500 and GE.ALLOWANCE_MIB == 8200 and GE.ENTRY_FREE_MIB == 9700 == GE.entry_free_mib()
+    assert GE.accepts(11014) and GE.accepts(9700) and not GE.accepts(9699) and not GE.accepts(9048)
+    assert GE.accepts(11019 - 1319) and not GE.accepts(11019 - 1320)        # neighbour above 1,319 MiB: refused
     calls = {}
     monkeypatch.setattr(gpu_budget, "widen", lambda need: (calls.setdefault("widen", need), (0, 1, 5))[1])
     monkeypatch.setattr(gpu_mod, "_held", [])
@@ -761,7 +761,7 @@ def test_fu02_card_entry_threshold_is_derived_and_acquire_never_waits(monkeypatc
 
     monkeypatch.setattr(gpu_mod, "acquire_gpu", fake_acquire)
     assert GE.acquire_card("t", prefer=5, log=lambda m: None) == 5
-    assert calls["widen"] == 7500 and calls["acquire"] == {"prefer": 5, "wait": False, "min_free_mb": 7500}
+    assert calls["widen"] == 9700 and calls["acquire"] == {"prefer": 5, "wait": False, "min_free_mb": 9700}
     assert calls["threads"] == 2
     calls.clear()
     calls["refuse"] = True
@@ -787,8 +787,13 @@ def test_fu02_trainer_stops_when_peak_crosses_the_allowance(tmp_path, synth_ten,
     ck = tmp_path / "ck"
     with pytest.raises(TV.PeakOverAllowance, match="6500 MiB > allowance 6000 MiB after epoch 1"):
         TV.train(cfg, ten, tsi, tti, esi, eti, ck, device="cpu", log=lambda m: None, peak_allowance_mib=6000)
+    # the prediction pass is checked too (the phase that set the process peak in the first complete run)
+    model = TV.build_model(cfg, ten)
+    model.load_state_dict(torch.load(ck / "best.pt", map_location="cpu"))
+    with pytest.raises(TV.PeakOverAllowance, match="6500 MiB > allowance 6000 MiB after the prediction pass"):
+        TV.predict(model, cfg, ten, tsi[:40], tti[:40], "train", "cpu", peak_allowance_mib=6000)
+    assert TV.predict(model, cfg, ten, tsi[:40], tti[:40], "train", "cpu", peak_allowance_mib=7000).shape[0] == 40
     assert (ck / "last.pt").exists() and (ck / "best.pt").exists()
-    import torch
     st = torch.load(ck / "last.pt", map_location="cpu", weights_only=False)["state"]
     assert st["epoch"] == 1 and st["history"][0]["peak_reserved_mib"] == 6500.0
     r = TV.train(cfg, ten, tsi, tti, esi, eti, tmp_path / "ck2", device="cpu", log=lambda m: None,
@@ -796,6 +801,29 @@ def test_fu02_trainer_stops_when_peak_crosses_the_allowance(tmp_path, synth_ten,
     assert r["complete"] and r["epoch"] == 2 and all(h["peak_reserved_mib"] == 6500.0 for h in r["history"])
     monkeypatch.undo()
     assert TV._peak_reserved_mib("cpu") is None                              # off the GPU: nothing to check
+
+
+def test_fu02_predict_is_per_row_and_defaults_to_the_training_batch_size(synth_ten, tmp_path):
+    """Follow-up 02: predictions do not depend on the prediction batch size (eval mode, per row), so predicting at
+    the training batch size (the new default) gives the same quantiles as the former 1,024-row batches."""
+    from sentinel.models.sonde_v2 import train_v2 as TV
+
+    ten = synth_ten
+    cfg = _tiny_cfg(max_epochs=1, patience=5, batch_size=16)
+    tsi, tti = ten.train_rows(FIT, "train", TV.loss_targets(cfg, ten))
+    esi, eti = ten.train_rows(ES, "train", TV.loss_targets(cfg, ten))
+    TV.train(cfg, ten, tsi, tti, esi, eti, tmp_path / "ck", device="cpu", log=lambda m: None)
+    model = TV.build_model(cfg, ten)
+    model.load_state_dict(torch.load(tmp_path / "ck" / "best.pt", map_location="cpu"))
+    si, ti = tsi[:300], tti[:300]
+    q_default = TV.predict(model, cfg, ten, si, ti, "train", "cpu")                 # bs = cfg.batch_size = 16
+    q_1024 = TV.predict(model, cfg, ten, si, ti, "train", "cpu", bs=1024)
+    q_7 = TV.predict(model, cfg, ten, si, ti, "train", "cpu", bs=7)
+    assert q_default.shape == q_1024.shape == q_7.shape == (300, ten.L, len(ten.variables), 19)
+    assert np.isfinite(q_default).any()
+    assert np.allclose(q_default, q_1024, rtol=1e-5, atol=1e-5, equal_nan=True)
+    assert np.allclose(q_default, q_7, rtol=1e-5, atol=1e-5, equal_nan=True)
+    assert np.array_equal(np.isnan(q_default), np.isnan(q_1024))
 
 
 def test_fu02_drivers_lock_the_card_after_the_cpu_build_and_never_wait():
@@ -811,10 +839,12 @@ def test_fu02_drivers_lock_the_card_after_the_cpu_build_and_never_wait():
         assert "widen(10000)" not in src and "runner.setup_gpu(" not in src
     hf = s1[s1.index("def phase_hf"):s1.index("def f03_counts")]
     assert hf.index("setup()") < hf.index("parity.record(") < hf.index("GE.acquire_card(") < hf.index("TV.train(")
-    assert hf.count("GE.acquire_card(") == 1 and "peak_allowance_mib=GE.ALLOWANCE_MIB" in hf
+    assert hf.count("GE.acquire_card(") == 1 and hf.count("peak_allowance_mib=GE.ALLOWANCE_MIB") == 2
+    assert hf.count("TV.train(") == 1 and hf.count("TV.predict(") == 1           # both passes checked
     net = cv[cv.index("def run_net"):cv.index("def run_gbm")]
     assert net.index("parity.record(") < net.index("GE.acquire_card(") < net.index("TV.train(")
-    assert net.count("GE.acquire_card(") == 1 and net.count("peak_allowance_mib=allowance") == 2
+    assert net.count("GE.acquire_card(") == 1 and net.count("peak_allowance_mib=allowance") == 4
+    assert net.count("TV.train(") == 2 and net.count("TV.predict(") == 2
     chr_ = cv[cv.index("def run_chronos"):]
     assert chr_.index("GE.acquire_card(") < chr_.index("load_pipeline(")
     main = cv[cv.index("prod = P.build(data, use=\"cv\""):]

@@ -359,6 +359,34 @@ def test_scene_sharing_is_measured_and_disclosed_not_audited():
     assert none["n_rows_sharing_a_scene"] == 0 and none["n_site_scene_pairs_shared"] == 0
 
 
+def test_check_context_checks_many_non_lake_rows_at_once():
+    """Retry-01 condition 1: the 100 m rule for non-lake rows, with MANY non-lake rows. The defective
+    ``_dist_m`` treated its first coordinate pair as a single origin, which only works for one pair; this is the
+    many-element case a one-element fixture could never prove."""
+    n = 300
+    r = np.random.default_rng(0)
+    m_per_deg_lat = 111_132.0
+    off = r.uniform(-60.0, 60.0, n) / m_per_deg_lat                      # each chip within 100 m of its own row
+    day = pd.to_datetime("2020-06-01")
+    df = pd.DataFrame({"lon": 10.0 + np.arange(n) * 0.5, "lat": 45.0 + np.arange(n) * 0.01, "in_lake": False,
+                       "waterbody": [f"P{i}" for i in range(n)], "role": "train", "block": [f"b{i}" for i in range(n)],
+                       "chip_date": day})
+    cmeta = pd.DataFrame({"chip_id": [f"wqp:c{i}" for i in range(n)], "waterbody": [f"P{i}" for i in range(n)],
+                          "in_lake": False, "block": [f"b{i}" for i in range(n)], "role": "train",
+                          "buffer_excluded": False, "date": day + pd.Timedelta(days=30),
+                          "lon": df["lon"].to_numpy(), "lat": df["lat"].to_numpy() + off})
+    cidx = np.full((n, CX.K), -1)
+    cidx[:, 0] = np.arange(n)
+    cdt = np.full((n, CX.K), np.nan, np.float32)
+    cdt[:, 0] = 30.0
+    out = DM.check_context(df, cidx, cdt, cmeta)                          # must not raise and must see every row
+    assert out["rows_with_1_to_5_context_dates"] == n and out["rows_with_0_context_dates"] == 0
+    far = cmeta.copy()                                                    # one chip 150 m away: the rule must bite
+    far.loc[7, "lat"] = df["lat"].iloc[7] + 150.0 / m_per_deg_lat
+    with pytest.raises(DM.DevmError, match="more than 100 m away"):
+        DM.check_context(df, cidx, cdt, far)
+
+
 def test_store_candidates_withholds_a_chip_whose_date_cannot_be_read(monkeypatch):
     """M25: the fail-closed path today's data never exercises — an index chip without a readable sensing time is
     not a context candidate, and the count is carried on the frame for the pin to withhold it."""

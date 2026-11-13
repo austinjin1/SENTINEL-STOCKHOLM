@@ -262,7 +262,7 @@ def run_net(a, data, prod, out_dir, t0) -> int:
         si, ti = r.si.astype(np.int64), r.ti.astype(np.int64)
         shares[v] = eval_slot_share(prod.gefs, si, ti, f"{name} {v}")
         q = TV.predict(model, cfg, ten, si, ti, "eval", DEVICE, leads=LEADS,
-                       var_idx=None if target else [ten.variables.index(v)])[:, :, 0]
+                       var_idx=None if target else [ten.variables.index(v)], peak_allowance_mib=allowance)[:, :, 0]
         common.save_forecast(out / f"{name}__{v}__val.npz", model=name, rows=r, q=q, horizons=HORIZONS,
                              meta={"fold": k, "fold_sites": int(held.size), "oof": True,
                                    "nwp_lead1_share": shares[v]})
@@ -276,7 +276,8 @@ def run_net(a, data, prod, out_dir, t0) -> int:
         else:
             si, ti = r.si.astype(np.int64), r.ti.astype(np.int64)
             q2 = TV.predict(model, cfg, ten, si, ti, "eval", DEVICE, leads=LEADS,
-                            var_idx=[ten.variables.index("do_mgl_mean"), ten.variables.index("temp_c_mean")])
+                            var_idx=[ten.variables.index("do_mgl_mean"), ten.variables.index("temp_c_mean")],
+                            peak_allowance_mib=allowance)
             elev = data.static["elev_m"].to_numpy(float)[si]
             q = np.stack([do_pctsat_from_quantiles(q2[:, j, 0], q2[:, j, 1, 9], elev) for j in range(len(LEADS))], 1)
             common.save_forecast(out / f"{name}__do_pctsat__val.npz", model=name, rows=r, q=q, horizons=HORIZONS,

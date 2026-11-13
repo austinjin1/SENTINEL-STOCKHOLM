@@ -197,7 +197,8 @@ def phase_hf() -> int:
     model.load_state_dict(torch.load(ck / "best.pt", map_location=DEVICE))
     si, ti = eval_rows(data, held)
     q = TV.predict(model, cfg, ten, si, ti, "train", DEVICE, leads=[h - 1 for h in H_DECISION],
-                   var_idx=[ten.variables.index(v) for v in VARS_DECISION])       # (n, 3, 2, 19) model space
+                   var_idx=[ten.variables.index(v) for v in VARS_DECISION],       # (n, 3, 2, 19) model space
+                   peak_allowance_mib=GE.ALLOWANCE_MIB if str(DEVICE).startswith("cuda") else None)
     np.savez_compressed(RUN / "pred_hf.npz", si=si, ti=ti, q=q, pp_sha256=prod.info["pp_sha256"],
                         sites=np.asarray(data.sites)[si].astype(str))
     res = json.loads((ck / "DONE").read_text())

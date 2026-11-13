@@ -10,28 +10,35 @@ fixes both halves and changes nothing about what is computed:
 * the drivers call :func:`acquire_card` AFTER the CPU build, immediately before the first CUDA use, and the acquire
   does not wait: no card passing the three tests (permitted list, no other user's compute process, free memory)
   → :class:`NoCardError`, never a silent poll;
-* the free-memory test is derived from a measurement, not chosen: ``MEASURED_PEAK_MIB`` is the observed peak of
-  the first SONDE-HF C1 step-1 process (one epoch; ``nvidia-smi`` by PID), a LOWER bound on the full run;
-  ``GROWTH_FACTOR`` 1.3 is a judgement for a one-epoch observation, not a measurement; the allowance is their
-  product rounded up to 100 MiB; the entry requires the allowance plus ``HEADROOM_MIB`` free, so that both this job
-  and whatever already runs on the card keep ≥ ``HEADROOM_MIB`` between them. Worked checks (11,019 MiB cards):
-  9,048 free passes (headroom 3,048); a 6,200 MiB neighbour (4,819 free) is refused; a 3,500 MiB neighbour
-  (7,519 free) is accepted. The CV allowance is revised from the first COMPLETE run, not from this figure.
+* the free-memory test is derived from a measurement, not chosen: ``MEASURED_PEAK_MIB`` is the peak reserved by
+  the first COMPLETE SONDE-HF C1 step-1 process (process 4, pid 3377664, GPU 0, 2026-11-12, ``nvidia-smi`` by
+  PID): training peaked at ``TRAINING_PEAK_MIB`` and was flat over epochs 2-11 (+2 MiB); the held-out PREDICTION
+  pass then peaked at ``MEASURED_PEAK_MIB`` because :func:`train_v2.predict` ran 1,024-row batches in float32 on
+  top of the allocator cache left by training. ``GROWTH_FACTOR`` 1.0 is a judgement: the complete-process peak was
+  observed, not extrapolated, and neither phase grew; the margin is the round-up to 100 MiB plus ``HEADROOM_MIB``.
+  The entry requires the allowance plus ``HEADROOM_MIB`` free, so that both this job and whatever already runs on
+  the card keep ≥ ``HEADROOM_MIB`` between them. Worked checks (11,019 MiB cards): an empty card (11,014 free)
+  passes with 2,814 MiB of headroom; 9,048 free is refused; any neighbour above 1,319 MiB is refused. This is
+  nearly the empty-card requirement again, deliberately: an allowance that under-provisions is a crash, one that
+  over-provisions is a delay (lead ruling, 2026-11-12). It is EXPECTED TO FALL SHARPLY once the prediction batch
+  size is fixed (:func:`train_v2.predict` now predicts at the training batch size and releases the training cache
+  first) and is revised DOWNWARD from the first complete run under that fix, never upward from a guess.
 
-The trainer (:func:`train_v2.train`) checks ``torch.cuda.max_memory_reserved()`` after every epoch against the
-allowance and stops with the figure — the epoch's checkpoint is already on disk at that point, so the stop costs
-nothing — instead of discovering an overrun at CV.
+Both phases check ``torch.cuda.max_memory_reserved()`` against the allowance: :func:`train_v2.train` after every
+epoch (the epoch's checkpoint is already on disk, so the stop costs nothing) and :func:`train_v2.predict` after its
+pass (a prediction is recomputable). A check inside the training loop alone misses the phase that set the peak.
 """
 
 from __future__ import annotations
 
 import math
 
-MEASURED_PEAK_MIB = 4607          # SONDE-HF C1, step 1, process 1 (pid 3238145, GPU 3), 2026-11-12 08:16-08:19 EST
-GROWTH_FACTOR = 1.3               # judgement for a one-epoch lower bound (not a measurement)
-ALLOWANCE_MIB = int(math.ceil(MEASURED_PEAK_MIB * GROWTH_FACTOR / 100.0) * 100)   # 5989.1 → 6000
+TRAINING_PEAK_MIB = 4609          # process 4 training, epochs 2-11 (process 1, epoch 1: 4607): recorded, not used
+MEASURED_PEAK_MIB = 8167          # process 4 COMPLETE (prediction pass at bs 1024, fp32): the derivation's input
+GROWTH_FACTOR = 1.0               # judgement: a complete, non-growing process was observed (not a measurement)
+ALLOWANCE_MIB = int(math.ceil(MEASURED_PEAK_MIB * GROWTH_FACTOR / 100.0) * 100)   # 8167 → 8200
 HEADROOM_MIB = 1500               # lead's standing rule for this workstream (2026-11-12): over BOTH jobs on the card
-ENTRY_FREE_MIB = ALLOWANCE_MIB + HEADROOM_MIB                                        # 7500
+ENTRY_FREE_MIB = ALLOWANCE_MIB + HEADROOM_MIB                                        # 9700
 
 
 class NoCardError(RuntimeError):

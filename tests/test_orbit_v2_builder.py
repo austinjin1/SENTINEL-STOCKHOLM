@@ -360,13 +360,19 @@ def harness(B, tmp_path, monkeypatch):
                                 model="m", value=1.0, split="s")
     monkeypatch.setattr(B, "register_value_reading_build", register)
     rows.append(_gate_row(B.reviewed_hashes()))
-    return SimpleNamespace(out=tmp_path / "cache", calls=calls, audits=audits, base=base, prot=prot, runs=runs)
+    prod = REPO / "results" / B.BUILD_LOCK
+    before = (prod.exists(), prod.stat().st_mtime_ns if prod.exists() else None)
+    return SimpleNamespace(out=tmp_path / "cache", calls=calls, audits=audits, base=base, prot=prot, runs=runs,
+                           prod_lock=prod, prod_lock_before=before, registry=tmp_path / "registry.jsonl")
 
 
 def test_the_build_row_is_registered_before_the_first_value_is_read(B, harness):
     """G-05: the order is asserted from the recorded calls, not from the source text."""
     B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
-    assert not (REPO / "results" / B.BUILD_LOCK).exists()          # RN-03: the production lock is never touched
+    prod, before = harness.prod_lock, harness.prod_lock_before       # RN-03: a test never creates or touches the
+    now = (prod.exists(), prod.stat().st_mtime_ns if prod.exists() else None)   # production lock (a real build may
+    assert now == before                                             # legitimately have created it earlier)
+    assert B.build_lock_path(harness.registry) == harness.registry.with_name(B.BUILD_LOCK)
     assert harness.calls == ["register", "join_targets"]                  # the row exists before any value is read
     src = SCRIPT.read_text()
     assert src.index("claim_value_reading_build(out, a)") < src.index("join_targets(rows, site, sites, a.mode)")

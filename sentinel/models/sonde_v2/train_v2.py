@@ -205,10 +205,18 @@ def evaluate_loss(model, cfg, ten, si, ti, device, bs: int = 1024, use: str = "t
 
 
 @torch.no_grad()
-def predict(model, cfg, ten, si, ti, use: str, device, bs: int = 1024, *, leads=None, var_idx=None) -> np.ndarray:
+def predict(model, cfg, ten, si, ti, use: str, device, bs: int | None = None, *, leads=None, var_idx=None,
+            peak_allowance_mib: float | None = None) -> np.ndarray:
     """(n, L, V_out, 19) quantiles in MODEL space (original units, or log for log variables). ``leads`` (0-based
-    lead indices) and ``var_idx`` (SONDE-HF output indices) subset the result before it is stacked."""
+    lead indices) and ``var_idx`` (SONDE-HF output indices) subset the result before it is stacked. ``bs`` defaults
+    to the TRAINING batch size (follow-up 02: 1,024-row float32 batches on top of the training cache set the
+    process's memory peak at 8,167 MiB against 4,609 in training); the result is per row and does not depend on
+    ``bs``. The allocator cache of training is released first; after the pass the process's peak reserved memory
+    is checked against ``peak_allowance_mib`` like a training epoch (:class:`PeakOverAllowance`)."""
     model.eval()
+    bs = int(cfg.batch_size) if bs is None else int(bs)
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.empty_cache()
     outs = []
     for a in range(0, si.size, bs):
         s, t = si[a:a + bs], ti[a:a + bs]
@@ -230,4 +238,8 @@ def predict(model, cfg, ten, si, ti, use: str, device, bs: int = 1024, *, leads=
         if var_idx is not None and cfg.kind != "rnh":
             q = q[:, :, list(var_idx)]
         outs.append(q)
+    peak = _peak_reserved_mib(device)
+    if peak_allowance_mib is not None and peak is not None and peak > peak_allowance_mib:
+        raise PeakOverAllowance(f"peak reserved GPU memory {peak:.0f} MiB > allowance {peak_allowance_mib:.0f} MiB "
+                                f"after the prediction pass ({si.size} rows, bs {bs}); stop and report")
     return np.concatenate(outs)

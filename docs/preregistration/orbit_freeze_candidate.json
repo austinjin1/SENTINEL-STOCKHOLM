@@ -1,20 +1,20 @@
 {
- "created": "2026-11-11T23:22:26",
+ "created": "2026-11-13T00:51:33",
  "status": "CANDIDATE",
  "split_sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
  "data_version": "dev_v5",
  "data_manifest_sha256": "04622aaf0ffd0cc108896339f22ba0c74a0061fc4f372da4bc6fdfbc3e5777f4",
  "satwq_checkpoints": [
-  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_s0/model.pt",
-  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_s1/model.pt",
-  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_s2/model.pt",
-  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_s3/model.pt",
-  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_s4/model.pt"
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s0/model.pt",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s1/model.pt",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s2/model.pt",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s3/model.pt",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s4/model.pt"
  ],
  "fitted_baselines": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/baselines_dev_v5/fitted_baselines.pkl",
  "blend_with": null,
- "events_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5/events_orbit_dev_v5.pkl",
- "conformal_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5/conformal_orbit_dev_v5.json",
+ "events_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5s/events_orbit_dev_v5.pkl",
+ "conformal_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5s/conformal_orbit_dev_v5.json",
  "event_track": {
   "protocol": "orbit_protocol.md \u00a712",
   "primary_event": "E4a",
@@ -28,7 +28,7 @@
   ],
   "primary_route": "derived",
   "challenger_route": "direct",
-  "note": "pre-registered (orbit_protocol.md \u00a712): derived route primary, direct head challenger; calibrators fitted on valxval_lake of dev_v5",
+  "note": "pre-registered (orbit_protocol.md \u00a712): derived primary, direct challenger; calibrators on valxval_lake of dev_v5",
   "not_compared": {
    "CyAN_CI_cyano": "needs an Earthdata login the user has not provided"
   }
@@ -49,7 +49,7 @@
    ]
   }
  },
- "dryrun_dir": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/test_looks_dryrun/final_v5",
+ "dryrun_dir": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/test_looks_dryrun/final_v5s",
  "comparators": {
   "chla": {
    "mdn_b": {
@@ -122,39 +122,39 @@
  },
  "selection": {
   "rule": "lowest val MdSA (chl-a, valxval_lake) among configurations scored on val, orbit_protocol.md \u00a76",
-  "note": "chain7: satwq_v5_noaug selected by the pre-registered rule; see /home/bcheng/STOCKHOLM/sentinel_runs/orbit/final_selection_dev_v5.json",
-  "configs_tried": 60
+  "note": "chain9 (\u00a711.6 SSL): satwq_v5_noaug_ssl3 selected by the pre-registered rule, lead ruling 2026-11-12/13; selection row cd8afa764afb supersedes 6e7d3d36dcd6; margin 0.032 MdSA points (0.07 %) against a 5.7-point seed spread, neither configuration clears \u00a715.1, and the switch costs the only event-level separation from MDN_B (cost row fb7474432753); see /home/bcheng/STOCKHOLM/sentinel_runs/orbit/final_selection_dev_v5_ssl.json",
+  "configs_tried": 97
  },
  "track_u": {
   "satwq_checkpoints": [
-   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_trackU_s0/model.pt",
-   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_trackU_s1/model.pt",
-   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_trackU_s2/model.pt",
-   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_trackU_s3/model.pt",
-   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_trackU_s4/model.pt"
+   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_trackU_s0/model.pt",
+   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_trackU_s1/model.pt",
+   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_trackU_s2/model.pt",
+   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_trackU_s3/model.pt",
+   "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_trackU_s4/model.pt"
   ],
   "fitted_baselines": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/baselines_dev_v5_trackU/fitted_baselines.pkl",
-  "events_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5_trackU_track_u/events_orbit_dev_v5.pkl",
-  "conformal_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5_trackU_track_u/conformal_orbit_dev_v5.json",
+  "events_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/events_final_v5s_trackU_track_u/events_orbit_dev_v5.pkl",
+  "conformal_artifact": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/conformal_final_v5s_trackU_track_u/conformal_orbit_dev_v5.json",
   "track_file_sha256": "953948b7f0251057728adfc4d9a75065e1d0324c9ec3536eb6dae99ae957b2cf"
  },
  "weights_sha256": {
-  "satwq_v5_noaug_s0": "356b45974eed4ac555654203eb43dee3cbbca546b3823ce1f7f66a373fd65996",
-  "satwq_v5_noaug_s1": "8b65c8bf260244288e38415a260228bca7d4045c7210b719470c63fce689058e",
-  "satwq_v5_noaug_s2": "faccc7de3c6fff2531166120c90246fc028de255a2d650d58831bbe96377be41",
-  "satwq_v5_noaug_s3": "5296212597c712a5e843f3f596105b798eb182bc38e7f7eef45b266765a347c7",
-  "satwq_v5_noaug_s4": "ecc12b7b40d13ed212ec27a8b9d5c7cfd7932462859d43e2d320327147366699",
+  "satwq_v5_noaug_ssl3_s0": "fae6854660b09cf0185eda5b846597a139b9bd9d12bbf56849da31cffc617c0e",
+  "satwq_v5_noaug_ssl3_s1": "4cece908869ca489feb7ec51901b9373e73514d9a1e3476100be1f20a1929b46",
+  "satwq_v5_noaug_ssl3_s2": "23ba5159ff482419fbebb0b75c37ca16da4edba802b081ce1c60d8fb7ea3fa27",
+  "satwq_v5_noaug_ssl3_s3": "92326a474dd50ffa5cffdcea1282f9cc5c7851b77b7dcfc8e0f111a51239769d",
+  "satwq_v5_noaug_ssl3_s4": "98bb02a8459bc7913cd21937867b90e963a93841bbaa3cf07abc523be92c4c2e",
   "fitted_baselines": "276999050a1b327037858c32e3f02207ad35f0499496327b6bc04d58b98aeeda",
-  "events_orbit": "1e73e77bd7d8a520acd9f9e70832c80270ba907bfc97f960559a4c2594c1ff28",
-  "conformal_orbit": "ec848f719c66bd70159c98f51fe5a4bb4b3a3ad5c59d0c53b12e7347cb6c59bf",
-  "satwq_v5_noaug_trackU_s0": "9e1c76ca9a27879249338fe20787a0136ae62dc8fabb7ed5cb025d058bc78f82",
-  "satwq_v5_noaug_trackU_s1": "1776410fd461f295fd9589a1d471878fd5e8a24380993a90738407a7eede3e8c",
-  "satwq_v5_noaug_trackU_s2": "2ce51c72592532b329269971905ea447c2760955adcfe534b1d2b5ece282c85d",
-  "satwq_v5_noaug_trackU_s3": "11d20def6bfe865f582d65d2666e0652252e3b00d50417f92cf024be1a1ddb53",
-  "satwq_v5_noaug_trackU_s4": "c4bb426783b83ea97a29ca5c789e4ba8256fabf718afaba9a85bb598e9038036",
+  "events_orbit": "4cd9c77c241e6a8a7a00616d244fcfcdd85e18f9d96442420d3a00f5b6d0192a",
+  "conformal_orbit": "8d0f758d9687e53fea05b3b65b2107776c76f4ec2dfb3c1ffe254b5375346543",
+  "satwq_v5_noaug_ssl3_trackU_s0": "b1d3a4e66b942c9495031c3f1f6807a71df2b64be32a6e69c1619744983bd799",
+  "satwq_v5_noaug_ssl3_trackU_s1": "4c1775cd3f83de77143b850c348cd99f11a495b3f247f30e7c4323c96d053a1e",
+  "satwq_v5_noaug_ssl3_trackU_s2": "2cb2ac1427ec00f638cd0760a6aaa4e3946ad55fb2140e3417e71ecb8628a9cd",
+  "satwq_v5_noaug_ssl3_trackU_s3": "eed94b66c6bcc65a9bb30af231a101d1104bafd78cc1660d40c09bcab5ef1e10",
+  "satwq_v5_noaug_ssl3_trackU_s4": "3b6d0f4c60d8a303aeb40ab6b0d80b14989efe721cc38cd9d6bb51ba939dd98b",
   "fitted_baselines_track_u": "7b8b0cd2c4991ece9fe92220002459757fd5219fb817b5af876f5fe51ae70219",
-  "events_orbit_track_u": "8f2bbcba0789931c7aa5703eac9873d603a806aef6d3e2f7c327461f3e41e5f5",
-  "conformal_orbit_track_u": "2edeff08318fcbb41e99d8a0355d43ca568cc6f5bd072fa914a9421e3092294f"
+  "events_orbit_track_u": "c60b6e03ce9ae5c896035561c0680bbfea6a28532799df944c21fefff79465d1",
+  "conformal_orbit_track_u": "de6ab9490eab858b71db80cc6bbbf5680ff4783c473848f1dde246898bb5d631"
  },
  "data_pins": {
   "wqp_matchups": {

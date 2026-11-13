@@ -4,12 +4,14 @@
 Synthetic chip tables only: no chip store, no label and no model is read."""
 
 import json
+import math
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from sentinel.models.orbit_v2 import context as CX
+from sentinel.models.orbit_v2 import targets as T
 
 LON, LAT = 10.0, 50.0
 DEG_PER_M = 1.0 / 111_194.9          # degrees of latitude per metre
@@ -247,6 +249,25 @@ def test_cache_loader_refuses_changed_or_foreign_content(tmp_path):
     (d / CX.INFO_FILE).write_text(json.dumps(info))
     with pytest.raises(CX.ContextError, match="1 chips of a non-development role"):
         CX.load_cache(d)
+
+
+def test_dist_m_keeps_its_scalar_origin_values_and_takes_a_vector_origin():
+    """Retry-01 condition 2: a scalar-origin call is unchanged in VALUES, not only in shape, and a vector origin
+    gives the pairwise distances ``check_context`` needs."""
+    m_per_deg_lat = 111_132.0
+    lon = np.array([10.0, 10.0, 10.001, 11.0])
+    lat = np.array([45.0, 45.0 + 100.0 / m_per_deg_lat, 45.0, 45.0])
+    d = CX._dist_m(10.0, 45.0, lon, lat)                                  # one origin, four points
+    assert d.shape == (4,)
+    assert abs(d[0]) < 1e-6 and abs(d[1] - 100.0) < 0.5                   # values, not shapes
+    assert abs(d[2] - 78.7) < 1.5 and abs(d[3] - 78_700.0) < 500.0
+    ref = [2.0 * math.asin(min(1.0, np.linalg.norm(np.asarray(T._unit_xyz([x], [y])) -
+                                                   np.asarray(T._unit_xyz([10.0], [45.0]))) / 2.0)) * CX._EARTH_M
+           for x, y in zip(lon, lat)]
+    assert np.allclose(d, ref, atol=1e-6)                                 # identical to the one-point computation
+    v = CX._dist_m(lon, lat, lon, lat + 50.0 / m_per_deg_lat)             # vector origin: pairwise, not broadcast
+    assert v.shape == (4,) and np.allclose(v, 50.0, atol=0.5)
+    assert np.allclose(CX._dist_m(lon[:1], lat[:1], lon[:1], lat[:1]), 0.0, atol=1e-9)
 
 
 # ------------------------------------------------------------------------------------ store pin (R-7)

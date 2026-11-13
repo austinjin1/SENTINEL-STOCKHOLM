@@ -75,7 +75,12 @@ def _days(d) -> np.ndarray:
 
 
 def _dist_m(lon0, lat0, lon, lat) -> np.ndarray:
-    a = T._unit_xyz(lon, lat) - T._unit_xyz([lon0], [lat0])
+    """Great-circle distance in metres between two coordinate sets. The origin may be a single point — then the
+    distances to every point of ``lon``/``lat`` are returned, as before — or a set of the same length, in which
+    case the comparison is pairwise (retry-01: the first pair used to be wrapped in a list, which made a vector
+    origin two-dimensional and broke the subtraction; a helper named for a distance between coordinate sets must
+    not silently require one of them to be a single point)."""
+    a = T._unit_xyz(np.atleast_1d(lon), np.atleast_1d(lat)) - T._unit_xyz(np.atleast_1d(lon0), np.atleast_1d(lat0))
     return 2.0 * np.arcsin(np.clip(np.linalg.norm(a, axis=1) / 2.0, 0, 1)) * _EARTH_M
 
 

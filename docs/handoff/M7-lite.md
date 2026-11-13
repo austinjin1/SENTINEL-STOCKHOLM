@@ -40,6 +40,41 @@
 | re-run chain (twin of 3 → configs 1, 2, 4, 5, 6 → twin of 6) | GPU 0, one at a time | queued, driver `scratchpad/m7/rerun_chain.sh`, status file `$SENTINEL_RUNS/lite/logs_arch_v2/rerun_chain_status.txt` |
 | DenseNet chain (12 fits + 4 evals, P3a/P3b x 1e-4/3e-4 x seeds 0–2) | second card only (`SENTINEL_GPUS=1,5`), one at a time | queued and waiting for M5 to free a card; driver `scratchpad/m7/densenet_chain.sh`, status `…/densenet_chain_status.txt` |
 
+## 2026-11-13 00:40 EST — ROUND v2 IS CLOSED. Read entry 20 first.
+
+**The round's record is `docs/preregistration/lite_arch_v2_round_record_20261113.md`** (entry 20), **stamped**,
+0444, sha256 `9a0f7f40383381700b5b1403da6b697430cfa34ed2aff70d20439a50b30462ca`, lead row **`eac1d713648f`**. It is
+the authoritative account of everything below; this section is only a pointer.
+
+- **Selection is made, once: slot 8 (A1), S = 0.8002.** Identical under both denominator columns.
+- **No configuration earns the frozen §8a label.** Slot 8 fails the H1 Secchi fence against 8 of 26 applicable
+  baselines on point estimates alone; slot 7 would also have failed (S10 TabPFN 34.646), so the selection rule did
+  not cost the claim. **R-04 does not trigger** (a v2 arm was selected, not a configuration 1–6).
+- **The honest frame that goes with every SENTINEL-Lite number:** a context-aware GBM on RGB+NIR reaches 36.511
+  MdSA on Secchi — within 0.81 of our best counted architecture, ahead of the selected one. Binding baseline
+  `gbm_rgbn_ctx`, row `dfbd4e66ca9c`, in the frozen list, stays.
+- **Design finding:** a three-target mean of ratios selected an arm that loses a one-target fence another arm
+  nearly clears; the rule or the fence must be reconciled before a round is designed around both again.
+- **Branch call:** branches 2 and 3 of entry 17 are **not separable by this round's arms** (pre-committed outcome).
+- **Ablations (uncounted, unselectable, no label):** A3 (context removed) is the sharpest architectural finding on
+  the development block — Secchi 34.307, turbidity 80.389, `val_p2` 137.309. A4, A5 and ANCHOR-Set in entry 20.6.
+- **Compute:** 24.38 of the 45 GPU-h ceiling, 66 ledger jobs, none open, no job over budget, no non-zero exit
+  outstanding.
+
+**Nothing is released beyond the selection.** No arm, fit, claim, look or freeze is authorised by that row; the
+comparator set stays frozen; `anchor_gate` stays round-3 material under entry 19 (pinned, unamended).
+
+**The next useful thing, and it needs no compute:** the round-3 pre-registration entry that settles the open
+question of §20.8 — the per-target anchor gate, context removal, or their combination — with its reasoning written
+**before any of those arms runs**. A draft is at `docs/preregistration/DRAFT_lite_round3_prereg.md`; it is a draft
+for the lead to direct and is **not** pre-registration until the lead stamps a dated, numbered entry.
+
+**Standing practice adopted this round** (both directions, lead included): before anything is sent for a stamp,
+every row id in the document is checked against the registry **and** every table line carrying one row id is
+checked to match that row's registered value — a number attached to the wrong row is the error that survives
+reading. Also: **the gate, not the chain, is the acceptance test** — exit codes, registry rows per arm and target,
+and `H.missing_comparators` for both blocks, checked and quoted before any block is called done.
+
 ## 2026-11-12 03:48 EST — CANDIDATES AUTHORISED; slot 7 queued
 
 The lead authorised the candidate fits at 03:43 EST (gate verified on their own call: `H.missing_comparators`

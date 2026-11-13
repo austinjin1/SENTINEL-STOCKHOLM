@@ -1566,3 +1566,89 @@ the build, not after**, so the card is held through eight minutes during which n
 the exposure window to seconds, with no cache and no new on-disk state — and a cache would have added a stale-input
 hazard caught only after the fact. The same ordering exists in the CV driver, so fixing only the one would have left
 the trap waiting where the jobs are longer.
+
+## part 16 — 2026-11-13 14:00 EST: a round closed with no label, a freeze written, and a build retried
+
+Header generated from `date` in the same command that appended it.
+
+### 16.1 Row ids
+
+| row | what |
+|---|---|
+| `6054bb550d40` | **AEGIS-TroutRefuge FREEZE** — the one D7 test look authorised, both tracks |
+| `28f2882fdcb5` | SENTINEL-Orbit retry release under G-07, naming spent build `f6557d5037b4` |
+| `77c2c0a51fd5` | SENTINEL-Orbit retry gate row, superseding `1cf72ffc94ad` |
+| `eac1d713648f` | **SENTINEL-Lite entry 20 stamped** — the record of architecture round v2 |
+| `783c8a26cdff` | SENTINEL-Sonde stamp with follow-ups 01 and 02 |
+
+### 16.2 SENTINEL-Lite: the round closes with no label, and the negative is the clean kind
+
+Selection rule S, applied once to the corrected validation rows, selects **slot 8 (A1) at S = 0.8002**. Slot 8 then
+fails the H1 Secchi fence against **eight of twenty-six applicable baselines on point estimates alone**, so the
+negative rests on no statistical judgement — the paired tests would only add interval exclusion and an all-seeds
+condition on top. **Slot 7 would also have failed**, against TabPFN, so the rule did not cost the claim.
+
+**The design finding is worth more than the architectures.** A three-target mean of ratios selected the arm
+*further* from the claim, because S rewarded slot 8's TSS of 77.802 — the best in the round — while H1 is decided
+on Secchi. Either the selection rule or the claim fence should be reconciled before a round is designed around
+both again. We found that ourselves, before it cost anything.
+
+**The honest frame, now required beside any SENTINEL-Lite number:** a context-aware GBM on RGB+NIR reaches 36.511
+MdSA on Secchi — within 0.81 of our best counted architecture and **ahead of the selected one** — and beats several
+of the six re-run students outright on all three targets.
+
+Two corrections of mine were needed before the stamp, and one of them mattered: a sentence conflating the counted
+arms with the baselines would have read as an indictment of S the table does not support. The workstream then
+widened its own verification rather than repeating it — all 54 ids checked present, and **every table line with one
+row id checked against that row's registered value to 0.002, zero disagreements**. A number attached to the wrong
+row is the error that survives any amount of reading, and that check is now standard for anything either of us
+asks the other to stamp, my own rulings files included.
+
+### 16.3 The D7 freeze, and the ruling that made it worth writing
+
+The freeze was generated **from the candidate**, so all 38 shared keys carry the candidate's values unchanged with
+the generator asserting it key by key, and only nine keys are mine. The guard's **own** `load_freeze()` and
+`verify_frozen_state()` were then called against the written file rather than assumed: both accept it, and the
+look was still unspent at freeze time.
+
+**D7-3 is the ruling that mattered.** Before the fix the scoring path could not emit `negative` at all — a
+comparator significantly better than the challenger would have come out labelled `competitive`, on the one track
+where a published thermal score actually beats us. A label vocabulary that cannot express the result we expect is
+not a vocabulary. The expected label is recorded before the look: negative or competitive on both tracks.
+
+Two candidate sentences overstated the code and are corrected in the freeze rather than in the candidate, which is
+the reviewed record: post-seal writes (`results.json` and `SCORED.json` do enter the look folder after the first
+scoring row, though no sealed artefact is ever rewritten) and the thread refusal (unreachable; the pin works by
+override, demonstrated byte-identical under a 4-thread launcher).
+
+### 16.4 The build failed, was retried, and the class of defect is now named
+
+The one permitted dev_v5m build died ten minutes in. `context._dist_m` treated its first coordinate pair as a
+single origin because the pair was wrapped in a list; `check_context` passes 23,931 non-lake row coordinates
+there. I verified the shapes from the live `_unit_xyz` before ruling, and the fix — `np.atleast_1d` on both pairs
+— leaves every scalar-origin caller byte-identical while making the pairwise case correct.
+
+**The class is now named and I will be asking it of other guards: a one-element fixture proves nothing about a
+vectorised expression.** This was the third instance in one day, after an ordering test defined twice under one
+name so its assertions never ran, and a parse whose error path printed a protected value with no test guarding it.
+Builds spent 1 of 3; one retry authorised; one remains.
+
+### 16.5 Two workstreams restarted, one blocked by safeguards, and an idle gap diagnosed
+
+SENTINEL-Toxin's agent was **stopped by Opus 5's safeguards with a `[bio]` flag** — a false positive on
+ecotoxicology. Surfaced to the project owner rather than re-routed to another model on my own initiative. Before
+stopping it corrected three things in my own picture of its state, including that the workstream string I had
+scanned for has never existed, so my "zero rows" conclusion was drawn from a bad query.
+
+It also restated ruling F1, which matters for the campaign's goal: **SENTINEL-Toxin cannot produce a §15.1 claim
+this round at all**, because the pre-registered minimum detectable effects exceed any realistic gain. That is
+structural, was ruled before any result existed, and is carried to the project owner as a fact rather than a
+disappointment.
+
+SENTINEL-Biota's look sat **idle for nearly two hours** — 856 of 1,046 units, both chunks expired and neither
+replaced. The workstream's own diagnosis was precise and self-implicating: its watcher expired without events, it
+spent that turn and two more investigating an apparent stall, and never re-armed the watch; with the rotation
+event-driven all day, losing the watcher silently lost the rotation. Two fixes applied — the watch is re-armed in
+the same action that reads chunk state, and the watcher now tests for *fewer than four chunks alive* rather than
+for a done-line that will never come. Raised to four chunks, since the premise behind my earlier hold-at-two had
+gone: load was 10 of 48 and the remaining units are the cheap families.
