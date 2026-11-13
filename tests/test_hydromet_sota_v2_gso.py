@@ -454,3 +454,50 @@ def test_resumed_run_reports_the_kept_epoch(v2, monkeypatch, tmp_path):
     assert jobs >= 3 and calls["n"] == 4
     assert info["best_epoch"] == 1 and info["best_J"] == m.history[1]["J"]
     assert [h.get("kept", False) for h in m.history] == [True, True, False, False]
+
+
+# ------------------------------------------ table remedy (A), lead ruling of 2026-11-12 amending S-4 for one derived
+# summary: the recomputation of train_info.json's derived fields from its preserved history is deterministic and, on
+# every run whose summary already follows the kept-epoch rule, reproduces the existing file byte for byte.
+def _recompute_module():
+    from pathlib import Path
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "hydromet_arch_v2_train_info_recompute",
+        Path(VR.__file__).resolve().parents[3] / "scripts" / "data" / "hydromet_arch_v2_train_info_recompute.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_train_info_recomputation_is_deterministic_and_reproduces_the_other_runs():
+    import json
+    R = _recompute_module()
+    hist = [{"epoch": 0, "J": 0.30, "j_sonde": 0.2, "j_grab": 0.4, "by_target": {"a": 1}},
+            {"epoch": 1, "J": 0.20, "j_sonde": 0.1, "j_grab": 0.3, "by_target": {"a": 2}},
+            {"epoch": 2, "J": 0.19995, "j_sonde": 0.05, "j_grab": 0.35, "by_target": {"a": 3}},
+            {"epoch": 3, "J": 0.21, "j_sonde": 0.3, "j_grab": 0.3, "by_target": {"a": 4}}]
+    info = {"best_epoch": 2, "best_J": 0.19995, "best_j_sonde": 0.05, "best_j_grab": 0.35, "best_by_target": {"a": 3},
+            "refit": False, "history": hist, "other": "untouched"}
+    a, b = R.recomputed(info, 1e-4), R.recomputed(info, 1e-4)
+    assert a == b and a["best_epoch"] == 1 and a["best_J"] == 0.2 and a["best_j_sonde"] == 0.1 and a["best_by_target"] == {"a": 2}
+    assert {k: v for k, v in a.items() if k not in R.DERIVED} == {k: v for k, v in info.items() if k not in R.DERIVED}
+    assert R.recomputed(info, 0.0)["best_epoch"] == 2                          # with min_delta 0 the argmin is kept
+    assert R.recomputed({**info, "best_epoch": None, "refit": True}, 1e-4) == {**info, "best_epoch": None, "refit": True}
+    # every finished early-stopped run of the real round other than d1_abl_indep_s2 follows the rule byte for byte
+    runs = sorted(p for p in VR.ROOT.glob("*/*_s[0-9]") if (p / ".done").exists() and (p / "train_info.json").is_file())
+    checked = []
+    for rd in runs:
+        t = json.loads((rd / "train_info.json").read_text())
+        if t.get("best_epoch") is None:
+            continue
+        md = float(json.loads((rd / "config.json").read_text()).get("train", {}).get("min_delta", 1e-4))
+        same = R.dumps(R.recomputed(t, md)) == (rd / "train_info.json").read_bytes().decode()
+        if rd.name == "d1_abl_indep_s2" and not (rd / "train_info.json.epoch8").exists():
+            assert not same                                                      # before the remedy is applied
+        else:
+            assert same, rd.name
+        checked.append(rd.name)
+    if runs:
+        assert len(checked) >= 22

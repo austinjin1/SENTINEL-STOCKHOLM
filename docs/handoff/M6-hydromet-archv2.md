@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 15:58 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 17:13 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -227,8 +227,25 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
   processes, rows J/J_sonde/J_grab); g2_sel_s1 in its second process since 13:25; g1_sel_s1 next. Registry:
   102 `M6V2/inner_v1` rows, 7 `decisions_v1`. **15:56 EST: grab-form seeds DONE** (g2_sel_s1 14:14, g1_sel_s1
   15:56); worker cpu8 exited. **Every released run is complete and registered: 108 inner rows.** Nothing runs.
-  The only open item is `table --rescore`, which waits for the lead's ruling (A/B/C) on `d1_abl_indep_s2`'s
-  `train_info.json`; then entry 4 §9 is completed and its final sha256 sent. Note for the lead: the host's load oscillates 38–51 from other
+- **Lead ruling (A) for the table (16:xx EST), amending S-4 for this one derived summary:** the derived fields of
+  `d1_abl_indep_s2/train_info.json` are recomputed programmatically from its preserved `history` with the stamped
+  kept-epoch rule; old file kept as `train_info.json.epoch8`; both hashes + the script's in entry 4; diff shown;
+  a test that the recomputation is deterministic and reproduces the other 22 files byte for byte; entry 4 states
+  the amendment and its reason (the lead assumed the table read the registry). Void directories stay as they are.
+  DONE 17:03 EST: script `scripts/data/hydromet_arch_v2_train_info_recompute.py` (sha256 `9ae0c06a…e804`; outside
+  the pin records by name, deliberately — a one-off derivation tool); `--check` on all 23 runs: 22 byte-identical,
+  1 differs; `--apply` on d1_abl_indep_s2: `train_info.json.epoch8` sha256 `31f932e7…0d07` (unmodified original),
+  `train_info.json` sha256 `f92e7fe7…6c20`; only `best_epoch` (8→2), `best_J`, `best_j_sonde`, `best_j_grab` and
+  `best_by_target` differ (five derived fields — `best_by_target` is the fifth, also derived from the epoch; the
+  lead's condition named four), history and every other field identical. Test
+  `test_train_info_recomputation_is_deterministic_and_reproduces_the_other_runs` in the gso test file (passes).
+  **`table --rescore` DONE 17:10:03 EST, rc 0** (`sota_v2/inner_table.json`: 17 labels, 39 runs under one pin
+  state, every rescored number equal to the recorded one). Full set **146 passed, 0 failed** (17:12). **Entry 4
+  draft FINAL** (`docs/preregistration/hydromet_arch_v2_entry4_draft.md`): §9 complete (remedy (A) record with the
+  three hashes, the diff, the S-4 amendment and its reason, the fifth derived field, the table's run); sha256 sent
+  to the lead 17:13 EST for the independent review and stamp. **Do not edit the draft from now on.** Nothing runs.
+  After the entry-4 stamp: nothing of M6 is released beyond what exists — the D2 grid (no-grab set), the DO stage,
+  T-E, Tier 2 and every look wait for the lead's written word. Note for the lead: the host's load oscillates 38–51 from other
   workstreams, so a stricter START threshold (e.g. ≤ 42) at the next restart would waste less; stop stays at 48. Queue: G1/G2 seeds 1–2 and no-grab forms (10 jobs). Log
   `launch/cpu2.log` (with `cpu_s` per process). If it stops on load (rc 6 in the log), restart it by hand when load1
   ≤ 48; it never runs a finished job twice (drivers return "already done").

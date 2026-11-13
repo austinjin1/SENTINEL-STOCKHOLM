@@ -1,7 +1,9 @@
 {
  "app": "troutrefuge",
- "created": "2026-11-12T04:35:41",
- "expected": {},
+ "created": "2026-11-12T07:47:28",
+ "expected": {
+  "phase1_results_sha256": "d84f67a3595d28711047477981ee449cec213f746cbcb021e57ee4ebb06564d7"
+ },
  "files": {
   "processed/d7_mast/mast_comid.parquet": "b2ceb8e89ff238f7972484f649f2978c02ac2836573a0d904601181174f70e30",
   "processed/downstream_catchment/streamcat_comid.parquet": "860b795e74406c3a30547cd13e29df98b5b124cdcbaeb21224318abd48f73b52",

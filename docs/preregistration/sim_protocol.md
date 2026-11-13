@@ -435,6 +435,38 @@ Model card: `docs/model_cards/sim.md`.
 ## 12. Deviations / change log (before freeze)
 
 - 2026-10-25 v1.0 — initial version.
+- **2026-11-12 v1.6 — causal ladder step 1 FAILED for every method; ladder capped at rung 2.**
+  *(DRAFT — awaiting lead stamp. Outcome of the v1.4 decision path; nothing below was chosen after seeing a
+  real-data result, and no real-data causal run has been made.)*
+  - **Step A — Bagged-PCMCI+ (pc_alpha 0.05, FDR q 0.01), 20 confirm sites, completed 2026-11-08:**
+    **recall 0.709, FPR 0.051.** Gate (recall ≥ 0.8, FPR ≤ 0.05) **FAILED**.
+  - **Step B — LPCMCI with FDR-BH graph pruning, confirm2 sites:** the run was stopped on 2026-11-12 after
+    3.5 days with **18 of 20 sites complete**. Scoring the 18 completed sites gives
+    **recall 0.667, FPR 0.0175, precision 0.923**. Gate **FAILED**.
+    - *The stop does not affect the conclusion.* The 18 sites hold 198 true links (132 tp); the two unfinished
+      sites carry ≈ 22 more. Even if both recovered every true link with zero false positives, pooled recall
+      reaches **154/220 = 0.700**; clearing 0.8 would need 176 tp from 220 links, i.e. 44 tp out of 22
+      available. **The run could not have passed however long it ran.**
+    - Why it was stopped: LPCMCI was called with tigramite's defaults (`max_pds_set`, `max_p_global`,
+      `max_q_global`, `max_p_non_ancestral` all `inf`), so the conditioning search is unbounded. Sixteen sites
+      finished in ≤ 4 min, one in 4.4 h, two ran 84 h each while holding 200 GB of a shared 503 GB host and
+      growing ~2.3 GB/h with no plateau. The two slow sites are statistically indistinguishable from the fast
+      ones (missingness 22.6%/23.4%, max |r| 0.96/0.97, both inside the range of sites that finished in four
+      minutes), so there was no basis for an expected finish date.
+    - **No amendment is made for the tigramite caps and no re-run is done:** recomputing the 18 graphs under
+      caps cannot move a 0.700 ceiling.
+  - **Selection of LPCMCI rested on an uncorrected number.** The v1 figure that motivated it (recall 0.80 /
+    FPR 0.057) was measured before FDR-BH reached the graphs. Recorded separately, as it concerns our process
+    rather than this protocol: **`docs/records/sim_causal_method_selection_2026-11-12.md`**. Every quotation of
+    the v1 figure carries the corrected 0.667 / 0.0175 beside it.
+  - **Step C resolves to option (a): real-data causal links are capped at rung 2 and labelled
+    "method failed simulation recovery".** No causal claim above rung 2 appears anywhere in the project, and
+    the cap is stated wherever those links appear rather than in a footnote. Rungs 3 ("robust candidate causal
+    link") and 4 ("causal evidence") are unreachable for this project. A per-link-class gate may be reported
+    only as clearly labelled post-hoc exploratory analysis, never as causal evidence.
+  - Enforcement in code: `sentinel/analysis/causal/ladder.py` caps the rung and rewrites the label whenever the
+    step-1 gate did not pass, and every registry row carries `step1_gate_pass=False` and the cap note;
+    `scripts/eval/sim_causal_real.py` runs real data only with an explicit `--capped-rung2` flag.
 - **2026-11-08 v1.5 — Sim iteration cycle 1 (validation only; after v1 val results, so outcome-informed by
   design).**
   - **v1 (3 seeds, val):** S-H1 passes (8/8 lower bounds > 0). The baseline gate fails at DO h7 vs physics_only

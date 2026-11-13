@@ -222,8 +222,13 @@ def run_net(a, data, prod, out_dir, t0) -> int:
                "f03_blanking": f03_counts(ten, tsi, tti, esi, eti)})
     ck1, ck2 = out_dir / "stage1", out_dir / "stage2"
     budget = lambda: 95 - (time.time() - t0) / 60  # noqa: E731
+    from sentinel.models.sonde_v2 import gpu_entry as GE
+    gpu = GE.acquire_card(f"sonde_v2_cv_{tag_of(a)}_f{k}", prefer=0, log=log)   # after the build; no wait
+    log(f"GPU {gpu}")
+    allowance = GE.ALLOWANCE_MIB if str(DEVICE).startswith("cuda") else None
     if not (ck1 / "DONE").exists():
-        r = TV.train(cfg, ten, tsi, tti, esi, eti, ck1, device=DEVICE, max_minutes=budget(), log=log, use="train")
+        r = TV.train(cfg, ten, tsi, tti, esi, eti, ck1, device=DEVICE, max_minutes=budget(), log=log, use="train",
+                     peak_allowance_mib=allowance)
         if not r["complete"]:
             return 75
         (ck1 / "DONE").write_text(json.dumps({"epochs": r["epoch"], "best": r["best"],
@@ -232,7 +237,7 @@ def run_net(a, data, prod, out_dir, t0) -> int:
         if budget() < 10:
             return 75
         r = TV.train(cfg2, ten, tsi, tti, esi, eti, ck2, device=DEVICE, max_minutes=budget(), log=log,
-                     init=ck1 / "best.pt", use="real")
+                     init=ck1 / "best.pt", use="real", peak_allowance_mib=allowance)
         if not r["complete"]:
             return 75
         (ck2 / "DONE").write_text(json.dumps({"epochs": r["epoch"], "best": r["best"],
@@ -380,6 +385,9 @@ def run_chronos(a, data, prod, out_dir, t0) -> int:
 
     k = a.fold
     fit, es, held = fold_sites(data, k)
+    from sentinel.models.sonde_v2 import gpu_entry as GE
+    gpu = GE.acquire_card(f"sonde_v2_cv_{tag_of(a)}_f{k}", prefer=0, log=log)   # before the first CUDA use
+    log(f"GPU {gpu}")
     pipe = load_pipeline(str(chronos_snapshot("amazon/chronos-2")), device=DEVICE)
     f = ChronosCovForecaster(pipe, ChronosConfig(**D.train_overrides("chronos_cov", a.config)), HORIZONS,
                              nwp_x=prod.gefs)
@@ -496,11 +504,10 @@ def phase_run(a) -> int:
         log("already done")
         return 0
     out_dir.mkdir(parents=True, exist_ok=True)
-    if a.arm in ("sonde_hf", "rnh", "chronos_cov"):
-        from sentinel.models.sonde import gpu_budget, runner
-        gpu_budget.widen(10000)
-        gpu = runner.setup_gpu(f"sonde_v2_cv_{tag}_f{a.fold}", prefer=0)
-        log(f"GPU {gpu}")
+    # Follow-up 02: the networks and Chronos-2 lock their card inside run_net / run_chronos, after the CPU build
+    # and immediately before the first CUDA use, without waiting (gpu_entry.acquire_card); the GBM references
+    # already did (GBMProcess.start after the build). Only WHEN the card is taken changes.
+    from sentinel.models.sonde_v2 import gpu_entry as GE
     data = load_data()
     prod = P.build(data, use="cv", log=log)
     try:
@@ -510,6 +517,8 @@ def phase_run(a) -> int:
             rc = run_chronos(a, data, prod, out_dir, t0)
         else:
             rc = run_gbm(a, data, prod, out_dir, t0)
+    except GE.NoCardError:
+        raise                                                   # no card now: not a failed run, no registry row
     except BaseException as e:  # noqa: BLE001
         log_result(workstream="M1-sonde", experiment="sonde_arch_v2/cv", model=tag, metric="run_failed", value=1.0,
                    split=f"cv/fold{a.fold}", notes=repr(e)[:300])

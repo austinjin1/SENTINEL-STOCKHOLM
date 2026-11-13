@@ -734,6 +734,93 @@ def test_f03_2_chronos_reassembles_grouped_rows_in_their_own_order(synth_v2):
     assert not np.array_equal(inputs[0]["context"][0].numpy(), inputs[2]["context"][0].numpy())
 
 
+# ----------------------------------------------------------------------------- follow-up 02: card entry, peak stop
+
+def test_fu02_card_entry_threshold_is_derived_and_acquire_never_waits(monkeypatch):
+    """Follow-up 02: the entry figure is allowance (measured peak × growth, rounded up to 100 MiB) + headroom;
+    the acquire is non-waiting and a refusal is a NoCardError, never a poll; the helper is called with the derived
+    figure and the process is capped at 2 CPU threads only after a card is taken."""
+    from sentinel.core import gpu as gpu_mod
+    from sentinel.models.sonde import gpu_budget, runner
+    from sentinel.models.sonde_v2 import gpu_entry as GE
+
+    assert GE.MEASURED_PEAK_MIB == 4607 and GE.GROWTH_FACTOR == 1.3 and GE.HEADROOM_MIB == 1500
+    assert GE.ALLOWANCE_MIB == 6000 and GE.ENTRY_FREE_MIB == 7500 == GE.entry_free_mib()
+    assert GE.accepts(9048) and GE.accepts(7500) and not GE.accepts(7499)
+    assert not GE.accepts(11019 - 6200) and GE.accepts(11019 - 3500)        # 6.2 GB neighbour: no; 3.5 GB: yes
+    calls = {}
+    monkeypatch.setattr(gpu_budget, "widen", lambda need: (calls.setdefault("widen", need), (0, 1, 5))[1])
+    monkeypatch.setattr(gpu_mod, "_held", [])
+    monkeypatch.setattr(runner, "limit_cpu_threads", lambda n: calls.setdefault("threads", n))
+
+    def fake_acquire(name, **kw):
+        calls["acquire"] = kw
+        if calls.get("refuse"):
+            raise RuntimeError("no free GPU among [0, 1, 5]")
+        return 5
+
+    monkeypatch.setattr(gpu_mod, "acquire_gpu", fake_acquire)
+    assert GE.acquire_card("t", prefer=5, log=lambda m: None) == 5
+    assert calls["widen"] == 7500 and calls["acquire"] == {"prefer": 5, "wait": False, "min_free_mb": 7500}
+    assert calls["threads"] == 2
+    calls.clear()
+    calls["refuse"] = True
+    with pytest.raises(GE.NoCardError, match="no card among .* passes the entry tests now"):
+        GE.acquire_card("t", log=lambda m: None)
+    assert "threads" not in calls                                            # nothing capped, nothing held
+    monkeypatch.setattr(gpu_mod, "_held", [object()])
+    with pytest.raises(RuntimeError, match="already held"):
+        GE.acquire_card("t", log=lambda m: None)
+
+
+def test_fu02_trainer_stops_when_peak_crosses_the_allowance(tmp_path, synth_ten, monkeypatch):
+    """Follow-up 02: after an epoch whose peak reserved memory exceeds the allowance the trainer raises
+    PeakOverAllowance with the figure, AFTER writing that epoch's checkpoint; the peak is in the history; with no
+    allowance (None) nothing is checked."""
+    from sentinel.models.sonde_v2 import train_v2 as TV
+
+    ten = synth_ten
+    cfg = _tiny_cfg(max_epochs=2, patience=5)
+    tsi, tti = ten.train_rows(FIT, "train", TV.loss_targets(cfg, ten))
+    esi, eti = ten.train_rows(ES, "train", TV.loss_targets(cfg, ten))
+    monkeypatch.setattr(TV, "_peak_reserved_mib", lambda device: 6500.0)
+    ck = tmp_path / "ck"
+    with pytest.raises(TV.PeakOverAllowance, match="6500 MiB > allowance 6000 MiB after epoch 1"):
+        TV.train(cfg, ten, tsi, tti, esi, eti, ck, device="cpu", log=lambda m: None, peak_allowance_mib=6000)
+    assert (ck / "last.pt").exists() and (ck / "best.pt").exists()
+    import torch
+    st = torch.load(ck / "last.pt", map_location="cpu", weights_only=False)["state"]
+    assert st["epoch"] == 1 and st["history"][0]["peak_reserved_mib"] == 6500.0
+    r = TV.train(cfg, ten, tsi, tti, esi, eti, tmp_path / "ck2", device="cpu", log=lambda m: None,
+                 peak_allowance_mib=None)
+    assert r["complete"] and r["epoch"] == 2 and all(h["peak_reserved_mib"] == 6500.0 for h in r["history"])
+    monkeypatch.undo()
+    assert TV._peak_reserved_mib("cpu") is None                              # off the GPU: nothing to check
+
+
+def test_fu02_drivers_lock_the_card_after_the_cpu_build_and_never_wait():
+    """Follow-up 02: in both drivers the only card acquisition for the networks / Chronos is gpu_entry.acquire_card,
+    placed after the data and product build (step 1: after the parity record); the old pre-build
+    widen(10000)/setup_gpu pair is gone; a refused card is re-raised before the CV run_failed handler."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "scripts" / "train"
+    s1 = (root / "sonde_v2_step1.py").read_text(encoding="utf-8")
+    cv = (root / "sonde_v2_cv.py").read_text(encoding="utf-8")
+    for src in (s1, cv):
+        assert "widen(10000)" not in src and "runner.setup_gpu(" not in src
+    hf = s1[s1.index("def phase_hf"):s1.index("def f03_counts")]
+    assert hf.index("setup()") < hf.index("parity.record(") < hf.index("GE.acquire_card(") < hf.index("TV.train(")
+    assert hf.count("GE.acquire_card(") == 1 and "peak_allowance_mib=GE.ALLOWANCE_MIB" in hf
+    net = cv[cv.index("def run_net"):cv.index("def run_gbm")]
+    assert net.index("parity.record(") < net.index("GE.acquire_card(") < net.index("TV.train(")
+    assert net.count("GE.acquire_card(") == 1 and net.count("peak_allowance_mib=allowance") == 2
+    chr_ = cv[cv.index("def run_chronos"):]
+    assert chr_.index("GE.acquire_card(") < chr_.index("load_pipeline(")
+    main = cv[cv.index("prod = P.build(data, use=\"cv\""):]
+    assert main.index("except GE.NoCardError:") < main.index("except BaseException as e:")
+
+
 def test_do_pctsat_transform():
     from sentinel.models.sonde_v2 import prep as PR
 
@@ -1910,6 +1997,8 @@ def rehearsal(tmp_run, synth_v2, monkeypatch):
     monkeypatch.setattr(common, "load_split", lambda *a, **k: (data.split, {}))
     monkeypatch.setattr(gpu_budget, "widen", lambda *a, **k: None)
     monkeypatch.setattr(runner, "setup_gpu", lambda *a, **k: -1)
+    from sentinel.models.sonde_v2 import gpu_entry as GE
+    monkeypatch.setattr(GE, "acquire_card", lambda *a, **k: -1)          # follow-up 02 entry (CPU rehearsal)
     monkeypatch.setattr(cv, "DEVICE", "cpu")
     monkeypatch.setattr(s1, "DEVICE", "cpu")
     monkeypatch.setattr(cv, "load_data", lambda: data)

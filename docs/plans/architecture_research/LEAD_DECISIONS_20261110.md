@@ -1481,3 +1481,88 @@ the lock acquisition another workstream took the card, and with a **one-card lis
 wait was silent. Rule 7 now reads: a GPU job names an explicit permitted card list and a memory figure, **the list
 contains every card that passes all three tests — no other user's compute process, the memory figure, and the
 project lock actually free under `flock -n` — and if no card passes, the job is not launched at all.**
+
+## part 15 — 2026-11-13 00:27 EST: the build gate opened, a selection switched on a margin of nothing, and two idle workstreams restarted
+
+Header generated from `date` in the same command that appended it.
+
+### 15.1 Row ids written today
+
+| row | what |
+|---|---|
+| `98a9e9cd0bc3` | M1 SENTINEL-Sonde prereg stamp (rulings F-1..F-5) |
+| `12419170b007` | M6 SENTINEL-Hydro deviations entry 2 |
+| `c0cc484556f4` | M6 entry 3 — the campaign's first two CODE PIN CHANGE lines |
+| `3ff4e4948452` | M7 SENTINEL-Lite entries 18–19 pinned (the κ correction; `anchor_gate` pre-registered for round 3) |
+| `cd8afa764afb` | M2 SENTINEL-Orbit selection switched to `satwq_v5_noaug_ssl3`, superseding `6e7d3d36dcd6` |
+| **`1cf72ffc94ad`** | **M2 dev_v5m build gate — the one permitted value-reading build released** |
+| `0d077940fc5d` | M7 code-state row for the reduced-arm evaluation fix |
+
+### 15.2 The build gate: two reviews, a confirmation pass, and hashes I recomputed myself
+
+The gate row went in only after the first review's `fix_then_rereview`, the re-review's `pass_with_lead_rulings`, and a
+scoped confirmation pass over the five further items (O-1..O-5) plus M13 and M25. **I recomputed the six reviewed
+hashes through the builder's own `reviewed_hashes()` at the moment of writing rather than copying them from a
+report**, and they matched the reviewer's values exactly.
+
+The finding I keep returning to is **N-11**, because it converts a ruling I made on principle into one with a
+demonstrated harm. I ordered O-1 — route the AquaCorr parse through `DM.sensing_date` so an unparseable value
+reports a count and a masked shape — on the general ground that a protected value must never reach an error
+message. The workstream then built the mutant: with the parse reverted, the message reads
+`Time data 2020-13-45 SITE-PROTECTED-7 is not ISO8601 format`, a protected timestamp printed verbatim. That is the
+standard for guards from here: not "this could leak", but "here is the leak, and here is the test that fails
+without the fix".
+
+Also recorded: the workstream restated its own test counts in the open — first draft 18/39, second 20/41, measured
+21 and 42+1 — rather than quietly correcting them. A record that shows its corrections is worth more than one that
+was always right.
+
+### 15.3 The selection switched by 0.032 points, and why I applied the rule anyway
+
+The §6 rule selected `satwq_v5_noaug_ssl3` over the incumbent by **0.032 MdSA points, 0.07 % relative, against a
+per-seed spread of 5.7 points**. Neither configuration clears §15.1: ssl3 against MDN_B is −3.957 [−8.944, +0.942],
+p 0.115, `all_seeds_better` false, against the incumbent's −3.925 [−9.075, +0.803], p 0.115.
+
+I ruled that the rule is applied. The reasoning, since the cost is five refits plus the whole downstream chain: the
+rule is pre-registered and mechanical and has no minimum-margin clause, and **the direction of the discretion
+matters** — declining would have left us on the incumbent, the configuration everything downstream is already built
+around, which is status-quo bias wearing the costume of parsimony. If the margin had fallen the other way the
+question would not have been asked.
+
+The workstream then did better than I instructed: I required the three qualifying facts in every write-up, and it
+put them **inside the registry row**, in `notes` and `extra.mandatory_sentence` with `section_15_1_met: false`, so
+they travel with the number instead of depending on whoever writes the next document. That is the default from now.
+
+### 15.4 SENTINEL-Lite: A3 beats the whole comparator set, and A4 turned out confounded
+
+**A3** — anchor kept, context removed from the FiLM and the heads — scores Secchi **34.307** (against S10 TabPFN's
+34.646), turbidity **80.389** (against S11's 83.125) and `val_p2` FNU **137.309** (against S11's 141.43, the anchor
+alone at 163.84 and slot 7's 283.49). It is **the only movement all day outside slot 7's own CI half-width**. Read
+plainly: most of slot 7's P2 collapse was the context FiLM carrying national scene statistics into a domain where
+they do not apply. It is an **ablation**, not one of the eight counted configurations: not selectable, no label, the
+paired comparisons unrun, and P2 descriptive under F8. A finding, not a claim.
+
+It was also **not predicted by the §18.3 decomposition that produced `anchor_gate`**, which is recorded, because a
+hypothesis that fails to predict the strongest result of its own round is information about the hypothesis.
+
+**A4 is confounded and the workstream caught it before I did.** By the amendment A4 drops the recovered labels,
+drops two auxiliary targets that also act as multi-task regularisers, **and** refits its own anchor — so any A4
+degradation mixes anchor and network, which is exactly the split branches 2 and 3 turn on. I authorised one blind
+diagnostic (A4's anchor scored alone, declared before A4's numbers existed, enforced in code), and it sharpened the
+test rather than muddying it: on Secchi, TSS and chl-a A4's reduced anchor scores **bit-identically** to the
+full-row anchor, because `reduced_labels` blanks only non-original columns — so on those three targets any A4
+difference is **entirely network-side, with no confound at all**. Turbidity and P2 remain mixtures and will not be
+attributed.
+
+### 15.5 Two idle workstreams restarted, and a resource finding worth more than the fix it replaced
+
+SENTINEL-Toxin had **zero registry rows under its workstream name** and no running process; SENTINEL-Microbe's last
+activity was nineteen hours old. Both restarted, both instructed to establish their true state and correct me where
+my summary of it is wrong, and both forbidden to take a GPU without asking.
+
+And SENTINEL-Sonde, blocked all day by another user's scheduler taking every card within a minute, produced the
+better diagnosis when I asked whether its eight-minute CPU build was cacheable: **the driver takes the card before
+the build, not after**, so the card is held through eight minutes during which nothing needs CUDA. Reordering cuts
+the exposure window to seconds, with no cache and no new on-disk state — and a cache would have added a stale-input
+hazard caught only after the fact. The same ordering exists in the CV driver, so fixing only the one would have left
+the trap waiting where the jobs are longer.

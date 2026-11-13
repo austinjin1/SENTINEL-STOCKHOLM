@@ -120,7 +120,7 @@ def test_the_instability_record_counts_and_changes_nothing():
     preds["tss"][1] = 7.0                            # 10**7 units: absurd but it back-transforms
     preds["chla"][2] = np.inf
     before = {t: v.copy() for t, v in preds.items()}
-    rep = T.instability_report(ev, preds, {"seed0": np.column_stack([preds[t] for t in L.TARGETS])})
+    rep = T.instability_report(ev, preds, {"seed0": dict(preds)})   # per-seed predictions, not a raw mu array
     e = rep["ensemble"]
     assert e["rows"] == 12 and e["rows_non_finite"] == 1
     assert e["rows_above_1e4_units"] == 2 and e["rows_overflowing_the_back_transform"] == 1
@@ -161,3 +161,25 @@ def test_a_target_the_frozen_scorer_cannot_score_still_gets_a_row(monkeypatch):
     assert "unscorable" in rows[0]["notes"]
     assert H._finite_only({"a": float("nan"), "b": [1.0, float("inf")], "c": 2.5}) == {"a": None, "b": [1.0, None],
                                                                                       "c": 2.5}
+
+
+# ---------------------------------------------------------------- reduced arms (A4) in the instability record
+def test_instability_report_takes_per_seed_predictions_for_a_reduced_arm():
+    """A4 is the only arm with ``reduced: True``, and its ``prediction_dict`` adds a name — FNU scored through the
+    NTU head — so its per-seed ``mu`` has four columns against five prediction keys. Every arm the suite exercised
+    before had four names and four columns, which is why no test caught the IndexError that stopped
+    ``litev2_A4_eval`` on 2026-11-12 at 10:24 EST: the caller re-derived the names from the prediction dict and
+    indexed a four-column array with five of them. The report therefore takes per-seed *predictions*, already
+    mapped through the arm's own cfg, and never re-derives them."""
+    T = _script()
+    ev = _rows(12)
+    cfg = {"targets": ("secchi", "turbidity", "tss", "chla"), "reduced": True}
+    mu = np.zeros((len(ev), 4))
+    preds = T.FT.prediction_dict(cfg, mu)
+    assert len(preds) == 5 and mu.shape[1] == 4, "the reduced-arm shape this test exists for"
+    rep = T.instability_report(ev, preds, {f"seed{s}": T.FT.prediction_dict(cfg, mu) for s in (0, 1, 2)})
+    assert rep["ensemble"]["rows"] == len(ev)
+    assert set(rep["per_seed"]) == {"seed0", "seed1", "seed2"}
+    assert all(v["rows"] == len(ev) and v["rows_non_finite"] == 0 for v in rep["per_seed"].values())
+    with pytest.raises(IndexError):                       # the cause, pinned: five names against four columns
+        T.FT.prediction_dict({"targets": list(preds)}, mu)

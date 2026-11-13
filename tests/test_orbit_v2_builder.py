@@ -291,6 +291,8 @@ def harness(B, tmp_path, monkeypatch):
     (runs / "orbit" / "cache" / "dev_v5").mkdir(parents=True)
     (runs / "orbit" / "cache" / "dev_v5" / "table.parquet").write_bytes(b"x" * 1000)
     monkeypatch.setattr(B.paths, "RUNS_ROOT", runs)
+    monkeypatch.setattr(B.paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")   # RN-03: never the real registry,
+    monkeypatch.setattr(B.REG.paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")   # and never its build lock
     base = _base_table()
     prot = pd.DataFrame({"source": "wqp", "row_id": [f"pr{i}" for i in range(120)],
                          "row_src_id": [f"pp{i}" for i in range(120)], "chip_store": "wqp",
@@ -364,6 +366,7 @@ def harness(B, tmp_path, monkeypatch):
 def test_the_build_row_is_registered_before_the_first_value_is_read(B, harness):
     """G-05: the order is asserted from the recorded calls, not from the source text."""
     B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
+    assert not (REPO / "results" / B.BUILD_LOCK).exists()          # RN-03: the production lock is never touched
     assert harness.calls == ["register", "join_targets"]                  # the row exists before any value is read
     src = SCRIPT.read_text()
     assert src.index("claim_value_reading_build(out, a)") < src.index("join_targets(rows, site, sites, a.mode)")
@@ -392,6 +395,28 @@ def test_a_cache_over_the_size_limit_is_removed_with_its_pin(B, harness, monkeyp
     with pytest.raises(SystemExit, match="disk rule R-25: the cache is"):
         B.main(["--mode", "build", "--out", str(harness.out), "--workers", "1"])
     assert not harness.out.exists()
+
+
+def test_a_protected_timestamp_never_reaches_an_error_message(B, monkeypatch):
+    """O-1/N-11: the AquaCorr key parse goes through DM.sensing_date, so an unparseable sensing time raises a
+    DevmError naming a count and a masked shape. Reverting it to a raw pandas parse fails this test twice: the
+    exception type changes and the raw timestamp appears in the message."""
+    secret = "2020-13-45 SITE-PROTECTED-7"
+    sel = pd.DataFrame({"matchup_id": ["m0", "m1"], "site_id": ["s0", "s1"], "lat": [50.0, 51.0],
+                        "lon": [10.0, 11.0], "date_insitu": pd.to_datetime(["2020-06-01", "2020-06-02"]),
+                        "sensor": "S2A", "chip_request_key": ["k0", "k1"]})
+    plan = pd.DataFrame({"chip_request_key": ["k0", "k1"], "match_kind": "designated"})
+    idx = pd.DataFrame({"request_key": ["k0", "k1"], "chip_id": ["c0", "c1"], "shard": "s0.npz", "platform": "S2A",
+                        "sensing_time_utc": ["2020-06-01T10:00:00.123456Z", secret], "item_id": ["i0", "i1"],
+                        "scene_cloud_cover": 1.0})
+    monkeypatch.setattr(B.pd, "read_parquet", lambda f, **k: sel if "requests" in str(f) else plan)
+    monkeypatch.setattr(B.D, "_index", lambda store: idx.copy())
+    with pytest.raises(B.DM.DevmError, match="not ISO 8601") as e:
+        B.aquacorr_protected_keys()
+    msg = str(e.value)
+    assert "1 chip sensing times" in msg and "9999-99-99 AAAA-AAAAAAAAA-9" in msg      # the shape, not the value
+    assert secret not in msg and "SITE" not in msg and "PROTECTED" not in msg
+    assert 'pd.to_datetime(df.sensing_time_utc' not in SCRIPT.read_text()              # one parse, one error path
 
 
 # ------------------------------------------------------------------------------------ C-1 counts

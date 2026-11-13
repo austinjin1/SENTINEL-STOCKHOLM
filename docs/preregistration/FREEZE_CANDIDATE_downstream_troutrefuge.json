@@ -1,17 +1,17 @@
 {
  "status": "CANDIDATE \u2014 not frozen; independent pre-test review, then the lead writes FREEZE_downstream_troutrefuge.json",
- "prepared": "2026-11-12T04:35:46",
+ "prepared": "2026-11-12T07:47:32",
  "app": "troutrefuge",
  "what_is_authorised": "ONE test look of D7 covering BOTH pre-registered tracks, scored in one event, both tracks' predictions sealed in one file before either is scored; no rescore unless the lead asks.",
  "split_file": "docs/preregistration/downstream_troutrefuge_split.json",
  "split_sha256": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
  "split_sha256_expected_by_code": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
- "scoring_code_sha256": "64d4ff20c62ee0f7ab53e89c251bc821da7cec381be41a93076c67f12f147dc8",
+ "scoring_code_sha256": "217b9708761ecb25ba0a0c66f853a1a250066c36e5447a22d7849b4e09d3a16c",
  "scoring_files": {
-  "docs/preregistration/downstream_troutrefuge.md": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
-  "docs/preregistration/downstream_troutrefuge_data_pins.json": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "docs/preregistration/downstream_troutrefuge.md": "e3709b717ee54d14d44faafe5c779562fc438b62c698f6d3b1a87c26507898f5",
+  "docs/preregistration/downstream_troutrefuge_data_pins.json": "f67fc9916a19df741c6d81e0e73c6d8c13f36688c9824ee56bd7ae36abd5853c",
   "scripts/train/downstream_troutrefuge.py": "72ccc9bf936978d96682b4cbe3e87ccf80da726abf845e3997de58c0ec19c674",
-  "scripts/train/downstream_troutrefuge_test.py": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "scripts/train/downstream_troutrefuge_test.py": "03252decb183149de8d3f729f4b77752382814e0cc6164ccc417ac1093b1592c",
   "sentinel/eval/bootstrap.py": "024404c6f2def9efbef19fa42715acf9b5209efd114e11755c43929eb6948e68",
   "sentinel/eval/metrics.py": "02882bad06cedbec6dbac9c6f4b2c49920a0eb6d64bab8a0bddf4ba6fd1dd89d",
   "sentinel/eval/splits.py": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95",
@@ -21,16 +21,16 @@
   "sentinel/models/downstream/troutrefuge.py": "c91f285012b2d3df7288d57df57f65afda3b80665ec12ca1f26597abc034251a",
   "sentinel/models/downstream/weather.py": "85b0858c98309c6440967296828d91badd981cc42fb505177631f3e3bcfb810d"
  },
- "registry_scoring_code_sha256": "d8b4ea24af6895429065b70a9429764df6a32461052d962c69399bdff1102d0b",
+ "registry_scoring_code_sha256": "2636efa446ca18c8efb6ae76a18f28c75629718db2e1b4327d775d982e9cb80e",
  "registry_scoring_files": {
   "docs/preregistration/downstream_biointegrity_split.json": "0d9de79a17b33e06e57703e15b2f4309bcabd0dbc55e8e21f3eb2a9558f1601c",
-  "docs/preregistration/downstream_troutrefuge.md": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
-  "docs/preregistration/downstream_troutrefuge_data_pins.json": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "docs/preregistration/downstream_troutrefuge.md": "e3709b717ee54d14d44faafe5c779562fc438b62c698f6d3b1a87c26507898f5",
+  "docs/preregistration/downstream_troutrefuge_data_pins.json": "f67fc9916a19df741c6d81e0e73c6d8c13f36688c9824ee56bd7ae36abd5853c",
   "docs/preregistration/downstream_troutrefuge_ecoregion_transfer_design.md": "c7404951532ad0e35eddd9904232dbb7d812f042db0937915914ade24677d35d",
   "docs/preregistration/downstream_troutrefuge_split.json": "587caeca6c634e944d8268b001becbcca8ba650d3244f68f4c2bdad3e6f84a3c",
   "docs/preregistration/downstream_troutrefuge_transfer_lead_rulings_20261112.md": "2ebe5afc0cf222fd49bb21a15a6bb6d09da5aaa240d67bf212340eddc7f45f13",
   "scripts/train/downstream_troutrefuge.py": "72ccc9bf936978d96682b4cbe3e87ccf80da726abf845e3997de58c0ec19c674",
-  "scripts/train/downstream_troutrefuge_test.py": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "scripts/train/downstream_troutrefuge_test.py": "03252decb183149de8d3f729f4b77752382814e0cc6164ccc417ac1093b1592c",
   "sentinel/__init__.py": "c56348c43d5fc13068b63471b47901b374fbff7db2ae6c4051f9ae65555d7071",
   "sentinel/core/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
   "sentinel/core/paths.py": "9bbe6f726dfdd9d3879331de3b976c5780bb0bb27814fb48fd9171b8a6de20f3",
@@ -48,17 +48,19 @@
   "sentinel/models/downstream/crossfit.py": "3560dd8a13d4a087cc6d31b7bb1c7be2a6009888563b7d375603307a98917f3a",
   "sentinel/models/downstream/testlook.py": "9babf2cd7f0f2816b829272bd7504204cda045440930b1a9bec2412f6e3e8f8d",
   "sentinel/models/downstream/troutrefuge.py": "c91f285012b2d3df7288d57df57f65afda3b80665ec12ca1f26597abc034251a",
-  "sentinel/models/downstream/troutrefuge_guard.py": "c097a90d7ceafacdfb75e5ea7f42644755e34c454f0dca79123e362559804849",
+  "sentinel/models/downstream/troutrefuge_guard.py": "66e25a621c19b3e0971fe7728113c06fe0f54488c00016c374eafe2ca9681eb7",
   "sentinel/models/downstream/troutrefuge_models.py": "992210d7bde692cc1a048968796444824a61bbd8a9c34507316698c4070cc22f",
-  "sentinel/models/downstream/troutrefuge_test.py": "801d5a9b84c488a6876ff7f0112ef50c490f2c614a1e6db65dc9ae7d7e9762d5",
+  "sentinel/models/downstream/troutrefuge_test.py": "3724071fa682083244b140e5252797a4c58e251cbd60d0c1adb203c8f40eb0db",
   "sentinel/models/downstream/troutrefuge_transfer.py": "3af3e6c54b0c0ee7dc2bfeff519ee7f06d3b0af63b40145cf3e8e45e60caeb71",
   "sentinel/models/downstream/weather.py": "85b0858c98309c6440967296828d91badd981cc42fb505177631f3e3bcfb810d"
  },
  "data_pins": {
   "file": "docs/preregistration/downstream_troutrefuge_data_pins.json",
-  "sha256": "61d26e730b7c6118b9f2ed8a2266b7c8740258179dcb1ce2f8f17e654b1bf84a",
+  "sha256": "f67fc9916a19df741c6d81e0e73c6d8c13f36688c9824ee56bd7ae36abd5853c",
   "n_files": 23,
-  "expected": {},
+  "expected": {
+   "phase1_results_sha256": "d84f67a3595d28711047477981ee449cec213f746cbcb021e57ee4ebb06564d7"
+  },
   "dataset_dirs": [
    "processed/nars_streams",
    "processed/downstream_catchment",
@@ -76,6 +78,23 @@
   "forcings_daily",
   "d7_mast"
  ],
+ "frozen_artifacts": {
+  "phase1_results": "downstream/troutrefuge/phase1/phase1_results.json",
+  "phase1_results_sha256": "d84f67a3595d28711047477981ee449cec213f746cbcb021e57ee4ebb06564d7",
+  "mode": "0444",
+  "pinned_in": "data pins -> expected.phase1_results_sha256",
+  "verified": "troutrefuge_guard.verify_frozen_artifacts(), called by verify_frozen_state before the claim marker is written (lead ruling D7-2): the file carries the selected hyperparameters and the name of the primary challenger"
+ },
+ "threads": {
+  "pinned": 6,
+  "why": "the run pins the thread count itself instead of inheriting it: LightGBM and the forests reduce in thread order, and a 4-thread run agreed with a 6-thread run only to about 1e-13 \u2014 no result changes, but the sealed file should depend on the code and the data, not on who launched it",
+  "enforced": "troutrefuge_test.run() sets it and refuses to continue if the environment disagrees"
+ },
+ "rescore": {
+  "available": false,
+  "ruling": "lead ruling D7-1 (2026-11-12): the flag and the path are removed. Scoring again from saved predictions is the capability a single-look protocol exists to prevent. A run that dies between the seal and the result is recovered by a lead ruling naming the spent look.",
+  "runner_behaviour": "--rescore-from-saved is rejected with a non-zero exit"
+ },
  "environment": {
   "pip_freeze_noeditable_sha256": "19a9cedf1a9621b921757ba4325ad098ea1d930e1ac34286e1d7b65fadba4c67",
   "note": "the editable install line is excluded, so a repo commit does not move the pin (D4 E2)"
@@ -86,13 +105,13 @@
  },
  "test_scoring_path": {
   "script": "scripts/train/downstream_troutrefuge_test.py",
-  "sha256": "d9bea0aeb5c3535889906b904836592bc387c644cf0a7bb47b6f989d4b53503d",
+  "sha256": "03252decb183149de8d3f729f4b77752382814e0cc6164ccc417ac1093b1592c",
   "module": "sentinel/models/downstream/troutrefuge_test.py",
   "guard": "sentinel/models/downstream/troutrefuge_guard.py",
   "run_with": "default SENTINEL_RUNS / SENTINEL_DATA, one CPU slot, <= 6 threads"
  },
  "design_documents": {
-  "protocol": "31f167dd85d86de598c2fc37ff683c04d23ab43659b7d802b72cfab48cbf49bc",
+  "protocol": "e3709b717ee54d14d44faafe5c779562fc438b62c698f6d3b1a87c26507898f5",
   "transfer_design_note": "c7404951532ad0e35eddd9904232dbb7d812f042db0937915914ade24677d35d",
   "lead_transfer_rulings": "2ebe5afc0cf222fd49bb21a15a6bb6d09da5aaa240d67bf212340eddc7f45f13",
   "lead_rulings_registry_row": "0d6462029288"
@@ -183,30 +202,77 @@
    "abort is idempotent: one ABORTED.json and one registry row (the D4 double-abort wart is fixed here)",
    "rescore only from the sealed file whose sha equals the registry seal, refused after SCORED.json"
   ],
-  "tests": "tests/test_downstream_troutrefuge_look.py (26), tests/test_downstream_troutrefuge_transfer.py (17), tests/test_downstream_troutrefuge.py (4)"
+  "tests": {
+   "d7_files": {
+    "tests/test_downstream_troutrefuge.py": 8,
+    "tests/test_downstream_troutrefuge_transfer.py": 17,
+    "tests/test_downstream_troutrefuge_look.py": 29,
+    "tests/test_downstream_troutrefuge_decide.py": 16
+   },
+   "downstream_files": {
+    "tests/test_downstream_common.py": 13,
+    "tests/test_downstream_killalert.py": 15,
+    "tests/test_downstream_musselguard.py": 9,
+    "tests/test_downstream_riverpulse.py": 16,
+    "tests/test_downstream_safeswim.py": 12,
+    "tests/test_downstream_taprisk_closure.py": 1,
+    "tests/test_downstream_taprisk_look.py": 15,
+    "tests/test_downstream_taprisk_testpath.py": 6,
+    "tests/test_downstream_testlook.py": 2,
+    "tests/test_downstream_testpaths.py": 40,
+    "tests/test_downstream_toxinwatch.py": 10,
+    "tests/test_downstream_troutrefuge.py": 8,
+    "tests/test_downstream_troutrefuge_decide.py": 16,
+    "tests/test_downstream_troutrefuge_look.py": 29,
+    "tests/test_downstream_troutrefuge_transfer.py": 17
+   },
+   "d7_total": 70,
+   "downstream_total": 209,
+   "note": "collected counts of tests/test_downstream_*.py, measured 2026-11-12T07:10:15",
+   "measured_passed": {
+    "d7_files": 70,
+    "all_downstream_files": 209,
+    "command": "pytest tests/test_downstream_*.py (15 files), 2026-11-12 12:47 UTC, 209 passed, 0 failed, 635 s",
+    "d7_breakdown": {
+     "tests/test_downstream_troutrefuge.py": 8,
+     "tests/test_downstream_troutrefuge_transfer.py": 17,
+     "tests/test_downstream_troutrefuge_look.py": 29,
+     "tests/test_downstream_troutrefuge_decide.py": 16
+    },
+    "note": "collected == passed for every file; the earlier candidate quoted 4 for the main D7 file (it collects 8: one test is parametrised) and the downstream suite has grown by the 45 tests added for D7-4 and the guard"
+   }
+  }
+ },
+ "pre_test_review_fixes_2026-11-12": {
+  "verdict_being_answered": "fix_then_rereview (independent pre-test review, upheld by the lead 2026-11-12)",
+  "D7-1": "the --rescore-from-saved flag and the rescore path are removed (guard, test module and runner); nothing is written to the look folder after the seal, so the sealed folder holds exactly the four listed files",
+  "D7-2": "phase1_results.json is 0444, pinned in the data pins (expected.phase1_results_sha256) and verified by the guard before the claim marker is written; the FREEZE may also record it and is then checked against the live file",
+  "D7-3": "_decide now emits 'negative' when a comparator is significantly better than the challenger on the track's primary metric; that direction is NOT Holm-corrected, so a loss is never harder to declare than a win. The app label is negative if either track is",
+  "D7-4": "tests/test_downstream_troutrefuge_decide.py (16 tests) kills the surviving mutants named by the review: seed rule, interval rule, Holm rule, 2.5 % vs 5 %, claim_met from the pooled decision, a fit on train+val+test, the seal removed, the abort removed, MSST dropped from either family",
+  "notes": "thread count pinned (see threads); the test counts in this record are measured, not asserted"
  },
  "dry_run_reproducibility": {
   "predictions": {
-   "dry2": {
+   "dry4": {
     "sha256": "34df9cb10371a4bc4950ab403f58886f16041d26a7ba35b6de46c5b1b1f020f7",
     "bytes": 381075
    },
-   "dry3": {
+   "dry5": {
     "sha256": "34df9cb10371a4bc4950ab403f58886f16041d26a7ba35b6de46c5b1b1f020f7",
     "bytes": 381075
    }
   },
   "results": {
-   "dry2": {
-    "sha256": "d050e5084f417ec069fab698f2cb16d536f0974d3516bffe6664dced33635453"
+   "dry4": {
+    "sha256": "23492bf4ee5b40c3381d1a3139affdd50813bc91719f23d9239ecde8e5fda173"
    },
-   "dry3": {
-    "sha256": "8cf0a4b5683a754020f73222055e68f890de00a98ca8dca706a4a330db497540"
+   "dry5": {
+    "sha256": "3fc78acac284bd3378b5de50874eebfd2fed577f56b1e4066546dca5afbf725b"
    }
   },
   "predictions_byte_identical": true,
   "results_byte_identical": false,
-  "n_result_leaves": 1305,
+  "n_result_leaves": 1317,
   "n_auroc_leaves": 426,
   "auroc_leaves_differing": [],
   "leaves_differing_excluding_timings": [],
@@ -224,8 +290,8 @@
    "differing": []
   },
   "rows": {
-   "dry2": 4072,
-   "dry3": 4072,
+   "dry4": 4072,
+   "dry5": 4072,
    "by_track": {
     "main": 1594,
     "transfer": 1594,

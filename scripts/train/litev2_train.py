@@ -276,12 +276,17 @@ def rescore_allowed(name: str, rescore: bool, done: list) -> bool:
     return True
 
 
-def instability_report(ev, preds: dict, per_seed_mu: dict) -> dict:
+def instability_report(ev, preds: dict, per_seed: dict) -> dict:
     """How far a model's log10 predictions run out of range on this block — a record, not a correction.
 
     Lead ruling of 2026-11-12, item 2: no clipping, no winsorising and no post-hoc change to any comparator's
     predictions; where the frozen scorer cannot return a finite metric, the row says so and carries these counts.
-    ``median_abs_delta_log10`` is a descriptive statistic of ours, not a protocol metric."""
+    ``median_abs_delta_log10`` is a descriptive statistic of ours, not a protocol metric.
+
+    ``per_seed`` holds **prediction dicts**, each already mapped through the arm's own ``cfg`` by
+    :func:`FT.prediction_dict`; the names are never re-derived here. A reduced arm (A4) has one prediction name
+    more than its ``mu`` has columns, because FNU is scored through the NTU head, so re-deriving them indexed a
+    four-column array with five names and stopped ``litev2_A4_eval`` on 2026-11-12."""
     wb = ev["water_body"].astype(str).to_numpy()
 
     def counts(mu: dict) -> dict:
@@ -302,8 +307,7 @@ def instability_report(ev, preds: dict, per_seed_mu: dict) -> dict:
         ok = np.isfinite(d)
         if ok.any():
             med[t] = float(np.median(d[ok]))
-    return {"ensemble": counts(preds), "per_seed": {k: counts(FT.prediction_dict({"targets": list(preds)}, v))
-                                                   for k, v in per_seed_mu.items()},
+    return {"ensemble": counts(preds), "per_seed": {k: counts(v) for k, v in per_seed.items()},
             "median_abs_delta_log10": med,
             "note": "counts of the model's own log10 predictions; no prediction was changed. "
                     "median_abs_delta_log10 is a descriptive statistic of M7, not a protocol metric."}
@@ -338,7 +342,8 @@ def stage_eval(a, cfg: dict, name: str, run_dir: Path) -> None:
                 del model
             mu, sd = FT.ensemble(mus, sds)
             preds, sig = FT.prediction_dict(cfg, mu), FT.prediction_dict(cfg, sd)
-            inst = instability_report(ev, preds, {f"seed{s}": m for s, m in zip(a.seeds, mus)})
+            inst = instability_report(ev, preds, {f"seed{s}": FT.prediction_dict(cfg, m)
+                                                  for s, m in zip(a.seeds, mus)})
             if any(not np.isfinite(v).all() for v in preds.values()):
                 raise RuntimeError(f"{name}: non-finite predictions on {b} (fp32): {inst['ensemble']}")
             scores = H.score_block(b, ev, preds, sig)

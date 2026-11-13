@@ -134,17 +134,17 @@ def phase_declare() -> int:
 def phase_hf() -> int:
     import torch
 
-    from sentinel.models.sonde import gpu_budget, runner
+    from sentinel.models.sonde_v2 import gpu_entry as GE
     from sentinel.models.sonde_v2 import parity
     from sentinel.models.sonde_v2 import train_v2 as TV
     from sentinel.models.sonde_v2.data_v2 import V2Tensors
     from sentinel.models.sonde_v2.prep import NOT_MODELLED
 
     guard("hf")
-    gpu_budget.widen(10000)                          # GPUs 0-9 (cap file), idle GPUs only
-    gpu = runner.setup_gpu("sonde_v2_step1_hf", prefer=0)
-    log(f"[hf] GPU {gpu}")
     t0 = time.time()
+    # Follow-up 02: the whole CPU build (cube, product, tensors, rows, parity record) runs BEFORE a card is
+    # locked; the card is acquired immediately before the first CUDA use, without waiting. Same data, same
+    # product, same pp_sha256, same rows, same record: only WHEN the card is taken changes.
     data, prod, fit, es, held, info = setup()
     sreg = pd.read_parquet(paths.PROCESSED / "sites" / "sites.parquet").set_index("site_key")["utc_offset_h"]
     utc = {s_: float(sreg.get(f"USGS-{s_}", -6.0)) for s_ in data.sites}
@@ -174,10 +174,15 @@ def phase_hf() -> int:
                "es_max_samples": cfg.es_max_samples, "train_config": dataclasses.asdict(cfg),
                "optimizer": {"stage1": {"name": "AdamW", "lr": cfg.lr, "weight_decay": cfg.weight_decay}},
                "nwp_stat_n": ten.nwp_stat_n, "tensor_variables": list(ten.variables),
-               "cross_site_constants": "fit sites", "stage2": None})
+               "cross_site_constants": "fit sites", "stage2": None,
+               "card_entry": {"allowance_mib": GE.ALLOWANCE_MIB, "headroom_mib": GE.HEADROOM_MIB,
+                              "entry_free_mib": GE.ENTRY_FREE_MIB, "measured_peak_mib": GE.MEASURED_PEAK_MIB}})
+    gpu = GE.acquire_card("sonde_v2_step1_hf", prefer=0, log=log)      # raises NoCardError: no silent wait
+    log(f"[hf] GPU {gpu}")
     if not (ck / "DONE").exists():
         res = TV.train(cfg, ten, tsi, tti, esi, eti, ck, device=DEVICE, max_minutes=95 - (time.time() - t0) / 60,
-                       log=log, use="train")
+                       log=log, use="train",
+                       peak_allowance_mib=GE.ALLOWANCE_MIB if str(DEVICE).startswith("cuda") else None)
         (ck / "info.json").write_text(json.dumps({**info, "train": {k: v for k, v in res.items()
                                                                      if k != "history"}}, indent=1, default=str))
         if not res["complete"]:

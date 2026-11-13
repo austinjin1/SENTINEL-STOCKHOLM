@@ -1637,3 +1637,82 @@ No pins file, FREEZE, freeze record, claim row or labels artefact; `verify_freez
 five readers and `authorise()` refuse. Nothing run on real data. The §1.1 hashes and addendum 01
 (`9a195e64…9f2e`) are unchanged. No GPU taken — per the lead's 01:10 note another user holds 2, 3,
 4, 6, 7, 8, 9; GPU 0 and 5 carry M7's chains and GPU 1 carries M6, so a card must be asked for.
+
+---
+
+# Resumed: state verified after the pins (2026-11-12 17:0x EST)
+
+**The sections above are stale.** They end at "No pins file … `verify_freeze()` raises". The lead
+wrote the pins at **02:56:54 EST on 2026-11-12** (registry row `4919db34bd46`, experiment
+`chemtox/prereg_snapshot`, `extra.written_by == "lead"`, `extra.pins_sha256 = e7856862a6a679f7…`),
+and the embedding cache ran immediately after. Nothing else has run.
+
+## Pin verification (re-done now, nothing taken on trust)
+
+* `docs/preregistration/chemtox_arch_v2_pins.json` — sha256
+  `e7856862a6a679f7d06e3f43a25652502601a1bddd90fc5b003b0d04382e2454`, mode **0444**, 5,198 bytes,
+  mtime 2026-11-12 02:56:54. Matches the lead's record exactly.
+* `arch_v2_guard.verify_freeze()` **passes**. It re-hashes all **28** pinned repo files and the
+  **6** non-null pinned data paths (the protected-labels path is `null`, as G-17 requires before the
+  first look), checks the 0444 bit, the lead-vouched registry row at full length, the runs root, and
+  refuses unknown or missing entries. **No pinned hash has moved.**
+
+## What is registered (scanned on the PARSED `experiment` field)
+
+Registry 84,351 rows. M4's rows are under workstream **`chemtox`** (933) and **`M4 ChemTox`** (32) —
+there is **no `M4-chemtox` workstream string**. By experiment, M4 holds only the older rounds
+(`adore_chemtox_test` 225, `chemtox_prospective_test` 189, `adore_trivial_baselines` 149,
+`adore_chemtox_cycle2` 114, `chemtox_unseen_taxa/prereg_snapshot` 62, `adore_published_baseline` 51,
+`chemtox_prospective_test_posthoc` 44, `adore_chemtox_search` 42, `adore_chemtox_cv` 32,
+`chemtox_unseen_taxa_select` 32+22) plus the three governance rows
+(`chemtox/prereg_snapshot` 2, `chemtox/lead_guard_rulings` 1).
+
+**Zero rows of experiment `chemtox_arch_v2_test` and zero of `chemtox_arch_v2_look_claim`.**
+`registry_rows()` is **0 / 0 / 0** for `T1_test`, `T6a_test`, `T6b_test`; `registry_claim` 0 for all
+three. No block directory, no `FREEZE`, no `AUTHORISED.json`, `PREDICTED.json`, `SCORED.json`,
+`ABORTED.json` or `PROTECTED_LABELS.json`, and no protected-labels artefact. **No arm of this round
+has been fitted. No validation, test or protected number exists on either track.**
+
+## The embedding cache finished
+
+`/home/bcheng/STOCKHOLM/sentinel_runs/chemtox/arch_v2/pool/` — `EMBED_CACHE_DONE.flag`,
+`embed_cache.log`, `embedding_cache_report.json` (0444). MolFormer-XL
+(`ibm-research/MoLFormer-XL-both-10pct`, apache-2.0), **CPU**, **83.4 s**, dim 768,
+**2,010 structures, 32,106 rows, 0 unmatched**, cache key `f4d41eea934fdb65`, carrying the pins sha
+and the split sha `ab71aace46260980`. It cost **no GPU time** against the 2 GPU-h line of §5.7.
+Pool size and structure count match the amendment exactly.
+
+## Tests, re-run now under the real pins
+
+385 passed, 13 skipped, 0 failed, 4 threads
+(`test_chemtox_arch_v2{,_guard,_power,_arms,_embed,_ensemble,_mmoe_rx,_scorer,_ted,_timehead,_timelaw}.py`).
+**The NF1 / G-18 fix is now observed with a real pins file on disk, not a monkeypatched one:** the
+four pre-pins tests in `test_chemtox_arch_v2.py` and the two in the guard suite **skip, naming the
+ruling**, instead of failing or reading a protected table. That condition had only ever been checked
+on a throwaway harness.
+
+## What is next, and what it waits on
+
+Per §4.2 the **mandatory references R1–R3 are built first and are never candidates**, and per §5.7
+they and every other reference/baseline entry are **CPU**; only `ted`, `rx_chemprop`, `mmoe` and
+`timehead` take a GPU. So the next step is **CPU, not GPU**.
+
+**The blocker is that the selection harness does not exist.** Nothing outside the tests calls
+`load_training_pool()`; there is no arch-v2 selection driver in `scripts/`, and **no code builds the
+§7.1 folds** — neither the T1 four leave-one-unit-group-out groups (greedy largest-first over the
+1,293 pool hold-out units, seed `20261110`) nor the three T6 duration-band folds nor T6b's combined
+fold. `arch_v2_build.coverage()` is clean (30 declared, 0 unaccounted; R1–R3 delegated to
+`arch_v2_arms.build_arm`), so the arms exist — the thing that would run them does not.
+
+## For the lead
+
+1. A **wall-clock basis does not yet exist** for the 550-configuration search, and §5.7 forbids
+   renegotiating the budget "after any validation number exists on either track". A fit-timing probe
+   that **fits only and never predicts or scores the validation fold** would give the basis without
+   spending that clause. Asking before writing it.
+2. **No GPU is wanted yet** and none has been taken.
+3. Recorded again for the file: under lead ruling **F1 (blocking)** all three blocks are
+   **descriptive only** — no §15.1 label is available on `T1_test`, `T6a_test` or `T6b_test`
+   whatever the result, because the governing MDEs (0.0959 / 0.1027 / 0.1033 at icc 0.5) exceed a
+   realistic gain. Conditions (a)–(j) are still computed and reported in full as the pre-registered
+   descriptive reading. **This round cannot produce a SOTA claim.**

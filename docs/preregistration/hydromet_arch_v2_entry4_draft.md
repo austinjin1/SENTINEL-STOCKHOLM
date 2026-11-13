@@ -1,7 +1,7 @@
 
 ---
 
-## Entry 4 — 2026-11-12 (draft; not final until §9 is filled)
+## Entry 4 — 2026-11-12, 17:12 EST
 
 Written by the M6 architecture-v2 engineer (AI-assisted). Status: **draft for the lead; not appended, not stamped**.
 This text lives in `docs/preregistration/hydromet_arch_v2_entry4_draft.md` until the lead has had it reviewed,
@@ -20,7 +20,12 @@ entry 3 (the two code-pin lines) appended from its draft (sha256 `89876999dd23af
 stamp row `c0cc484556f4`, deviations file → `1148d38ea99e84200e004184174570c7276dd8ef5662d9842a52e36974b4a042`.
 Both fixes were applied after that stamp (`stack/build.py` `e2272cf0…44eb`, `gso_mt/trainer.py` `08fbcb65…3e0d`;
 `verify_code_pins` reports both under `code_changed_under_stamp`); tests (i)–(iv) and the S-2(b) premise test added;
-full set 145 passed, 0 failed (07:50 EST). The deviations sha256 is not a state key, so runs made under
+full set 145 passed, 0 failed (07:50 EST); with the recomputation test of §9, **146 passed, 0 failed, 0 skipped**
+(17:12 EST; `tests/test_hydromet_sota_v2_*.py` and `tests/test_reserved_loaders.py`, CPU, real registry and run
+directories). Test files (unpinned, information): `test_hydromet_sota_v2_guard.py`
+`28d52e9d79f9f92551bb905874afb872b5e2d3f438f52c5105fcba4596f301e4`, `test_hydromet_sota_v2_stack.py`
+`1a8f31defd70c6e3485945bccc5d689861b4b0e725887803314c961ce5023415`, `test_hydromet_sota_v2_gso.py`
+`fd1ace9fe204c034b701c9017b415aef02a898a28726101e21d6a17014a0843b`. The deviations sha256 is not a state key, so runs made under
 `e956ed69fd42`, `12419170b007` and `c0cc484556f4` are one pin state; the code-pin map of runs made after the fixes
 holds the two entry-3 labels, which S-2 and S-3 rule combinable with the earlier runs.
 
@@ -297,7 +302,7 @@ Labels exactly as `code_pin_targets()` names them, plus the four B-2 files (whic
 - E-5: the D2 grid runs only on the **no-grab** label set, after the lead's written word; the `D2 RELEASED` line of
   entry 2 removes the code refusal and nothing else. No D2 point, ablation or variant has run.
 
-### 9. Stacks and the inner table (the table part to be filled before this draft is final)
+### 9. Stacks and the inner table
 
 **Stacks (2026-11-12, after the entry-3 stamp and the two fixes; one CPU worker, no load guard; label form
 `nograb` from `sota_v2/gates/g_d1a.json`; 20 inner basin groups cross-fitted, 0 labelled inner rows dropped):**
@@ -314,9 +319,63 @@ skips are the GBM members' reported-only hour-resolved predictions (S-1). Every 
 per endpoint are in each `weights.json`. `sota_v2/d3/d3_fixed/log.txt` also holds the lines of the void attempt of
 06:21 (before the fix; no release record, no row).
 
-**Table.** _To be filled: `table --rescore` failed on 2026-11-12 08:07:31 because the table reads each run's
-`train_info.json`, which for `d1_abl_indep_s2` still holds the epoch-8 numbers; the lead's ruling on the remedy
-goes here with the table's run._
+**The rescored inner table — and the remedy that made it possible (lead ruling (A) of 2026-11-12, which amends
+S-4 for one derived summary).**
+
+- First run, 08:01:43–08:07:31 EST: `table --rescore` FAILED on `d1_abl_indep_s2` ("rescored 0.11683 differs from
+  the registered 0.12479"). Cause: the table does not read the registry; `read_info` in the code-pinned
+  `scripts/eval/sota_hydromet_v2_inner.py` reads each run's `train_info.json`, so the three superseding rows of
+  entry 3 §5 (which correct the registry's default view) could not reach it, and that file still held the epoch-8
+  summary the pinned trainer had written. No table was written. The engineer put three remedies to the lead.
+- **Ruling (A)**, with its reason: (B) a code-pin line making `read_info` prefer the registry was refused because
+  the table would then depend on registry state instead of run artefacts and stop being reproducible from the run
+  directories alone — a permanent change to how every future table is derived, taken to fix one run; (C) a re-run
+  needs GPU time the lead cannot allocate and an artefact moved anyway. (A): the derived summary of that one file
+  is **recomputed programmatically** from its preserved `history` with the stamped kept-epoch rule — not
+  hand-edited. The history is the preserved primary record; `best_epoch` and the `best_*` fields are a derived
+  summary of it whose derivation was wrong; recomputing a derived summary from a preserved input with the corrected,
+  stamped rule is not altering a record.
+- **S-4's "run artefacts untouched" is amended by this ruling.** Reason: S-4 was written when the lead believed the
+  registry correction would reach the table, and it did not — the lead assumed the table read the registry; the
+  engineer found that it reads the file. The amendment is narrow: this one derived summary, in this one run, by
+  recomputation. It is not a licence to edit run artefacts generally.
+- Execution, 2026-11-12 17:03 EST: script `scripts/data/hydromet_arch_v2_train_info_recompute.py`, sha256
+  `9ae0c06a13f7da059924debe4ea13d8a243f34ea91a7155aece96a72bc77e804` (kept; by name outside the two pin records on
+  purpose — a one-off derivation tool, recorded here). Its rule is the stamped trainer's: the kept epochs are the
+  first finite J and every J below the best so far by more than `min_delta` (read from the run's `config.json`,
+  1e-4); the reported epoch is the last kept one; the file is written with the drivers' own writer. `--check` on all
+  23 finished early-stopped runs: 22 reproduce their existing `train_info.json` **byte for byte**, `d1_abl_indep_s2`
+  differs. `--apply` on that run: the original kept unmodified as `train_info.json.epoch8`, sha256
+  `31f932e78ca27a310dcf47ac1105c1a21e0e8775e0cb5fe87bc8bfaf175f0d07`; the new `train_info.json`, sha256
+  `f92e7fe73ef689713c67f5c751d2d63010da3b741d121ff79fba7afddbd66c20`. Diff of the two (history and every other field
+  identical; same byte length, 14,354):
+
+```text
+ "best_epoch": 8 -> 2
+ "best_J": 0.16359480996374398 -> 0.16367329855912616
+ "best_j_sonde": 0.12479218561202288 -> 0.1168285422027111
+ "best_j_grab": 0.31880530737062845 -> 0.35105232398478636
+ "best_by_target": {temp_c_mean 0.05346 -> 0.05791, temp_c_7dadm 0.06510 -> 0.06863,
+                    do_mgl_mean 0.19595 -> 0.17264, do_mgl_min 0.18465 -> 0.16814}
+```
+
+  Five derived fields changed, not four: `best_by_target` (the per-target terms of the best epoch) is derived from
+  the same epoch index and had to follow it, or the file would be internally inconsistent; the engineer reports this
+  as a deviation from the ruling's wording "the four derived fields", in its spirit.
+- Test (ruling condition 4): `test_train_info_recomputation_is_deterministic_and_reproduces_the_other_runs`
+  (`tests/test_hydromet_sota_v2_gso.py`, unpinned): the recomputation is deterministic, changes nothing outside the
+  derived fields, leaves refit summaries untouched, and reproduces every other finished run's `train_info.json`
+  byte for byte against the real run directories.
+- **Second run, 17:04:03–17:10:03 EST, one CPU worker, rc 0:** `table --rescore` recomputed J_sonde and J_grab of
+  every model from its `inner_pred.npz` with the shared criterion code on the pinned pool's inner rows and found
+  every recomputed number equal to the recorded one (tolerance 1e-4 relative). `sota_v2/inner_table.json`:
+  17 labels (d1_g1/g2/g3, d1_abl_nograb, d1_abl_indep, rtd_fixed, rtd_published, rtd_w_fixed, rtd_w_published,
+  g1_sel, g1_nograb, g2_sel, g2_nograb, p_fixed, d3_fixed, ref_stack_fixed, ref_stack_w_fixed), 39 runs combined
+  under one pin state (`code_changed_under_stamp` empty for runs before the entry-3 fixes, the two entry-3 labels
+  for the stacks), `rescored: true`, split "inner (train-role inner groups × train block)". The table reports
+  d1_abl_indep (ablation (b)) as an ablation of the grab-form point g1 read against a claim configuration that is
+  the no-grab variant, and g1_sel / d1_g1 grab-form figures as early-stopped inner numbers (no refits were run) —
+  lead's answers 4 and 5 of 2026-11-12. No validation-, test-block or England number exists.
 
 _Two defects found on 2026-11-12 when this step was first run, both reported to the lead at once and both in
 code-pinned files; neither produced a row or an artefact: (a) 06:21:58 `stack_d3` refused the no-grab GBM members

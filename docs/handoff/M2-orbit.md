@@ -1,4 +1,55 @@
-# Handoff — M2 SENTINEL-Orbit (updated 2026-11-12 03:30 EST)
+# Handoff — M2 SENTINEL-Orbit (updated 2026-11-12 21:05 EST)
+
+## 2026-11-12 21:05 EST: selection switched, gate row open, one build spent (read first)
+
+**Selection switched to `satwq_v5_noaug_ssl3`** on the lead's ruling of 2026-11-12 (M2 raised the deviation; the
+lead ruled: apply the mechanical §6 rule, which has no minimum-margin clause). Registry row **`cd8afa764afb`**
+supersedes `6e7d3d36dcd6`; `fit_scheme = "base"` is unchanged, so `--fit-scheme base` and
+`--v1-selection-row cd8afa764afb` are what the comparator script takes (K-2). **Three facts travel inside that row
+(`notes`, `extra.mandatory_sentence`, `section_15_1_met: false`) and must appear in every write-up reporting this
+selection:** the margin is 0.032 MdSA points (0.07 % relative) against a per-seed spread of 5.7 points; the winner
+holds both the best and the second-worst single seed; and **neither configuration clears §15.1** — ssl3 vs MDN_B
+−3.957 [−8.944, +0.942], p 0.115, `all_seeds_better` false, against the incumbent's −3.925 [−9.075, +0.803],
+p 0.115. Putting qualifying facts inside the row, not only in write-ups, is now the default for every
+claim-adjacent row.
+
+**Downstream of the switch (chain9's conditional branch), in order:** five track-U refits done (exit 0; inner MdSA
+40.20 / 38.93 / 41.26 / 40.03 / 40.06); events done for `final_v5s` and `final_v5s_trackU` (1,384 rows each);
+conformal done for both (95 % coverage raw → conformal: chl-a 0.956 → 0.961, TSS 0.916 → 0.953, turbidity
+0.908 → 0.940, Secchi 0.939 → 0.933 — no qualitative change from the incumbent). **Held, awaiting the lead:** the
+dev dry run and `orbit_prepare_freeze.py`, because the candidate file is the artefact the Test-S look depends on.
+**Stop-and-tell raised:** the event track is slightly worse under the new selection — derived AUPRC
+0.8650 → 0.8612, BSS 0.6016 → 0.5917 — and **ΔBrier vs MDN_B P moved from −0.0117 [−0.0197, −0.0027] (excluded
+zero) to −0.0094 [−0.0216, +0.0008] (includes zero)**, so the switch costs the only event-level separation from the
+strongest comparator. The derived route stays indistinguishable from the direct head in both runs. This does not
+reopen the §6 decision (the rule is on validation chl-a; choosing on an event interval would be the same
+clause-insertion in the other direction), but the sentence belongs beside any event number for this selection.
+
+**dev_v5m: the gate row is open and ONE BUILD IS SPENT.** Gate row **`1cf72ffc94ad`** (the lead recomputed the six
+hashes himself). The one permitted build ran at 17:23–17:41 EST and **failed**: build row **`f6557d5037b4`**,
+`builds_spent = 1` of `MAX_BUILDS = 3`. Cause: `devm.check_context` passes 23,931 non-lake row coordinates as the
+**single origin** of `context._dist_m` (`T._unit_xyz([lon0], [lat0])`), so the subtraction is (23931, 3) against
+(1, 71793). The expression only works when exactly one non-lake (row, chip) pair exists — the synthetic fixture —
+and the build was the first run with many. **Nothing was written** (`DM.write` runs every check before the first
+file): no cache, no pin, no partial artefact; no protected row entered anything. Proposed fix, **not made**:
+`np.atleast_1d` on both pairs inside `_dist_m`, which leaves scalar-origin callers identical and makes the pairwise
+case correct, plus the missing test (`check_context` with many non-lake rows). It edits a gated file, so under G-07
+it needs a lead retry row naming `f6557d5037b4` and a new gate row citing both. **Do not edit a gated file and do
+not rerun the build until that ruling exists.** Progress reached before the failure, for the retry: disclosure
+identical (10,266 / 2,449 / 0 pairs), pin prepared (217,122 kept, 268 shard files, 90,626 withheld), context
+selection 55,381 rows, 263 shard files equal the pin. A free `--mode keys` pre-flight (14 min) passes end to end
+and is the right thing to run before any retry — but note it cannot reach `check_context`, which lives inside
+`DM.write`.
+
+**Rule 7 as amended (campaign-wide, 2026-11-12).** A GPU job names an explicit permitted card list **and** a memory
+figure; the list contains **every** card that passes all three tests — no other user's compute process, the memory
+figure, and the project lock free under `flock -n` — and **if no card passes, the job is not launched at all**. A
+one-card list turns a shared lock into a hard dependency: that cost an ssl3 seed two hours of invisible queueing on
+2026-11-12. Cards here free for seconds, so check and launch happen **in one breath**:
+`…/scratchpad/m2v2/freecard.sh` (the three tests) and `…/scratchpad/m2v2/launch_seed.sh RUN SEED FLAGS…` (wait →
+re-check → launch with exactly the cards that passed, printing the list and the figure), always with
+`PYTHONUNBUFFERED=1` so the acquisition line is visible in seconds.
+
 
 ## 2026-11-12 03:30 EST: rulings 02 in code, v1 selection row, chain9 paused (read first)
 

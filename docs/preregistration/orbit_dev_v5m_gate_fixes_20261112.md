@@ -71,11 +71,11 @@ would raise on ordinary text. Recorded in the builder docstring as well.
 
 ## 4. Tests
 
-Measured counts, not claimed ones: `tests/test_orbit_v2_builder.py` **20 passed**,
-`tests/test_orbit_v2_devm.py` **41 passed, 1 skipped** (the real-cache test, until the cache exists),
+Measured counts, not claimed ones: `tests/test_orbit_v2_builder.py` **21 passed**,
+`tests/test_orbit_v2_devm.py` **42 passed, 1 skipped** (the real-cache test, until the cache exists),
 `tests/test_orbit_v2_context.py` **25 passed**, plus the rest of the v2 suite and `tests/test_platform.py`.
-(The first draft of this record said 18 and 39; the figures above are what the run prints. A claimed count that
-does not match the measured one erodes the counts that matter.) Each refusal of G-01, G-02, G-04, G-06 and G-07
+(The first draft said 18 and 39, the second 20 and 41; the figures above are what the run prints after the N-11
+and M25 tests were added. A claimed count that does not match the measured one erodes the counts that matter.) Each refusal of G-01, G-02, G-04, G-06 and G-07
 has a test, and the G-05 guard was verified by mutant.
 
 ## 4a. The five confirmation-pass fixes (O-1 to O-5) and the two notes
@@ -88,6 +88,8 @@ has a test, and the G-05 guard was verified by mutant.
 | **O-4** | The dangling `orbit_arch_v2_lead_rulings_03.md` citation is replaced by `orbit_arch_v2_gate_lead_rulings.md` with its sha256 and registry row, in the builder docstring, in the build row's `extra.rulings`, and here. The test asserts every cited rulings file exists on disk. |
 | **O-5** | The build row carries **`builds_spent`** (this build included), the figure G-07 names, beside `builds_spent_before` and `max_builds`. |
 | **M13** | A deterministic companion to the race test: a holder takes the lock, appends a build row and releases; the claim provably cannot enter meanwhile and then refuses because the row is there. The timing-dependent two-process test is kept as well. |
+| **RN-03** | The `main()` harness redirected only `RUNS_ROOT`, so three tests reached `claim_value_reading_build` with `registry_path=None` and flocked the **production** lock, leaving a stray `results/.dev_v5m_build.lock`. The fixture now redirects `paths.REGISTRY_PATH` as well, a test asserts the production lock is never created, and the stray file was deleted. |
+| **N-11** | The O-1 site had no guard: reverting the parse to raw pandas passed the suite. `test_a_protected_timestamp_never_reaches_an_error_message` plants an unparseable AquaCorr sensing time through the real `aquacorr_protected_keys` path and asserts a `DevmError` naming a count and the masked shape, with the planted value absent from the message. Verified by mutant: with the parse reverted the test fails and pandas prints `Time data 2020-13-45 SITE-PROTECTED-7 is not ISO8601 format` — the raw protected timestamp in the error, which is exactly what O-1 removes. The builder was restored byte-identically (`ca71ae9285a39bad…` before and after). |
 | **M25** | `store_candidates` now has a test for the fail-closed path today's data never exercises: a chip with an unreadable sensing time is not a candidate, the per-store count lands on the frame for the pin to withhold, and both log lines are asserted. |
 
 ## 5. File hashes at writing (the six reviewed files and the three test files)

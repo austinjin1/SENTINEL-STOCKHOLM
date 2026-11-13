@@ -313,3 +313,39 @@ evidence = registry timestamps + prereg snapshot + tar.gz archive of hashed file
   is taken anyway, on the pre-registered schedule: spending test looks only where validation looks promising would
   make the reported set of test results a biased sample of the work done, the declined looks invisible, and every
   reported negative would be doing double duty as evidence that negatives are reported (lead, 2026-11-12 03:30 EST).
+- **Pre-test review fixes (independent review returned `fix_then_rereview`; lead rulings D7-1 to D7-4, 2026-11-12
+  03:30 EST; applied 11:45–12:10 UTC, before any test access; the look is not spent and no FREEZE exists).**
+  (D7-1) **The rescore path is gone.** `--rescore-from-saved`, `troutrefuge_guard.rescore_load` and the `rescore`
+  mode of `troutrefuge_test.run` are removed; the runner rejects the flag with a non-zero exit, and `run` refuses any
+  mode but `test` and `dryrun`. The review found the path already dead (the look folder's post-seal
+  `numeric_margin.json` made the guard refuse it as unlisted); neither available repair was taken, because
+  allow-listing a post-seal file weakens the one mechanism that makes the look single, and a flag whose purpose is to
+  score again from saved predictions is the capability a single-look protocol exists to prevent. **Nothing is written
+  to the look folder after the seal** — the CQR margin lives in `results.json` — so the sealed folder holds exactly
+  `TEST_LOOK.json`, `PREDICTIONS_SAVED.json`, `predictions.parquet`, `SHA256SUMS`. If a scoring run ever dies between
+  the seal and the result, the recovery is a lead ruling naming the spent look, not a flag anyone can pass.
+  (D7-2) **The frozen phase-1 record is pinned and verified.** `phase1_results.json` carries the selected
+  hyperparameters and the name of the primary challenger, and `run()` reads both; it is now mode **0444**, its sha256
+  `d84f67a3595d2871…` is pinned in the data pins (`expected.phase1_results_sha256`, the same value phase 1b recorded),
+  and `troutrefuge_guard.verify_frozen_artifacts` checks existence, read-only mode and sha **before the claim marker
+  is written** (protocol §6: every frozen artifact verified before the claim). If the FREEZE also records
+  `frozen_artifacts.phase1_results_sha256`, the live file is checked against that too.
+  (D7-3) **The vocabulary can now say we lost.** `_decide` emits **`negative`** when a comparator is significantly
+  better than the challenger on the track's primary metric — its paired 97.5 % interval excluding 0 on the
+  comparator's side — and `competitive` only when no comparator is significantly better and the claim rule is unmet.
+  That direction is deliberately **not** Holm-corrected: a correction would make a loss harder to declare than a win.
+  The app label is `negative` if either track is. This matters here and not in the abstract: this track's validation
+  result is a published thermal score ahead of the challenger inside an unsurveyed ecoregion on all three seeds, and
+  the old code would have labelled that `competitive`. Also recorded per comparator:
+  `comparators_significantly_better` and `comparators_ahead_on_every_seed` (the latter holds `msst_rule` on the
+  validation transfer event even though its interval spans 0).
+  (D7-4) **The decision rule and the look orchestration are now guarded by tests**, `tests/test_downstream_troutrefuge_decide.py`
+  (16), each killing a mutant the review found surviving: the seed rule dropped, the interval rule dropped, the Holm
+  rule dropped, the family tested at 5 % instead of 2.5 %, `claim_met` taken from the **pooled** decision (the metric
+  the lead rejected on 2026-11-12 at 01:11), a fit on train + val + test, the seal removed, the abort removed, and
+  MSST dropped from either comparator family. The observed validation pattern is tested explicitly: it must come out
+  `competitive`, not a claim. `tests/` is outside the import closure, so these cost no candidate hash.
+  **Thread count pinned (lead note):** `troutrefuge_test.PINNED_THREADS = 6`; `run()` sets it and refuses to continue
+  if the environment disagrees. Two 4-thread dry runs were byte-identical to each other but differed from a 6-thread
+  run by ≤ 1e-13 in one column — no result moves, and the sealed file should depend on the code and the data, not on
+  who launched it.

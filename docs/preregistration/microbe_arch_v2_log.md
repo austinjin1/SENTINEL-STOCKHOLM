@@ -617,3 +617,82 @@ round). No gate outcome is stated.
   18:27:18 UTC at 6 threads (fold 1 of 19 done at 18:37 UTC, 0.91 CPU-h per fold), then `xgb_v4clr_mo` P and
   the two reference calibration jobs. Lane d: the six one-thread `xgb_v4mr` shards. No GPU is held by M3.
 - No gate outcome is stated. No slot-#8 arm is started. No git commit.
+
+### E29 — runs finished after E28, recorded from the registry, the lane status files and the run logs (logged 2026-11-12 22:15 UTC; written on resumption, the previous session ended without this entry)
+
+All numbers are development LODO on `lodo` (19 folds), family P, mean pooled R² over the 8 primary targets;
+experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is stated.
+
+| Model | §6 row / role | Mean R² | CPU-h | Registry rows (first .. last, 48 each) | Finished (UTC) |
+|---|---|---|---|---|---|
+| `xgb_gfo` | row 9 (D3a twin), 6 threads, seeds 0–2 | 0.2792 | 14.75 | `4ae6b2828848` .. `fc43b769d541` | 2026-11-11 21:00:21 (lane c, rc 0) |
+| `xgb_v4mr` (slot #7, counted) | ruling V-1..V-6, six one-thread fold shards, seeds 0–2 | 0.3186 | 18.78 summed over 19 shards (cap 30 per family, V-2: not reached) | `b9c28a260a35` .. `ac5114485a1e` | shards 22:35:36, merge 22:36:10 (lane d, rc 0) |
+| `xgb_v4clr_mo` | row 12 (key `XGB_V4CLR_MO`), 6 threads, seeds 0–2 | 0.2957 | 15.79 | `fed01f832cf3` .. `72ddc317c9be` | 2026-11-12 02:38:31 (lane c, rc 0) |
+
+- Per target, `xgb_gfo` P: log_tn 0.049, log_tp 0.276, log_doc 0.274, log_no3 0.196, log_sc 0.677, log_turb 0.157,
+  do 0.379, log_chla 0.226. `xgb_v4mr` P: 0.088, 0.290, 0.322, 0.244, 0.795, 0.164, 0.407, 0.239. `xgb_v4clr_mo` P:
+  0.152, 0.306, 0.256, 0.169, 0.739, 0.139, 0.405, 0.198.
+- `xgb_v4mr` shards: PIDs 2774309–2774314 (E28), every rc 0; 1-minute load 50.41 at launch, 33.90 at the end of
+  the shard set, 35.22 at the end of the merge (`logs/archv2_lane_d.status`, `archv2_xgb_v4mr_P_shards.status`,
+  `archv2_merge_xgb_v4mr_P.log`). Shard set `cv_archv2/lodo/_shards/xgb_v4mr__P`, one code state (runner
+  `94ac5fa2…98d66`). Dev-a (30 CPU-h per family) and Dev-b (parallel lanes) apply and are listed with this result.
+  Its family-G table is not run (step 4, after the gate); the V-5 freeze on `v4mr.py`, `niche.py`, `baselines.py`
+  and the runner's fit path therefore continues (hashes at this entry unchanged from E28: v4mr `3638553f…7891`,
+  niche `32d01a52…0f07c`, baselines `8279d7d0…bda04`, runner `94ac5fa2…98d66`, archv2 `a92bbf55…93ce`).
+- Reading, no gate statement: on P, `xgb_v4mr` 0.3186 and `xgb_v4clr_3000` 0.3188 (E27) are equal to three
+  decimals; §3.1 says that if the cap twin matches `xgb_v4mr` the gain is reported as a cap effect. Both are below
+  `ens_ridge_v4clr+xgb_v4clr` 0.3250 of the existing track.
+- **Reference calibration rows** (deviations 01 C1, "for reference"; lane c, both rc 0; 32 rows each, `config.diagnostic =
+  calibration`): `niche_s_a0` P `f8fee31cdfee` .. `20d419a2810e`, G `274830e5b658` .. `f7eb3bd40574`; `wa_tol` P
+  `d8a53415d816` .. `fc8f6552f9ad`, G `707c086a0990` .. `3d9fcd202cfa`; `xgb_v4clr` P `0d9aef5e8b17` ..
+  `a2ae56fbfd13` (2026-11-12 02:38:43–02:39:04 UTC). Within-domain slope and SD ratio per target are in
+  `logs/archv2_calib_ref_a0_wa.log` and `archv2_calib_ref_xgb_v4clr_P.log` and in `lodo/{P,G}/<model>_calibration.json`.
+  No calibration statistic is a gate condition (D9).
+- Lane c ended 2026-11-12 02:39:05 UTC (load 18.35). Between then and this entry no M3 job ran. Load at this
+  entry 27 (1 min); 159 GB free on `/`.
+- Registry scan on the parsed `experiment` field (not a substring): 4,512 rows under `M3-microbe`; 1,248 of
+  `microbe_arch_v2_cv` (last `a2ae56fbfd13`, 2026-11-12T02:39:04Z); 0 rows of `microbe/d1_gate_evaluation`.
+
+### E30 — `xgb_clr_stack` (ruling B5, unconditional; the last V-7 item without a run) started as lane e, 2026-11-12 22:12:17 UTC (logged 22:15 UTC)
+
+- **Why it is the last open prerequisite.** Ruling V-7: the gate waits, on family P, for every unconditional §6
+  comparator, `xgb_clr_stack`, `xgb_v4clr_mo`, `xgb_nichez_context`, `xgb_v4mr`, A0 and the calibration
+  diagnostic. Every item but `xgb_clr_stack` has a table and registry rows on `lodo` P (E21, E23, E24, E25, E27,
+  E29; existing-track rows 1–5 under `microbe_phase1_cv`). `xgb_clr_stack` had no table, no shard folder and no
+  registry row before this entry; E27 §4 had put it after the `xgb_v4mr` family-P shard set, and the session ended
+  before it was started.
+- **Before the launch.** Bit-for-bit shard case of ruling B rerun at this code state, 4 threads:
+  `pytest tests/test_microbe_archv2.py -k "test_comparator_fold_shards_merge_to_exactly_the_unsharded_table and
+  xgb_clr_stack"` 22:10:14–22:10:51 UTC, 1 passed, rc 0 (runner `94ac5fa2…98d66`, test file `6bf49139…bce92`, both
+  unchanged since E28). Zero M3 runner processes alive (checked on the process name); no `xgb_clr_stack` output
+  existed. No code file changed.
+- **Launch.** `logs/archv2_lane_e.jobs` = one line, `shard  xgb_clr_stack_PG  xgb_clr_stack  --families P G` (one
+  shard set serving both families, as E25/E27 and the `SHARD_B` test case record; the 17-dimension auxiliary
+  out-of-fold predictions are shared). Lane `archv2_cpu_lane.sh` (sha256 `fc7e47df…2962`, unchanged) → shard
+  launcher `archv2_niche_shards.sh` (`e7b28850…d839d3`, unchanged), `MAX_LOAD=none`. Six one-thread processes,
+  22:12:17 UTC, 1-minute load 26.63: PID 3383270 folds 0 6 12 18; 3383271 folds 1 7 13; 3383272 folds 2 8 14;
+  3383273 folds 3 9 15; 3383274 folds 4 10 16; 3383275 folds 5 11 17 (all six at 0.99–1.00 of one core at
+  22:13 UTC, load 30.99). Shard set `cv_archv2/lodo/_shards/xgb_clr_stack__PG`; seeds 0–2; 1 thread per shard;
+  the only M3 CPU job (6 threads in total; rule 5 and V-6). The merge-and-score step follows automatically in the
+  lane, once, after all 19 folds. `xgb_clr_stack` has no `CPU_BUDGET_H` entry (as `xgb_v4clr_3000`): the merge
+  applies no cap and the summed CPU time is recorded.
+- **Expected wall-clock, with basis (campaign rule for jobs over an hour).** About 5 h (range 2.5–8 h). Basis: per
+  outer fold, the auxiliary `xgb_clr` (seed 0) is fitted 6 times (5 inner domain-grouped folds + 1 refit) on 17
+  master targets = 102 fits, plus 2 families × 3 seeds × 8 targets = 48 main fits, ~150 XGB fits per fold on
+  ~500 genus-CLR features; the measured one-thread cost of `xgb_v4mr` (148–161 CPU-s per fit at ~3,800 features,
+  E23/E29) scaled by feature count gives 25–40 CPU-s per fit, ~1.25 CPU-h per fold, ~24 CPU-h for 19 folds; the
+  longest shard holds 4 folds. An estimate, not a measurement. Progress: one line per finished fold in
+  `logs/archv2_xgb_clr_stack_PG_shard{0..5}.log`; status in `archv2_xgb_clr_stack_PG_shards.status` and
+  `archv2_lane_e.status`.
+- **Bound.** `logs/archv2_watchdog.sh` (new, sha256 `4b76d3f6…3be7`; PID 3383258): after 12 h wall, if the shard
+  set has not ended, it stops the shard processes by PID (TERM, then KILL after 60 s) and writes that to
+  `archv2_lane_e.status`; the lane then records "a shard failed" and runs no merge, and M3 reports to the lead
+  instead of restarting (a restart only under the stamped rerun rule). If the set ends in time the watchdog
+  records "nothing done".
+- **Owed to the lead after the merge:** the single message "gate prerequisites complete" for family P with the
+  registry row ids per model and the §6 rows counted (V-7), together with the arithmetic V-8 projection of
+  `xgb_v4mr_stack` (from the E23 timing record and the measured CPU time of `xgb_v4mr` and `xgb_clr_stack`).
+  Preliminary arithmetic, to be completed with the measured `xgb_clr_stack` figure: auxiliary `xgb_v4mr` per fold
+  6 × (17 × 161.1 + 48.5) CPU-s = 4.65 CPU-h, main fits per family per fold 18.78 / 19 = 0.99 CPU-h; `lodo` family
+  P ≈ 19 × (4.65 + 0.99) ≈ 107 CPU-h, P + G ≈ 126 CPU-h, against the stamped 12 CPU-h per track (§3.3).
+- No gate outcome is stated. No slot-#8 arm is started. No GPU is held. No git commit.

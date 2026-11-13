@@ -52,6 +52,18 @@ ORDER = [("do_mgl_min", "do_mgl_mean", -1), ("do_mgl_max", "do_mgl_mean", 1), ("
          ("temp_c_max", "temp_c_mean", 1)]
 
 
+class PeakOverAllowance(RuntimeError):
+    """The process's own peak reserved GPU memory crossed the allowance (follow-up 02): stop and report. The
+    epoch's checkpoint is already on disk when this is raised."""
+
+
+def _peak_reserved_mib(device: str) -> float | None:
+    """Peak memory reserved by this process on its CUDA device, MiB; None off the GPU."""
+    if not str(device).startswith("cuda") or not torch.cuda.is_available():
+        return None
+    return float(torch.cuda.max_memory_reserved()) / 2 ** 20
+
+
 def build_model(cfg: TrainConfig, ten) -> torch.nn.Module:
     st = ten.st
     prod = ten.products["train"]
@@ -107,9 +119,12 @@ def loss_targets(cfg: TrainConfig, ten) -> list:
 
 
 def train(cfg: TrainConfig, ten, train_si, train_ti, es_si, es_ti, ckpt: Path, *, device: str = "cuda",
-          max_minutes: float | None = None, log=print, init: Path | None = None, use: str = "train") -> dict:
+          max_minutes: float | None = None, log=print, init: Path | None = None, use: str = "train",
+          peak_allowance_mib: float | None = None) -> dict:
     """``init``: state dict loaded at a FRESH start only (stage 2 = stage-1 best weights); ``use``: the registered
-    product the batches read ("train" = perfect-prog, "real" = archived forecasts)."""
+    product the batches read ("train" = perfect-prog, "real" = archived forecasts). ``peak_allowance_mib``: after
+    every epoch (checkpoint written) the process's peak reserved GPU memory is recorded in the history and, if it
+    exceeds this allowance, :class:`PeakOverAllowance` is raised (follow-up 02; None = no check)."""
     t0 = time.time()
     torch.manual_seed(cfg.seed)
     model = build_model(cfg, ten).to(device)
@@ -154,8 +169,9 @@ def train(cfg: TrainConfig, ten, train_si, train_ti, es_si, es_ti, ckpt: Path, *
             tl.append(float(loss.detach()))
         es = evaluate_loss(model, cfg, ten, es_si, es_ti, device, use=use)
         state["epoch"] += 1
+        peak = _peak_reserved_mib(device)
         state["history"].append({"epoch": state["epoch"], "train": float(np.mean(tl)), "es": es,
-                                 "minutes": (time.time() - t0) / 60})
+                                 "minutes": (time.time() - t0) / 60, "peak_reserved_mib": peak})
         if es < state["best"] - 1e-5:
             state["best"], state["bad"] = es, 0
             torch.save(model.state_dict(), ckpt / "best.pt")
@@ -164,7 +180,11 @@ def train(cfg: TrainConfig, ten, train_si, train_ti, es_si, es_ti, ckpt: Path, *
         torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(),
                     "state": state, "cfg": asdict(cfg)}, ckpt / ".last.tmp")
         (ckpt / ".last.tmp").replace(ckpt / "last.pt")
-        log(f"[train] epoch {state['epoch']} train {np.mean(tl):.5f} es {es:.5f} best {state['best']:.5f}")
+        log(f"[train] epoch {state['epoch']} train {np.mean(tl):.5f} es {es:.5f} best {state['best']:.5f}"
+            + (f" peak_reserved {peak:.0f} MiB" if peak is not None else ""))
+        if peak_allowance_mib is not None and peak is not None and peak > peak_allowance_mib:
+            raise PeakOverAllowance(f"peak reserved GPU memory {peak:.0f} MiB > allowance {peak_allowance_mib:.0f} "
+                                    f"MiB after epoch {state['epoch']} (checkpoint saved); stop and report")
         if max_minutes and (time.time() - t0) / 60 > max_minutes:
             return {"complete": False, **state}
     (ckpt / "history.json").write_text(json.dumps(state, indent=1))
