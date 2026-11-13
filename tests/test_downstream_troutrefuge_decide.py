@@ -286,3 +286,119 @@ def test_the_thread_count_is_pinned_by_the_run(stub, monkeypatch):
     res = TE.run("dryrun", {}, "SHA")
     assert res["threads"] == TE.PINNED_THREADS == 6
     assert os.environ["OMP_NUM_THREADS"] == "6"            # the run pinned it back
+
+
+# --------------------------------------------------------------------------- containment (lead ruling 2026-11-13)
+def test_a_secondary_track_may_never_abort_a_primary_one():
+    """The rule itself: `contained` refuses to be used on a claim-bearing track."""
+    assert TE.PRIMARY_TRACKS == ("main", "transfer") and TE.SECONDARY_TRACKS == ("numeric",)
+    res = {}
+    for track in TE.PRIMARY_TRACKS:
+        with pytest.raises(AssertionError, match="primary track"):
+            TE.contained(track, "anything", lambda: 1, res)
+
+
+def test_contained_records_a_failure_and_keeps_going():
+    res = {}
+    ok, rec = TE.contained("numeric", "predictions", lambda: 1 / 0, res)
+    assert ok is False and rec["status"] == "failed" and "ZeroDivisionError" in rec["error"]
+    assert res["secondary_track_failures"]["numeric/predictions"]["contained"]
+    ok, val = TE.contained("numeric", "predictions", lambda: 42, res)
+    assert ok is True and val == 42
+
+
+def test_containment_does_not_swallow_an_interrupt():
+    """A KeyboardInterrupt is not a defect in the track: it must still reach the look and spend/stop it."""
+    res = {}
+    for exc in (KeyboardInterrupt, SystemExit):
+        with pytest.raises(exc):
+            TE.contained("numeric", "predictions", lambda: (_ for _ in ()).throw(exc()), res)
+    assert "secondary_track_failures" not in res
+
+
+def test_an_empty_numeric_evaluation_set_is_a_declared_skip_not_an_exception():
+    """The defect that spent the first look: on the test cycle the mask selected no row and LightGBM raised."""
+    u = pd.DataFrame({"role": ["train"] * 6 + ["test"] * 4,
+                      "date": pd.to_datetime(["2013-07-15"] * 6 + ["2023-10-02"] * 4),   # no Jul-Aug on the test cycle
+                      "temp_field_degc": [11.0] * 6 + [12.0] * 4,
+                      "visit_id": [f"v{i}" for i in range(10)], "ag_eco9": ["NAP"] * 10,
+                      "huc4": ["0101"] * 10, "huc8": ["01010101"] * 10, "msst_c": 1.0, "mast_c": 2.0})
+    n = len(u)
+    blocks = {"geo": pd.DataFrame({"lat": np.arange(n, dtype=float)}),
+              "streamcat": pd.DataFrame({"tmax9120ws": np.arange(n, dtype=float)}),
+              "wx": pd.DataFrame({"wx_jja_tmax_3y": np.arange(n, dtype=float)}),
+              "wx7": pd.DataFrame({"wx_tmax_mean_7d": np.arange(n, dtype=float)})}
+    frame, diag = TE.numeric_predictions(u, blocks, fit_roles=("train",), eval_role="test")
+    assert frame.empty and diag["status"] == "skipped"
+    assert diag["counts"]["eval_rows"] == 0 and diag["counts"]["eval_cycle_rows"] == 4
+    assert diag["cqr_margin_c"] is None
+    assert TE.score_numeric(pd.DataFrame({"track": ["main"]}), None)["status"] == "skipped"
+
+
+def test_the_look_completes_and_reports_both_primary_tracks_when_the_numeric_track_fails(stub, monkeypatch):
+    """The containment ruling, end to end: a raising secondary track costs a line of output, not the look."""
+    calls, _ = stub
+    monkeypatch.setattr(TE, "numeric_predictions",
+                        lambda u, blocks, *, fit_roles, eval_role: (_ for _ in ()).throw(ValueError("boom")))
+    monkeypatch.setattr(TE, "score_main", lambda pred, **k: {"comparators": SIX, "sets": {
+        "dryrun_val_newloc": {"decision": {"claim_met": False, "label": "competitive"}}}})
+    monkeypatch.setattr(TE, "score_transfer", lambda pred, **k: {"decision": {"claim_met": False, "label": "negative"},
+                                                                 "decision_pooled_secondary": {"claim_met": False}})
+    res = TE.run("dryrun", {}, "SHA")
+    assert res["label"] == "negative"                       # the primary verdict still reaches the output
+    assert res["sealed_rows"]["numeric"] == 0 and res["tracks_sealed"] == ["main", "transfer"]
+    assert res["numeric_diag"]["status"] == "failed" and "boom" in res["numeric_diag"]["error"]
+    assert res["secondary_tracks"]["numeric"] in ("failed", "skipped")
+    assert "numeric/predictions" in res["secondary_tracks"]["failures"]
+
+
+def test_a_failing_numeric_SCORING_step_is_contained_too(stub, monkeypatch):
+    calls, _ = stub
+    monkeypatch.setattr(TE, "numeric_predictions",
+                        lambda u, blocks, *, fit_roles, eval_role: (pd.DataFrame(), {"status": "skipped", "cqr_margin_c": None}))
+    monkeypatch.setattr(TE, "score_numeric", lambda pred, margin: (_ for _ in ()).throw(RuntimeError("score boom")))
+    monkeypatch.setattr(TE, "score_main", lambda pred, **k: {"comparators": SIX, "sets": {
+        "dryrun_val_newloc": {"decision": {"claim_met": False, "label": "competitive"}}}})
+    monkeypatch.setattr(TE, "score_transfer", lambda pred, **k: {"decision": {"claim_met": False, "label": "competitive"},
+                                                                 "decision_pooled_secondary": {"claim_met": False}})
+    res = TE.run("dryrun", {}, "SHA")
+    assert res["label"] == "competitive"
+    assert res["numeric"]["status"] == "failed" and "score boom" in res["numeric"]["error"]
+    assert "numeric/scoring" in res["secondary_tracks"]["failures"]
+
+
+def test_a_failing_PRIMARY_track_still_aborts_the_look(stub, monkeypatch):
+    """Containment must not leak to the claim-bearing tracks."""
+    calls, _ = stub
+    order = []
+    from sentinel.models.downstream import troutrefuge_guard as G
+    monkeypatch.setattr(G, "pre_claim", lambda sha: order.append("pre_claim"))
+    monkeypatch.setattr(G, "claim", lambda sha: (order.append("claim"), {"pid": 1})[1])
+    monkeypatch.setattr(G, "seal", lambda sha, pred: (order.append("seal"), {"sha256": "x", "n_rows": len(pred)})[1])
+    monkeypatch.setattr(G, "abort", lambda sha, why: order.append(f"abort:{why[:20]}"))
+    monkeypatch.setattr(TX, "transfer_predictions",
+                        lambda *a, **k: (_ for _ in ()).throw(RuntimeError("primary died")))
+    with pytest.raises(RuntimeError, match="primary died"):
+        TE.run("test", {}, "SHA")
+    assert order == ["pre_claim", "claim", "abort:RuntimeError: primar"]
+
+
+def test_an_empty_primary_track_is_refused(stub, monkeypatch):
+    calls, _ = stub
+    monkeypatch.setattr(TE, "main_track_predictions",
+                        lambda u, blocks, sel, *, fit_roles, eval_role: (pd.DataFrame(columns=["track"]), {}))
+    with pytest.raises(RuntimeError, match="primary track main produced no row"):
+        TE.run("dryrun", {}, "SHA")
+
+
+def test_every_result_carries_the_spent_look_sentence(stub, monkeypatch):
+    """Condition (e): the sentence travels with every D7 number."""
+    calls, _ = stub
+    monkeypatch.setattr(TE, "score_main", lambda pred, **k: {"comparators": SIX, "sets": {
+        "dryrun_val_newloc": {"decision": {"claim_met": False, "label": "competitive"}}}})
+    monkeypatch.setattr(TE, "score_transfer", lambda pred, **k: {"decision": {"claim_met": False, "label": "competitive"},
+                                                                 "decision_pooled_secondary": {"claim_met": False}})
+    note = TE.run("dryrun", {}, "SHA")["first_look_note"]
+    for must in ("aborted before the seal", "produced no result of any kind", "second look",
+                 "e522eacac72d", "fb05a7371d68"):
+        assert must in note, must

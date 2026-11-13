@@ -1,6 +1,6 @@
 # M6 SENTINEL-Hydro — architecture v2 handoff
 
-**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-12 17:13 EST. AI-assisted.
+**Owner:** M6 architecture-v2 engineer. **Updated:** 2026-11-13 14:32 EST. AI-assisted.
 
 ## Where things stand
 - **Amendment stamped (partial):** `docs/preregistration/hydromet_arch_v2_amendment.md` sha256 `a65e6eb5…e656`;
@@ -243,7 +243,31 @@ Not released: any validation/test/England number; the D2 grid; the DO stage; Pow
   state, every rescored number equal to the recorded one). Full set **146 passed, 0 failed** (17:12). **Entry 4
   draft FINAL** (`docs/preregistration/hydromet_arch_v2_entry4_draft.md`): §9 complete (remedy (A) record with the
   three hashes, the diff, the S-4 amendment and its reason, the fifth derived field, the table's run); sha256 sent
-  to the lead 17:13 EST for the independent review and stamp. **Do not edit the draft from now on.** Nothing runs.
+  to the lead 17:13 EST for the independent review and stamp. **2026-11-13 14:09 EST: regenerated on the lead's
+  reading** (sha256 `a83fa6d4…fe01`): a stale "Not yet run" drafting note in §9 deleted, the §9 defects note
+  closed, §10 restated as the lead's rulings (P estimates accepted as marked; stack/table records accepted as
+  filled), the part-estimated total marked. Lesson adopted: before sending any draft, read it against its own
+  claims (pattern pass for forward-looking wording + by eye), not only its numbers against the registry.
+  **Entry 4 APPENDED AND STAMPED: row `2db7ae265b5f`**, deviations file sha `d0d25c6b…41f9` (0444); released:
+  nothing. **Nothing runs; clean stopping point.**
+- 2026-11-13 14:12 EST: D2 cost/decision note sent to the lead (17 fits ≈ 7–15 GPU-hours on one card; the pinned
+  grid is grab-form while E-5 wants the no-grab set — route (i) D1's pattern or (ii) a PIN CHANGE of d2.yaml, for
+  the lead; claim bar: D2 no-grab 3-seed J_sonde < D1 claim form 0.11998 to be ordered first, and D3 with D2 below
+  the references-only stacks 0.10996 to change the round's answer; honest prior ≈ 1 in 5). **D2 grid starts only on
+  the lead's separate written word**, on an idle card per campaign rule 7 (every card passing all three tests in
+  the list, else no launch), through the lock helper, ≤ 2 h per process.
+- **Lead 14:2x EST: route (i) chosen (selection on grab-form J, as D1's — say so in the entry); D2 grid authorised
+  on condition of a derived STOP RULE confirmed before the first fit.** Sent 14:30: bar **0.11890** on the selected
+  point's seed-0 J_sonde (D1's measured claim/grid ratio 0.11998/0.11717 = 1.024 → translated bar 0.11717, plus one
+  pooled seed-SD of 1.48 %; alternatives k=0 0.11717, k=2 0.12064; ratio uncertainty ≈ ±0.0025). Continue only if
+  the selected point (lowest J) has seed-0 J_sonde ≤ 0.11890, else stop at 3 fits and report. Prior recorded: ≈ 1
+  in 5; expected grid best J_sonde 0.120–0.130; a point below 0.11587 (G2 no-grab translated) would be the first
+  physics-structured model to beat the best reference. **Waiting for the lead's confirmation of the number and
+  the card set.** Then: write `sota_v2/d2/stop_rule.json` (rule, arithmetic, confirmation), launch
+  `launch/gpu_launch.sh d2a q_d2a.txt` with `ALLOWED="<cards>"` (rule 7: lists every card passing the three
+  tests at launch time, launches nothing if none passes; worker_gpu.sh, lock helper, ≤ 2 h per process), report
+  job/GPU/PID/start at once; after the 3 fits: `select --arm d2`, apply the stop rule, report; if continuing:
+  seeds 1–2, abl_nodiel, abl_nomix, nograb (3 seeds each), refits of the no-grab form, stacks refreshed, table.
   After the entry-4 stamp: nothing of M6 is released beyond what exists — the D2 grid (no-grab set), the DO stage,
   T-E, Tier 2 and every look wait for the lead's written word. Note for the lead: the host's load oscillates 38–51 from other
   workstreams, so a stricter START threshold (e.g. ≤ 42) at the next restart would waste less; stop stays at 48. Queue: G1/G2 seeds 1–2 and no-grab forms (10 jobs). Log

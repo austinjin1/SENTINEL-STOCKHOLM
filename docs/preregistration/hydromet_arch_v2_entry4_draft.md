@@ -120,7 +120,8 @@ the stamped 2 h limit as binding GPU processes only, so no deviation arises).
 | 4 | 17:02:57–20:57:51 (3 h 55 min) | refit / basin_mean, then the scoring | 13,605.3 | 1,228 of 1,239 | **53,940** (measured) |
 
 - Totals: wall clock 15 h 02 min 32 s over four processes (exit code 75 three times, 0 once); CPU seconds
-  110,285 measured (processes 3–4) + ≈ 91,000 estimated (processes 1–2) ≈ 201,000 s ≈ 56 core-hours.
+  110,285 measured (processes 3–4) + ≈ 91,000 **estimated** (processes 1–2) ≈ 201,000 s ≈ 56 core-hours — a total
+  that is part measured and part estimated, and is to be read as such wherever it is quoted.
 - Measurement: a read-only sampler (`launch/p_cpu_sampler.sh`, started 13:01 EST) read `/proc/<pid>/stat` of the
   worker's child once a minute (`launch/p_fixed_cpu.log`); the figure of a process is its last sample, at most 60 s
   before its exit. Processes 1–2 ran before the sampler existed; their estimates are wall time × 3.64 cores, the
@@ -384,15 +385,20 @@ in the no-grab form); (b) 06:29:24 `table --rescore` found that `d1_abl_indep_s2
 while its saved state is epoch 2 (`gso_mt/trainer.py` reports `argmin(J)`, but keeps `best_state` only on an
 improvement above min_delta = 1e-4; the two epochs differ by 8e-5 in J). Replaying the gating on every finished
 neural run (23) shows this one run affected and no other; the gate, the selection, the references and the stack
-members are unaffected. The lead's rulings on both go here with the lines they require._
+members are unaffected. The lead's rulings on both (S-1 to S-5 of 2026-11-12) and the two code-pin lines they
+required are entry 3 (stamp row `c0cc484556f4`); the stacks and the table above ran after those fixes were applied._
 
-_Not yet run: the stacks `d3`, `ref_stack` and `ref_stack_w` (label form nograb) wait for `g2_nograb_s1` and
-`g2_nograb_s2`; then `table --rescore`. This section is filled with their run names, rows, members, weights and the
-table's combined-runs audit before the draft is sent for review._
+### 10. Decisions of this entry, as ruled by the lead on 2026-11-13 (binding form in the entry-4 rulings)
 
-### 10. For the lead to decide with this entry
+1. §2, the estimated CPU seconds of P's processes 1–2: **accepted as marked** — the method is stated (wall clock ×
+   3.64 cores), the ratio is measured on processes 3–4, the sampler's start time is the reason the two could not be
+   measured, and both figures carry the word *estimate*; the totals that include them say so wherever they appear.
+2. §9, the stack and table records: **accepted as filled**, including the amendment of S-4 for the one derived
+   summary and its reason, and the fifth derived field (`best_by_target`) handled in the spirit of the ruling's
+   wording ("the four derived fields"), which was incomplete.
+(§6 ρ·c_p and §3 the five kills were answered by the lead on 2026-11-12 and are recorded above as ruled; nothing
+in this entry is left for the lead to decide.)
 
-1. §2: acceptance of the estimated CPU seconds of P's processes 1–2 as marked.
-2. §9: the stack and table records, once filled.
-(§6 ρ·c_p and §3 the five kills were answered by the lead on 2026-11-12 before this draft was finalised and are
-recorded above as ruled.)
+Regenerated 2026-11-13 14:09 EST from the version the lead read (sha256
+`2645520fc7dba2c8cbe07abef4a035376fb31dc85125354e6accb4e98df694d1`) with three edits the lead required: a stale
+drafting note in §9 deleted, the defects note of §9 closed, §10 resolved and the part-estimated totals marked.

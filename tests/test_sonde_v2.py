@@ -744,10 +744,12 @@ def test_fu02_card_entry_threshold_is_derived_and_acquire_never_waits(monkeypatc
     from sentinel.models.sonde import gpu_budget, runner
     from sentinel.models.sonde_v2 import gpu_entry as GE
 
-    assert GE.MEASURED_PEAK_MIB == 8167 and GE.TRAINING_PEAK_MIB == 4609 and GE.GROWTH_FACTOR == 1.0
-    assert GE.HEADROOM_MIB == 1500 and GE.ALLOWANCE_MIB == 8200 and GE.ENTRY_FREE_MIB == 9700 == GE.entry_free_mib()
-    assert GE.accepts(11014) and GE.accepts(9700) and not GE.accepts(9699) and not GE.accepts(9048)
-    assert GE.accepts(11019 - 1319) and not GE.accepts(11019 - 1320)        # neighbour above 1,319 MiB: refused
+    assert (GE.TRAINING_PEAK_MIB, GE.PREDICTION_PEAK_MIB, GE.PREDICTION_PEAK_BS1024_MIB) == (4609, 2461, 8167)
+    assert GE.MEASURED_PEAK_MIB == 4609 and GE.GROWTH_FACTOR == 1.1 and GE.HEADROOM_MIB == 1500
+    assert GE.ALLOWANCE_MIB == 5100 and GE.ENTRY_FREE_MIB == 6600 == GE.entry_free_mib()
+    assert GE.accepts(11014) and GE.accepts(9048) and GE.accepts(6600) and not GE.accepts(6599)
+    assert GE.accepts(11019 - 4419) and not GE.accepts(11019 - 4420)        # neighbour above 4,419 MiB: refused
+    assert not GE.accepts(11019 - 6200)                                     # the other user's steady jobs: refused
     calls = {}
     monkeypatch.setattr(gpu_budget, "widen", lambda need: (calls.setdefault("widen", need), (0, 1, 5))[1])
     monkeypatch.setattr(gpu_mod, "_held", [])
@@ -761,7 +763,7 @@ def test_fu02_card_entry_threshold_is_derived_and_acquire_never_waits(monkeypatc
 
     monkeypatch.setattr(gpu_mod, "acquire_gpu", fake_acquire)
     assert GE.acquire_card("t", prefer=5, log=lambda m: None) == 5
-    assert calls["widen"] == 9700 and calls["acquire"] == {"prefer": 5, "wait": False, "min_free_mb": 9700}
+    assert calls["widen"] == 6600 and calls["acquire"] == {"prefer": 5, "wait": False, "min_free_mb": 6600}
     assert calls["threads"] == 2
     calls.clear()
     calls["refuse"] = True

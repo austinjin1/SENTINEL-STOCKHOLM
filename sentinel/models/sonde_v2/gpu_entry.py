@@ -10,19 +10,20 @@ fixes both halves and changes nothing about what is computed:
 * the drivers call :func:`acquire_card` AFTER the CPU build, immediately before the first CUDA use, and the acquire
   does not wait: no card passing the three tests (permitted list, no other user's compute process, free memory)
   → :class:`NoCardError`, never a silent poll;
-* the free-memory test is derived from a measurement, not chosen: ``MEASURED_PEAK_MIB`` is the peak reserved by
-  the first COMPLETE SONDE-HF C1 step-1 process (process 4, pid 3377664, GPU 0, 2026-11-12, ``nvidia-smi`` by
-  PID): training peaked at ``TRAINING_PEAK_MIB`` and was flat over epochs 2-11 (+2 MiB); the held-out PREDICTION
-  pass then peaked at ``MEASURED_PEAK_MIB`` because :func:`train_v2.predict` ran 1,024-row batches in float32 on
-  top of the allocator cache left by training. ``GROWTH_FACTOR`` 1.0 is a judgement: the complete-process peak was
-  observed, not extrapolated, and neither phase grew; the margin is the round-up to 100 MiB plus ``HEADROOM_MIB``.
-  The entry requires the allowance plus ``HEADROOM_MIB`` free, so that both this job and whatever already runs on
-  the card keep ≥ ``HEADROOM_MIB`` between them. Worked checks (11,019 MiB cards): an empty card (11,014 free)
-  passes with 2,814 MiB of headroom; 9,048 free is refused; any neighbour above 1,319 MiB is refused. This is
-  nearly the empty-card requirement again, deliberately: an allowance that under-provisions is a crash, one that
-  over-provisions is a delay (lead ruling, 2026-11-12). It is EXPECTED TO FALL SHARPLY once the prediction batch
-  size is fixed (:func:`train_v2.predict` now predicts at the training batch size and releases the training cache
-  first) and is revised DOWNWARD from the first complete run under that fix, never upward from a guess.
+* the free-memory test is derived from measurements, not chosen (follow-up 03, lead ruling of 2026-11-13):
+  ``TRAINING_PEAK_MIB`` is the peak reserved by the first complete SONDE-HF C1 step-1 process during training
+  (process 4, pid 3377664, GPU 0, 2026-11-12; flat over epochs 2-11, +2 MiB; process 1's epoch 1: 4,607) and
+  ``PREDICTION_PEAK_MIB`` the peak of the authorised re-prediction of its 272,439 held-out rows at the training
+  batch size (process 5, pid 3497933, GPU 0, 2026-11-13; before the batch-size fix the same pass peaked at
+  ``PREDICTION_PEAK_BS1024_MIB``). ``MEASURED_PEAK_MIB`` = the larger: training sets the process peak.
+  ``GROWTH_FACTOR`` 1.1 is a judgement, not a measurement, about ONE thing: the figure comes from one configuration
+  (C1, step 1), and the allowance has to survive CV, where the site count differs and the allocator history is not
+  the same; batch memory itself does not depend on the site count. The allowance is the product rounded up to
+  100 MiB; the entry requires the allowance plus ``HEADROOM_MIB`` free, so that both this job and whatever already
+  runs on the card keep ≥ ``HEADROOM_MIB`` between them. Worked checks (11,019 MiB cards): an empty card passes
+  with 4,414 MiB of headroom; 9,048 free passes (2,448 headroom); a neighbour of up to 4,419 MiB is admitted, one of
+  6,200 MiB (the other user's steady jobs) is refused. Revised from the first complete CV run (its
+  ``peak_reserved_mib`` history), downward or upward from a number, never from a guess.
 
 Both phases check ``torch.cuda.max_memory_reserved()`` against the allowance: :func:`train_v2.train` after every
 epoch (the epoch's checkpoint is already on disk, so the stop costs nothing) and :func:`train_v2.predict` after its
@@ -33,12 +34,14 @@ from __future__ import annotations
 
 import math
 
-TRAINING_PEAK_MIB = 4609          # process 4 training, epochs 2-11 (process 1, epoch 1: 4607): recorded, not used
-MEASURED_PEAK_MIB = 8167          # process 4 COMPLETE (prediction pass at bs 1024, fp32): the derivation's input
-GROWTH_FACTOR = 1.0               # judgement: a complete, non-growing process was observed (not a measurement)
-ALLOWANCE_MIB = int(math.ceil(MEASURED_PEAK_MIB * GROWTH_FACTOR / 100.0) * 100)   # 8167 → 8200
+TRAINING_PEAK_MIB = 4609          # process 4 training, epochs 2-11 (process 1, epoch 1: 4607)
+PREDICTION_PEAK_MIB = 2461        # process 5 re-prediction at the training batch size (256)
+PREDICTION_PEAK_BS1024_MIB = 8167 # process 4 prediction at bs 1024 (the superseded default): recorded, not used
+MEASURED_PEAK_MIB = max(TRAINING_PEAK_MIB, PREDICTION_PEAK_MIB)                     # 4609: training sets the peak
+GROWTH_FACTOR = 1.1               # judgement: one configuration measured; CV differs in site count and history
+ALLOWANCE_MIB = int(math.ceil(MEASURED_PEAK_MIB * GROWTH_FACTOR / 100.0) * 100)   # 5069.9 → 5100
 HEADROOM_MIB = 1500               # lead's standing rule for this workstream (2026-11-12): over BOTH jobs on the card
-ENTRY_FREE_MIB = ALLOWANCE_MIB + HEADROOM_MIB                                        # 9700
+ENTRY_FREE_MIB = ALLOWANCE_MIB + HEADROOM_MIB                                        # 6600
 
 
 class NoCardError(RuntimeError):
@@ -78,5 +81,6 @@ def acquire_card(name: str, *, prefer: int = 0, allowance_mib: int = ALLOWANCE_M
                           f"lock free): {e}") from e
     runner.limit_cpu_threads(2)
     log(f"[gpu_entry] {name}: GPU {g} (entry {need} MiB free = allowance {allowance_mib} + headroom "
-        f"{headroom_mib}; measured peak {MEASURED_PEAK_MIB} MiB × {GROWTH_FACTOR})")
+        f"{headroom_mib}; measured peak {MEASURED_PEAK_MIB} MiB (training {TRAINING_PEAK_MIB}, prediction "
+        f"{PREDICTION_PEAK_MIB}) × {GROWTH_FACTOR})")
     return int(g)

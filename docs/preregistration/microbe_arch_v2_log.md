@@ -696,3 +696,60 @@ experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is st
   6 × (17 × 161.1 + 48.5) CPU-s = 4.65 CPU-h, main fits per family per fold 18.78 / 19 = 0.99 CPU-h; `lodo` family
   P ≈ 19 × (4.65 + 0.99) ≈ 107 CPU-h, P + G ≈ 126 CPU-h, against the stamped 12 CPU-h per track (§3.3).
 - No gate outcome is stated. No slot-#8 arm is started. No GPU is held. No git commit.
+
+### E31 — `xgb_clr_stack` finished on `lodo` (P and G); V-7 list complete on family P; V-8 arithmetic (logged 2026-11-13 19:15 UTC; the run ended 2026-11-13 00:12 UTC, the previous session had ended before it)
+
+- **Shards:** PIDs 3383270–3383275 (E30), every rc 0 at 2026-11-13T00:11:56Z (wall 1 h 59 min 39 s); 1-minute
+  load 26.63 at launch, 19.13 at the end. 19 fold files, one code state (`niche.py` 32d01a52…0f07c, `archv2.py`
+  a92bbf55…93ce, runner 94ac5fa2…98d66), 1 thread, 6 process ids. CPU time summed over the shards **9.64 CPU-h**
+  (per fold 0.43–0.57; no `CPU_BUDGET_H` entry, no cap applied). Watchdog (12 h): "already ended; nothing done"
+  at 10:12:17Z. No restart, no setting change. Wall time was below the E30 estimate (~5 h): the per-fit cost of a
+  ~500-feature XGB is about 12 CPU-s at one thread, below the 25–40 CPU-s assumed by feature scaling.
+- **Merge-and-score, once, 00:11:56–00:12:41Z, rc 0** (`logs/archv2_merge_xgb_clr_stack_PG.log`). Development
+  LODO, 19 folds, pooled R², experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`, seeds 0–2:
+
+  | Model | Family | Mean R² | Per target | Registry rows (first .. last, 48) | Table sha256 |
+  |---|---|---|---|---|---|
+  | `xgb_clr_stack` | P | 0.2930 | log_tn 0.074, log_tp 0.289, log_doc 0.258, log_no3 0.209, log_sc 0.749, log_turb 0.148, do 0.415, log_chla 0.201 | `05cc0ff25881` .. `571fd7638fc9` | da9ffed27a239603ae67de9bbebe8bef57bc1afdc1d569a93ea52e5f0d4aaa23 |
+  | `xgb_clr_stack` | G | 0.3572 | ph 0.536, log_cl 0.192, log_so4 0.212, log_ca 0.386, log_dic 0.766, do_sat 0.201, log_nh4 0.338, log_uv254 0.226 | `edf72d99cf50` .. `bf17c13a44b2` | e1daefb3238e77cbaad0a4f3117ea82f9aa8a548a93ed3f4f4685179604b1737 |
+
+- Reading, no gate statement: on P the stacking twin (0.293) is above `xgb_clr` (0.289) and below the V4 tables;
+  on G it is the highest G table so far (0.357 against `tabpfn_clr` 0.353). Paired comparisons are not computed.
+- **V-7 list on family P: every item now has a table and registry rows on `lodo`.** The message "gate
+  prerequisites complete" with the row ids per model and the §6 rows counted goes to the lead with this entry.
+  M3 states no gate outcome.
+- **V-8 arithmetic projection of `xgb_v4mr_stack` on `lodo` (no new timing run).** Inputs: E23 timing record
+  (`xgb_v4mr` 161.1 CPU-s per target, 48.5 per call, one thread); measured `xgb_v4mr` P 18.78 CPU-h = 0.988 CPU-h
+  per fold for 24 fits (148 CPU-s per fit); measured `xgb_clr_stack` 9.64 CPU-h = 0.507 CPU-h per fold for
+  102 auxiliary + 48 main fits (12.2 CPU-s per fit). Per outer fold D3b needs 6 auxiliary `xgb_v4mr` calls × 17
+  master targets (5 inner domain-grouped folds + 1 refit; the inner calls use ~80% of the training rows, so this
+  over-counts by at most about 15%) plus 24 main fits per family: auxiliary 4.19 CPU-h (measured per-fit cost) to
+  4.65 CPU-h (timing record), main 0.99 CPU-h per family. **Family P: 19 × (4.19–4.65 + 0.99) = 98–107 CPU-h.
+  P + G: 117–126 CPU-h.** Cross-check from the measured twin: the per-fit cost ratio `xgb_v4mr` : `xgb_clr` is
+  148 : 12.2 ≈ 12, and 12 × 9.64 ≈ 117 CPU-h for P + G, consistent. Stamped D3b figure: 12 CPU-h per track
+  (amendment §3.3; `CPU_BUDGET_H["xgb_v4mr_stack"] = 12.0`): the projection is about 8–9 times it for P alone,
+  and the merge would refuse to score. D3b is not started; its figure is the lead's to rule on (V-8).
+- Machine at this entry: load 13.5 (1 min), 158 GB free; no M3 process alive; no GPU held. No slot-#8 arm
+  started, no gate row written, no git commit. Registry: 4,608 M3 rows (96 added since E29), last
+  `d152dc9e9e57` 2026-11-13T00:12:39Z; 0 rows of `microbe/d1_gate_evaluation`.
+
+### E32 — the lead's D1-gate row received: FAIL on both conditions; D2 not run; slot #8 = D3b, NOT started (logged 2026-11-13 19:40 UTC)
+
+- Registry row `0dd1bce4203f`, experiment `microbe/d1_gate_evaluation`, 2026-11-13T19:13:29Z, `extra.written_by`
+  = "lead", `extra.evaluated_once` = true. Condition 1: mean 0.1857 against 0.294 (shortfall 0.1083), fail.
+  Condition 2: 0 of 8 targets at ≥ +0.03 over the strongest simple baseline (required 2); every delta negative,
+  −0.095 (log_tn) to −0.248 (log_sc), fail. A0 and `xgb_nichez_context` excluded from the baseline pool as
+  NicheInvert-derived; `xgb_clr_stack` computed both ways, identical. Consequence recorded by the lead: D2 is not
+  run, the stop is reported, slot #8 becomes D3b `xgb_v4mr_stack`. Verified by M3 on the parsed `experiment`
+  field: exactly one row of that experiment exists.
+- **Observation, for the record (no action by M3):** the row carries no `extra.d1_gate` = "pass" | "fail" key.
+  `archv2.require_d1_gate_row` (the `--slot8-row` guard agreed in E5) refuses a row without it, so as it stands no
+  slot-#8 arm can be launched through the runner from this row. Moot if D3b is reported as not run.
+- D3b is **not started** (lead instruction of 2026-11-13; V-8: its CPU figure is a separate ruling). The budget
+  analysis of E31 was expanded and sent to the lead with this entry: as specified, family P 98–107 CPU-h against
+  12 CPU-h stamped; the measured D3a alone (18.78 CPU-h for P) already exceeds the D3b figure, so no reduction of
+  the stacking part fits the budget while remaining the pre-registered arm. M3's recommendation: do not run D3b;
+  report slot #8 as not run under §11.2 / OQ12 with the arithmetic. The decision is the lead's.
+- Released by the gate row and waiting for the lead's go (no new fit before it): `niche_s_tax`, the family-G
+  comparators, `xgb_v4mr` G (V-5 freeze ends with its merge), `xgb_v4clr_3000` G (V-10), the GEO power file (once),
+  the G10 choice row. No GPU is held. No git commit.

@@ -45,6 +45,35 @@ SEEDS = TM.SEEDS
 #: sets this itself and records it, so the sealed file depends on the code and the data, not on who launched it.
 PINNED_THREADS = C.N_THREADS  # 6
 
+#: Which tracks carry a claim. A failure in a PRIMARY track aborts the look — its result is the thing the look
+#: exists to produce. A failure in a SECONDARY, descriptive track is **contained**: it is recorded as a skip in the
+#: output and the look proceeds and reports the others (lead ruling 2026-11-13, condition (a)). A metric that
+#: carries no claim must not be able to destroy a look that both claim-bearing tracks were ready for.
+PRIMARY_TRACKS = ("main", "transfer")
+SECONDARY_TRACKS = ("numeric",)
+
+
+def contained(track: str, what: str, fn, res: dict):
+    """Run one step of a SECONDARY track. Returns (ok, value).
+
+    ``Exception`` is contained and recorded; ``BaseException`` that is not an ``Exception`` — a KeyboardInterrupt or
+    a SystemExit — is **not**, because an interrupt is not a defect in the track and must still spend/stop the look.
+    """
+    if track in PRIMARY_TRACKS:
+        raise AssertionError(f"{track} is a primary track: its failures must abort the look, never be contained")
+    try:
+        return True, fn()
+    except Exception as e:                                        # noqa: BLE001 — contained on purpose
+        import traceback
+
+        rec = {"status": "failed", "track": track, "step": what, "error": f"{type(e).__name__}: {e}",
+               "traceback_tail": traceback.format_exc().strip().splitlines()[-1],
+               "contained": ("a secondary descriptive track may not abort a primary track "
+                             "(lead ruling 2026-11-13, condition (a))")}
+        res.setdefault("secondary_track_failures", {})[f"{track}/{what}"] = rec
+        return False, rec
+
+
 #: Pre-registered comparator family of six, per track. The strongest simple baseline of each track was fixed on
 #: validation: main track = location kNN (protocol §8, phase-1 validation); transfer track = logistic-on-geography
 #: (the within-ecoregion metric's choice, lead-confirmed 2026-11-12).
@@ -192,6 +221,15 @@ def numeric_predictions(u: pd.DataFrame, blocks: dict, *, fit_roles, eval_role: 
     jja = u["date"].dt.month.isin([7, 8]).to_numpy() & u["temp_field_degc"].notna().to_numpy()
     fm = u["role"].isin(list(fit_roles)).to_numpy() & jja
     em = (u["role"] == eval_role).to_numpy() & jja
+    counts = {"fit_rows": int(fm.sum()), "eval_rows": int(em.sum()),
+              "eval_cycle_rows": int((u["role"] == eval_role).sum()),
+              "mask": "role == eval_role AND month in (7, 8) AND temp_field_degc present"}
+    if counts["eval_rows"] == 0 or counts["fit_rows"] == 0:
+        # Declared skip, not an exception: on the test cycle this mask selects no row, which is a stated fact in
+        # the freeze rather than something discovered mid-look (lead ruling 2026-11-13, conditions (a) and (b)).
+        return pd.DataFrame(), {"status": "skipped", "reason": "the numeric mask selects no row on this cycle",
+                                "counts": counts, "cqr_margin_c": None,
+                                "effect": "the numeric track is reported as skipped; no primary track is affected"}
     yt = u.loc[fm, "temp_field_degc"].to_numpy(float)
 
     def qfit(Xa, ya, Xb):
@@ -220,7 +258,8 @@ def numeric_predictions(u: pd.DataFrame, blocks: dict, *, fit_roles, eval_role: 
                           "n_qgbm_hi": np.maximum(q[0.95], q[0.5]), "n_msst_c": ev["msst_c"].to_numpy(float),
                           "n_mast_c": ev["mast_c"].to_numpy(float), "n_airwater_c": aw,
                           "n_eco_mean_c": eco_mean.to_numpy(float)})
-    return frame, {"cqr_margin_c": margin, "n_cal": int(np.isfinite(lo_oof).sum()), "fit_n": int(fm.sum()),
+    return frame, {"status": "scored", "counts": counts,
+                   "cqr_margin_c": margin, "n_cal": int(np.isfinite(lo_oof).sum()), "fit_n": int(fm.sum()),
                    "eval_n": int(em.sum()),
                    "oof_uncalibrated_coverage": float(np.nanmean(((lo_oof <= yt) & (yt <= hi_oof))[np.isfinite(lo_oof)]))}
 
@@ -351,8 +390,9 @@ def score_numeric(pred: pd.DataFrame, margin: float) -> dict:
     from sentinel.eval import bootstrap as B
 
     d = pred[pred["track"] == "numeric"].reset_index(drop=True)
-    if not len(d):
-        return {"n": 0}
+    if not len(d) or margin is None:
+        return {"n": 0, "status": "skipped",
+                "reason": "no numeric row was sealed for this cycle (declared skip; see numeric_diag)"}
     y = d["y_temp_c"].to_numpy(float)
     g = d["huc4"].to_numpy()
     out = {"n": int(len(d)), "cqr_margin_c": margin, "models": {}}
@@ -418,12 +458,21 @@ def run(mode: str, split: dict, sha: str) -> dict:
                                                            fit_predict=fit_predict_deterministic)
         tr = tr.assign(track="transfer", newloc=False,
                        huc8=lambda f: f["visit_id"].map(dict(zip(u["visit_id"], u["huc8"].astype(str)))))
-        num, res["numeric_diag"] = numeric_predictions(u, blocks, fit_roles=fit_roles, eval_role=eval_role)
-        margin = res["numeric_diag"]["cqr_margin_c"]
-        cols = sorted(set(main.columns) | set(tr.columns) | set(num.columns))
-        pred = pd.concat([main.reindex(columns=cols), tr.reindex(columns=cols), num.reindex(columns=cols)],
-                         ignore_index=True)
+        ok, got = contained("numeric", "predictions", lambda: numeric_predictions(
+            u, blocks, fit_roles=fit_roles, eval_role=eval_role), res)
+        if ok:
+            num, res["numeric_diag"] = got
+        else:
+            num, res["numeric_diag"] = pd.DataFrame(), got
+        margin = (res["numeric_diag"] or {}).get("cqr_margin_c")
+        frames = [main, tr] + ([num] if len(num) else [])
+        for name, f in (("main", main), ("transfer", tr)):        # a primary track must never be empty
+            if not len(f):
+                raise RuntimeError(f"primary track {name} produced no row")
+        cols = sorted(set().union(*(set(f.columns) for f in frames)))
+        pred = pd.concat([f.reindex(columns=cols) for f in frames], ignore_index=True)
         res["sealed_rows"] = {"main": int(len(main)), "transfer": int(len(tr)), "numeric": int(len(num))}
+        res["tracks_sealed"] = sorted(pred["track"].unique())
         if mode == "test":
             res["seal"] = G.seal(sha, pred)                      # sealed BEFORE any scoring row
         else:
@@ -439,7 +488,8 @@ def run(mode: str, split: dict, sha: str) -> dict:
                      plan_ref=C.PLAN_REF, artifacts_dir=str(out_dir)):
         res["main"] = score_main(pred, mode=mode, split_sha=sha, manifests=manifests)
         res["transfer"] = score_transfer(pred, mode=mode, split_sha=sha, manifests=manifests)
-        res["numeric"] = score_numeric(pred, margin)
+        ok, got = contained("numeric", "scoring", lambda: score_numeric(pred, margin), res)
+        res["numeric"] = got if ok else {"n": 0, **got}
     main_primary = next(k for k in res["main"]["sets"] if k.endswith("newloc"))
     main_dec = res["main"]["sets"][main_primary]["decision"]
     tr_dec = res["transfer"]["decision"]                 # the WITHIN-ecoregion decision, never the pooled one
@@ -456,6 +506,19 @@ def run(mode: str, split: dict, sha: str) -> dict:
                          "is significantly better than the challenger on that track's PRIMARY metric; the app label "
                          "is 'negative' if either track is. The transfer verdict comes from the within-ecoregion "
                          "decision (lead ruling 1); the pooled decision is reported beside it and decides nothing.")
+    res["secondary_tracks"] = {
+        "policy": ("no secondary, descriptive track may abort a primary track (lead ruling 2026-11-13): a failure "
+                   "or an empty evaluation set is contained to that track, recorded here, and the look proceeds"),
+        "numeric": ((res.get("numeric_diag") or {}).get("status")          # how the predictions step ended
+                    or (res.get("numeric") or {}).get("status")            # else how the scoring step ended
+                    or "scored"),
+        "failures": res.get("secondary_track_failures", {})}
+    res["first_look_note"] = ("The first authorised look of D7 aborted before the seal on a defect in a secondary "
+                              "descriptive track, produced no result of any kind, and the reported result comes "
+                              "from the second look. Spent look: claim row e522eacac72d, abort row fb05a7371d68, "
+                              "FREEZE b5fac9e07f36675579fda3382bb372508ee21e2e20ac5256a81b9b23a24f896f; "
+                              "re-authorisation: downstream_troutrefuge_relook_ruling_01.md "
+                              "(cd491a5ff1c1be285803bd1a34667f4094b7aad60cefee2ea44348b6600dbf95), row 82820001ef7e.")
     res["wall_seconds"] = round(time.time() - t0, 1)
     res["threads"] = PINNED_THREADS
     C.write_json(out_dir / "results.json", res)

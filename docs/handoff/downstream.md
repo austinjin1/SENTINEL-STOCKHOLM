@@ -309,3 +309,28 @@ Supersedes the candidate hashes and the "NOT byte-identical" bullet of the 18:30
   pre-review runs produced — none of D7-1 to D7-3 moves a number), all 426 AUROC leaves and every other result value
   identical, only wall seconds differ. Dry-run label `competitive` on both tracks.
 - Next: the lead sends the same reviewer back for the scoped re-review; the look follows only if that passes.
+
+## 2026-11-13 (14:11 EST): D7 first look SPENT on an abort; containment built, awaiting the scoped review
+- **The look is spent.** FREEZE `b5fac9e07f366755…` (row `6054bb550d40`), claim `e522eacac72d`, abort
+  `fb05a7371d68`. Failure: empty evaluation frame in the secondary numeric track, **after** the test rows were read
+  and **before** the seal. Nothing sealed, nothing scored, two D7 test rows only, look folder = `TEST_LOOK.json` +
+  `ABORTED.json`. **No information about either occupancy track exists.**
+- **One re-look authorised:** `docs/preregistration/downstream_troutrefuge_relook_ruling_01.md`
+  (`cd491a5ff1c1be28…`, row `82820001ef7e`). It is the only re-authorisation D7 gets this round: a second abort ends
+  the track. The ruling's general rule: a spent look may be re-authorised only when it is demonstrated — not
+  asserted — that no outcome information was produced.
+- **Sentence that must travel with every D7 number, in the row and in every write-up:** *the first authorised look
+  of D7 aborted before the seal on a defect in a secondary descriptive track, produced no result of any kind, and
+  the reported result comes from the second look.* It is emitted in `results.json` as `first_look_note`.
+- **Containment (condition (a)) is built:** `PRIMARY_TRACKS = ("main", "transfer")`, `SECONDARY_TRACKS =
+  ("numeric",)`, and `troutrefuge_test.contained(...)` records a secondary failure and lets the look proceed while
+  **refusing to be applied to a primary track**; interrupts are not contained. Empty numeric fit/eval sets are a
+  declared skip with counts. D7 tests 70 → **79** (all pass).
+- **Authorised counts (condition (b)), declared before the look:** the numeric mask selects 2,019 train, 884
+  validation and **0 test** rows — because **no NRSA 2023-24 first visit in this extract carries a field water
+  temperature** (1,660 first visits, 899 sampled Jul–Aug, 0 with a temperature). The numeric track is expected to
+  report `skipped`; both occupancy tracks are unaffected. Script: scratchpad `d7/numeric_mask_counts.py` (counts
+  only; no value read or printed).
+- **Nothing else has moved:** no new candidate, no new freeze, no dry run since the fix. Next per the ruling:
+  independent review scoped to the containment change and the skip path → then a new candidate (pins first, record
+  last) → then the lead's new FREEZE recording the spent look by row id → then the one re-look.

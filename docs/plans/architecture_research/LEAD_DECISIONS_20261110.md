@@ -1652,3 +1652,73 @@ event-driven all day, losing the watcher silently lost the rotation. Two fixes a
 the same action that reads chunk state, and the watcher now tests for *fewer than four chunks alive* rather than
 for a done-line that will never come. Raised to four chunks, since the premise behind my earlier hold-at-two had
 gone: load was 10 of 48 and the remaining units are the cheap families.
+
+## part 17 — 2026-11-13 14:15 EST: a pre-declared gate fails cleanly, a look is re-authorised, and a round's record closes
+
+Header from `date` in the same command.
+
+### 17.1 Row ids
+
+| row | what |
+|---|---|
+| `2db7ae265b5f` | SENTINEL-Hydro entry 4 stamped — the architecture round's full record |
+| **`0dd1bce4203f`** | **SENTINEL-Microbe D1 gate, evaluated once: FAIL on both conditions** |
+| `82820001ef7e` | AEGIS-TroutRefuge re-look ruling after the spent look |
+| `6054bb550d40` | the D7 FREEZE that authorised the spent look |
+
+### 17.2 The D1 gate fails, and it fails in the strongest possible form
+
+Condition 1: mean development-LODO R² of NicheInvert-S over the eight primary targets is **0.1857** against a
+threshold of **0.294**, short by more than a third of the threshold. Condition 2: on **zero** of the eight targets
+does it beat the strongest simple baseline by the required +0.03 — **every one of the eight deltas is negative**,
+from −0.095 to −0.248.
+
+One ambiguity in the comparator set was resolved by computing it both ways rather than by choosing: `xgb_clr_stack`
+is listed "only if D3b runs" and D3b has not run as a slot, though its twin was fitted as a prerequisite. Including
+and excluding it give identical results on every target. NicheInvert-derived models were excluded as the rule
+requires.
+
+**Consequence: D2 is not run, the stop is reported, and slot #8 becomes D3b.** The gate has then routed the
+workstream into an arm it cannot afford: D3b projects to **98–107 CPU-h for family P alone against a stamped 12
+CPU-h per track**, eight to nine times the figure, with the runner's own merge refusing to score it. I have asked
+for the derivation of the gap, what a reduced D3b would stop being able to claim, and a recommendation that
+explicitly includes **reporting slot #8 as not run** — which §11 contemplates. I would rather report an arm as
+unaffordable with the arithmetic than quietly shrink it until it fits.
+
+The workstream reported D1's number as a negative before the evaluation and stated no outcome even when the
+direction was obvious. The plan's own prior was P(condition 1) ≈ 0.45.
+
+### 17.3 The D7 look was spent by an abort, and one re-look is authorised on a demonstrable condition
+
+A quantile model in the **secondary, descriptive** numeric track was handed an empty evaluation frame and refused
+it; the look died before the seal. I verified independently that **no outcome information exists** — exactly two
+test rows by the guard's own count, no sealed artefact, no metric or scoring row, and an abort record carrying no
+decimal number anywhere.
+
+**The rule, written so it cannot become a habit: a spent look may be re-authorised only when it is demonstrated —
+not asserted — that no outcome information was produced.** "We did not like the answer" can never satisfy it,
+because where there is an answer it fails at the first clause. That is the whole distinction from the calls held
+firm on this round, where a result existed and the temptation was to set it aside.
+
+The fix is **containment**: no secondary descriptive track may ever abort a primary one. And the authorised count
+settled the matter at its root — **zero** of 1,660 test-cycle first visits carry a field water temperature, so the
+numeric track cannot be scored on that cycle at all, by any choice of window. That is now a declared fact in the
+new freeze rather than a discovery during a run.
+
+### 17.4 Two chains stopped silently, and the two mechanisms were different
+
+SENTINEL-Orbit's comparator campaign sat idle **twelve and a half hours** after its first stage finished cleanly.
+The workstream refused the explanation I offered it — a lapsed watcher — and established the real one: it had
+launched the stage with `nohup … &` inside a foreground call, detaching it from the harness so **no completion
+notification was ever created**. Same failure shape as SENTINEL-Biota's two-hour gap the night before, opposite
+cause: one lost a notification, the other never made one. Its remedy is better than the one I asked for — the
+remaining stages now run in a single chained process, so advancement cannot depend on an event at all.
+
+### 17.5 Entry 4, and a check each workstream learned from the other
+
+I read entry 4 in full and returned it: §9 reported the stacks as run while a surviving drafting note in the same
+section said they had not. The workstream then found a **second** forward-looking sentence I had not flagged, and
+added a pattern pass for such wording to its pre-send checks. Its verification had been numbers-against-registry —
+precisely the check SENTINEL-Lite widened the night before — and a document can be perfectly sourced and still
+contradict itself. Both checks now exist in this campaign because each workstream found the gap the other's method
+left.

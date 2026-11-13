@@ -349,3 +349,45 @@ evidence = registry timestamps + prereg snapshot + tar.gz archive of hashed file
   if the environment disagrees. Two 4-thread dry runs were byte-identical to each other but differed from a 6-thread
   run by ≤ 1e-13 in one column — no result moves, and the sealed file should depend on the code and the data, not on
   who launched it.
+- **The first authorised look was spent on an abort (2026-11-13 05:38–05:50 UTC), and one re-look is authorised.**
+  FREEZE `b5fac9e07f366755…` (row `6054bb550d40`); claim row `e522eacac72d`, abort row `fb05a7371d68`. The run
+  failed in `troutrefuge_test.numeric_predictions`: a quantile LightGBM was handed an **empty evaluation frame**
+  (`ValueError: Input data must be 2 dimensional and non empty`). It failed **after the test rows were read and
+  before the seal**, so nothing was sealed and nothing was scored: the look folder held only `TEST_LOOK.json` and
+  `ABORTED.json`, the registry held exactly two D7 test rows (claim, abort), and the abort record carries a reason,
+  a pid and a timestamp with no number in it. **The spent look produced no information of any kind about either
+  occupancy track.** Re-authorisation: `docs/preregistration/downstream_troutrefuge_relook_ruling_01.md`
+  (sha256 `cd491a5ff1c1be285803bd1a34667f4094b7aad60cefee2ea44348b6600dbf95`, 0444, row `82820001ef7e`), which also
+  sets the general rule — a spent look may be re-authorised only when it is **demonstrated, not asserted**, that no
+  outcome information was produced — and limits D7 to this one re-authorisation.
+  **Sentence that travels with every D7 number, in the row and in every write-up:** *the first authorised look of D7
+  aborted before the seal on a defect in a secondary descriptive track, produced no result of any kind, and the
+  reported result comes from the second look.*
+- **Containment, and the authorised counts (2026-11-13 19:11 UTC; before the second look; no candidate regenerated
+  yet).** The fix is containment, not a guard on one mask (ruling condition (a)): **no secondary, descriptive track
+  may ever abort a primary track.** `troutrefuge_test.PRIMARY_TRACKS = ("main", "transfer")` and
+  `SECONDARY_TRACKS = ("numeric",)`; every step of a secondary track runs through `troutrefuge_test.contained`,
+  which records a failure in the output and lets the look proceed, and which **refuses outright to be applied to a
+  primary track**. `Exception` is contained; `KeyboardInterrupt` and `SystemExit` are not, because an interrupt is
+  not a defect in a track and must still stop the look. A primary track that produces no row is an error, as before.
+  An empty numeric evaluation (or fitting) set is now a **declared skip** carrying its counts, not an exception, and
+  `score_numeric` returns the same skip when no numeric row was sealed. The results file states the policy, the
+  numeric track's status and any contained failure.
+  **Authorised counts of the numeric mask (counts of protected rows are permitted, values never; the mask is
+  `role AND month in (7, 8) AND temp_field_degc present`):**
+
+  | cycle | first visits | with field water temperature | sampled Jul–Aug | mask selects |
+  |---|---|---|---|---|
+  | train (0809 + 1314) | 3,813 | 3,763 | 2,048 | 2,019 |
+  | validation (1819) | 1,594 | 1,585 | 889 | 884 |
+  | **test (2324)** | **1,660** | **0** | 899 | **0** |
+
+  **Declared before the second look: the numeric track cannot be scored on the test cycle at all.** The cause is not
+  seasonal — 899 test-cycle first visits were sampled in July or August — but that **no NRSA 2023-24 first visit in
+  this extract carries a field water temperature**. No choice of month window changes it. The numeric track
+  (secondary, descriptive, never in `claim_met` or H-G4) is therefore expected to report `skipped` with these
+  counts, and both occupancy tracks are unaffected.
+  Tests: `tests/test_downstream_troutrefuge_decide.py` grows to 25 (D7 total 79), adding the containment rule
+  (a primary track may not be contained), a contained failure in each of the numeric track's two steps, an
+  interrupt that is *not* contained, the declared skip with its counts, a failing primary track that still aborts,
+  an empty primary track refused, and the spent-look sentence travelling in the results file.
