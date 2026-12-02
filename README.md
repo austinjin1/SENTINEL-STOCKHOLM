@@ -1,3 +1,15 @@
+> **⚠️ Retracted — do not cite.** Everything on this branch is SENTINEL v1: this README, the paper,
+> `results/` and `demo/`. The v1 results were retracted after a 2026-10-21 integrity review found most
+> v1 headline results invalid. Problems included an early-warning detector that failed a placebo test,
+> results attributed to the wrong models, synthetic or circular data presented as real, and incorrect
+> references. The retraction covers the AquaSSM "median 29-day early warning at 4.6% held-out FPR" and
+> every model and fusion figure below.
+>
+> SENTINEL is being rebuilt as v2 on branch
+> [`v2-rebuild`](https://github.com/austinjin1/SENTINEL-STOCKHOLM/tree/v2-rebuild). The v1 code is
+> archived there in [`legacy/`](https://github.com/austinjin1/SENTINEL-STOCKHOLM/blob/v2-rebuild/legacy/README.md),
+> whose README explains the retraction.
+
 # SENTINEL
 
 **Scalable Environmental Network for Temporal Intelligence and Ecological Learning**
