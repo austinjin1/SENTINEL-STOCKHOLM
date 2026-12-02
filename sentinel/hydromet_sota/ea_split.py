@@ -239,7 +239,44 @@ def min_groups(n_by_group: dict) -> dict:
     tot, sq = sum(n), sum(v * v for v in n)
     g_eff = (tot * tot / sq) if sq else 0.0
     ok = len(n) >= G_MIN and g_eff >= G_EFF_MIN
-    return {"n_stations": tot, "G": len(n), "G_eff": round(g_eff, 2), "status": "claim" if ok else "descriptive"}
+    return {"n_stations": tot, "G": len(n), "G_eff": round(g_eff, 2), "status": "claim" if ok else "descriptive",
+            "G_min": G_MIN, "G_eff_min": G_EFF_MIN, "below_power_minimum": not ok,
+            "disclosure": (f"G {len(n)}, G_eff {g_eff:.2f} against the minimum G >= {G_MIN} and G_eff >= {G_EFF_MIN}: "
+                           + ("below the power minimum; direction only (lead ruling E-1)" if not ok else
+                              "meets the minimum on this count; the realised figure inside the look decides"))}
+
+
+# E-1 names ONE cell that decides nothing at all (the fine-tuned go/no-go cell, G_eff ~ 3.1). The boundary below
+# generalises that to every cell at or under half the minimum: a cell at G_eff 4.1 is no more informative than one at
+# 3.1. The generalisation is the lead's, approved 2026-11-13 and recorded in hydromet_ea_protocol.md's change log; it
+# is a floor on READING (below it, nothing is read, not even a direction) and never a bar that anything must clear.
+G_EFF_NO_READING = G_EFF_MIN / 2.0
+
+
+def gate_g_d1b(cell: dict, point_estimate_better: bool) -> dict:
+    """The G-D1b go/no-go outcome for one cell, as ruled in E-1 (`hydromet_ea_lead_rulings_01.md`, registry row
+    `c54aa0c085a0`).
+
+    The outcome is computed here so that the mandated wording cannot be forgotten at write-up time: a cell below the
+    power minimum is read **direction only** — the point estimate decides and the interval carries no weight — and the
+    gate can only **block**. It never licenses a claim and never contributes to a label. ``cell`` is a
+    :func:`min_groups` result; a cell whose G_eff is far below the minimum (the fine-tuned cell at ~3.1) decides
+    nothing at all, not even direction, which this function reports rather than deciding."""
+    c = dict(cell)
+    below = bool(c.get("below_power_minimum", c.get("status") != "claim"))
+    decides_nothing = float(c.get("G_eff", 0.0)) < G_EFF_NO_READING
+    if decides_nothing:
+        outcome = "no_reading"
+    else:
+        outcome = "proceed" if point_estimate_better else "blocked"
+    return {"gate": "G-D1b", "ruling": "hydromet_ea_lead_rulings_01.md E-1", "registry_row": "c54aa0c085a0",
+            "cell": c, "point_estimate_better": bool(point_estimate_better), "direction_only": below,
+            "interval_weight": "none (the interval is reported and carries no weight in the decision)",
+            "outcome": outcome,
+            "licenses": "nothing: the gate can only block; passing it is never evidence of anything and earns no label",
+            "disclosure": (c.get("disclosure", "") + ("; this cell decides nothing at all, not even direction, and "
+                                                      "whether the arm proceeds is the lead's decision in writing"
+                                                      if decides_nothing else ""))}
 
 
 # ---- M1's draw (docs/preregistration/sonde_ea_split.json; ea_england_allocation.md, decision of 2026-11-09) ----

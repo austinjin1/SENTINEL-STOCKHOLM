@@ -56,6 +56,9 @@ ARMS = {
     "A3": dict(net="anchor", use_context=False),
     "A4": dict(net="anchor", targets=tuple(L.ORIG), reduced=True),
     "A5": dict(net="anchor", attention=False),
+    # round 3 (entry 21, 2026-11-13): A3's change as a counted configuration, with KD weight 0 under
+    # branch 1 of entry 17 (the KD term moved no target by more than a half-width on either twin).
+    "context_free": dict(net="anchor", use_context=False, kd_weight=0.0),
     "anchor_set": dict(net="set", batch=64, kd_weight=0.0, aug=False),
     "P3a_densenet": dict(net="densenet", parity=False, epochs=80, kd_weight=0.0, delta_reg=0.0),
     "P3b_densenet_parity": dict(net="densenet", parity=True, epochs=80, delta_reg=0.0),

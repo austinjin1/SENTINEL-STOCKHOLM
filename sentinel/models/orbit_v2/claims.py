@@ -67,6 +67,7 @@ def desc_col(name: str) -> str:
 
 
 DESCRIPTIVE_BLOCK = "descriptive (amendment §6.4; not a claim comparator, never in a Holm family)"
+DESC_MIN_ROWS, DESC_MIN_BLOCKS = 20, 5      # the same floor `descriptive` uses: below it, counts only
 if set(LK.DESCRIPTIVE_MODELS) & {*BASE_COMPARATORS, *TRACK_N_COMPARATORS}:   # the two blocks never overlap
     raise ClaimError("a §6.4 descriptive comparator is listed as a claim comparator")
 
@@ -79,11 +80,15 @@ def descriptive_comparators(tab: pd.DataFrame, target: str, names=LK.DESCRIPTIVE
     g = endpoint_rows(tab, target, stratum)
     cols = [desc_col(n) for n in names if desc_col(n) in g.columns
             and np.isfinite(g[desc_col(n)].to_numpy(float)).any()]
-    if not len(g) or not cols:
+    n_blocks = int(pd.Series(g["block"]).nunique()) if len(g) else 0
+    if not len(g) or not cols or len(g) < DESC_MIN_ROWS or n_blocks < DESC_MIN_BLOCKS:
+        note = ("no descriptive comparator in the sealed table" if not cols or not len(g) else
+                f"counts only (too few rows or blocks: {len(g)} rows, {n_blocks} blocks)")
         return pd.DataFrame([{"target": target, "stratum": stratum, "block": DESCRIPTIVE_BLOCK, "model": None,
-                              "n": int(len(g)), "note": "no descriptive comparator in the sealed table"}])
+                              "n": int(len(g)), "n_blocks": n_blocks, "note": note}])
     y, blocks = g["y"].to_numpy(float), g["block"].to_numpy()
-    sc, ok = E.score_models(y, {c: g[c].to_numpy(float) for c in cols}, blocks, n_boot=n_boot, seed=seed)
+    sc, ok = E.score_models(y, {c: g[c].to_numpy(float) for c in cols}, blocks, compare=(), n_boot=n_boot,
+                            seed=seed)        # §6.4 block: a descriptive column never empties another model's rows
     return sc.assign(target=target, stratum=stratum, block=DESCRIPTIVE_BLOCK, n=int(len(g)),
                      n_common=int(ok.sum()), claim_comparator=False, in_holm_family=False)
 
@@ -299,7 +304,8 @@ def descriptive(g: pd.DataFrame, models, *, n_boot: int = N_BOOT, seed: int = SE
         if base["n"] < min_rows or base["n_blocks"] < min_blocks or not cols:
             rows.append({**base, "model": None, "note": "counts only (too few rows or blocks)"})
             continue
-        sc, ok = E.score_models(y[m], {c: g[c].to_numpy(float)[m] for c in cols}, blocks[m], n_boot=n_boot, seed=seed)
+        sc, ok = E.score_models(y[m], {c: g[c].to_numpy(float)[m] for c in cols}, blocks[m], compare=(),
+                                n_boot=n_boot, seed=seed)       # descriptive: each model on the rows it predicts
         rows += [{**base, **r, "n_common": int(ok.sum())} for r in sc.to_dict("records")]
     return pd.DataFrame(rows)
 

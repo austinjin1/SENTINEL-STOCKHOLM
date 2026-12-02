@@ -199,4 +199,38 @@ def load_us_common(roles=("train", "val"), blocks=("train", "val"), *, log=print
     data.static = static
     data.info["static_schema"] = "T-E common (RiverATLAS COMMON_STATIC)"
     data.info["us_common_snap"] = snap_info
+    _write_snap_counts(snap_info)
     return data
+
+
+SNAP_COUNTS_FILE = "te_us_common_snap_counts.json"
+
+
+def _write_snap_counts(snap_info: dict) -> None:
+    """Drop counts of the reach-distance rule to disk on every load, so that a T-E write-up cannot be assembled
+    without them (lead ruling E-4: the counts go in **every** T-E write-up, not only the registry)."""
+    import datetime as _dt
+    import json as _json
+
+    from ..hydromet_sota import runner as _SR
+
+    try:
+        p = _SR.ROOT / SNAP_COUNTS_FILE
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(_json.dumps({**snap_info, "written_utc": _dt.datetime.now(_dt.timezone.utc).isoformat(
+            timespec="seconds")}, indent=1))
+    except Exception:          # a disclosure file must never break a load; the counts stay in data.info either way
+        pass
+
+
+def snap_table(snap_info: dict):
+    """One-row table of the reach-distance drop counts, for pasting into a T-E write-up (ruling E-4)."""
+    import pandas as _pd
+
+    s = dict(snap_info)
+    return _pd.DataFrame([{ "rule": s.get("rule"), "max_snap_m": s.get("max_snap_m"),
+                            "roles": ",".join(s.get("roles", [])), "sites_before": s.get("n_sites_before"),
+                            "sites_kept": s.get("n_sites_kept"), "sites_dropped": s.get("n_sites_dropped"),
+                            "dropped_1km_to_5km": s.get("n_1km_to_5km"),
+                            "dropped_no_reach_within_5km": s.get("n_no_reach_within_5km"),
+                            "disclose": "state these counts in every T-E write-up (lead ruling E-4)"}])

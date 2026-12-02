@@ -165,9 +165,12 @@ def predict_cells(cells: dict, df, pix, *, ckpts, fitted, comparators, blend_wit
     from sentinel.models.orbit.satwq import mixture_quantiles
 
     pred_dir.mkdir(parents=True, exist_ok=True)
-    summary, ev_status = {}, {}
+    summary, ev_status, skipped = {}, {}, {}
     for cell_name, sel in cells.items():
-        if sel.sum() == 0:
+        if sel.sum() == 0:          # R-06: an empty cell is a declared skip recorded in the output, never silence
+            skipped[cell_name] = {"n_rows": 0, "reason": "the cell selected no row", "scored": False}
+            ev_status[cell_name] = "not run: the cell is empty"
+            log(f"[predict] {cell_name}: EMPTY — recorded as a declared skip, not dropped")
             continue
         sub = df[sel].reset_index(drop=True)
         psub = {k: v[sel] for k, v in pix.items()}
@@ -227,8 +230,19 @@ def predict_cells(cells: dict, df, pix, *, ckpts, fitted, comparators, blend_wit
         summary[cell_name] = int(len(sub))
         log(f"[predict] {cell_name}: {len(sub)} rows")
     (pred_dir / "cells.json").write_text(json.dumps(summary, indent=1))
+    (pred_dir / "cells_skipped.json").write_text(json.dumps(skipped, indent=1))
     (pred_dir / "events_status.json").write_text(json.dumps(ev_status, indent=1))
+    if skipped:
+        log(f"[predict] declared skips (empty cells): {sorted(skipped)}")
     return summary
+
+
+def _claim_models(preds: dict, label: str) -> list:
+    """The models whose finiteness defines the common rows of a claim comparison: the arm, its mixture median and
+    the freeze's comparator families, which are sealed as ``family[model]``. A descriptive comparator such as
+    ``mdn_official`` carries no bracket and never removes a row from a claim comparison (lead ruling 2026-11-13;
+    on an empty intersection ``paired_mdsa`` used to return p = 0.0)."""
+    return [k for k in preds if k == label or k.endswith("_mixture_median") or "[" in k]
 
 
 # =========================================================================== stage 2: scoring (sealed files only)
@@ -240,7 +254,7 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
     trk = json.loads((paths.REPO_ROOT / "docs" / "preregistration" / "orbit_track_u.json").read_text())["track_E"]
     cells = json.loads((pred_dir / "cells.json").read_text())
     ev_status = json.loads((pred_dir / "events_status.json").read_text())
-    rows, pairs, evrows, evpairs = [], [], [], []
+    rows, pairs, evrows, evpairs, stratum_skips = [], [], [], [], []
     for cell_name in cells:
         P = pd.read_parquet(pred_dir / f"cell_{cell_name}.parquet")
         blocks, wb = P.block.to_numpy(), P.waterbody.to_numpy()
@@ -268,14 +282,31 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
                 yy = np.where(sm, ys, np.nan)
                 if np.isfinite(yy).sum() < 20:
                     continue
-                tab, ok = E.score_models(yy, preds, blocks, n_boot=n_boot)
+                claim = _claim_models(preds, label)
+                try:
+                    tab, ok = E.score_models(yy, preds, blocks, compare=claim, n_boot=n_boot)
+                except E.ScoreFloorError as e:      # R-08: contain a thin stratum to itself, never end the look
+                    stratum_skips.append({"cell": cell_name, "target": t, "stratum": sname,
+                                          "n_labelled": int(np.isfinite(yy).sum()), "reason": str(e)})
+                    print(f"[score] {cell_name}/{t}/{sname}: declared skip — {e}", flush=True)
+                    continue
                 _add_intervals(tab, P, t, yy, ok, blocks, label, n_boot, conformal)
                 for k, v in (("stratum", sname), ("cell", cell_name), ("target", t)):
                     tab.insert(0, k, v)
                 rows.append(tab)
                 for comp in [k for k in preds if k not in (label, f"{SATWQ}_mixture_median")]:
-                    r = E.paired_mdsa(yy[ok], preds[label][ok], preds[comp][ok], blocks[ok], n_boot=n_boot)
-                    pairs.append({"cell": cell_name, "target": t, "stratum": sname, "comparator": comp, **r})
+                    m = ok & np.isfinite(preds[comp])          # a comparator is paired on the rows it can predict
+                    base = {"cell": cell_name, "target": t, "stratum": sname, "comparator": comp,
+                            "claim_comparator": comp in claim}
+                    if int(m.sum()) < E.MIN_COMMON_ROWS:       # a declared skip, never a number from no rows
+                        pairs.append({**base, "diff": np.nan, "ci_low": np.nan, "ci_high": np.nan,
+                                      "p_value": np.nan, "n": int(m.sum()), "n_clusters": 0,
+                                      "n_input": int(ok.sum()), "n_dropped_nonfinite": int(ok.sum() - m.sum()),
+                                      "skipped": f"below the common-row floor ({int(m.sum())} < "
+                                                 f"{E.MIN_COMMON_ROWS})"})
+                        continue
+                    r = E.paired_mdsa(yy[m], preds[label][m], preds[comp][m], blocks[m], n_boot=n_boot)
+                    pairs.append({**base, **r, "skipped": None})
         # ---- event track (§12): an error is recorded as "not run", never raised (the look is not burnt)
         if events_art is None or ev_status.get(cell_name) != "run":
             continue
@@ -285,7 +316,9 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
         except Exception as e:  # noqa: BLE001
             del evrows[n_ev0:], evpairs[n_evp0:]
             ev_status[cell_name] = f"not run (scoring): {type(e).__name__}: {str(e)[:300]}"
-    res, pr = pd.concat(rows, ignore_index=True), pd.DataFrame(pairs)
+    if not rows:          # every stratum skipped: still a declared record, never an empty silence
+        print("[score] no stratum produced a scorable table; all are recorded as declared skips", flush=True)
+    res, pr = (pd.concat(rows, ignore_index=True) if rows else pd.DataFrame()), pd.DataFrame(pairs)
     # §11.4: small-lake family = 4 targets x 3 H1 comparators, Holm within each cell (secondary family)
     pr["holm_p_smalllake"] = np.nan
     if len(pr):
@@ -294,7 +327,7 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
             m = fam & (pr.cell == cell) & pr.p_value.notna()
             if m.any():
                 pr.loc[m, "holm_p_smalllake"] = holm(pr.loc[m, "p_value"].to_numpy())
-    return res, pr, pd.DataFrame(evrows), pd.DataFrame(evpairs), ev_status
+    return res, pr, pd.DataFrame(evrows), pd.DataFrame(evpairs), ev_status, stratum_skips
 
 
 def _add_intervals(tab, P, t, yy, ok, blocks, label, n_boot, conformal=None):
@@ -385,18 +418,62 @@ def _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs)
         evrows.append(rec)
 
 
+SKIP_VALUE = 0.0
+"""Value of a declared-skip row. A skip is recorded with its own metric and its reason, never as a NaN value:
+``registry.log_result`` refuses NaN, so a NaN skip would abort registration part-way through an irreversible look
+(B-02), and dropping the row instead would turn a declared skip into a silent absence (R-06)."""
+
+
+def _registrable(kw: dict) -> str | None:
+    """Why this row could not be written, or None. Mirrors ``registry.log_result``'s own refusals."""
+    v = kw.get("value")
+    if v is None or (isinstance(v, float) and v != v) or not np.isfinite(float(v)):
+        return f"value {v!r} is not a finite number"
+    for k in ("model", "metric", "split"):
+        if not kw.get(k):
+            return f"{k} is empty"
+    for k in ("ci_low", "ci_high"):
+        if kw.get(k) is not None and not np.isfinite(float(kw[k])):
+            return f"{k} is not finite"
+    return None
+
+
 def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
-             ev_status: dict | None = None):
-    from sentinel.core.registry import log_result
+             ev_status: dict | None = None, skipped: dict | None = None, log_result=None):
+    """Build every row first, refuse the whole set if any row is unwritable, then write (B-02).
+
+    The look is irreversible: a row that ``log_result`` rejects part-way leaves the experiment half-registered,
+    with no SCORED marker and rescoring refused. Validating the complete set before the first write closes that
+    for every unrepresentable value, not only for NaN."""
+    if log_result is None:
+        from sentinel.core.registry import log_result
 
     common = dict(workstream=PL.WORKSTREAM, experiment=experiment, data_manifests=[f"orbit_{version}"], extra=extra)
+    planned: list[dict] = []
+
+    def add(**kw):
+        planned.append(kw)
+    for cell, rec in (skipped or {}).items():       # R-06: an empty cell is declared in the record, never absent
+        add(model=f"{label}:cell", metric="cell_empty", value=1.0, split=f"{cell}", n=int(rec.get("n_rows", 0)),
+                   is_baseline=False, notes=f"{note}; declared skip: {rec.get('reason', 'the cell selected no row')}"
+                   " — an empty cell is recorded, never dropped (R-06)", **common)
     for cell, st in (ev_status or {}).items():
-        log_result(model=f"{label}:event_track", metric="event_track_run", value=1.0 if st == "run" else 0.0,
+        add(model=f"{label}:event_track", metric="event_track_run", value=1.0 if st == "run" else 0.0,
                    split=f"{cell}", notes=f"{note}; event track §12 status: {st}", **common)
     for r in res.itertuples():
-        log_result(model=r.model, metric="mdsa", value=r.mdsa, split=f"{r.cell}:{r.stratum}", n=r.n,
-                   ci_low=r.mdsa_ci_low, ci_high=r.mdsa_ci_high, ci_method="role-block cluster bootstrap (B=2000)",
-                   target=r.target, is_baseline=r.model != label, notes=note, **common)
+        if r.mdsa is None or not np.isfinite(r.mdsa):       # a model with too few rows of its own (R-07)
+            add(model=r.model, metric="mdsa_skipped", value=SKIP_VALUE, split=f"{r.cell}:{r.stratum}", n=int(r.n),
+                target=r.target, is_baseline=r.model != label,
+                notes=f"{note}; declared skip: no scorable row for this model in this stratum (n = {int(r.n)}); "
+                      "recorded, never dropped",
+                **{**common, "extra": {**extra, "skip": "no_scorable_row", "n_rows": int(r.n)}})
+            continue
+        ci = {}
+        if np.isfinite(getattr(r, "mdsa_ci_low", np.nan)) and np.isfinite(getattr(r, "mdsa_ci_high", np.nan)):
+            ci = dict(ci_low=float(r.mdsa_ci_low), ci_high=float(r.mdsa_ci_high),
+                      ci_method="role-block cluster bootstrap (B=2000)")
+        add(model=r.model, metric="mdsa", value=float(r.mdsa), split=f"{r.cell}:{r.stratum}", n=int(r.n),
+            target=r.target, is_baseline=r.model != label, notes=note, **ci, **common)
         for met in ("sspb", "slope", "rmsle", "cov68", "cov95", "width68_log10", "width95_log10",
                     "cov68_conf", "cov95_conf", "width68_conf_log10", "width95_conf_log10"):
             v = getattr(r, met, np.nan)
@@ -406,15 +483,25 @@ def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, versio
             if met in ("cov68", "cov95", "cov68_conf", "cov95_conf") and np.isfinite(getattr(r, f"{met}_ci_low")):
                 ci = dict(ci_low=float(getattr(r, f"{met}_ci_low")), ci_high=float(getattr(r, f"{met}_ci_high")),
                           ci_method="role-block cluster bootstrap (B=2000)")
-            log_result(model=r.model, metric=met, value=float(v), split=f"{r.cell}:{r.stratum}", n=r.n,
+            add(model=r.model, metric=met, value=float(v), split=f"{r.cell}:{r.stratum}", n=r.n,
                        target=r.target, is_baseline=r.model != label, notes=note, **ci, **common)
     for p in pr.itertuples():
-        log_result(model=label, metric=f"mdsa_diff_vs_{p.comparator}", value=p.diff, split=f"{p.cell}:{p.stratum}",
-                   n=p.n, ci_low=p.ci_low, ci_high=p.ci_high, target=p.target,
-                   ci_method="paired role-block cluster bootstrap (B=2000)",
-                   **{**common, "extra": {**extra, "p_value": p.p_value,
-                                          **({"holm_p_smalllake": p.holm_p_smalllake}
-                                             if np.isfinite(p.holm_p_smalllake) else {})}}, notes=note)
+        reason = getattr(p, "skipped", None)
+        if reason or p.diff is None or not np.isfinite(p.diff):     # a below-floor comparator (R-08, B-02)
+            add(model=label, metric=f"mdsa_diff_skipped_vs_{p.comparator}", value=SKIP_VALUE,
+                split=f"{p.cell}:{p.stratum}", n=int(p.n), target=p.target,
+                notes=f"{note}; declared skip: {reason or 'no paired comparison was computed'} — recorded as a "
+                      "skip, never dropped and never a number from no rows",
+                **{**common, "extra": {**extra, "skip": "below_common_row_floor", "reason": reason,
+                                       "n_rows": int(p.n), "floor": int(E.MIN_COMMON_ROWS),
+                                       "claim_comparator": bool(getattr(p, "claim_comparator", True))}})
+            continue
+        add(model=label, metric=f"mdsa_diff_vs_{p.comparator}", value=float(p.diff), split=f"{p.cell}:{p.stratum}",
+            n=int(p.n), ci_low=float(p.ci_low), ci_high=float(p.ci_high), target=p.target,
+            ci_method="paired role-block cluster bootstrap (B=2000)",
+            **{**common, "extra": {**extra, "p_value": p.p_value,
+                                   **({"holm_p_smalllake": p.holm_p_smalllake}
+                                      if np.isfinite(getattr(p, "holm_p_smalllake", np.nan)) else {})}}, notes=note)
     for r in ev.itertuples():
         for met in ("auprc", "brier", "bss", "ece", "auroc", "bss_prev", "recall_at_frozen_fpr10_cut", "n_pos"):
             v = getattr(r, met, np.nan)
@@ -424,17 +511,26 @@ def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, versio
             if met in ("auprc", "brier", "bss") and np.isfinite(getattr(r, f"{met}_lo", np.nan)):
                 ci = dict(ci_low=float(getattr(r, f"{met}_lo")), ci_high=float(getattr(r, f"{met}_hi")),
                           ci_method=f"{r.unit} cluster bootstrap (B=2000)")
-            log_result(model=f"{label}:{r.score}", metric=f"{r.event}_{met}" + ("_vs_clim" if met == "bss" else ""),
+            add(model=f"{label}:{r.score}", metric=f"{r.event}_{met}" + ("_vs_clim" if met == "bss" else ""),
                        value=float(v), split=f"{r.cell}:{r.calib}:{r.unit}", n=int(r.n), target=r.event,
                        is_baseline=r.score not in ("derived", "direct"), notes=f"{note}; event track §12", **ci, **common)
     for p in evp.itertuples():
         for met in ("delta_brier", "delta_auprc"):
-            log_result(model=label, metric=f"{p.event}_{met}_derived_vs_{p.comparator}", value=float(getattr(p, met)),
+            add(model=label, metric=f"{p.event}_{met}_derived_vs_{p.comparator}", value=float(getattr(p, met)),
                        split=f"{p.cell}:{p.calib}:{p.unit}", n=int(p.n), target=p.event,
                        ci_low=float(getattr(p, f"{met}_lo")), ci_high=float(getattr(p, f"{met}_hi")),
                        ci_method=f"paired {p.unit} cluster bootstrap (B=2000)",
                        **{**common, "extra": {**extra, "p_value": float(getattr(p, f"{met}_p"))}},
                        notes=f"{note}; event track §12")
+    unwritable = [(kw, why) for kw in planned for why in [_registrable(kw)] if why]
+    if unwritable:                      # B-02: refuse the whole set before the first write, never part-way through
+        kw, why = unwritable[0]
+        raise ValueError(f"register: {len(unwritable)} of {len(planned)} rows cannot be written, so nothing was "
+                         f"registered; the first is {kw.get('model')}/{kw.get('metric')} on {kw.get('split')}: "
+                         f"{why}. An irreversible look is never half-registered.")
+    for kw in planned:
+        log_result(**kw)
+    return len(planned)
 
 
 def main() -> int:
@@ -531,8 +627,8 @@ def main() -> int:
             TL.mark_aborted(a.look, freeze, repr(e), root=root, register=not a.dry_run_dev)
             raise
     sealed = TL.check_sealed(a.look, root=root)
-    res, pr, ev, evp, ev_status = score_sealed(sealed, n_boot=a.n_boot, events_art=events_art, label=label,
-                                               conformal=conformal)
+    res, pr, ev, evp, ev_status, stratum_skips = score_sealed(sealed, n_boot=a.n_boot, events_art=events_art,
+                                                              label=label, conformal=conformal)
     out = paths.ensure(look_dir / "scores")
     for name, tab in (("metrics", res), ("paired", pr), ("event_metrics", ev), ("event_paired", evp)):
         tab.to_csv(out / f"{name}.csv", index=False)
@@ -548,8 +644,15 @@ def main() -> int:
     if not a.dry_run_dev:
         TL.require_no_scores(a.look, freeze)
     if not a.dry_run_dev or a.register:
+        skipped_cells = {}
+        sf = pred_dir / "cells_skipped.json"
+        if sf.is_file():
+            skipped_cells = json.loads(sf.read_text())
+        for sk in stratum_skips:          # R-08: a stratum skipped for want of common rows is in the record too
+            skipped_cells[f"{sk['cell']}:{sk['target']}:{sk['stratum']}"] = {
+                "n_rows": int(sk["n_labelled"]), "reason": sk["reason"], "scored": False}
         register(res, pr, ev, evp, experiment=experiment, label=label, note=note, version=version, extra=extra,
-                 ev_status=ev_status)
+                 ev_status=ev_status, skipped=skipped_cells)
     TL.mark_scored(a.look, {"experiment": experiment, "n_metric_rows": int(len(res)), "n_event_rows": int(len(ev)),
                             "freeze_sha256": freeze["_sha256"]}, root=root)
     return 0

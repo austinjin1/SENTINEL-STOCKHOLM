@@ -110,6 +110,7 @@ TRACK_N = ("tp", "tn", "doc")                      # the targets with a trophic-
 CHAIN_INPUTS = ("chla", "secchi")
 CHAINS = ("mdn_b", "gbm")                          # R-11: both chains are members
 CLAIM = ("mdn_b", "gbm", "knn", "mdn_b+gbm", "season_loc_gbm", "trophic_ols")
+SELECTION_EXPERIMENT = "orbit_arch_v2/v1_selection"   # R-10: the only experiment a selection row may sit in
 DESC_PREFIX = "desc:"                              # key of a descriptive prediction inside predict_rows
 SMALL_LAKE_KM2 = 1.0                               # protocol §11.4, amendment §1.7
 CLARIFICATION_01 = "34f85b83fe8580d91996d207b33d5b55da462bbb5282cc0cd2534449b79761a3"
@@ -733,7 +734,8 @@ def finalize(d, root: Path, device: str, budget: Budget, *, ntu: np.ndarray, n_b
                       if (pref == "cmp:" and c in preds[t]) or (pref == "cmpd:" and DESC_PREFIX + c in preds[t])}
                 if not pp:
                     continue
-                sc, _ = E.score_models(tab["y"].to_numpy(float), pp, tab["block"].to_numpy(), n_boot=n_boot)
+                sc, _ = E.score_models(tab["y"].to_numpy(float), pp, tab["block"].to_numpy(),
+                                       compare=None if block == "claim" else (), n_boot=n_boot)
                 scores.append(sc.assign(target=t, cell=cell, n=int(len(tab)), block=block,
                                         selection_cell=cell == sel[t]["cell"]))
     val = pd.concat(tabs, ignore_index=True)
@@ -926,14 +928,31 @@ def resolve_fit_scheme(asked: str, named, stage: str) -> str:
     return asked
 
 
-def v1_selection(row_id: str, registry_path=None) -> dict:
-    """The registry row of the v1 selection whose fit scheme is passed (K-2)."""
+def v1_selection(row_id: str, registry_path=None, scheme: str | None = None) -> dict:
+    """The registry row of the v1 selection whose fit scheme is passed (K-2).
+
+    R-10: the row must be a selection row of this workstream — not merely *any* row of it. Before this check the
+    cost row and the binding row were accepted as ``--v1-selection-row``, as was a superseded selection. The row
+    must sit in :data:`SELECTION_EXPERIMENT`, be **not superseded**, and agree with the scheme being fitted."""
     from sentinel.core.registry import read_registry
 
-    rows = [r for r in read_registry(registry_path) if r.get("id") == row_id]
+    all_rows = read_registry(registry_path)
+    rows = [r for r in all_rows if r.get("id") == row_id]
     if len(rows) != 1 or rows[0].get("workstream") != PL.WORKSTREAM:
         raise SystemExit(f"--v1-selection-row {row_id!r}: not a registry row of {PL.WORKSTREAM}")
-    return {k: rows[0].get(k) for k in ("id", "timestamp", "experiment", "model", "split")}
+    row = rows[0]
+    if row.get("experiment") != SELECTION_EXPERIMENT:
+        raise SystemExit(f"--v1-selection-row {row_id!r} sits in experiment {row.get('experiment')!r}, not "
+                         f"{SELECTION_EXPERIMENT!r}: it is not a v1 selection row")
+    superseded_by = [str(r.get("id")) for r in all_rows if str(r.get("supersedes") or "") == str(row_id)]
+    if superseded_by:
+        raise SystemExit(f"--v1-selection-row {row_id!r} is superseded by {superseded_by}: comparators are fitted "
+                         "under the current selection, never a superseded one")
+    row_scheme = (row.get("extra") or {}).get("fit_scheme")
+    if scheme is not None and row_scheme != scheme:
+        raise SystemExit(f"--v1-selection-row {row_id!r} names fit scheme {row_scheme!r}, --fit-scheme is "
+                         f"{scheme!r} (K-2: the scheme comes from the selection)")
+    return {k: row.get(k) for k in ("id", "timestamp", "experiment", "model", "split")} | {"fit_scheme": row_scheme}
 
 
 def mark_superseded(base: Path, scheme: str) -> list:
@@ -1013,7 +1032,7 @@ def main(argv=None) -> int:
         if not a.v1_selection_row:
             raise SystemExit("a real run names the v1 selection row whose fit scheme it uses (--v1-selection-row)")
         resolve_fit_scheme(scheme, arm_fit_scheme(), a.stage)
-        v1row = v1_selection(a.v1_selection_row)
+        v1row = v1_selection(a.v1_selection_row, scheme=scheme)
         check_disk()
         LIM = full_limits()
         base_dir = paths.run_dir("orbit", "v2/comparators")

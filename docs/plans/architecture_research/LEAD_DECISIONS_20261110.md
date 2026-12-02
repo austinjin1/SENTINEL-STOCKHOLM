@@ -1758,3 +1758,370 @@ that fits breaks the construction or the parity with its twin and would be a dif
 under a stop rule written **before** the launch: continue only if the selected point's seed-0 J_sonde ≤ 0.11890,
 derived from D1's own measured grid-to-claim ratio with one pooled seed-SD of leniency; otherwise stop at three
 fits. The prior, recorded before the fits, is about one in five.
+
+---
+
+## Part 19 — SENTINEL-Lite entry 21 stamped (round 3), and two defects caught before the stamp (2026-11-13 16:26 EST)
+
+**Rows: `250e45e7dbb0`** (`lite/prereg_snapshot`, entry 21 pinned) and **`1d18b529baad`** (`lite/code_state`,
+the L-5 release for `context_free`). Rulings file
+`docs/preregistration/lite_round3_entry21_lead_rulings.md`, sha256
+`6d49dc96f6d7cfa24bde6d7eee2ad77ac35cbebce6bd848dc084fdc716177853`, 0444, 127 lines. Entry at
+`30eb9cfa05bcf9cb61e80b804ddb87ab38f3eb4ff40f216f535d30099a0fa379`.
+
+Round 3 is **two counted arms, cap 2**: `context_free` first and alone, then `gate_context_free`. Standalone
+`anchor_gate` is dropped **with its reason recorded** — its premise was the §18.3 decomposition and A3
+complicated that premise — and entry 19 keeps its bytes. `context_heads_only` is excluded on the asymmetry that
+the FiLM layer is zero-initialised while the heads' context is present from step one. **Selection: the H1 fence
+filters and S orders within it**, applied once after both arms; if no arm clears the fence, S over all arms and we
+report plainly that none did. Comparators inherited unchanged.
+
+**Two defects found by checking the artefacts rather than the reports of them.** (a) The entry **misdated itself
+by about fifteen and a half hours** — header "00:50 EST" against an mtime of 16:12:15 — from a header carried
+forward without re-reading `date`. Corrected **in place** before any stamp or citation, the corrected header
+naming the error. (b) The code record was **malformed, and had been for twenty-three hours**: a `reason`
+fragment spliced onto `added_since_previous_record`, with `previous_record` and `changed_since_previous_record`
+**lost outright**. Introduced in `litev2_code_sha256_20261112b.json` (2026-11-12 17:05) by a `sed` line-range
+delete that removed one line too many and was never read back; inherited verbatim today. `20261112b` is **not
+altered** — it is cited by row `0d077940fc5d` and stands as written.
+
+**The launch was held for this, by choice.** L-5 turns on the `files` map, which was sound, so the stamp could
+have passed on the substance. The provenance chain between code records is what lets a reader reconstruct which
+code produced which number **without trusting the workstream or the lead**, and it had been silently broken.
+Minutes against that is not a trade worth making.
+
+**A format error of the lead's own, corrected not hidden: row `6ea82d8c31c9`.** The two stamp rows passed the
+file hashes as a dict to `artifacts`, which takes `Iterable[str]`; the field kept the key names and **discarded
+every sha256 value**. The correction row carries them in `extra.sha256` and states explicitly that it is not a
+second stamp and not a second evaluation. Found only by reading the rows back.
+
+**Defect class, now recorded in its own right:** *an artefact reported from the code that was meant to produce it
+rather than from the artefact itself* — the same error as quoting a number without opening its row. Mechanism:
+**editing a generated record by `sed` line offset and not reading the result back is how a key silently
+disappears.** Such records are now built by constructing the object explicitly and asserting its shape.
+
+---
+
+## Part 20 — SENTINEL-Hydro entry 5 stamped: D2 ThermOx-T stopped, and the round's negative answer (2026-11-13 16:34 EST)
+
+**Row `0aa6126335be`** (`hydromet_arch_v2/prereg_snapshot`, entry 5, supersedes `2db7ae265b5f`). Rulings file
+`docs/preregistration/hydromet_arch_v2_entry5_lead_rulings.md`, sha256
+`d289bccd0ceb76d7c2cd836c8d44a11de0880c27c2a9a37ce1276822cb1b0cb0`, 0444. Entry 5 appended **byte for byte and
+unedited** from its draft (`f4b061068b8d…`, 9,127 bytes, 110 lines); deviations file `d0d25c6b1587…` →
+`186dd8f9910b…`. The amendment is unchanged at `a65e6eb578f5…`, so the arch-v2 gate was never disturbed.
+
+**D2 ThermOx-T is stopped at three fits.** The point selected by J (g3) had seed-0 J_sonde **0.12439** against a
+bar of **0.11890**. The stop stands, and it is credible for one reason above all: **the rule preceded the data.**
+`sota_v2/d2/stop_rule.json` has mtime **14:39:32**, thirteen seconds before the first fit at 14:39:45 — verified
+by the lead against the filesystem, not taken from the entry. The bar was *derived* from D1's own measured
+grid-to-claim ratio (0.11998 / 0.11717 = 1.024), not chosen; the three candidate k values were written down with
+their error rates so the choice was visible as a choice; and a prior of about one in five was recorded beforehand.
+The outcome landed inside the pre-recorded 0.120–0.130 band.
+
+**The stop does not depend on the selection rule.** Even the grid's lowest J_sonde (g1, 0.12029) is above the bar,
+above D1's g1 (0.11717) and above the translated G2 mark (0.11587). The lead recomputed the minimum over all three
+points rather than accepting the selected one: **no reading of the grid would have continued the arm.** As in D1,
+J selects a different point (g3) from the one with the best J_sonde (g1) — the selection rule is J, fixed before
+the round, and we do not switch to the metric that reads better.
+
+**The round's answer, accepted: no arch-v2 arm adds skill over a stack of the references on the inner rows.**
+References-only stack 0.11129, with R-TD-W 0.10996, D3 0.11186, G2 no-grab 0.11865, D1 claim form 0.11998. Gate
+G-D1a failed at 0.0205 against 0.03, so every claim configuration is its no-grab variant. Cost of learning it:
+**0.8 GPU-hours against a 1.5–3 hour budget**, because the stop rule worked.
+
+**No validation-cell scoring of this round is opened.** Not requested, not granted. With no arm ahead of a
+reference stack on the inner rows, a validation number would spend an irreversible resource to measure what the
+inner rows have answered. It stays **closed, not deferred to a later convenience**.
+
+**Releases nothing**: no `PIN CHANGE`, no `CODE PIN CHANGE`, no `D2 RELEASED` line (verified by search — the
+only occurrences are prose stating their absence). No seed, ablation, no-grab variant or refit of D2; D3's
+membership unchanged with D2 absent; DO stage and G-DO stay closed; D2's learned depth and exchange scale are not
+reported (entry-2 E-4). Stamped code states unchanged from entry 4, re-read from the guard.
+
+**A filter error of the lead's own, caught by reading the row.** The check for validation/test numbers under
+`M6V2/` matched row `afc1fbaebe0d` — whose split text contains "validation" **inside the phrase "no validation
+number"**. It is a kill-rule timing measurement from a train-only smoke run. Same substring-filter class logged
+several times now; §5's claim stands.
+
+---
+
+## Part 21 — SENTINEL-Biota (M5-X): the campaign's first positive result, recorded with its caveats (2026-11-13 17:02 EST)
+
+**Row `755fd94b7bd6`** (`bioassess/prereg_snapshot`, `result_record`). Record file
+`docs/preregistration/bioassess_x_result_lead_record.md`, sha256
+`8338c875f749cd258ac40559d81030984b9e287cd883ea74f4b4251cc06e24ef`, 0444, 102 lines.
+
+The M5-X test look was claimed 2026-11-12T01:22:26 and scored **2026-11-13T16:16:51**. **6 of 12 targets are
+labelled SOTA.** Every number in the record was re-derived from the sealed files by a generator that refuses to
+write if any check fails; none was copied from a report. **The workstream has not read these values** — it ran the
+claim, the chunks and the single seal and stopped — so the figures are the lead's and the lead is answerable.
+
+**What made it a real test result, checked before anything else:** `dry_run` **False**, `rehearsal` **None**
+(either would have meant these were not test numbers at all), `rescore_from_saved` False, earlier stopped results
+**empty**, record sha matching the freeze `ab4967e2…`, and **all 11 sealed files re-verified against
+SHA256SUMS**. 569 scoring rows in one locked append.
+
+**What the SOTA label means here, verified row by row:** the paired bootstrap CI excludes zero, **all three seeds
+are positive**, and the row beats **every one** of its listed comparators (16 in X-L, 19 in X-U) — not merely the
+strongest. Any row failing any of the three would have stopped the file being written. Best: conductivity +0.1067
+[+0.057, +0.167]; chloride +0.0714; pH lab +0.0525; total N +0.0304; UK chloride +0.0616; UK ammonium +0.0212.
+
+**The caveats, which travel with every statement of this result:** UK ammonium is SOTA **with a tolerance flag**
+(realised MDE within 0.02 — SOTA by the rule, on a margin the design only just supports); turbidity and UK nitrate
+are **"above, not robust"**, each losing to one listed comparator, and are **not** among the six; **UK pH is
+outright negative** (−0.0043, beaten by 4 comparators); **973 of 974** X-L test rows were loaded; `gjam` and
+`trpi` were not compared, each with a pre-declared reason, and an uncompared comparator is a gap in the claim,
+not a silence in our favour. **The look is spent** — single-shot, no second look, no rescore, whatever anyone
+later wishes.
+
+**Why the record is shaped this way.** Three rounds closed negative on the same day this closed positive. A
+campaign that reports its negatives in detail and its single positive in less would be telling the reader
+something false about its own care. The asymmetry is the thing to guard against, so the record gives the caveats
+of the positive result more space than its wins.
+
+---
+
+## Part 22 — The discharge-as-input design: the one lever the evidence leaves open (2026-11-13 22:56 EST)
+
+**Design specification** `docs/plans/architecture_research/LEAD_DESIGN_discharge_input_20261113.md`, sha256
+`c920c1b92f95285dab37bf542a364b4fadb1979f5603d3f183d4ff80dbc270e2`, 0444, 132 lines. Registry row in
+`hydromet_sota/lead_design`. **Not a stamp and not an authorisation to fit** — M6 writes its own entry from it
+and the lead stamps that before anything runs. Written while every workstream agent was offline, so the design
+exists before any number does.
+
+**The finding it rests on.** The residual diagnostic returned **indeterminate**, and the shape of that is the
+result: **S = 0.734 / 0.733 of the error variance is COMMON to all three model families** (neural, GBM, physics),
+CI [0.716, 0.757]; the common mode is **time-varying** — seasonal 0.33/0.36, day-scale 0.49/0.43, between-site
+only 0.18/0.20; and **static catchment covariates cannot reach it**, R²_cv **−0.228 / −0.497** against in-sample
+0.132. Negative cross-validated R² against positive in-sample is the signature of covariates that fit noise.
+
+**It explains the whole campaign at once.** Three unrelated families tie inside noise because they share their
+error. Stacking gains a little by averaging the ~27 % that is independent, then stops. Capacity does not help.
+More rows of the same kind do not help — M3 measured +517 events for +0.01. The error is not where architecture
+or sample size can reach it.
+
+**The lever, named by the diagnostic's own bound: discharge has only ever been an auxiliary TARGET, never an
+INPUT.** It is the first-order control on a reach's thermal response, it varies seasonally and at day scale —
+exactly where the shared error lives — and the published work we are measured against uses observed streamflow in
+its best variants. We excluded it and never ran the test.
+
+**Two steps, and the split is the integrity core.** Step 1 **ORACLE** (observed discharge) measures how much
+headroom is reachable and is **structurally barred from being a claim**, because the project's premise is
+prediction at **unmonitored** sites and a model needing a gauge at its own reach does not serve it. Step 2
+**DEPLOYABLE** (discharge predicted from forcings alone) is the only possible claim and must clear the bar
+independently. If step 1 succeeds and step 2 fails, the honest result is "the headroom exists and we cannot reach
+it without a gauge" — reported, not buried.
+
+**The bar is computed, not chosen: 3-seed claim-form J_sonde ≤ 0.10958**, the G1 single-reference level, which is
+**8.67 %** below our current claim form of 0.11998. That implies removing ~16.6 % of error variance, about 23 % of
+the shared component. **Both outcomes are worth the compute**: clear it and we have located real headroom with a
+physical cause; miss it and we have the strongest evidence anyone has that this task is input-limited beyond
+discharge too.
+
+**DO is out of scope and the reason matters.** The diagnostic returned **not computable** for both DO endpoints —
+13 basin groups against a pre-registered minimum of 15. So DO is **unanswered, not answered negatively**; M6's
+earlier reading that DO carries the headroom is untested. It needs more groups, not a different model, and
+treating "not computable" as "no effect" would be precisely the error this campaign spent the day guarding
+against.
+
+---
+
+## Part 23 — Addendum 01: the deployable discharge pathway was already built and never run (2026-11-13 22:59 EST)
+
+**Addendum** `docs/plans/architecture_research/LEAD_DESIGN_discharge_input_20261113_addendum_01.md`, sha256
+`ea77e881798704a6f83cdea20bb31dea465bcace2dff21a427b35c8ecb368b7f`, 0444, 102 lines. **Row
+`5281441b0a04`**, superseding `ea6f8bfa0788`. The specification is 0444 and was **not** edited.
+
+**After writing the specification the lead read the code.** Already in the repository, asserted against source:
+`Air2StreamQ` / `air2stream_q_regional` with its own integrator `air2stream_q_simulate` (`physics.py`);
+the discharge GBM producing Q̂ with `QHAT_NAMES` and `append_qhat` (`gbm.py`); **Q̂ already on disk for three
+seeds** (`sota_gbm_C2a_s0/s1/s2/qhat.npy`); an `own_physics_q` comparator already wired in
+`sota_hydromet_score.py`; and `set_qhat` already called in `sota_hydromet_trackn.py`. **And zero registry
+rows name any `air2stream_q` variant — the entire flow-scaled pathway has never been evaluated.**
+
+**Why that reverses the order.** `gbm.py` states in source that Q̂ enters as *"a model output from forcings, not
+an in-situ input"*. So the flow-scaled member needs **no gauge at the prediction reach** and is **claim-eligible
+by construction** — it does not carry the defect that made the oracle arm undeployable. **Step 1 is now the
+deployable members** on the inner split with the existing Q̂: no new architecture, no GPU in the ordinary case,
+and the first number it produces is already claim-eligible. **The oracle becomes contingent**, run only if step 1
+fails, and its purpose changes to separating *"discharge carries no information for this residual"* from *"our Q̂
+is too poor a reconstruction"* — opposite consequences that are otherwise indistinguishable.
+
+**Unchanged:** the bar at **≤ 0.10958**, inner split only, G-DO closed, no claim without a stamped entry, and
+that both outcomes are worth the compute.
+
+**Two checks before any of it: (a) provenance of the C2a Q̂** — stamped code state, covers the inner cell, no
+held-out row leaked into it; a Q̂ built under a different split is not a usable input however convenient. **(b)
+coverage, counts only.** **Caution recorded:** C2a is also the run showing auxiliary-task interference (nitrate
++15.5 % worse), but that was discharge as an auxiliary **target**, a different mechanism from Q̂ as an **input**;
+it is evidence neither for nor against, and must not be conflated in either direction.
+
+---
+
+## Part 24 — D7 containment review ruled: the re-look does NOT proceed (2026-11-13 23:26 EST)
+
+**Ruling** `docs/preregistration/downstream_troutrefuge_containment_ruling_01.md`, sha256
+`b17267af50116cccd638ec7a524d65fe3597a64fa4d101b6451c630a540ea298`, 0444, 130 lines. The independent review
+returned **`fix_then_rereview`** — 2 blocking, 3 rulings needed. **Its agent died on an API rate limit before
+folding in its own mutant results**, leaving `review_01.json` unwritten and placeholders in §4/§5; the lead
+completed the mutant assessment from the surviving `mutants_result.json`.
+
+**21 mutants, 13 killed, 8 survived.** The core containment is genuinely tested — every mutant that removes
+containment, misreports a skip as scored, drops the failure record or removes the primary empty-check **dies**.
+**But `M20` survived: the evaluation mask whose emptiness spent the first look can be changed to ignore the
+missing-temperature condition and the suite stays green.** The fix added containment around that mask without one
+test pinning what the mask *is* — the governing defect class reappearing **inside the fix for that very defect**.
+`M10`/`M16`/`M17` also survived: numeric rows droppable from the seal, sealed-row count hardcodable to zero,
+tracks-sealed hardcodable — the fields a reader uses to confirm a look was complete.
+
+**B1 is confirmed and certain on the re-look.** The brief reads `cqr_margin_c` unconditionally and a skip record
+has no such key, so the process exits non-zero and **the brief for both primary tracks is never printed**.
+Containment that silences the report is not containment — it fails the second half of the rule I wrote. **B2**: the
+summary reports `"scored"` when the scoring step failed; a results file that contradicts itself must not be
+frozen behaviour.
+
+**Rulings. R1 — yes: `contained` must re-raise `ProtectedDataError`.** A guard refusal is not a track failure;
+containment must never make "you may not read this data" indistinguishable from a bug in the arithmetic. **R2 —
+yes, redact**: exception type plus a digit-free first line, else `<redacted>`, with a test feeding a
+value-carrying message; I demanded no decimal number appear anywhere in the *unpublished* abort record, and this
+record is **published**. **R3 — option (i) now, option (ii) next round**: record the uncontainable-crash residual
+explicitly in the freeze, because on this re-look the risk is demonstrably nil (the mask is declared to select zero
+rows, so the skip returns before any LightGBM call); adopt the reordering as a **required design change for the
+next round**. D7 has one re-look, and an unreviewed structural change to single-look machinery to close a
+provably-zero residual trades a certainty for a speculation. No bar is lowered: the residual goes in the freeze
+where a reader finds it.
+
+**The re-look is not authorised.** Fix B1/B2, implement R1/R2, add tests that kill `M20`/`M10`/`M16`/`M17`,
+dispose of the other four survivors, regenerate the candidate, then a scoped re-review — which must be told the
+first review was left incomplete so it does not mistake it for a pass.
+
+---
+
+## Part 25 — SENTINEL-Orbit rulings 03: six review items, and a citation defect of the lead's own (2026-11-13 23:57 EST)
+
+**Rulings file** `docs/preregistration/orbit_arch_v2_lead_rulings_03.md`, sha256
+`f0390901c6200e1ad1aadd7b78a16358b29610341a0e8859645f2e3ea2177040`, 0444, 121 lines. **Rows: `d29f463324a7`**
+(the rulings) and **`b7d39c91a81d`** (the citation correction). Authorises no look, no freeze, no fit.
+
+**R-01 is mine and it is now closed.** Rows `cd8afa764afb` (the selection switch) and `fb7474432753` (its
+cost) both name `orbit_arch_v2_gate_lead_rulings.md` as `authority.rulings_file`. The lead verified that
+hash — and verified that the file contains the word "switch" **zero** times and "cost" **zero** times. The ruling
+text existed only inside the rows that cited it, and the reasoning lived in this very document, mode 664, edited
+the same day. **A row citing an authority that does not contain the ruling is a broken chain of record.**
+
+**The lead declined to name the living document as the authority.** Hours earlier I held SENTINEL-Lite's round 3
+at the gate because a code record had lost its link to its predecessor, on the ground that the provenance chain
+must let a reader reconstruct which decision produced which number **without trusting the workstream or the
+lead**. The same standard applies to me: rulings 03 §1 is now the dated, immutable ruling of record, and row
+`b7d39c91a81d` re-cites both rows to it, **correcting the citation only** — the selection stands, the cost
+stands, every number stands, nothing is re-selected and nothing re-evaluated.
+
+**The ruling of record, restated:** the §6 rule is applied as written and contains **no minimum-margin clause**,
+so it selects ssl3 at 48.53253 over the incumbent at 48.56477 — a margin of **0.03225 MdSA points**, 0.07 %
+relative, over 97 configurations, against a **per-seed spread of 5.7 points**, with the winner holding both the
+best and the second-worst single seed. **Neither configuration clears §15.1** (ssl3 −3.957 [−8.944, +0.942]
+p = 0.115; incumbent −3.925 [−9.075, +0.803] p = 0.115). The rule is not bent to avoid an uncomfortable margin
+and not bent to produce one. The cost stands stated: the switch buys 0.032 points no interval distinguishes from
+zero and costs the only event-level separation from MDN_B we had — **with the qualification that the separation
+lost was on a route never shown to beat its own ablation, and neither sentence is reported without the other.**
+
+**R-02 yes** — bind the selection to the candidate; `candidate_sha256` was *dropped* from the new row although
+its superseded predecessor carries it. **R-03 yes** — bind the R-19 gate in code: `resolve_config` accepts
+`fit_scheme='garbage'` and any row-id string without consulting the registry, and **a gate that accepts
+`garbage` is not a gate**; the files are outside the frozen globs, so there is no reason not to. **R-04** —
+verify `track_file_sha256` in `load_freeze` **and** `chmod 444` the track file: a hash nothing reads is
+decoration, and a 664 threshold file is a mutable input to an irreversible look. **R-05** — add the tests: the
+later checks of `load_freeze`, `verify_weights` and the claim-closure check are reached by **no** test,
+because every existing test fails at an earlier one. **R-06** — an empty cell is a **declared skip recorded in
+the output, never an absence**: the same ruling, for the same reason, as the D7 empty-evaluation-frame ruling.
+
+---
+
+## Part 26 — SENTINEL-Lite entry 22 stamped: round 3 closed, and a lead retraction (2026-11-14 02:52 EST)
+
+**Row `c433bc10739b`**; rulings `docs/preregistration/lite_round3_entry22_lead_rulings.md`
+`db0af4ab32eefa1f90f40004576601850f8c44e15e85291846791e500336c2d2`, 0444. **Round 3 closed, no label earned.**
+`context_free` fails the H1 Secchi fence at 35.2285 **and** holds the best turbidity of either round (79.7730).
+Both sentences travel. `gate_context_free` dropped — §22.2 removed its premise — cap not carried forward.
+
+**The lead retracted a ruling.** I ruled the ablation "does not reproduce as a pre-registered configuration". That
+was **wrong**. Per seed, `context_free` is **0.447 better** than A3 (34.7511 vs 35.1980); the entire 0.92-point
+reversal is produced in the averaging step — a **1.3688-point swing**. A3 transferred; **A3's ensembling luck did
+not.** The workstream excluded three of my four candidate explanations from the artefacts and the fourth by its
+sign.
+
+**Systemic:** across 27 arm-target pairs the ensembling step moves scores **−8.956 to +3.210**, worse in 6 of 27;
+on Secchi a **1.523-point swing against a median adjacent ranking gap of 0.297**; six of nine arms change position
+under a defensible alternative unit.
+
+**Ruling: the unit does not change and nothing is re-ranked** — because re-ranking by per-seed mean would put our
+own arm **first**, and adopting a measurement after seeing it favours us is comparator-shopping. **The refusal
+costs nothing and the entry says so**: on per-seed mean the arm is still behind `S10_tabpfn`, so the fence fails
+on either unit. Any future round reconsiders the unit **before** its first arm is fitted.
+
+**A lead error, corrected by the workstream:** I listed `lite_teacher_s2_imgonly` (33.3190) as ahead of the arm.
+That row is experiment `lite_test`, split `test_time`, **n = 247** — a test-block look, not the n = 1,310
+validation block — and in neither applicable list; there are **two** such rows, so choosing one was arbitrary as
+well as incomparable. I had grouped by name prefix without filtering on experiment or n. **Four** applicable models
+are ahead, not five.
+
+---
+
+## Part 27 — SENTINEL-Hydro: the discharge entry stamped, a leak closed, and the bar's own construction (2026-11-14 02:52 EST)
+
+**Row `e5204edddc21`** (stamp); **row `a0ca527d75a7`** (the lead's pre-fit ordering verification); rulings
+`docs/preregistration/hydromet_sota_discharge_input_lead_rulings.md`
+`7d876fec0fa65878b8ac5b7081f7bf1728752125ed84af0e35588f6c9f089202`, 0444. **Step 1 authorised; step 2 oracle not.**
+
+**The workstream found a leak in the pathway it wanted to use and refused to use it.** `QStack.fit_oof`
+early-stopped on **inner-cell** rows (n = 712,559) and that iteration set `n_estimators` for every fold model —
+one scalar, but **selection on the decision cell**. Rebuild authorised with the stopping set from held-out **fit**
+basin groups; the old artefacts demoted to `qhat_leaky_stop`, smoke-only, never quotable. **Verified closed from
+source**: under `fit_holdout`, `stop_idx = fit_idx[~keep]`, and a new field `n_inner_rows_in_fit_or_stop`
+reads **0**. All three rebuilt seeds: `qhat_clean_stop`, 0 inner rows, full coverage; stopping iterations
+852/227/260 against the leaky 755/649/411 — all different, both directions, none reproduced.
+
+**Ordering attested before the fact, not reconstructed after.** At 02:04:50 the lead confirmed the stop rule
+existed (0444, mtime 02:04:23), the run directory held **only** that file, and **no fit process was running**.
+Stronger evidence than D2 had.
+
+**The lead reversed the workstream's own proposal on construction.** It found the physics members calibrate at
+172 of the 256 inner sites and proposed an inner-free version for the bar. But the bar's references are built the
+same way — `gbm_ref.py`: *"early-stopped on inner rows … refits the selected members on fit + inner rows"*. **The
+inner split is a development cell for every model on that board.** An inner-free member would be the only one
+denied what the references were given. **(b) the pre-registered construction is bar-facing; (a) inner-free runs as
+a declared diagnostic that cannot face 0.10958.** Binding sentence: *no number from this split estimates
+generalisation, for our model or any reference.*
+
+**Also ruled:** the lever engineer does **not** compute the bar — it comes from the code and rows that produced
+G1's figure. **Holdout variation disclosed** (stopping sets 147/265/435, training pools 1,309/1,191/1,021 — a
+fixed **group** count over uneven groups); recorded, **not** retrofitted.
+
+---
+
+## Part 28 — SENTINEL-Microbe: H3 stamped as an evaluation-only transfer test (2026-11-14 02:52 EST)
+
+**Row `3df99e7999f8`**; rulings `docs/preregistration/microbe_arch_v2_deviations_02_lead_rulings.md`
+`b0358adcf16bc8d08961c1cd7ec1fbda0dca795190c27777359426212b7d604b`, 0444. **Releases the EA key only.**
+
+**Binding: H3 adds no development rows and cannot move the development ceiling, and is never reported as
+satisfying the project owner's directive to enlarge or harden the dataset.** The workstream raised this against
+its own draft. **H4 is not run on the data, not on a judgement**: the label file has **19 columns of chemistry and
+no site or date key**, so the only design that would train on second-network rows is impossible.
+
+**Adopted as binding from the file's own power section:** a determinand with MDE(Δρ) > 0.20 is descriptive and
+**leaves the Holm family before the label file is downloaded**; fewer than two confirmatory → no comparative
+claim; an interval like [−0.10, +0.30] is reported as **"not separable at this power", never as a tie, a win or a
+loss**. **Approved:** NicheInvert-S removed from the EA list (tightening — one fewer Holm comparison), TON from
+the licensed file, the Warren comparators and ≤ 5 model list as declared deviations.
+
+**No acquisition authorised**: the M3E guard must pass independent review first, then the label-free stream under
+a 10.5 h bound and the 60 GB floor, then the ids freeze, then the label download, then one look.
+
+**A loose-filter error of the lead's own, caught by its own assertion:** my check for a site/date key tested
+whether a column name *contained* "id" — which **"chloride"** and **"oxidised"** both do — and would have falsely
+refused a correct stamp. Fixed to token matching. Third instance of that class by the lead in one night.
+
+**Separately, row `c16376eb4d59`:** the lead verified `sentinel/core/gpu.py` **by execution** — GPU 2 outside
+the cap, the other user's cards correctly refused by PID, and the guard **failing closed** when either nvidia-smi
+query is unreadable. The three fixes listed as outstanding were already applied; the check-in item was stale.

@@ -812,3 +812,443 @@ experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is st
   grid's own duration is not in that log, the synthetic ratio puts it near 1.5 h. Expected for G, sharded at six
   one-thread processes: RF ~6 h, XGB ~1.5 h (estimates). Lane f in all: ~3.75 + 3.5 + 6 + 1.5 ≈ 15 h, inside the
   30 h bound. Appended 19:50:42 UTC; lane f was still on its first shard set (`xgb_v4mr` G).
+
+### E35 — workstream takeover; per-job bounds armed; correction on which code paths score; the saturation record (logged 2026-11-13T22:07:49Z)
+
+- **Takeover.** A new M3 engineer took the workstream at 2026-11-13 ~21:56 UTC with lanes f and g running (E33, E34)
+  and reported to the lead at ~22:03 UTC. The lead's reply ruled: (i) `xgb_v4mr` family G scores at its merge
+  (slot #7 is released by name on `lodo` for GEO-8, row 421854a9d225; 30 CPU-h per family, row fa48ff4c72bf;
+  the D1 gate bears on slot #6, not #7); (ii) arm per-job / per-shard-set bounds at about 1.5× the declared
+  basis, the 30 h lane watchdogs staying as the backstop; (iii) write the saturation evidence as a dated record
+  here. The lead verified the three stamp rows itself and stated that the stamp rows, not this log's account of
+  its step-4 message (E33), are the binding authorisation of both lanes.
+- **Correction, for the record.** The shard launcher's text "Predictions and CPU time only; no metric" is true of
+  `--shard-folds` (`run_shard` → `archv2.oof` → `fit_predict`; it returns before `score_and_log` and can
+  write only a `run_failed` row) and was repeated by the lead as a statement about the whole workstream. It is
+  FALSE of a lane's `run` lines: `run_model` → `finish` → `save_and_score` → `microbe_cv.score_and_log`
+  writes r2 / rmse / spearman / r2_anomaly / r2_region_median rows to the registry (today: `xgb_v4clr` G, "mean
+  R2 0.3463", 21:25 UTC), and the merge-and-score step of a shard set does the same. Every such number is a
+  development-LODO metric of a stamped comparator, ablation or counted model on development rows only
+  (`load_design()` drops holdout rows; `attach_master` raises `ProtectedRowError` on a protected id; no code
+  in these paths opens `protected_labels.parquet`). No gate is crossed; the reason given earlier was wrong.
+- **Live state at 22:00 UTC (verified from `ps`, the logs and the shard JSONs, not from the status files).**
+  Lane f (shell 3657237): `xgb_v4mr` G shard 0 (pid 3657266, folds 0 6 12 18) on fold 18 since 21:50:15Z; the
+  five sibling shards ended rc 0 at 21:50–21:54Z; 18 folds written, 40.4–45.5 min wall each (mean 43.2),
+  0.673–0.757 CPU-h each, sum 12.97 CPU-h; projected 13.7 CPU-h at the merge against the 30 CPU-h family cap, so
+  the merge will score. ETA of the shard set ≈ 22:33Z (22:30–22:36), merge +~35 s. Lane g (shell 3657238):
+  `xgb_v4clr_context` G (pid 3689918, 6 threads, ~384 % CPU) started 21:25:48Z, folds 1–8 at 4.26 min/fold
+  (34.1 min), ETA ≈ 22:48Z; 2.19 CPU-h after 8 folds, ~5.2 projected. Remaining lane-g lines and their bases:
+  `rf_clr` 45 min and `xgb_clr` 39 min (family P, 2026-10-25 run, 6 threads), `rf_clr_context` ≤ 98 min,
+  `xgb_clr_context` ≤ 70 min (upper figure: `xgb_v4clr` G today), `rf_v4clr` 1 h 07 min, `xgb_gfo`
+  2 h 33 min, `xgb_v4clr_mo` 5 h 38 min (lanes b, c), ensembles and calibration < 1 min: lane g done ≈ 11:00–13:00Z
+  2026-11-14. Lane f after `xgb_v4mr` G: `xgb_v4clr_3000` G ~3.5 h, `rf_clr_tuned` G ~6 h, `xgb_clr_tuned` G
+  ~1.5 h (E33/E34 bases): done ≈ 09:30–10:00Z 2026-11-14. Load 30–34; M3 holds no GPU.
+- **Per-job bounds armed (ruling ii), 22:06:14Z, without touching any running process.**
+  `sentinel_runs/microbe/logs/archv2_job_watchdog.sh` sha256
+  7e297ce3cfd9605a4a03a2d0999540cb74234a274d02651f8ed3eff06c779776, pids **3711540 (lane f)** and **3711581
+  (lane g)**. Every 60 s it re-reads the lane status (re-armed in the same action that reads its state), finds the
+  unit in progress (run job, shard set, or the merge after `end shards X rc=0`), and when that unit has run longer
+  than its bound it TERMs, then after 60 s KILLs, the lane's python descendants by PID and writes the event to the
+  lane status; the lane shell then records the failed unit and goes on. It also trips on "lane shell not alive
+  while the status has no `lane X done`". Bounds (1.5 × basis, floor 0.25 h) and their bases are in
+  `archv2_jobwd_f.bounds` (sha256 ac2734cd…bc93: `xgb_v4mr_G` 4.4 h from 4 folds × 43.2 min; `xgb_v4clr_3000_G`
+  5.3 h; `rf_clr_tuned_G` 9.0 h; `xgb_clr_tuned_G` 2.3 h; each merge 0.25 h) and `archv2_jobwd_g.bounds`
+  (sha256 e12f5b96…13d0: `xgb_v4clr_context_G` 2.0 h from 19 × 4.26 min; `rf_clr_G` 1.2; `xgb_clr_G` 1.0;
+  `rf_clr_context_G` 2.5; `xgb_clr_context_G` 1.8; `rf_v4clr_G` 1.7; `xgb_gfo_G` 3.9; `xgb_v4clr_mo_G` 8.5;
+  ensembles and calibration 0.25). Parser checked read-only on the live status files and on four synthetic cases
+  (merge in progress, failed shards, run after merge, ended run) before arming; heartbeat every 30 min in
+  `archv2_jobwd_{f,g}.log`. The 30 h lane watchdogs (3657239, 3657240) stay underneath. Not one of the three
+  hashed code files; no runner setting and no seed changed.
+- **The saturation record (ruling iii). Family P, development LODO, mean pooled R² over the 8 primary targets;
+  registry rows of experiments `microbe_phase1_cv` and `microbe_arch_v2_cv` (config.family P), split
+  `neon_dev/lodo_cv`, filtered on the parsed `experiment` field, one superseded row (0dd1bce4203f) dropped.**
+  - 45 configurations have a full 8-target table. The top ten span **0.3026–0.3250 (0.022 wide)**:
+    Ens[V4-Ridge+V4-XGB] 0.3250, V4-XGB[cap 3,000] 0.3188, V4-MR-XGB 0.3186, V4-XGB[+DOY+location] 0.3171,
+    V4-XGB 0.3143, Ens[Ridge+XGB genus] 0.3072, TabPFNv2[V4-CLR] 0.3050, Ens[SeqSet+Ridge] 0.3045,
+    Ens[SeqSet+SeqSet+Ridge] 0.3038, Ens[V4-Ridge+V4-XGB+Ridge[DOY+location]] 0.3026 — linear, tree, in-context
+    transformer and set-network families together.
+  - The per-target bootstrap CI half-width (paired site/domain-cluster bootstrap of the scorer, registry
+    `ci_low`/`ci_high`) is **0.09–0.21** (median over the top five per target: log_sc 0.086, log_tp 0.118,
+    log_doc 0.126, log_turb 0.129, do 0.134, log_no3 0.141, log_chla 0.150, log_tn 0.208). The per-target spread
+    of the top five models is **0.014–0.052** (log_tp 0.014, log_chla 0.015, log_tn 0.030, log_sc 0.037, log_turb
+    0.040, log_no3 0.049, do 0.052, log_doc 0.052): on every target the top five sit inside one CI half-width.
+  - **The per-target winner is a different model each time:** do XGB[genus-CLR+DOY+location] 0.471; log_chla
+    V4-XGB[+DOY+location] 0.241; log_doc TabPFNv2[V4-CLR] 0.404; log_no3 Ens[V4-Ridge+V4-XGB] 0.307; log_sc
+    V4-XGB[cap 3,000] 0.814; log_tn SeqSet[seqset_id] 0.173; log_tp Ens[V4-Ridge+V4-XGB] 0.319; log_turb
+    WA-PLS[V4 units, sqrt] 0.235 — seven distinct models of five unrelated families over eight targets.
+  - **Within a held-out region no leading model beats the region mean:** `r2_region_median` is −0.37
+    (Ens[V4-Ridge+V4-XGB]), −0.40 (V4-XGB cap 3,000), −0.44 (V4-XGB +DOY+loc), −0.45 (V4-MR), −0.49 (TabPFN),
+    −0.54 (XGB genus); `r2_anomaly` 0.18–0.22. The pooled 0.32 is carried by between-region contrast; the
+    within-region signal that an architecture would have to extract is not resolved at 1,215 development events
+    in 19 domains (394–1,183 labelled rows per target).
+  - **Family G (GEO-8) shows the same shape today:** XGB[genus-CLR]-Stack 0.357, TabPFNv2[genus-CLR] 0.354,
+    V4-XGB 0.346, Ridge[genus-CLR] 0.346, TabPFNv2[V4-CLR] 0.338, WA-PLS 0.338 — five families inside 0.02.
+  - **More rows of the same network did not move it:** `lodo_x001` (+517 .001 events) gave +0.01 for the tables
+    and +0.01 for V4-Ridge (handoff, L1).
+  - Reading: the same data-limit signature M6 Hydro reported (unrelated families inside noise of each other).
+    The amendment's bar (§2.6: mean ≥ 0.294 and +0.03 over the strongest simple baseline on ≥ 2 targets) was set
+    against this ceiling; no configuration of the 45 clears the second condition against the per-target best.
+- **The D1 negative has its own mechanism, and the saturation does not excuse it.** NicheInvert-S 0.1857 is 0.13
+  below the ceiling, on all eight targets, far outside the noise above. Calibration diagnostic (lead ruling A1,
+  `cv_archv2/lodo/P/niche_s_calibration.json`): SD(pred)/SD(obs) 0.25–0.50 on seven of eight targets (0.89 on
+  log_sc only), within-domain SD ratio 0.22–0.37 against 0.43–0.78 / 0.40–0.89 for `xgb_v4clr`; within-domain
+  slope −0.22 (log_chla), 0.52 (log_doc), 1.43–1.46 (log_no3, log_turb, do); `r2_region_median` −0.64 (−1.42 on
+  log_tn). The solver is not the cause: first-step failure share 0.2 %, exact-Hessian share 99.7 %, 5.6 Newton
+  steps, in-vocabulary read share 98.9 %, N_eff chosen at 10–30, n_units ~65,800. The A0 ablation (flat prior)
+  is lower still (0.104) and the control XGB on NicheInvert-z features (0.139) carries less information than raw
+  genus CLR (0.289). The inversion of the 17-dimension master vector shrinks nearly every prediction to the
+  context prior: a model-class result, reported as a clean architectural negative.
+- **Recommendation accepted by the lead:** the §11.2 freeze candidate reports the D1 negative with this
+  mechanism, the saturation evidence above, slot #8 as not run (E33), and that no further architecture arm be
+  stamped on this task; the live branch under the project owner's directive is to enlarge or harden the dataset.
+- **Data routes, scoped only — no acquisition started, nothing downloaded, nothing stamped.** What any route must
+  deliver: new *domains* (regions, networks), not more rows inside the 19 NEON domains, because the ceiling is a
+  between-region one and `lodo_x001` showed what more NEON rows buy (+0.01).
+  1. **England EA river 16S with paired chemistry** — already written into this amendment as tracks H3/H4 (§9, §10;
+     ENA PRJEB90117, 2021–2023 metabarcoding; EA-dev 15 groups / 1,094 runs, EA-test 7 groups / 549 runs; labels
+     `water_chem.csv`, Zenodo 18668846, CC BY 4.0, md5-pinned). NOT released (rows 421854a9d225, ccbf6d0e2fb5:
+     "EA added family", "EA label download", H4 each need a stamped deviations file). Cost: CPU only; a frozen
+     `microbe_ea_ids.json` before any label download; one sealed look `M3E/test`. What it buys: 22 new groups of
+     a second national network — a transfer test, and (H4) ~1,100 EA-dev rows as development data in a new
+     geography. Power is the limit (§9.5: minimum detectable Δρ about 0.07–0.25 at Holm-8).
+  2. **NEON RELEASE-2027 (Test-B, 2025 events)** — pre-registered secondary (§7.6, protocol §10.5); ~Jan 2027;
+     ~0 compute; roughly doubles unseen-test power but adds no new domain, so it raises test power, not the
+     development ceiling.
+  3. **US EPA NRSA / USGS 16S with chemistry** — named in the handoff as a candidate external geography; access,
+     licence and whether paired chemistry is released are unchecked; no counts exist. Would need its own protocol
+     section, frozen split and power check before any result. Not scoped further here.
+  Order the data suggests: 1 (already pre-registered, label-free partition drawn, needs only the stamped
+  deviations file) before 3; 2 arrives on its own.
+- No launch beyond the two watchdogs. No GPU. No git commit.
+
+### E36 — H3 deviations file drafted (not stamped); corroboration of E35 from two other workstreams; lanes f and g progress (logged 2026-11-14T07:31:23Z)
+
+- **Lead authorisation (2026-11-14, recorded as given):** draft the EA-family (H3) deviations file; nothing is
+  downloaded until the lead stamps it; the frozen `microbe_ea_ids.json` must be pinned before any label download;
+  the power limit (MDE Δρ ≈ 0.07–0.25) stated at the top with what H3 could and could not show; the region-median
+  finding as the motivation with its numbers; no reopening of slot #6 and no new architecture arm; NEON
+  RELEASE-2027 stated as adding test power but no domain; H3 before NRSA.
+- **Draft on disk:** `docs/preregistration/microbe_arch_v2_deviations_02.md`, **sha256 `d230f3eb1d0c46a8ade1f215d56c369accb88e3256618a2e971519edadaf72d4`**, mtime
+  2026-11-14 02:30:38.633796563 -0500, 310 lines, mode 0664 (NOT 0444: unstamped, the lead sets the mode at the stamp). It declares
+  `**Releases:** EA` only. Verified with `stamp.release_status("EA")`: `released = False`, the file appears in
+  `declared_in` only; `require_release` refuses. Design A with H4 **not run** (ruling A2/OQ6: the header check E8
+  found no site or date key in `water_chem.csv`), hence one look `M3E/test` on all 22 letter groups; NicheInvert-S
+  removed from the EA model list (declared change, lead may restore); a pre-declared MDE rule (MDE(Δρ) > 0.20 →
+  descriptive); the §5 order of operations: M3E single-look guard with rule-7 hardening (does not exist yet —
+  `testlook.py` has no M3E mode — code and independent review owed before any label) → label-free ENA R1 stream
+  after I-11 (204.4 M reads, ~25–37 GB streamed, < 0.3 GB kept, ~7 h expected from the five runs of 2026-11-10,
+  bound 10.5 h) → ids freeze with a label-free ICC bound from the frozen models' predictions → `water_chem.csv`
+  (309,159 bytes, md5 39cf8a63…9a6e) → count-only script (I-08) → one look. The E4 disclosure is repeated in §2 as
+  the lead instructed in E8. State of the data root at writing: `raw/ea_biofilm/_stream` empty,
+  `processed/ea_biofilm/_parts` five parts of 2026-11-10, no ids file, no label file, no EA freeze.
+- **Corroboration of E35 (lead message of 2026-11-14, recorded as given; to be read beside E35):** SENTINEL-Hydro's
+  residual diagnostic found S = 0.73 of its error variance common to three unrelated model families (neural, GBM,
+  physics), the shared part time-varying and unreachable by static catchment attributes (cross-validated R²
+  negative); SENTINEL-Lite found its ensembling step moves scores by more than the gaps it ranks arms by (1.523
+  points against a median adjacent gap of 0.297; six of nine arms change position under a defensible alternative
+  unit). With M3's negative `r2_region_median` for every leading model these are three independent instances of
+  one finding: the differences selected on are smaller than the noise of the measurement. The lead applied
+  M3's diagnostic to SENTINEL-Biota's sealed test look: all six SOTA targets keep region-level CIs excluding zero
+  (recorded here from the lead's message; M3 did not read M5 rows). New campaign rule from E35: every pooled
+  metric is reported with its within-group version beside it.
+- **Lanes (status files, verified against `ps`):** lane f — `xgb_v4mr` G merged and scored 22:33:14Z 2026-11-13
+  (13.68 CPU-h of 30; registry rows `db059d3f98eb`, `aba08050bde5`, `92cfd5d1c0ec`, `f69610ca92d2`,
+  `10c4adcae17e`, `2f4cdbc097f3`, `12e5d0a7d2b7`, `076e4f318d04`; mean R² 0.3758 on GEO-8), `xgb_v4clr_3000` G
+  merged 00:46:38Z (mean 0.3704), `rf_clr_tuned` G shards running since 00:46:38Z (bound 9 h). Lane g —
+  `rf_clr`, `xgb_clr`, `rf_clr_context`, `xgb_clr_context`, `rf_v4clr`, `xgb_gfo` G done (means 0.3198, 0.3453,
+  0.2931, 0.3191, 0.3514, 0.3385); `xgb_v4clr_mo` G running since 03:35:59Z (bound 8.5 h). Per-job watchdogs
+  3711540 / 3711581 heartbeating every 30 min; no bound tripped. No GPU, no acquisition, no git commit.
+
+### E37 — lead rulings on the H3 draft; M3E guard code and tests written; the draft moved under a held hash (recorded against M3); family-G replication (logged 2026-11-14T07:40:27Z)
+
+- **Lead rulings of 2026-11-14 on deviations file 02 (recorded as given):** (1) design A stands, H4 not run (A2/OQ6;
+  the E8 header check is the evidence); (2) NicheInvert-S dropped from the EA model list — approved as a tightening
+  (one Holm comparison saved); (3) the §0 power section and its pre-declared consequences are **binding** (MDE(Δρ)
+  > 0.20 → descriptive before any label; < 2 confirmatory → no comparative claim; a wide interval is "not separable
+  at this power", never a tie); (4) **H3 is an evaluation-only transfer test; it adds no development rows and
+  cannot move the development ceiling; it is stamped as that and never reported as satisfying the enlargement
+  directive** — the sentence travels with every H3 number. Separately commissioned, **not started** until the
+  draft is stamped: a counts-and-feasibility scoping of whether any accessible second-geography source (US EPA
+  NRSA, USGS) carries the site and date keys the EA chemistry lacks. Lead instruction: write the M3E guard code
+  now; its independent review runs in parallel with the stamp.
+- **The draft moved under a hash the lead was holding — recorded against M3.** E36 and the 07:31Z message gave the
+  lead sha256 `d230f3eb…af72d4` (310 lines, mtime 02:30:38 EST). At 02:37:51 EST M3 added the binding sentence of
+  ruling (4) to §4.4 (four lines; content approved by the lead) and did not report the new hash in the same
+  message. The lead found a different file when going to stamp. Same failure class as the lead's own F-4 (a file
+  changed under an open review without notice). Durable rule adopted by M3: **a file whose hash someone holds is
+  not changed without saying so in the same message; before changing any file, check whether it is under an open
+  review or stamp.** The draft is now final; no further edit is planned. **Hash to hold:
+  `dc25373c1f51424fc7f108203799819a4b76e3531fc5ed8f22a4c9efa78c02f8`, 314 lines, mtime 2026-11-14 02:37:51.901294394 -0500.** Content unchanged except the §4.4
+  addition; the lead has ruled no re-work.
+- **M3E single-look guard written (rulings §4 precondition; dev02 §5.1):** `sentinel/models/microbe/testlook_ea.py`
+  sha256 `edf4f63d3c196b9d188fb4b4cdb41bd83040416aab4488bc77069a3ff6ffd950` (377 lines), reusing the NEON guard's import-closure, hashing,
+  O_EXCL and pin functions (`testlook.py` unchanged: 7/7 of its tests still pass, 07:38Z). Rule-7 hardening as
+  the NEON guard, plus four EA additions: the label file is readable only inside the scoring window (sealed, not
+  scored, no scoring row, claim held by this pid/host, path outside every project root, size 309,159, md5
+  39cf8a63…9a6e, sha256 = freeze pin) and never before sealing; the ids file must exist, be 0444 and match
+  `ids_sha256`, with the design-A facts (A, h4 not_run, 22 groups) and the confirmatory list identical in freeze
+  and ids file; firewall on the label path and on the sealed folder; **no freeze loads while
+  `scripts/eval/microbe_ea_final.py` is missing** (the driver does not exist yet; it needs the NEON freeze and its
+  own review). Tests `tests/test_microbe_ea_testlook.py` sha256 `6c08beb20fd557fea82c7bcb2d422c612f0dff272969f929014d5b6b5a82fe8b`,
+  9 cases in tmp_path (candidate/unauthorised freezes; driver, ids file and design-A facts; exclusive claim and
+  existing test rows; label window; access closes at sealing and sealed folder verified; sealed row match; pid/host;
+  abort closes the claim; code hash covers the EA closure and governing texts): **9 passed, rc 0, 07:39:35–07:39:37Z,
+  4 threads** (two earlier runs failed on a defect in the test helper, which hashed a deleted file; fixed, guard
+  unchanged). The three shard-hashed code files (niche.py 32d01a52…, archv2.py a92bbf55…, runner 94ac5fa2…) are
+  untouched and equal the state recorded in the running `rf_clr_tuned_G` shards. Review brief for the independent
+  reviewer: `docs/preregistration/reviews/arch_v2_20261110/M3E_guard_review_brief.md` sha256
+  `7bdad31e24465f2472c05891239472ea1c04932c2bfb2483afc3680d07d2a2cd`.
+- **Replication, not restatement (lead, 2026-11-14):** the E35 saturation finding reproduces on the second target
+  family. Family G (GEO-8), development LODO, registry rows of `microbe_arch_v2_cv` with config.family G,
+  superseded rows dropped: `r2_region_median` is negative for **every** model — −0.29 (V4-XGB+DOY+location),
+  −0.35 (XGB genus-CLR Stack), −0.36 (V4-XGB cap 3,000), −0.38 (V4-MR), −0.38 (V4-XGB), −0.41 (RF V4-CLR), −0.43
+  (XGB genus-CLR), −0.44 (TabPFN genus-CLR), −0.47 (Ridge genus-CLR), −0.51 (V4-Ridge), −0.54 (RF genus-CLR) — while
+  pooled R² sits at 0.32–0.38 and `r2_anomaly` at 0.15–0.23. Eight models of four families inside 0.03 at the
+  top (0.345–0.376). The cap effect replicates too: V4-MR 0.3758 vs its cap twin 0.3704 on G (0.006) as 0.3186 vs
+  0.3189 on P. The pooled score is between-region contrast on both families.
+- Lanes at 2026-11-14T07:40:27Z: lane f `rf_clr_tuned` G shards, 18 of 19 fold files written, ~7 h elapsed against the 9 h bound;
+  lane g `xgb_v4clr_mo` G ~4 h against 8.5 h. No bound tripped. No acquisition, no GPU, no git commit.
+
+### E38 — M3E guard: independent review returned fix_then_rereview; B1–B3 and four rulings fixed; mutant gaps closed; brief rewritten at demonstrable strength (logged 2026-11-14T08:09:46Z)
+
+- **Review verdict (lead, 2026-11-14, recorded as given): fix_then_rereview; the guard did not pass; no acquisition
+  authorised.** B1 — `assert_no_scoring_rows` filtered on `experiment == look` and missed rows under
+  `microbe_ea_test` (a name the module itself lists) and split-prefixed rows; the NEON driver already logs under a
+  second experiment name, so the EA driver plausibly would. B3 — an upper-case `label_file.sha256` passed
+  `load_freeze` (`.lower()`) but failed the raw comparison in `label_file` after sealing, killing the look with
+  the freeze pinned in the claim record; the freeze sha pin was exercised by no test (mutant M05 survived). B2 —
+  sealing required no claim (possible with none, after abort, or by another pid while the driver's claim was
+  open). Four rulings: `label_file` gates on `check_sealed`; the label pin is verified before the claim; the ids
+  file's `design` key is checked; a label-free §5.3 row must not block the claim. Mutants 55 run / 37 killed / 18
+  survived, seven real. Brief claims 2, 4, 8, 9, 10 held only partially (8 false in the strict sense): the brief
+  overstated the guarantees. The lead also asked that `testlook.py`'s hash be on the record.
+- **Fixes (guard rewritten):** `test_rows()` now takes every row `is_test_row` recognises (experiments
+  `M3E/test`, `microbe_ea_test`; splits starting `M3E/` or `ea_england`); `scoring_rows()` = those minus
+  `SETUP_METRICS`; `used_rows()` (claimed / sealed / aborted / scoring) block a claim, the label-free
+  `PRE_LOOK_METRICS` (`ids_frozen`, `power_bounded`, `label_pinned`, `counts_only`) do not. Digests are
+  normalised to lower case at load (`_hex`) and compared lower-case everywhere; `verify_label_pin` (path outside
+  roots, size, md5, sha256) runs inside `claim` before anything is burned and again in `label_file`.
+  `seal_predictions(look, freeze)` requires `require_open_claim(freeze["_sha256"]) == look`. `label_file` requires
+  claim by this pid/host under this freeze, not aborted, `check_sealed` passing, no scoring row, pin passing.
+  `_design_facts_ok` is applied to the ids file too (missing key refused). `claim` refuses any pre-existing state
+  file in the look directory with an empty registry (O_EXCL isolated). `mark_scored` and `abort` raise
+  `ProtectedDataError` on a second call. `check_sealed` requires exactly one sealed row and a present
+  `SHA256SUMS`.
+- **Tests:** 18 cases (was 9): the seven real mutant gaps each have a named test (freeze sha pin; O_EXCL with empty
+  registry; `SCORED.json` alone; ids-file facts; host half of pid/host; two sealed rows; `SCORED.json` and
+  `ABORTED.json` exclusivity), plus B1/B2/B3 regression tests and a synthetic-root test that the code hash changes
+  with a closure file. **18 passed, rc 0, 08:07:47–08:07:49Z, 4 threads; NEON guard suite 7 passed, rc 0,
+  08:07:49–08:07:51Z.** Three intermediate runs failed on test-helper defects (`monkeypatch.undo()` reverting the
+  sandbox roots; reading a not-yet-created registry); fixed with `MonkeyPatch.context()`; the guard was not
+  changed by those fixes.
+- **Hashes at this entry:** `sentinel/models/microbe/testlook_ea.py` `747bd14c37d4a666bc6bf88c6c6f82a83fafed92a2313c958af5c1094b4b9535` (434 lines);
+  `tests/test_microbe_ea_testlook.py` `b7ff3ed6594045745d16144b7e384ee3e3510a61eea3864732b97228e4bfb673` (18 cases);
+  `sentinel/models/microbe/testlook.py` (NEON guard, **unchanged by M3**) `a8def2a45a314b1095d6fda44cce2df9f945ca90c1b40e6d1c172f840205c5c8`;
+  review brief rev. 2 `docs/preregistration/reviews/arch_v2_20261110/M3E_guard_review_brief.md`
+  `37f1dccd123d6d8da6631863a1652e92fe927ebcd0d3e2b3147bc82da5eedee7` — each guarantee stated at the strength a named test demonstrates, with a
+  section of what is NOT demonstrated (every driver obligation, the re-exported NEON pin functions, the I-08 script,
+  the registry writer, concurrency, and that `is_test_row` sees only the listed names — the driver's experiment
+  naming is load-bearing). Deviations file 02 unchanged: `dc25373c1f51424fc7f108203799819a4b76e3531fc5ed8f22a4c9efa78c02f8`.
+  Shard-hashed code files unchanged (niche.py 32d01a52…, archv2.py a92bbf55…, runner 94ac5fa2…).
+- **Not done, by instruction:** `scripts/eval/microbe_ea_final.py` (needs the NEON freeze; its own review when
+  written); the I-08 count-only script; the NRSA/USGS key scoping (after the stamp). No label downloaded, no look
+  authorised, no acquisition, no GPU, no git commit. Lanes healthy under their bounds (see the watchdog logs).
+
+### E39 — lead rule on re-deriving bounds; scoped re-review commissioned; lane g done (family-G table complete, G9 finished); GEO power file now unblocked but NOT run (logged 2026-11-14T08:14:15Z)
+
+- **Lead rule (2026-11-14, recorded as given), on the `xgb_clr_tuned_G` bound revision of E38: "a bound may be
+  re-derived for a unit that has not started, on evidence from outside that unit, before any of its own output
+  exists. A bound for a running unit is never raised because it is about to trip."** The revision met the first
+  (the unit had not started; the basis was the RF grid's measured fold time through a pre-existing ratio; the
+  derivation is in the bounds file) and the running `rf_clr_tuned_G` set was held at 9.0 h although ~30 % over its
+  estimate. The lead named B3's fix as closing the class (a bad pin of any kind is caught before the claim) and
+  B1's fix as making the EA driver's experiment naming a correctness decision. Scoped re-review commissioned with
+  the four E38 hashes; it reproduces each original failure against the fixed module and checks brief revision 2
+  claim by claim. Nothing authorised beyond what already was.
+- **Lane g done 2026-11-14T08:11:36Z** (begun 19:41:38Z the day before; 12 h 30 min wall against the E33 upper
+  figure of ~18 h and the 30 h backstop). Its per-job watchdog 3711581 exited at 08:12:27Z on "lane g done"; no
+  bound tripped on either lane. Last four jobs: `xgb_v4clr_mo` G 03:35:59–08:10:15Z (4 h 34 min; basis 5 h 38 min
+  P; bound 8.5 h), mean R² 0.3560; Ens[Ridge+XGB genus] G 0.3668; Ens[V4-Ridge+V4-XGB] G (**G9**) 0.3545;
+  calibration reference `xgb_v4clr` G written (within-domain slope 0.50–1.01, SD ratio 0.54–0.77 by target).
+- **Family G (GEO-8) development table complete: 28 models with all 8 targets** (registry, experiment
+  `microbe_arch_v2_cv`, config.family G, superseded rows dropped). Pooled mean R² / anomaly / region-median:
+  V4-MR (G3) 0.3758 / 0.210 / −0.38; V4-XGB cap 3,000 0.3704 / 0.204 / −0.36; Ens[Ridge+XGB genus] 0.3668 / 0.206 /
+  −0.43; XGB genus Stack 0.3572 / 0.176 / −0.35; V4-XGB multi-output 0.3560 / 0.214 / −0.51; Ens[V4-Ridge+V4-XGB] (G9)
+  0.3545 / 0.217 / −0.35; TabPFN genus 0.3534; RF[V4-CLR] 0.3514; V4-XGB (G7) 0.3463; Ridge genus 0.3457; XGB genus
+  0.3453; V4-XGB+DOY+loc (G8) 0.3419 / 0.228 / −0.29; … NicheInvert-S (G1) 0.1989 / 0.107 / −0.77; A1 0.2168; A0
+  0.1453. Twelve models of five families within 0.034 at the top (0.342–0.376); `r2_region_median` negative for all
+  28 (−0.29 to −2.21); the saturation shape of E35/E37 holds on the finished table. Among the selectable GEO
+  entries G1, G3, G7, G8, G9 the highest GEO mean is **G3 `xgb_v4mr` 0.3758**; the best development model on
+  several targets is a comparator (e.g. ph 0.60 V4-XGB cap 3,000; log_dic 0.855 the same), which §7.5 says is
+  reported and bars a SOTA label on that target.
+- **What this unblocks, and is NOT started:** every GEO entry the GEO_POWER release waits on is finished or
+  reported not run (G1, G3, G7, G8, G9 finished; G5 not run — row ccbf6d0e2fb5; rulings §4), so the GEO power file
+  may now be computed once (`scripts/eval/microbe_geo_power.py`, after the D2–D4 script match), then the
+  mechanical G10 choice row (B8), then `niche_s_qmp` only if G10 names G1 — which on these numbers it does not
+  (G3 is highest; G10 would be `xgb_v4mr_qmp`, needing the label-free QMP confound check already written, E19).
+  E33 placed these after BOTH lanes; lane f is still running. M3 waits for the lead's go.
+- Lane f at 2026-11-14T08:14:15Z: `rf_clr_tuned_G` shards 18 of 19 folds, the last shard (pid 3769720, fold 18) running since
+  ~06:34Z, due 08:25–08:40Z against the 09:46:38Z bound; then `xgb_clr_tuned_G` (bound 2.9 h, E38). Per-job
+  watchdog 3711540 alive. No label, no look, no acquisition, no GPU, no git commit.
+
+### E40 — lead ruling: wait for lane f before the GEO power file (logged 2026-11-14T08:16:04Z)
+
+- **Lead ruling (2026-11-14, recorded as given): "wait for lane f. Do not run the GEO power file yet."** The release
+  condition of row ccbf6d0e2fb5 is met, but E33 placed the file after both lanes and lane f is still writing
+  family-G models (`rf_clr_tuned`, then `xgb_clr_tuned`). The power file is computed once; computing it on a table
+  about to gain two models would mean either recomputing it (forbidden) or carrying a figure from an incomplete
+  table. **When lane f finishes, in this order:** verify the script's hash against the D2–D4 match the stamp
+  requires; declare its expected wall clock with its basis and its bound; report both to the lead; then run. The
+  hash and bound are reported before the first line of output exists.
+- Noted by the lead, not yet ruled, both belonging with the G10 choice after the power file: G3 `xgb_v4mr` has the
+  highest GEO mean (0.3758) among selectable entries, so G10 is `xgb_v4mr_qmp` and `niche_s_qmp` does not run —
+  to be recorded as a consequence with row ids when the mechanical choice is made; on `ph` and `log_dic` the best
+  development model is a comparator (V4-XGB cap 3,000, 0.60 and 0.855), reported plainly under §7.5 as barring a
+  SOTA label on those targets.
+- The lead counted the complete family-G table (28 models; twelve of five families within 0.034; region-median
+  negative for all 28) as the fifth independent instance of the campaign's measurement-noise finding, beside
+  SENTINEL-Hydro (73 % shared error), SENTINEL-Lite (ranking swing), SENTINEL-Sonde (unmeasured gate margin) and
+  SENTINEL-Toxin (unmeasured selection margin), and the only one measured on a finished table.
+- Nothing else changes: no label, no look, no acquisition, no NRSA/USGS scoping, no GPU, no git commit.
+
+### E41 — GEO power file pre-flight (hash, inputs, declared wall and bound); NOT run (logged 2026-11-14T08:18:10Z)
+
+- **Hash.** `scripts/eval/microbe_geo_power.py` on disk: sha256
+  `2eeabb69d5cc63df9d3db0d8b2ef3d05e42dd2d86c66a3ad6354c8e37c5719fc` (232 lines). This equals the hash E18 recorded
+  at 00:20Z 2026-11-11 for the script "brought into line with D2–D4, with tests" (dev01 ruling D4), before any
+  power run. It is **not** the hash in stamp row ccbf6d0e2fb5 (`e8a60f7d…2dad`, 23:39Z 2026-11-10), which is the
+  pre-D2–D4 version; that row's own text releases GEO_POWER "after G1, G3, G7, G8, G9 are finished or reported not
+  run and the script matches D2–D4", i.e. it anticipates the edit. The script carries the D2–D4 rules in code:
+  pairs against `tier0_best`, `rf_clr`, `xgb_clr`, `rf_clr_tuned`, `xgb_clr_tuned` plus the two context
+  comparators for G1 and G8 (D3); SE = 95 % percentile-interval width / (2·z₀.₉₇₅) of `evaluate.paired_vs`, B = 1,000,
+  seed 0 (D4); holdout scaling √(1,215/214) for every target (D2); `--not-run ENTRY=REF` checked against the
+  registry or the log headings (D4). Its gate: `stamp.require_release("GEO_POWER")`, refuses if
+  `docs/preregistration/microbe_geo_power.json` exists (written once), refuses an unreleased scheme, refuses if any of
+  G1/G3/G7/G8/G9 is neither finished nor reported not run or any needed comparator lacks a `_scores.json` on
+  `cv_archv2/lodo/G`. Three tests in `tests/test_microbe_archv2.py` (refuses without release; not-run references;
+  hand-checked file written once; 24 pairs with G3 not run, 29 with all five). The lead rules whether this reading
+  of "matches D2–D4" stands before the run.
+- **Inputs.** All five entries finished on lodo/G (G1 `niche_s`, G3 `xgb_v4mr`, G7 `xgb_v4clr`, G8
+  `xgb_v4clr_context`, G9 `ens_ridge_v4clr+xgb_v4clr`); G5 is not in the script's ENTRIES, so no `--not-run` is
+  passed. Comparators present: `tier0_best`, `rf_clr`, `xgb_clr`, `rf_clr_context`, `xgb_clr_context`;
+  **`rf_clr_tuned` and `xgb_clr_tuned` are lane f's two remaining merges** — the script refuses until both
+  `_scores.json` files exist, which is the material form of the lead's E40 ruling. 29 pairs × 8 targets = 232
+  paired bootstraps; seed-0 files for stochastic models.
+- **Declared wall and bound.** Basis: `evaluate.paired_vs` at n = 1,215, B = 1,000 on synthetic arrays of the
+  development size took 0.23 s (120 sites) – 0.29 s (300 sites) → 232 pairs ≈ 0.9–1.1 min, plus design load and
+  registry writes (24 rows) ≈ 1–2 min. **Expected ≤ 5 min wall at 2 threads; bound 15 min** (`timeout 900`), after
+  which it stops and the attempt is reported; the output file is created exclusively, so a stopped run leaves either
+  no file or a complete one. Development rows and labels only; no protected block is opened.
+- **Watchers armed** (background waits, single notification each): one on `end merge rf_clr_tuned_G` / `no merge` /
+  a bound trip / lane shell death; one on `lane f done` or lane shell death. Lane f at 2026-11-14T08:18:10Z: `rf_clr_tuned_G` last
+  shard still on fold 18 (bound 09:46:38Z).
+- Not run. No label, no look, no acquisition, no GPU, no git commit.
+
+### E42 — lead resolution of the hash conflict inside stamp row ccbf6d0e2fb5: row ea81ee3cefbb; power script authorised at 2eeabb69… when lane f finishes (logged 2026-11-14T08:21:07Z)
+
+- **Registry row `ea81ee3cefbb`** (verified by M3 on the parsed `id` field: 2026-11-14T08:19:52Z, experiment
+  `microbe/prereg_snapshot`, model `lead`, metric `stamp_hash_conflict_resolution`, `extra.written_by` = "lead",
+  `extra.resolves_row` = ccbf6d0e2fb5, `extra.authorised_script_sha256` = {`scripts/eval/microbe_geo_power.py`:
+  2eeabb69d5cc63df9d3db0d8b2ef3d05e42dd2d86c66a3ad6354c8e37c5719fc}, `row_ccbf6d0e2fb5_not_edited` = true). The
+  lead's ruling, recorded as given: row ccbf6d0e2fb5 both **pins** the script (`extra.sha256` → e8a60f7d…) and
+  **conditions** the release on "the script matches D2–D4"; the condition governs and the pin recorded the state at
+  stamp time, superseded by dev01 ruling D4 itself ("brought into line with D2–D4, with tests, before it runs").
+  Evidence the lead verified directly: dev01 rulings lines 48 and 77; log E18 line 218; the on-disk code carrying D2,
+  D3 and D4. The run still requires both lane-f merges present, exclusive once-only output, ≤ 5 min expected against
+  a 15 min bound, the hash re-verified at launch and restated with wall and bound in the launch message.
+- **General rule from the lead (recorded as given):** where a row both pins a file and states a condition the file
+  must satisfy, the condition governs and the pin is read as "the state when the row was written"; a pin meant to be
+  binding must say the file may not change.
+- **Observation on the row, for the lead (no action by M3):** its `workstream` field is `"microbe"`, not
+  `"M3-microbe"`, so any listing filtered on M3's workstream name misses it; `stamp._stamped_shas` does not filter
+  on workstream, so the guard is unaffected, and the row releases no key (it names no file hash of a deviations
+  file as a stamp).
+- Hash on disk at 2026-11-14T08:21:07Z: 2eeabb69… (unchanged). Lane f: `rf_clr_tuned_G` last shard still on fold 18; watchers of
+  E41 armed. Not run yet. No label, no look, no acquisition, no GPU, no git commit.
+
+### E43 — ADDENDUM TO E38: a test escaped its sandbox and wrote into the real runs root (found by the re-review, removed by the lead); second re-review's findings fixed; brief revision 3 (logged 2026-11-14T08:39:35Z)
+
+- **Disclosure (owed since E38).** In the 08:06:59–08:07:01Z run of the revision-2 test suite,
+  `test_claim_is_tied_to_pid_host_and_freeze` called `monkeypatch.undo()`, which reverted the sandbox fixture's
+  `paths.RUNS_ROOT` (and the other four roots) as well as the pid override it was meant to revert; the next line's
+  staging helper then created **`sentinel_runs/microbe/test_looks/M3E_test/predictions/preds.parquet`** in the real
+  runs root — 4 bytes, mode 664, mtime 2026-11-14 03:07:00 EST, sha256
+  a426dfbaa8dd42e211238cb4d58a9ae95fb1644520949eba53f56fa399adc6ac = sha256(b"pred"), the suite's stub — before
+  the guarded call refused. E38 recorded the intermediate failures and the helper fix and **did not report that a
+  test had written outside tmp_path; M3 did not know.** The second independent re-review found it (finding B4) at
+  the exact path a real look's predictions occupy; the guard of that revision would have accepted it (`claim`
+  checked only the four state files; `seal_predictions` sealed everything present — the reviewer's probe sealed two
+  files including the stray). **The lead verified the hash immediately before acting and removed the whole
+  `test_looks` tree: registry row `7ff269f78b5a`** (verified by M3 on the parsed id: M3-microbe /
+  microbe/prereg_snapshot / written_by lead / metric `stray_artefact_removed`, 08:30:37Z). Registry impact: none —
+  0 rows of experiment `M3E/test` or `microbe_ea_test`, 0 rows with a split starting `M3E/` or `ea_england`,
+  re-verified by M3 on parsed fields at 08:24Z. The real path does not exist after the 08:37Z run.
+- **Cause, in one line:** a test helper that writes to the (patched) runs root *before* the guarded call, run at a
+  moment when a blunt `monkeypatch.undo()` had restored the real roots. Invisible to the author; visible only to
+  someone listing the real tree — the artefact, not the report of it.
+- **Fixes required by the lead and made:** `claim` refuses any non-empty look directory (`_entries` lists every path
+  under it; stray prediction, state files, a note, a nested file and an empty `predictions/` folder are each refused
+  with no `TEST_LOOK.json` and no registry row — `test_claim_refuses_a_non_empty_look_directory`). Test-suite
+  controls: `monkeypatch.undo()` removed everywhere (nested overrides use `pytest.MonkeyPatch.context()`); an autouse
+  fixture captures the real runs root at import and asserts before and after every test that
+  `<real runs root>/microbe/test_looks` does not exist; the staging helper refuses to write unless `paths.RUNS_ROOT`
+  is patched.
+- **Second re-review verdict (lead, 2026-11-14, recorded as given): fix_then_rereview.** B1, B2, B3 genuinely fixed
+  (each original failure reproduced and refused: third experiment name; upper-case sha256, md5 and ids_sha256;
+  sealing from another host and another pid); four rulings implemented; 6 of 7 mutant closures hold; 69 of 87
+  mutants killed; NEON guard byte-identical to its HEAD blob. Four new rulings, all made: (1) a freeze dict with
+  `_sha256: None` silently disabled the freeze tie → `_freeze_sha` requires a 64-hex digest in `claim`, `seal`
+  and `label_file`; (2) `verify_label_pin` was public and returned the path in any state → private
+  `_verify_label_pin`, `label_file` the only public way to the path; (3) `PRE_LOOK_METRICS` appeared in no governing
+  document → named in deviations file 02 §5.3 (`ids_frozen`, `power_bounded`, `label_pinned`, `counts_only`), and
+  `test_rows()` now drops rows a later recognised row `supersedes` so a stray row is retracted by a lead row with
+  metric `retracted` (added to `PRE_LOOK_METRICS`); (4) a registry failure between `PREDICTIONS_SAVED.json` and the
+  sealed row left a dead look → order is now `SHA256SUMS` → row → marker, and a retry verifies `SHA256SUMS` against
+  the files and completes only the missing steps, writing no second row. The three guarantees the brief overstated
+  (freeze directory, every `FREEZE_KEYS` entry, marker digest) each have a test; mutant N21 (O_EXCL on the claim) is
+  isolated by bypassing the state and directory checks and asserting the other claimant's record is unchanged. The
+  workstream blind spot (rows under another `workstream`) is in the brief's not-demonstrated section.
+- **Tests: 26 passed, rc 0, 08:37:22–08:37:24Z at 4 threads; NEON guard 7 passed, 08:37:24–08:37:26Z.** Real
+  `test_looks` path absent after the run.
+- **Hashes at this entry:** `sentinel/models/microbe/testlook_ea.py` `717ee477c906d2da80baf6ff02d8a6b1fb2374cbf66213d96e1dbd3b3a949233` (482 lines);
+  `tests/test_microbe_ea_testlook.py` `8153f57dd5b7e6ffaaf1134c324b443c0390352b9edd2f9c6be8d80025dd68f1` (681 lines);
+  `docs/preregistration/microbe_arch_v2_deviations_02.md` **`0e0b22bd44dd2760574fcbab2686049cd985f5cf1545d90ba9aa70ac4cff311f`** (322 lines, mtime
+  2026-11-14 03:37:01.200913508 -0500; §5.3 gained the pre-look metric names and the retraction rule — a change to a file the lead holds a hash
+  for, disclosed in the same report; previous hash dc25373c…c02f8);
+  review brief revision 3 `docs/preregistration/reviews/arch_v2_20261110/M3E_guard_review_brief.md`
+  `0c429b6f18ba91dcc309606bc31247a0f2fc4851cd524b144ca644b6eb3c1b2b`; `sentinel/models/microbe/testlook.py` unchanged `a8def2a45a314b1095d6fda44cce2df9f945ca90c1b40e6d1c172f840205c5c8`.
+- Not written, by instruction: the driver, the I-08 script. No label, no look, no acquisition, no GPU, no git commit.
+  The GEO power authorisation (E42) is unaffected; lane f at 2026-11-14T08:39:35Z: `rf_clr_tuned_G` last shard still on fold 18
+  (469 min at 08:36Z against the 9 h bound).
+
+### E44 — the §5.3 edit of E43 had changed a STAMPED file and closed the EA release; reverted byte-for-byte; the content moved to deviations file 03 (logged 2026-11-14T08:43:22Z)
+
+- **What happened.** Deviations file 02 was stamped by the lead at **2026-11-14T07:43:35Z, row `3df99e7999f8`**
+  (pin dc25373c…c02f8; "RELEASES THE EA KEY ONLY … H3 is an EVALUATION-ONLY TRANSFER TEST"). M3's last
+  `release_status("EA")` check was at 07:31Z, before the stamp; M3 did not re-check before editing §5.3 at
+  08:37:01Z (E43) to satisfy the re-review ruling that the pre-look metric names appear in a governing document.
+  The edit changed the stamped file's hash to 0e0b22bd…f311f, so `stamp.release_status("EA")` read
+  `released: False, row_id: None` — **the guard closed the release, as designed; the first time tonight a guard
+  caught a lead-stamped artefact being modified.** The file's own Status section says a stamped file is never
+  edited and a correction is file 03. The lead found it from E43's same-message disclosure of the new hash and
+  ruled: revert exactly the added paragraph, verify dc25373c… at 314 lines, confirm the release reopens on
+  `3df99e7999f8`, put the content in file 03. The lead recorded its share: the ruling named no artefact to change.
+- **Revert, 08:41:32 EST** — the §5.3 paragraph "Registry rows of this step and of §5.4 …" removed and nothing else:
+  `docs/preregistration/microbe_arch_v2_deviations_02.md` sha256 **`dc25373c1f51424fc7f108203799819a4b76e3531fc5ed8f22a4c9efa78c02f8`**, 314 lines —
+  byte-identical to the pin. `release_status("EA")` at 08:41:39Z: **released = True, row_id = 3df99e7999f8**, no
+  new row, no re-stamp. Observation for the lead: the stamped file is mode **664**, not 0444 (the stamp procedure
+  sets both files read-only); that is why the edit could land. M3 does not change the mode.
+- **File 03 written:** `docs/preregistration/microbe_arch_v2_deviations_03.md`, sha256
+  **`8bb00f7c6593301e13dd8f0d50a0f041c05e6896ee6a3401783cb38c60eaa4d1`** (77 lines), Status proposed, `**Releases:** (none)` — it releases no
+  guard key (verified: every key's `release_status` unchanged, file 03 absent from every `declared_in`). Content
+  exactly as drafted for §5.3: pre-look rows carry workstream `M3-microbe`, experiment `microbe_ea_test`, split
+  `ea_england/…`, and only the metrics `ids_frozen`, `power_bounded`, `label_pinned`, `counts_only`; the guard
+  treats these plus `retracted` as pre-look rows; a row written in error is retracted by a lead-written
+  `retracted` row that supersedes it; superseding rows are judged by their own metric; the blind spots (other
+  workstream, unlisted experiment, scoring result under a setup name) stated as not guaranteed; correspondence
+  with the `testlook_ea.py` constants and tests. Awaiting the lead's stamp.
+- **Durable rule adopted by M3 (added to the 08:00 rule):** before editing any file under `docs/preregistration`,
+  run `release_status`/`_stamped_shas` for that path and refuse to edit a file whose current hash is pinned by any
+  lead-written row; a stamped file gets the next-numbered file, never an edit.
+- The guard code, tests and brief of E43 are unchanged (717ee477…, 8153f57d…, 0c429b6f…). GEO power authorisation
+  (E42) unaffected. No label, no look, no acquisition, no GPU, no git commit.

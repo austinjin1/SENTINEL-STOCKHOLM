@@ -204,6 +204,16 @@ def cmd_inner(a) -> int:
     tab = inner_table()
     dec = decisions(tab)
     dec["prereg_snapshot_row"] = snap
+    # Caveats that must travel with this table are written into it, not left to prose at write-up time.
+    dec["bounds"] = {
+        "scope": "inner split only (256 reference inner sites x train block); no validation or test number is here",
+        "discharge": ("discharge has only ever been an auxiliary target, never an input, so a negative result here is "
+                      "established for labels and for architecture within our input set, not for inputs: the oracle "
+                      "test has never been run"),
+        "label": ("amendment A4: no lever model is or can become a claim candidate this round; every lever "
+                  "configuration is secondary in the joint look and earns no label"),
+        "comparators": ("report the references-only stack and the G1/G2 reference GBMs wherever an arm's number is "
+                        "reported (lead ruling 2026-11-13); scoring against a weaker single baseline is refused")}
     od = SR.run_dir("score_inner_v1")
     tab.to_csv(od / "inner_table.csv", index=False)
     SR.write_json(od / "decisions.json", dec)

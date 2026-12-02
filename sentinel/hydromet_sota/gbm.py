@@ -141,20 +141,58 @@ class QStack:
         self.full = None
         self.info: dict = {}
 
-    def fit_oof(self, data: HydroMetData, fs: FeatureSet, aux_q: np.ndarray, fit_idx, inner_idx, log=print) -> np.ndarray:
-        """Fits the full model (early-stopped on inner sites' discharge) and returns (S, T) log-Q predictions: out-of-fold
-        for fit sites (5 folds by basin group), full-model for every other location."""
+    def fit_oof(self, data: HydroMetData, fs: FeatureSet, aux_q: np.ndarray, fit_idx, inner_idx, log=print,
+                stop_on: str = "inner") -> np.ndarray:
+        """Fits the full model and returns (S, T) log-Q predictions: out-of-fold for fit sites (5 folds by basin
+        group), full-model for every other location.
+
+        ``stop_on`` chooses the early-stopping set and is recorded in ``info["stop_on"]``:
+
+        * ``"inner"`` (default, the 2026-11-10 lever behaviour, kept so those artefacts stay reproducible) stops on
+          the **inner** sites' discharge rows. The selected ``best_iteration`` then sets every fold model's
+          ``n_estimators``, so Q̂ at every row carries one scalar chosen on the decision cell. Q̂ built this way is
+          ``qhat_leaky_stop`` and may not produce a claim-form number (lead ruling 1, 2026-11-14).
+        * ``"fit_holdout"`` stops on the **last fold of the fit sites**, which the full model then never trains on,
+          so no inner-cell observation of any kind enters the discharge model. This is ``qhat_clean_stop`` and is
+          what a claim-form number uses.
+        """
         tmask = data.block_mask("train")
         fit_idx, inner_idx = np.asarray(fit_idx, int), np.asarray(inner_idx, int)
-        vs, vt = _q_rows(aux_q, inner_idx, tmask, None, self.seed)
+        if stop_on not in ("inner", "fit_holdout"):
+            raise ValueError(f"stop_on must be 'inner' or 'fit_holdout', not {stop_on!r}")
+        stop_idx, train_pool = inner_idx, fit_idx
+        if stop_on == "fit_holdout":
+            g = np.asarray(data.basin_group)[fit_idx]
+            groups = np.unique(g)
+            rs0 = np.random.default_rng(self.seed)
+            hold = set(groups[rs0.permutation(len(groups))][: max(1, len(groups) // self.n_folds)])
+            keep = np.array([x not in hold for x in g], bool)
+            stop_idx, train_pool = fit_idx[~keep], fit_idx[keep]
+            log(f"[qstack] stop_on=fit_holdout: {len(stop_idx)} held-out fit sites in {len(hold)} basin groups; "
+                f"{len(train_pool)} fit sites train the full model; no inner site is read")
+        vs, vt = _q_rows(aux_q, stop_idx, tmask, None, self.seed)
         Xv = fs.design_matrix(vs, vt, self.columns) if len(vs) else None
         yv = aux_q[vs, vt].astype("float64") if len(vs) else None
-        si, ti = _q_rows(aux_q, fit_idx, tmask, self.max_rows, self.seed)
+        si, ti = _q_rows(aux_q, train_pool, tmask, self.max_rows, self.seed)
         X, y = fs.design_matrix(si, ti, self.columns), aux_q[si, ti].astype("float64")
         cfg = dataclasses.replace(self.cfg, refit_full=False)
         self.full, it, rmse = _lgbm(X, y, None, Xv, yv, cfg, self.seed)
+        n_stop_rows = int(0 if yv is None else len(yv))
+        leaky = stop_on == "inner"
         self.info = {"n_rows": int(len(y)), "n_sites": int(np.unique(si).size), "best_iteration": it,
-                     "inner_rmse_logq": rmse, "n_inner_rows": int(0 if yv is None else len(yv))}
+                     # the early-stopping set: inner-site rows under stop_on="inner", held-out FIT rows otherwise
+                     "stop_rmse_logq": rmse, "n_stop_rows": n_stop_rows,
+                     "n_inner_rows_in_fit_or_stop": n_stop_rows if leaky else 0,
+                     "stop_on": stop_on, "n_stop_sites": int(len(stop_idx)), "n_train_pool_sites": int(len(train_pool)),
+                     "qhat_provenance": "qhat_leaky_stop" if leaky else "qhat_clean_stop",
+                     # legacy names, meaningful only for stop_on="inner" (the 2026-11-10 artefacts); under
+                     # "fit_holdout" no inner row is fitted or stopped on, so n_inner_rows is 0 and the stopping
+                     # RMSE is reported under its truthful name instead of "inner_rmse_logq".
+                     "inner_rmse_logq": rmse if leaky else None,
+                     "n_inner_rows": n_stop_rows if leaky else 0,
+                     "legacy_field_note": ("'inner_rmse_logq' and 'n_inner_rows' describe the stopping set only when "
+                                           "stop_on='inner'; use 'stop_rmse_logq', 'n_stop_rows' and "
+                                           "'n_inner_rows_in_fit_or_stop', which are true for both paths")}
         log(f"[qstack] full discharge GBM: {self.info}")
         qhat = np.full(data.y.shape[:2], np.nan, dtype="float32")
         others = np.setdiff1d(np.arange(len(data.sites)), fit_idx)
@@ -163,6 +201,7 @@ class QStack:
         groups = np.unique(data.basin_group[fit_idx])
         rs = np.random.default_rng(self.seed)
         fold_of = {g: k % self.n_folds for k, g in enumerate(groups[rs.permutation(len(groups))])}
+        # the fold models inherit ``it`` from the full model, so the stopping set governs every row of qhat
         fold = np.array([fold_of[g] for g in data.basin_group[fit_idx]])
         self.info["fold_sizes"] = np.bincount(fold, minlength=self.n_folds).tolist()
         for k in range(self.n_folds):

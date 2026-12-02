@@ -1,5 +1,5 @@
 {
- "created": "2026-11-13T00:51:33",
+ "created": "2026-11-14T03:37:17",
  "status": "CANDIDATE",
  "split_sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
  "data_version": "dev_v5",
@@ -122,7 +122,7 @@
  },
  "selection": {
   "rule": "lowest val MdSA (chl-a, valxval_lake) among configurations scored on val, orbit_protocol.md \u00a76",
-  "note": "chain9 (\u00a711.6 SSL): satwq_v5_noaug_ssl3 selected by the pre-registered rule, lead ruling 2026-11-12/13; selection row cd8afa764afb supersedes 6e7d3d36dcd6; margin 0.032 MdSA points (0.07 %) against a 5.7-point seed spread, neither configuration clears \u00a715.1, and the switch costs the only event-level separation from MDN_B (cost row fb7474432753); see /home/bcheng/STOCKHOLM/sentinel_runs/orbit/final_selection_dev_v5_ssl.json",
+  "note": "chain9 (\u00a711.6 SSL): satwq_v5_noaug_ssl3 by the pre-registered rule; lead rulings 03 \u00a71 (f0390901c6200e1a) is the ruling of record; selection row cd8afa764afb supersedes 6e7d3d36dcd6; margin 0.032 MdSA points (0.07 %) against a 5.7-point seed spread; neither configuration clears \u00a715.1; the switch costs the only event-level separation from MDN_B (cost row fb7474432753) and the derived route is indistinguishable from the direct head under both",
   "configs_tried": 97
  },
  "track_u": {
@@ -264,7 +264,7 @@
    "content_sha256": "7c831ba8d08c76ccc8dd19a0fb20bd40d224e4dc8dcec22168ec3eb207e13553"
   }
  },
- "scoring_code_sha256": "bb657726fc3e37eab8178b94bc913071023547b2a3a7dbae9b19b1a94d93f346",
+ "scoring_code_sha256": "dd239bdeb346b11a108f3a0336b6e3a8d68774fad1e89e1a9b564598405a22fd",
  "frozen_files": [
   "configs/events/orbit.yaml",
   "configs/orbit/satwq.yaml",

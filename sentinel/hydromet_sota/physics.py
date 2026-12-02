@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import copy
+import time
 import math
 
 import numpy as np
@@ -176,6 +177,7 @@ class Air2StreamQ(Air2StreamRegional):
         opt = torch.optim.Adam(list(raw.values()), lr=self.lr)
         doy = data.dates.dayofyear.to_numpy()[:train_end]
         n_obs = T_m.sum(dim=1).clamp(min=1.0)
+        _t0 = time.time()
         prev_threads = torch.get_num_threads()
         torch.set_num_threads(self.threads)
         try:
@@ -186,8 +188,11 @@ class Air2StreamQ(Air2StreamRegional):
                 loss = ((((sim - T_y) ** 2) * T_m).sum(dim=1) / n_obs).mean()
                 loss.backward()
                 opt.step()
-                if it % 100 == 0 or it == self.iters - 1:
-                    log(f"[{self.name}] calibration iter {it}: mean site MSE {float(loss):.3f}")
+                if it % 20 == 0 or it == self.iters - 1:
+                    # readable progress: a calibration iteration is minutes on CPU, so 100-iteration cadence makes a
+                    # stall and slow progress look identical from outside (lead, 2026-11-14)
+                    log(f"[{self.name}] calibration iter {it}/{self.iters}: mean site MSE {float(loss):.3f} "
+                        f"({(time.time() - _t0) / 60:.1f} min elapsed)")
         finally:
             torch.set_num_threads(prev_threads)
         with torch.no_grad():

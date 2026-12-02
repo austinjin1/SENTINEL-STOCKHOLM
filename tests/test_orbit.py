@@ -300,3 +300,88 @@ def test_turbidity_unit_policy_never_mixes_fnu_and_ntu():
     assert list(df.turbidity_all_units) == [1.0, 2.0, 3.0, 4.0, 5.0]
     assert cnt == {"NTU": 2, "FNU": 1, "mixed": 1, "unspecified": 1}
     assert D.apply_turbidity_unit_policy(df) == {}                         # idempotent
+
+
+# --------------------------------------------- a descriptive column must never break a claim comparison (2026-11-13)
+
+def _clean_case(n=200, seed=1):
+    rs = np.random.default_rng(seed)
+    y = rs.normal(1.0, 0.5, n)
+    return y, {"arm": y + rs.normal(0, 0.2, n), "baseline": y + rs.normal(0, 0.45, n)}, np.repeat(np.arange(20), n // 20)
+
+
+def test_an_all_nan_descriptive_column_does_not_empty_the_claim_comparison():
+    """The blocking finding reproduced: one all-NaN descriptive column used to take the common rows from 200 to 0
+    for every model, while `n_dropped_nonfinite` read 0 for the models that mattered."""
+    y, preds, groups = _clean_case()
+    clean, ok_clean = E.score_models(y, preds, groups, n_boot=50)
+    assert ok_clean.sum() == 200 and (clean["n"] == 200).all()
+    contaminated = {**preds, "mdn_official": np.full(200, np.nan)}
+    tab, ok = E.score_models(y, contaminated, groups, compare=["arm", "baseline"], n_boot=50)
+    assert ok.sum() == 200                                        # the claim comparison keeps every row
+    rows = tab.set_index("model")
+    assert rows.loc["arm", "n"] == 200 and rows.loc["baseline", "n"] == 200
+    assert np.isclose(rows.loc["arm", "mdsa"], clean.set_index("model").loc["arm", "mdsa"])
+    assert rows.loc["mdn_official", "n"] == 0 and np.isnan(rows.loc["mdn_official", "mdsa"])
+    assert rows.loc["mdn_official", "n_dropped_nonfinite"] == 200 and rows.loc["mdn_official", "n_dropped_own"] == 200
+    assert (rows.loc[["arm", "baseline"], "n_dropped_nonfinite"] == 0).all()
+
+
+def test_rows_lost_to_the_intersection_are_reported_not_hidden():
+    """`n_dropped_nonfinite` used to count only a model's own missing values, so it read 0 exactly when another
+    column had removed every row."""
+    y, preds, groups = _clean_case()
+    partial = {**preds, "descriptive": np.where(np.arange(200) < 150, 1.0, np.nan)}
+    tab, ok = E.score_models(y, partial, groups, n_boot=50)        # old default: intersect over every model
+    rows = tab.set_index("model")
+    assert ok.sum() == 150
+    assert rows.loc["arm", "n"] == 150 and rows.loc["arm", "n_common"] == 150
+    assert rows.loc["arm", "n_dropped_nonfinite"] == 50            # the 50 rows the intersection took
+    assert rows.loc["arm", "n_dropped_own"] == 0 and rows.loc["arm", "n_dropped_by_other_models"] == 50
+    assert rows.loc["descriptive", "n_dropped_own"] == 50
+
+
+def test_paired_mdsa_refuses_an_empty_or_below_floor_set():
+    """An empty set returned p_value 0.0 with diff NaN — the strongest possible claim of significance from no
+    rows. It now raises, as `cluster_ci` already did for its own empty case."""
+    y, preds, groups = _clean_case()
+    empty = np.zeros(0)
+    with pytest.raises(ValueError, match="refusing to score an empty or below-floor set"):
+        E.paired_mdsa(empty, empty, empty, empty, n_boot=50)
+    with pytest.raises(ValueError, match=r"0 usable rows of 200"):
+        E.paired_mdsa(y, np.full(200, np.nan), preds["baseline"], groups, n_boot=50)
+    with pytest.raises(ValueError, match=r"10 usable rows of 200"):
+        keep = np.where(np.arange(200) < 10, preds["arm"], np.nan)
+        E.paired_mdsa(y, keep, preds["baseline"], groups, n_boot=50)
+    assert E.MIN_COMMON_ROWS == 20
+    r = E.paired_mdsa(y, preds["arm"], preds["baseline"], groups, n_boot=50)
+    assert r["n"] == 200 and r["n_dropped_nonfinite"] == 0 and 0.0 <= r["p_value"] <= 1.0
+    ok = np.where(np.arange(200) < 40, preds["arm"], np.nan)       # exactly at the floor: scored, not refused
+    r2 = E.paired_mdsa(y, ok, preds["baseline"], groups, n_boot=50)
+    assert r2["n"] == 40 and r2["n_dropped_nonfinite"] == 160
+
+
+def test_score_models_refuses_an_empty_common_set_and_names_the_models():
+    y, preds, groups = _clean_case()
+    with pytest.raises(ValueError, match="refusing to score an empty or below-floor set"):
+        E.score_models(y, {**preds, "bad": np.full(200, np.nan)}, groups, n_boot=50)
+    with pytest.raises(ValueError, match=r"10 common rows of 200"):
+        E.score_models(y, {"arm": np.where(np.arange(200) < 10, preds["arm"], np.nan)}, groups,
+                       compare=["arm"], n_boot=50)
+    with pytest.raises(KeyError, match="not among the models"):
+        E.score_models(y, preds, groups, compare=["arm", "ghost"], n_boot=50)
+
+
+def test_the_one_shot_scorer_separates_claim_models_from_descriptive_ones():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "orbit_test_claimmodels", Path(__file__).resolve().parents[1] / "scripts" / "eval" / "orbit_test.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    preds = {"SENTINEL": 1, "SENTINEL_mixture_median": 1, "mdn_b[mdn_b12_5k_lin]": 1,
+             "gbm_imagery_context[gbm_imagery_context#v6]": 1, "location_knn[location_knn]": 1, "mdn_official": 1}
+    claim = mod._claim_models(preds, "SENTINEL")
+    assert set(claim) == set(preds) - {"mdn_official"}             # the descriptive comparator is not in the set
+    assert "mdn_official" in preds and mod.H1_FAMILIES == ("mdn_b", "gbm_imagery_context", "location_knn")

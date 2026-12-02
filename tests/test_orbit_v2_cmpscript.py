@@ -299,14 +299,14 @@ def test_registry_rows_carry_the_fit_scheme_and_the_v1_selection_row(S, fitted, 
 
     root, _, res = fitted
     reg = tmp_path / "registry.jsonl"
-    v1 = log_result(workstream="M2-orbit", experiment="orbit_select_dev_v5", model="SENTINEL", metric="mdsa",
-                    value=30.0, split="valxval_lake@dev_v5", n=10, registry_path=reg)
+    v1 = log_result(workstream="M2-orbit", experiment=S.SELECTION_EXPERIMENT, model="SENTINEL", metric="mdsa",
+                    value=30.0, split="valxval_lake@dev_v5", n=10, extra={"fit_scheme": "base"}, registry_path=reg)
     other = log_result(workstream="M1-sonde", experiment="x", model="m", metric="mdsa", value=1.0, split="s", n=1,
                        registry_path=reg)
     v1id = v1["id"] if isinstance(v1, dict) else v1
     oid = other["id"] if isinstance(other, dict) else other
-    row = S.v1_selection(v1id, reg)
-    assert row["id"] == v1id and row["experiment"] == "orbit_select_dev_v5"
+    row = S.v1_selection(v1id, reg, scheme="base")
+    assert row["id"] == v1id and row["experiment"] == S.SELECTION_EXPERIMENT and row["fit_scheme"] == "base"
     for bad in (oid, "nope"):
         with pytest.raises(SystemExit, match="not a registry row"):
             S.v1_selection(bad, reg)
@@ -499,3 +499,31 @@ def test_verify_sums_names_a_changed_or_missing_file(S, fitted, tmp_path):
     (tmp_path / "SHA256SUMS").write_text(f"{lines['final/m.pkl']}  final/m.pkl\n")
     with pytest.raises(SystemExit, match="bundle.pkl is not listed"):
         S.verify_sums(tmp_path)
+
+
+def test_the_selection_row_must_be_a_current_selection_row(S, tmp_path):
+    """R-10b: `v1_selection` validated the workstream only, so the cost row, the binding row and a superseded
+    selection were all accepted as `--v1-selection-row`."""
+    reg = tmp_path / "registry.jsonl"
+    rows = [{"id": "sel_old", "workstream": "M2-orbit", "experiment": S.SELECTION_EXPERIMENT, "model": "old",
+             "split": "valxval_lake@dev_v5", "timestamp": "t0", "extra": {"fit_scheme": "base"}},
+            {"id": "sel_now", "workstream": "M2-orbit", "experiment": S.SELECTION_EXPERIMENT, "model": "new",
+             "split": "valxval_lake@dev_v5", "timestamp": "t1", "supersedes": "sel_old",
+             "extra": {"fit_scheme": "base"}},
+            {"id": "cost", "workstream": "M2-orbit", "experiment": "orbit_arch_v2/selection_cost", "model": "new",
+             "split": "record", "timestamp": "t2", "extra": {}},
+            {"id": "other", "workstream": "M5-biota", "experiment": S.SELECTION_EXPERIMENT, "model": "x",
+             "split": "s", "timestamp": "t3", "extra": {"fit_scheme": "base"}}]
+    reg.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    got = S.v1_selection("sel_now", registry_path=reg, scheme="base")
+    assert got["id"] == "sel_now" and got["fit_scheme"] == "base"
+    with pytest.raises(SystemExit, match="is superseded by"):
+        S.v1_selection("sel_old", registry_path=reg, scheme="base")
+    with pytest.raises(SystemExit, match="not a v1 selection row"):
+        S.v1_selection("cost", registry_path=reg, scheme="base")
+    with pytest.raises(SystemExit, match=f"not a registry row of {S.PL.WORKSTREAM}"):
+        S.v1_selection("other", registry_path=reg, scheme="base")
+    with pytest.raises(SystemExit, match="not a registry row"):
+        S.v1_selection("nope", registry_path=reg, scheme="base")
+    with pytest.raises(SystemExit, match="names fit scheme 'base', --fit-scheme is 'recent'"):
+        S.v1_selection("sel_now", registry_path=reg, scheme="recent")

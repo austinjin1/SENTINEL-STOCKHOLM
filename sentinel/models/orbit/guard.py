@@ -113,6 +113,15 @@ def load_freeze(freeze_file: str | Path | None = None, *, check_code: bool = Tru
         raise ProtectedDataError(f"frozen data files changed: {problems[:3]}")
     if check_code and freeze["scoring_code_sha256"] != scoring_code_sha256():
         raise ProtectedDataError("scoring code changed since the freeze (scoring_code_sha256 mismatch)")
+    tu = freeze.get("track_u") or {}                 # R-04: a hash nothing reads is decoration. Track-E thresholds
+    if tu.get("track_file_sha256"):                  # are read at scoring time, so the file is checked here.
+        tf = paths.REPO_ROOT / "docs" / "preregistration" / "orbit_track_u.json"
+        if not tf.is_file():
+            raise ProtectedDataError(f"{tf.name} is named by the freeze's track_u.track_file_sha256 but is missing")
+        have = hashlib.sha256(tf.read_bytes()).hexdigest()
+        if have != tu["track_file_sha256"]:
+            raise ProtectedDataError(f"{tf.name} changed since the freeze: sha256 {have[:16]}… != frozen "
+                                     f"{tu['track_file_sha256'][:16]}…")
     freeze["_path"] = str(ff)
     freeze["_sha256"] = hashlib.sha256(ff.read_bytes()).hexdigest()
     return freeze

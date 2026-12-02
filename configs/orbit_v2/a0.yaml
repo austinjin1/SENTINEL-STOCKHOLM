@@ -25,4 +25,5 @@ base:
   config_sha256: null
   set: []                       # the selected configuration's key=value overrides
   fit_scheme: null              # base | recent
-  selection_registry_row: null  # registry row id of the dev_v5 selection
+  selection_registry_row: null  # registry row id of the dev_v5 selection (must exist, be current, agree)
+  candidate_sha256: null        # R-02: sha256 of the freeze candidate that selection produced

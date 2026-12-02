@@ -44,31 +44,106 @@ def cluster_ci(stat, arrays, groups, n_boot=N_BOOT, seed=0, alpha=0.05):
     return (float(np.quantile(ok, alpha / 2)), float(np.quantile(ok, 1 - alpha / 2))) if ok.size else (np.nan, np.nan)
 
 
-def paired_mdsa(y_log, pa_log, pb_log, groups, n_boot=N_BOOT, seed=0):
-    """MdSA(a) - MdSA(b) on identical rows; negative = a better. Cluster bootstrap CI + p (two-sided)."""
-    ea, eb = pa_log - y_log, pb_log - y_log
+MIN_COMMON_ROWS = 20
+"""Safety floor on the rows a paired comparison or a scored model may be computed from.
+
+It is not a statistical threshold — the deciding rules stay R-18's >= 30 role blocks and MDE80 <= 15 — it is the
+smallest set this project ever reports (``claims.descriptive`` already refuses a stratum below 20 rows). Its
+purpose is that a comparison can never be computed from an empty or near-empty set by accident."""
+
+
+def paired_mdsa(y_log, pa_log, pb_log, groups, n_boot=N_BOOT, seed=0, min_n=MIN_COMMON_ROWS):
+    """MdSA(a) - MdSA(b) on identical rows; negative = a better. Cluster bootstrap CI + p (two-sided).
+
+    Refuses an empty or below-floor set instead of returning a number. On an empty set the old code returned
+    ``p_value = 0.0`` with ``diff = NaN`` — the strongest possible claim of significance manufactured from no rows,
+    on the one-shot test scorer (lead ruling, 2026-11-13). :func:`cluster_ci` eleven lines above already guarded
+    the same case; this is that guard, for this function."""
+    y, pa, pb = (np.asarray(v, float) for v in (y_log, pa_log, pb_log))
+    groups = np.asarray(groups)
+    ok = np.isfinite(y) & np.isfinite(pa) & np.isfinite(pb)
+    n = int(ok.sum())
+    if n < max(1, int(min_n)):
+        raise ValueError(f"paired_mdsa: {n} usable rows of {len(y)} (floor {min_n}); refusing to score an empty or "
+                         "below-floor set. A p-value computed from no rows is not a p-value.")
+    y, pa, pb, groups = y[ok], pa[ok], pb[ok], groups[ok]
+    ea, eb = pa - y, pb - y
     point = mdsa_log10(ea) - mdsa_log10(eb)
     d = np.array([mdsa_log10(ea[ix]) - mdsa_log10(eb[ix]) for ix in _boot_indices(groups, n_boot, seed)])
     lo, hi = np.quantile(d, [0.025, 0.975])
     p = min(1.0, 2 * min(np.mean(d <= 0), np.mean(d >= 0)))
     return {"diff": float(point), "ci_low": float(lo), "ci_high": float(hi), "p_value": float(p),
-            "n_clusters": int(len(np.unique(groups))), "n": int(len(y_log))}
+            "n_clusters": int(len(np.unique(groups))), "n": n, "n_input": int(len(ok)),
+            "n_dropped_nonfinite": int(len(ok) - n)}
 
 
-def score_models(y_log: np.ndarray, preds: dict[str, np.ndarray], groups: np.ndarray, *, n_boot=N_BOOT,
-                 seed=0) -> pd.DataFrame:
-    """Per-model metrics on the common finite rows, MdSA CI by cluster bootstrap."""
-    ok = np.isfinite(y_log)
-    for p in preds.values():
-        ok &= np.isfinite(p)
+class ScoreFloorError(ValueError):
+    """The common rows are empty or below the floor. A caller that scores many strata catches this and records a
+    declared skip for that stratum (R-08) instead of letting one thin stratum end an irreversible look."""
+
+
+def _no_metrics(n: int = 0) -> dict:
+    return {"mdsa": np.nan, "sspb": np.nan, "slope": np.nan, "rmsle": np.nan, "log_mae": np.nan, "log_r2": np.nan,
+            "n": int(n)}
+
+
+def score_models(y_log: np.ndarray, preds: dict[str, np.ndarray], groups: np.ndarray, *, compare=None,
+                 min_common=None, n_boot=N_BOOT, seed=0) -> pd.DataFrame:
+    """Per-model metrics on the common finite rows, MdSA CI by cluster bootstrap.
+
+    ``compare``: the models whose finiteness defines the common rows — by default every model, as before. **A
+    descriptive column must never remove a row from a claim comparison** (lead ruling, 2026-11-13): a caller that
+    scores claim models beside descriptive ones passes the claim models here, and a caller that wants no
+    cross-model intersection at all passes ``()``. Each model is then scored on the common rows it can predict, so
+    one all-NaN descriptive column no longer empties the comparison for every other model.
+
+    The row loss is reported honestly: ``n_dropped_nonfinite`` counts **every** labelled row the model did not
+    score, from its own missing values *and* from the intersection, with ``n_dropped_own`` and
+    ``n_dropped_by_other_models`` separating the two. As written before, that field read 0 exactly when the
+    intersection had removed everything, which is when a reader most needs it.
+
+    An empty common set is refused, and so is one below ``min_common`` (default :data:`MIN_COMMON_ROWS` when
+    ``compare`` or ``min_common`` is given)."""
+    y_log, groups = np.asarray(y_log, float), np.asarray(groups)
+    ok_y = np.isfinite(y_log)
+    names = list(preds)
+    cmp_names = names if compare is None else list(compare)
+    unknown = [c for c in cmp_names if c not in preds]
+    if unknown:
+        raise KeyError(f"score_models: compare names {unknown} are not among the models {names}")
+    common = ok_y.copy()
+    for c in cmp_names:
+        common &= np.isfinite(np.asarray(preds[c], float))
+    n_common = int(common.sum())
+    floor = int(MIN_COMMON_ROWS if min_common is None else min_common)
+    # the floor guards a comparison across models; "compare=()" asks for no intersection at all (a descriptive
+    # table, each model on its own rows), where the caller's own minimum applies and only an empty set is refused
+    floored = min_common is not None or (compare is not None and len(cmp_names) > 0)
+    if n_common == 0 or (floored and n_common < floor):
+        raise ScoreFloorError(f"score_models: {n_common} common rows of {int(ok_y.sum())} labelled "
+                              f"(intersection over {cmp_names or 'the label only'}, floor "
+                              f"{floor if floored else 1}); refusing to score an empty or below-floor set.")
     rows = []
     for name, p in preds.items():
-        y, q, g = y_log[ok], p[ok], groups[ok]
-        r = {"model": name, **point_metrics(y, q), "n_clusters": int(len(np.unique(g))),
-             "n_dropped_nonfinite": int((np.isfinite(y_log) & ~np.isfinite(p)).sum())}
-        r["mdsa_ci_low"], r["mdsa_ci_high"] = cluster_ci(lambda a, b: mdsa_log10(b - a), (y, q), g, n_boot, seed)
+        p = np.asarray(p, float)
+        use = common & np.isfinite(p)
+        n_use = int(use.sum())
+        y, q, g = y_log[use], p[use], groups[use]
+        own = int((ok_y & ~np.isfinite(p)).sum())
+        # R-07: a model with fewer rows of its own than the floor is reported as counts, not as a metric with a
+        # confidence interval. One finite row gave an MdSA and a CI of its own single value.
+        scorable = n_use >= int(MIN_COMMON_ROWS if min_common is None else min_common)
+        r = {"model": name, **(point_metrics(y, q) if scorable else {**_no_metrics(), "n": n_use}),
+             "n_clusters": int(len(np.unique(g))) if n_use else 0, "n_common": n_common,
+             "n_dropped_nonfinite": int(int(ok_y.sum()) - n_use), "n_dropped_own": own,
+             "n_dropped_by_other_models": int(int(ok_y.sum()) - n_use - own),
+             "below_floor": not scorable, "n_scorable": n_use}
+        if scorable:
+            r["mdsa_ci_low"], r["mdsa_ci_high"] = cluster_ci(lambda a, b: mdsa_log10(b - a), (y, q), g, n_boot, seed)
+        else:
+            r["mdsa_ci_low"] = r["mdsa_ci_high"] = np.nan
         rows.append(r)
-    return pd.DataFrame(rows), ok
+    return pd.DataFrame(rows), common
 
 
 def interval_coverage_mixture(y_log, q_lo, q_hi) -> float:

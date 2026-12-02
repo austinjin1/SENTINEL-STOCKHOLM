@@ -1716,3 +1716,126 @@ fold. `arch_v2_build.coverage()` is clean (30 declared, 0 unaccounted; R1–R3 d
    whatever the result, because the governing MDEs (0.0959 / 0.1027 / 0.1033 at icc 0.5) exceed a
    realistic gain. Conditions (a)–(j) are still computed and reported in full as the pre-registered
    descriptive reading. **This round cannot produce a SOTA claim.**
+
+---
+
+# Selection harness built; fit-only timing probes run; nothing scored (2026-11-13 16:30 – 2026-11-14 02:51 EST)
+
+State re-verified first and unchanged by this work: pins `e7856862…2454` 0444, `verify_freeze()`
+passes; registry **0** rows of `chemtox_arch_v2_select` / `_test` / `_look_claim` (only the 3
+governance rows); no block directory, FREEZE or labels artefact. **No validation, test or
+protected number exists on either track.** The probes below fitted without predicting.
+
+**New files (none pinned; no pinned file edited):** `sentinel/models/chemtox/arch_v2_folds.py`
+(§7.1 folds), `arch_v2_harness.py` (parity block, guarded load + cached embedding, `fit_entry` /
+`predict_entry` as separate functions), `arch_v2_grid.py` (32/16 configurations per searched CPU
+entry, index 0 = default, deterministic under the split seed), `scripts/train/chemtox_arch_v2_timing_probe.py`
+(fit-only; never imports `predict_entry`), `scripts/train/chemtox_arch_v2_select.py` (the
+pool-validation driver; registry rows under `chemtox_arch_v2_select`; refuses re-fits and GPU
+entries; `--dry-run` verified on T6), `tests/test_chemtox_arch_v2_folds.py`,
+`tests/test_chemtox_arch_v2_harness.py`. Family of 13 arch-v2 suites: **434 passed, 13 skipped,
+0 failed** (4 threads).
+
+**Folds, asserted:** T1 greedy largest-first over 1,293 units at seed 20261110 (replayed in the
+test along the recorded processing order; every row validates once; spread ≤ largest unit 4,321);
+T6 S1 21,389/10,717, S2 24,639/7,225 (+242 in neither), S3 17,923/14,183 with the bounds exactly
+as written; T6b combined fold = unit group 2 (`SEED % 4`) AND (72, 96] h → 16,168 train / 2,805
+validation rows. **Open for the lead:** whether the T6b fold enters the T6 selection mean or is
+scored separately — §7.1 does not say; the driver computes it as its own fold and aggregates nothing.
+
+**Harness decisions, declared before any score:** parity block = rescaled duration + log-duration
+hinge basis (knots 36/48/72 h) + one-hot exposure conditions + z-scored media conditions with
+missingness + one-hot `class`/`taxon_group` + MACCS + 23 RDKit descriptors (levels/means from the
+fold's training rows only), 305–315 columns, plus the 768-d MolFormer block for every R4 arm;
+R1's monotone constraint widened to every duration-derived column (test proves the fitted R1
+monotone on both tracks); R2's AFT label = exp(y − training mean); R3 stacks guarded H3 rows with
+`endpoint_kind` + endpoint one-hots.
+
+**Guard gap for the lead:** the guarded H2 reader returns no censoring direction (`censor_kind` is
+not among its columns), so R2 cannot set interval bounds; the harness **refuses** H2 rows without
+one, and R2 is the uncensored-pool AFT until the lead re-pins a guard that returns the flag.
+
+**Probe 1 (default configs, fold 0, 6 threads, 23.3 min):** report
+`$RUNS/chemtox/arch_v2/pool/timing_probe_20261113T163215/`. H3 counts through the guard match
+amendment §10.1/§10.2 exactly (121,678 T1 / 45,661 T6; removals 35,493 / 43,759 / 13,586 / 10,565 /
+76,017; 0 spent). 2,282 (T1) / 612 (T6) H3 rows have structures outside the pool cache → NaN
+embedding. One failure, **in the harness, not the arm**: a DataFrame placed in `pool.attrs`
+propagated into every derived frame and pandas' `__finalize__` compared attrs with `==` inside the
+baseline's groupby. Fixed (`assert_attrs_are_plain`, table passed as an argument); the entry fits
+in 6.5 s (`timing_probe_20261113T165734`). Sibling audit of all six 0-feature baselines on
+pool-shaped frames (4,000 rows, string dtypes; unseen chemistry+species, 0.5 h and 26,298 h,
+missing keys/durations, non-unique index): nothing else found.
+
+**Probe 2 (most expensive configuration per T1 entry):** `logs/chemtox_arch_v2_upper_probe*.log`.
+Found a second never-exercised branch: the `rx_*`/`lightgbm_noemb` grid used LightGBM/CatBoost
+parameter names the pinned `RxGbmConfig` refuses, so configs 1–31 would not have constructed.
+Fixed (own `rx_gbm` space of RxGbmConfig fields) with a test that builds every configuration of
+every CPU entry. Measured upper fits (s): r1 204.8, r2 69.3, r3 225.2, xgboost_emb 109.9,
+rx_catboost **681.6**, rf_emb 428.9 (its default is its upper), rx_lightgbm 48.4 under a depth
+cap (R1's 204.8 s used as the family anchor).
+
+**Budget (one 6-thread job, sequential), CPU entries only — 338 of 550 configurations; the 176
+GPU-entry configurations are not in it:** central 32.5 h / upper **84.7 h** for fits + refits
+(+10 % assumed prediction/scoring → 35.8 / 93.1 h; +25 % → 40.6 / 105.8 h). rx_catboost alone is
+24.2 h at the upper end; rf_emb 15.2 h at both.
+
+## Lead rulings of 2026-11-14 (before any validation number), and what was built on them
+
+* **T6b combined fold does NOT enter the T6 selection mean**; reported separately as an
+  interaction cell. The protocol was silent; the lead ruled before any number existed. Recorded in
+  `arch_v2_folds.py` and enforced in `arch_v2_selection.rank()` (T6 mean over S1–S3 only).
+* **H2 `censor_kind`**: the harness's refusal to guess a censoring direction stands; R2 remains
+  the uncensored-pool AFT until a re-pinned guard returns the flag.
+* **Selection uncertainty beside the stamped winner** (rule unchanged: lowest mean micro-RMSE,
+  ties by worst fold): `sentinel/models/chemtox/arch_v2_selection.py` — (1) per-fold paired
+  sign counts, labelled a count not a test; (2) paired bootstrap over `holdout_unit` of
+  RMSE(other) − RMSE(winner) on the pooled validation rows, B = 2,000, 95 % percentile.
+  **Reading rule, fixed before the first driver run:** a configuration is separable iff its interval
+  excludes 0; the indistinguishable set is the winner plus every non-separable configuration; if it
+  has more than one member the write-up says "winner by the stamped tie-break; not separable at
+  pool validation from k other configuration(s)" and the winner's identity carries no further
+  weight. The same reading is reported beside the F2 (a) comparator and the F3 (b) baseline when
+  they are named by pool validation. Tests: `tests/test_chemtox_arch_v2_selection.py` (7).
+* **Budget question answered from the stamped text:** `rf_emb` is in F3's closed (b) list and a
+  §4.3 condition-(g) parity arm; `rx_catboost` is a §8.3 named candidate (m = 14) and an ensemble
+  member pool entry. Kill rule 1's 8-config fallback did not trigger (no smoke over 30 min, no GPU
+  ceiling). Under F1/F8 the (b) baseline still governs every block's outcome wording and the §15.5
+  trigger. Budget ruling awaited: run (c) in full, or a declared decision not to run the track.
+
+## Lead ruling 2026-11-14: option (c), run in full — CPU queue launched 03:04 EST
+
+Ruled: nothing cut; CPU entries (346 configurations: 259 on T1 = 8 x 32 + 3 fixed, 87 on T6 =
+5 x 16 + 7 fixed — the earlier "338" omitted eight 0-second fixed baselines) and the 176 GPU-entry
+configurations are both authorised now so no spending decision is taken after a number exists.
+CPU first, one sequential 6-thread job, **bound 106 h** (measured upper 84.7 h + 25 % unmeasured
+prediction/scoring), stop-and-report at the bound; GPU entries after, within §5.7's 95 GPU-h,
+each launch asked for under rule 7 with a card list and memory figure.
+
+Launched: `scripts/train/chemtox_arch_v2_cpu_queue.py --tracks T1 T6 --max-hours 106 --threads 6`,
+python pid **4045287** (`logs/chemtox_arch_v2_cpu_queue.pid`), 1,384 cells (entry x config x fold,
+T6b's G2xTOP as its own cell), declared order trivials -> R1 -> R2 -> R3 -> other comparators ->
+candidates, T1 then T6. Expected wall-clock **40.6 h central** (basis: measured default fits x
+configs x folds + 25 %). Progress: `/home/bcheng/STOCKHOLM/sentinel_runs/chemtox/arch_v2/pool/select/QUEUE_20261114T030408/progress.log` and `status.json` (actual hours vs the
+central and upper hours of the work completed, with a tracking reading). Shared fit body:
+`sentinel/models/chemtox/arch_v2_driver.py`; registry experiment `chemtox_arch_v2_select`,
+one row per cell, resumable (DONE markers + registry scan on parsed fields). Tests: 59 across the
+driver/selection/harness/fold suites; family total 441 + 3 driver tests.
+
+Structural note from the first cells: on T1 `trivial_per_chemical_mean` equals
+`trivial_global_mean` on every fold **by construction** — the folds hold out whole chemical units,
+so every validation chemical is unseen and the per-chemical mean falls back to the global mean
+(§4.5's declared fallback). It will differ on T6, where chemistry is seen.
+
+**Bound enforcement (lead question 2026-11-14 ~03:07 EST).** (1) Inside the queue: the main loop of
+`scripts/train/chemtox_arch_v2_cpu_queue.py` checks elapsed hours against `--max-hours 106` before
+every cell; on trip it sets `stopped_at_bound`, logs "BOUND … reached after k of N cells; stopping
+and reporting", rewrites `status.json`, exits 0. The check is between cells, so one in-flight cell
+(longest measured fit 682 s) may finish past the bound. (2) External backstop armed:
+`/home/bcheng/STOCKHOLM/sentinel_runs/chemtox/arch_v2/pool/select/QUEUE_20261114T030408/watchdog.sh` (bash pid 4046722, `watchdog.pid`), polling every 60 s, re-reading
+`status.json`; heartbeat every 30 min to `watchdog.log` with elapsed vs bound, cells
+done/skipped/failed/remaining and the actual/central tracking reading; WARN line the moment the
+reading leaves "tracking the CENTRE"; TERM then KILL of the queue PID and any python descendant if
+alive 1 h past the bound; TRIP if the queue PID is dead while cells remain. First R1 fold fits:
+24.6 / 24.6 / 25.9 / 22.2 s against the 33.9 s central (the probe ran under a heavier machine
+load); status after 16 cells: actual/central x1.17 (pool load and per-cell overhead included),
+"tracking the CENTRE".

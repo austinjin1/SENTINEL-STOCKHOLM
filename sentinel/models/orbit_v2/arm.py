@@ -50,7 +50,11 @@ P_SET_DROP = 0.3
 FIXED = {"ema_decay": TR.EMA_DECAY, "amp": True, "p_set_drop": P_SET_DROP, "k_set": LS.K_SET,
          "p_context": LS.P_CONTEXT, "n_sab": 2, "min_head_fit": MIN_HEAD_FIT, "loss_weights": LOSS_WEIGHTS,
          "units": list(TR.UNITS), "inits": list(TR.INITS), "checkpoint_every": 5}
-BASE_KEYS = ("config_file", "config_sha256", "set", "fit_scheme", "selection_registry_row")
+BASE_KEYS = ("config_file", "config_sha256", "set", "fit_scheme", "selection_registry_row",
+             "candidate_sha256")        # R-02: the selection is bound to the candidate it selected
+ARM_SCHEMES = ("base", "recent")        # R-03: a gate that accepts "garbage" is not a gate
+SELECTION_EXPERIMENT = "orbit_arch_v2/v1_selection"
+CANDIDATE_FILE = "docs/preregistration/orbit_freeze_candidate.json"
 
 
 class ArmError(RuntimeError):
@@ -104,14 +108,15 @@ def resolve_config(arm_file: Path, *, smoke: bool = False, smoke_base: Path | No
         if not smoke:
             raise ArmError("a base configuration given on the command line is for smoke tests only")
         base = {"config_file": str(smoke_base), "config_sha256": _sha(root / smoke_base), "set": [],
-                "fit_scheme": "base", "selection_registry_row": None}
+                "fit_scheme": "base", "selection_registry_row": None, "candidate_sha256": None}
     else:
-        missing = [k for k in ("config_file", "config_sha256", "fit_scheme", "selection_registry_row")
-                   if not base.get(k)]
+        missing = [k for k in ("config_file", "config_sha256", "fit_scheme", "selection_registry_row",
+                               "candidate_sha256") if not base.get(k)]
         if missing:
             raise ArmError(f"{arm_file}: base.{missing} not set. A0 and A1 inherit the dev_v5 configuration selected "
-                           "by protocol §6/§6a; a real run starts only after that selection is registered "
-                           "(a smoke test names a v1 configuration explicitly)")
+                           "by protocol §6/§6a; a real run starts only after that selection is registered and bound "
+                           "to the candidate it selected (a smoke test names a v1 configuration explicitly)")
+        check_selection(base, root)        # R-03: the R-19 gate is checked, not merely declared
     f = root / base["config_file"]
     if _sha(f) != base["config_sha256"]:
         raise ArmError(f"{f}: content differs from base.config_sha256")
@@ -129,6 +134,45 @@ def resolve_config(arm_file: Path, *, smoke: bool = False, smoke_base: Path | No
     if cfg["budget_minutes"] > 115:
         raise ArmError("one process stays below 2 h (§3.1): budget_minutes <= 115")
     return cfg
+
+
+def check_selection(base: dict, root: Path, registry_path=None) -> dict:
+    """R-03: the R-19 gate, enforced rather than declared. The fit scheme must be one of :data:`ARM_SCHEMES`; the
+    named selection row must **exist**, sit in :data:`SELECTION_EXPERIMENT`, be **not superseded**, and agree on
+    the fit scheme; and ``candidate_sha256`` must equal the candidate on disk (R-02: a selection that is not bound
+    to the artefact it selected is a selection no one can check). Returns the selection row."""
+    from ...core.registry import read_registry
+
+    scheme, row_id = base.get("fit_scheme"), str(base.get("selection_registry_row"))
+    if scheme not in ARM_SCHEMES:
+        raise ArmError(f"base.fit_scheme {scheme!r}: one of {ARM_SCHEMES}")
+    rows = read_registry(registry_path)
+    row = next((r for r in rows if str(r.get("id")) == row_id), None)
+    if row is None:
+        raise ArmError(f"base.selection_registry_row {row_id!r} is in no registry row: the R-19 gate names a "
+                       "selection that does not exist")
+    if row.get("experiment") != SELECTION_EXPERIMENT:
+        raise ArmError(f"selection row {row_id} sits in experiment {row.get('experiment')!r}, not "
+                       f"{SELECTION_EXPERIMENT!r}")
+    superseded_by = [str(r.get("id")) for r in rows if str(r.get("supersedes") or "") == row_id]
+    if superseded_by:
+        raise ArmError(f"selection row {row_id} is superseded by {superseded_by}: an arm inherits the current "
+                       "selection, never a superseded one")
+    row_scheme = (row.get("extra") or {}).get("fit_scheme")
+    if row_scheme != scheme:
+        raise ArmError(f"selection row {row_id} names fit scheme {row_scheme!r}, the arm file names {scheme!r}")
+    cand = Path(root) / CANDIDATE_FILE
+    if not cand.is_file():
+        raise ArmError(f"{cand}: the freeze candidate the selection is bound to does not exist")
+    have = _sha(cand)
+    if base.get("candidate_sha256") != have:
+        raise ArmError(f"base.candidate_sha256 {str(base.get('candidate_sha256'))[:16]}… does not match the "
+                       f"candidate on disk ({have[:16]}…)")
+    row_cand = (row.get("extra") or {}).get("candidate_sha256")
+    if row_cand and row_cand != have:
+        raise ArmError(f"selection row {row_id} names candidate {row_cand[:16]}…, the candidate on disk is "
+                       f"{have[:16]}…")
+    return row
 
 
 def _deep_update(a: dict, b: dict) -> dict:

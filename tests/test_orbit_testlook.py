@@ -11,6 +11,7 @@ import stat
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from sentinel.core import paths
@@ -330,3 +331,278 @@ def test_conformal_cqr_waterbody_weighted():
     s = np.r_[np.zeros(1000), np.ones(10)]
     gg = np.r_[np.zeros(1000, int), np.arange(1, 11)]
     assert CF.wb_quantile(s, gg, 0.05) == 1.0
+
+
+# ------------------------------------------------- R-05: the freeze's own later checks, which no test reached
+
+def _valid_freeze(tmp_path, monkeypatch, *, track_sha=None):
+    """A FREEZE that passes every earlier check, so a test can break exactly one later one. Surviving mutants
+    showed these checks were reached by no test: every existing test failed before them."""
+    cand = tmp_path / "orbit_freeze_candidate.json"
+    frz = tmp_path / "FREEZE_orbit.json"
+    man_dir = tmp_path / "manifests"
+    man_dir.mkdir(exist_ok=True)
+    man = man_dir / "orbit_dev_v5.json"
+    man.write_text(json.dumps({"files": []}))
+    track = tmp_path / "orbit_track_u.json"
+    track.write_text(json.dumps({"track_E": {"thresholds_ugL_fixed": [20]}}))
+    monkeypatch.setattr(G, "FREEZE_FILE", frz)
+    monkeypatch.setattr(G, "CANDIDATE_FILE", cand)
+    monkeypatch.setattr(G.paths, "MANIFESTS", man_dir)
+    monkeypatch.setattr(G.paths, "REPO_ROOT", tmp_path)
+    (tmp_path / "docs" / "preregistration").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "docs" / "preregistration" / "orbit_track_u.json").write_text(track.read_text())
+    monkeypatch.setattr(G.SP, "split_sha256", lambda: "5" * 64)
+    monkeypatch.setattr(G, "scoring_code_sha256", lambda: "c" * 64)
+    import sentinel.core.manifest as MAN
+    monkeypatch.setattr(MAN, "verify_manifest", lambda name: [])
+    body = {k: "x" for k in G.FREEZE_KEYS}
+    body.update(weights_sha256={"m": "s"}, data_pins={"a": {"x": 1}}, status="CANDIDATE", data_version="dev_v5",
+                split_sha256="5" * 64, scoring_code_sha256="c" * 64,
+                data_manifest_sha256=hashlib.sha256(man.read_bytes()).hexdigest(), comparators={"chla": {}})
+    if track_sha is not None:
+        body["track_u"] = {"track_file_sha256": track_sha}
+    cand.write_text(json.dumps(body))
+    frozen = dict(body, status="FROZEN", authorised_by="lead", authorised="2026-11-14",
+                  candidate_sha256=hashlib.sha256(cand.read_bytes()).hexdigest())
+    frz.write_text(json.dumps(frozen))
+    return cand, frz, frozen, man, tmp_path / "docs" / "preregistration" / "orbit_track_u.json"
+
+
+def test_load_freeze_later_checks_are_reached_and_bite(tmp_path, monkeypatch):
+    cand, frz, frozen, man, _ = _valid_freeze(tmp_path, monkeypatch)
+    got = G.load_freeze()                                            # the happy path reaches the end
+    assert got["_sha256"] == hashlib.sha256(frz.read_bytes()).hexdigest() and got["status"] == "FROZEN"
+    frz.write_text(json.dumps(dict(frozen, split_sha256="9" * 64)))   # a candidate copy with a changed split hash
+    cand.write_text(json.dumps(dict(json.loads(cand.read_text()), split_sha256="9" * 64)))
+    frz.write_text(json.dumps(dict(json.loads(frz.read_text()),
+                                   candidate_sha256=hashlib.sha256(cand.read_bytes()).hexdigest())))
+    with pytest.raises(ProtectedDataError, match="split_sha256"):
+        G.load_freeze()
+    cand, frz, frozen, man, _ = _valid_freeze(tmp_path, monkeypatch)
+    man.write_text(json.dumps({"files": ["changed"]}))                # manifest file no longer hashes to the pin
+    with pytest.raises(ProtectedDataError, match="data_manifest_sha256"):
+        G.load_freeze()
+    cand, frz, frozen, man, _ = _valid_freeze(tmp_path, monkeypatch)
+    import sentinel.core.manifest as MAN
+    monkeypatch.setattr(MAN, "verify_manifest", lambda name: ["data/x.parquet changed"])
+    with pytest.raises(ProtectedDataError, match="frozen data files changed"):
+        G.load_freeze()
+    cand, frz, frozen, man, _ = _valid_freeze(tmp_path, monkeypatch)
+    monkeypatch.setattr(G, "scoring_code_sha256", lambda: "d" * 64)   # scoring code moved after the freeze
+    with pytest.raises(ProtectedDataError, match="scoring code changed"):
+        G.load_freeze()
+    assert G.load_freeze(check_code=False)["status"] == "FROZEN"      # the documented escape hatch still works
+    cand, frz, frozen, man, _ = _valid_freeze(tmp_path, monkeypatch)
+    for key in ("split_sha256", "data_pins", "comparators"):
+        frz.write_text(json.dumps({k: v for k, v in frozen.items() if k != key}))
+        with pytest.raises(ProtectedDataError, match="lacks required keys"):
+            G.load_freeze()
+
+
+def test_load_freeze_verifies_the_track_file(tmp_path, monkeypatch):
+    """R-04: `track_u.track_file_sha256` was written into the freeze and read by no code, while the Track-E
+    thresholds it names are read at scoring time."""
+    cand, frz, frozen, man, track = _valid_freeze(tmp_path, monkeypatch, track_sha="0" * 64)
+    with pytest.raises(ProtectedDataError, match="changed since the freeze"):
+        G.load_freeze()
+    good = hashlib.sha256(track.read_bytes()).hexdigest()
+    cand, frz, frozen, man, track = _valid_freeze(tmp_path, monkeypatch, track_sha=good)
+    assert G.load_freeze()["track_u"]["track_file_sha256"] == good     # matching hash: the look proceeds
+    track.write_text(json.dumps({"track_E": {"thresholds_ugL_fixed": [999]}}))   # a threshold moved afterwards
+    with pytest.raises(ProtectedDataError, match="changed since the freeze"):
+        G.load_freeze()
+    track.unlink()
+    with pytest.raises(ProtectedDataError, match="is missing"):
+        G.load_freeze()
+
+
+def test_verify_weights_refuses_a_changed_artifact(tmp_path):
+    art = tmp_path / "model.pt"
+    art.write_bytes(b"weights")
+    sha = G.artifact_sha256(art)
+    assert G.verify_weights({"weights_sha256": {"m": sha}}, "m", art) == sha
+    with pytest.raises(ProtectedDataError, match="!= frozen weights_sha256"):
+        G.verify_weights({"weights_sha256": {"m": "0" * 64}}, "m", art)
+    with pytest.raises(ProtectedDataError, match="!= frozen weights_sha256"):
+        G.verify_weights({"weights_sha256": {}}, "unknown_model", art)
+    art.write_bytes(b"weights tampered")
+    with pytest.raises(ProtectedDataError, match="!= frozen weights_sha256"):
+        G.verify_weights({"weights_sha256": {"m": sha}}, "m", art)
+
+
+def test_registry_row_closure_counts_only_the_looks_rows(tmp_path, monkeypatch):
+    reg = tmp_path / "results" / "registry.jsonl"
+    reg.parent.mkdir(parents=True)
+    monkeypatch.setattr(TL.paths, "REPO_ROOT", tmp_path)
+    rows = [{"experiment": "orbit_TEST_dev_v5", "metric": "mdsa"},
+            {"experiment": "orbit_TEST_dev_v5", "metric": "look_claimed"},
+            {"experiment": "orbit_TEST_dev_v5", "metric": "predictions_sealed"},
+            {"experiment": "orbit_val_dev_v5", "metric": "mdsa"}]
+    reg.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert TL.registry_rows("orbit_TEST_dev_v5") == 3
+    assert TL.scoring_rows("orbit_TEST_dev_v5") == 1                  # the control rows do not count as scores
+    assert TL.registry_rows("orbit_TEST_dev_v5", exclude_metrics=("mdsa",)) == 2
+    assert TL.registry_rows("orbit_TEST_dev_v6") == 0
+
+
+def test_an_empty_cell_is_a_declared_skip_in_the_record(tmp_path, monkeypatch):
+    """R-06: `predict_cells` dropped an empty cell silently — absent from cells.json with nothing recording that it
+    was empty. An empty set must produce a declared skip, not silence and not a zero."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "orbit_test_emptycell", Path(__file__).resolve().parents[1] / "scripts" / "eval" / "orbit_test.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "eval" / "orbit_test.py").read_text()
+    assert "cells_skipped.json" in src and src.index("skipped[cell_name]") < src.index("continue")
+    rows = []
+    monkeypatch.setattr("sentinel.core.registry.log_result", lambda **k: rows.append(k) or k)
+    empty = pd.DataFrame(columns=["model", "mdsa", "mdsa_ci_low", "mdsa_ci_high", "n", "cell", "stratum", "target"])
+    mod.register(empty, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), experiment="orbit_TEST_dev_v5",
+                 label="SENTINEL", note="test", version="dev_v5", extra={},
+                 skipped={"testB_2026": {"n_rows": 0, "reason": "the cell selected no row", "scored": False}})
+    skips = [r for r in rows if r["metric"] == "cell_empty"]
+    assert len(skips) == 1 and skips[0]["split"] == "testB_2026" and skips[0]["n"] == 0
+    assert skips[0]["value"] == 1.0 and "declared skip" in skips[0]["notes"]
+    assert skips[0]["model"] == "SENTINEL:cell"
+    rows.clear()
+    mod.register(empty, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), experiment="orbit_TEST_dev_v5",
+                 label="SENTINEL", note="test", version="dev_v5", extra={}, skipped={})
+    assert not [r for r in rows if r["metric"] == "cell_empty"]          # nothing invented when nothing was skipped
+
+
+# --------------------------------------------------- B-02 / R-07 / R-08: the look's own scorer, with the shapes
+# that break it. `score_sealed` had no test at all, which is how two blocking findings reached a candidate.
+
+def _orbit_test_mod():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "orbit_test_scoresealed", Path(__file__).resolve().parents[1] / "scripts" / "eval" / "orbit_test.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _sealed_cell(tmp_path, n=80, thin=None, nan_model=None, seed=0):
+    """One sealed cell with the columns `score_sealed` reads. ``thin``: {model: k} keeps only k finite rows for
+    that model; ``nan_model``: a model with no finite row at all."""
+    rs = np.random.default_rng(seed)
+    y = rs.normal(1.0, 0.4, n)
+    models = {"SENTINEL": 0.18, "SENTINEL_mixture_median": 0.18, "mdn_b[mdn_b12_5k_lin]": 0.3,
+              "gbm_imagery_context[gbm_imagery_context#v6]": 0.33, "location_knn[location_knn]": 0.7,
+              "mdn_official": 0.5}
+    out = {"row_id": [f"r{i}" for i in range(n)], "block": [f"b{i % 20}" for i in range(n)],
+           "waterbody": [f"L{i % 10}" for i in range(n)], "dist_train_km": rs.uniform(0, 40, n),
+           "turbidity_unit_class": "NTU", "lake_area_km2": np.where(np.arange(n) % 2, 5.0, 0.5),
+           "y|chla": y, "y|tss": np.nan, "y|turbidity": np.nan, "y|secchi": np.nan,
+           "y|turbidity_fnu": np.nan, "y|turbidity_all_units": np.nan}
+    for m, sd in models.items():
+        p = y + rs.normal(0, sd, n)
+        if nan_model == m:
+            p = np.full(n, np.nan)
+        elif thin and m in thin:
+            p = np.where(np.arange(n) < thin[m], p, np.nan)
+        out[f"pred|chla|{m}"] = p
+    pred_dir = tmp_path / "predictions"
+    pred_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(out).to_parquet(pred_dir / "cell_headline.parquet", index=False)
+    (pred_dir / "cells.json").write_text(json.dumps({"headline": n}))
+    (pred_dir / "events_status.json").write_text(json.dumps({"headline": "not run: test"}))
+    return pred_dir
+
+
+def test_score_sealed_with_a_thin_descriptive_a_thin_claim_and_an_empty_model(tmp_path):
+    mod = _orbit_test_mod()
+    base = _sealed_cell(tmp_path / "a")
+    res, pr, ev, evp, st, skips = mod.score_sealed(base, n_boot=50, events_art=None, label="SENTINEL")
+    allrows = res[res.stratum == "all"]
+    assert not skips and len(allrows) == 6 and (allrows["n"] == 80).all()      # one row per model, every row kept
+    assert set(res.stratum) > {"all"} and set(pr.comparator) >= {"mdn_official", "mdn_b[mdn_b12_5k_lin]"}
+    assert pr[pr.stratum == "all"].skipped.isna().all()
+
+    thin = _sealed_cell(tmp_path / "b", thin={"mdn_official": 12})     # a descriptive comparator on 12 rows
+    res2, pr2, _, _, _, skips2 = mod.score_sealed(thin, n_boot=50, events_art=None, label="SENTINEL")
+    a2 = res2[res2.stratum == "all"]
+    assert a2.loc[a2.model == "SENTINEL", "n"].eq(80).all() and not skips2   # the claim comparison keeps every row
+    sk = pr2[(pr2.comparator == "mdn_official") & (pr2.stratum == "all")]
+    assert len(sk) and sk.skipped.notna().all() and (sk["n"] == 12).all()   # and the thin one is a declared skip
+    assert a2.loc[a2.model == "mdn_official", "below_floor"].all()          # R-07: counts, not a metric with a CI
+    assert a2.loc[a2.model == "mdn_official", "mdsa"].isna().all()
+
+    thin_claim = _sealed_cell(tmp_path / "c", thin={"gbm_imagery_context[gbm_imagery_context#v6]": 10})
+    res3, pr3, _, _, _, skips3 = mod.score_sealed(thin_claim, n_boot=50, events_art=None, label="SENTINEL")
+    assert skips3 and all("refusing to score" in s["reason"] for s in skips3)     # R-08: contained to the stratum
+    assert {s["stratum"] for s in skips3} and not len(res3)                       # no stratum survived; none scored
+
+    empty = _sealed_cell(tmp_path / "d", nan_model="mdn_official")
+    res4, pr4, _, _, _, skips4 = mod.score_sealed(empty, n_boot=50, events_art=None, label="SENTINEL")
+    a4 = res4[res4.stratum == "all"]
+    assert a4.loc[a4.model == "SENTINEL", "n"].eq(80).all() and not skips4
+    assert a4.loc[a4.model == "mdn_official", "n"].eq(0).all()
+    assert pr4[pr4.comparator == "mdn_official"].skipped.notna().all()
+
+
+def test_register_refuses_the_whole_set_before_writing_anything(tmp_path):
+    """B-02: a NaN reaching `log_result` used to abort the registration at row 665 of an irreversible look."""
+    mod = _orbit_test_mod()
+    thin = _sealed_cell(tmp_path / "e", thin={"mdn_official": 12})
+    res, pr, ev, evp, st, skips = mod.score_sealed(thin, n_boot=50, events_art=None, label="SENTINEL")
+    written = []
+    n = mod.register(res, pr, ev, evp, experiment="orbit_TEST_dev_v5", label="SENTINEL", note="t",
+                     version="dev_v5", extra={}, ev_status=st, log_result=lambda **kw: written.append(kw))
+    assert n == len(written) and written
+    assert all(np.isfinite(float(w["value"])) for w in written)        # never a NaN into value
+    skipped_rows = [w for w in written if "skipped" in w["metric"]]
+    assert skipped_rows and all(w["value"] == mod.SKIP_VALUE for w in skipped_rows)
+    assert any(w["metric"] == "mdsa_diff_skipped_vs_mdn_official" for w in skipped_rows)
+    assert all("declared skip" in w["notes"] for w in skipped_rows)
+    assert any(w["extra"].get("skip") for w in skipped_rows)
+    assert mod._registrable({"value": float("nan"), "model": "m", "metric": "x", "split": "s"})
+    assert mod._registrable({"value": None, "model": "m", "metric": "x", "split": "s"})
+    assert mod._registrable({"value": float("inf"), "model": "m", "metric": "x", "split": "s"})
+    assert mod._registrable({"value": 1.0, "model": "", "metric": "x", "split": "s"})
+    assert mod._registrable({"value": 1.0, "model": "m", "metric": "x", "split": ""})
+    assert mod._registrable({"value": 1.0, "model": "m", "metric": "x", "split": "s",
+                             "ci_low": float("nan"), "ci_high": 1.0})
+    assert mod._registrable({"value": 1.0, "model": "m", "metric": "x", "split": "s"}) is None
+    written.clear()                      # any future unrepresentable row, wherever it sits in the planned set
+    seen = {"n": 0}
+
+    def flag(kw):
+        seen["n"] += 1
+        return "unrepresentable in a future metric" if seen["n"] == 5 else None
+    mod._registrable, keep = flag, mod._registrable
+    try:
+        with pytest.raises(ValueError, match="nothing was registered"):
+            mod.register(res, pr, ev, evp, experiment="orbit_TEST_dev_v5", label="SENTINEL", note="t",
+                         version="dev_v5", extra={}, ev_status=st, log_result=lambda **kw: written.append(kw))
+    finally:
+        mod._registrable = keep
+    assert not written                                                  # not one row written before the refusal
+
+
+def test_control_rows_close_an_open_claim(tmp_path, monkeypatch):
+    """R-11 / mutant T2: nothing tested that a `predictions_sealed` or `look_aborted` registry row closes an open
+    claim, so a crash between claim and marker would have left the claim open with no test noticing."""
+    runs = tmp_path / "runs"
+    monkeypatch.setattr(TL.paths, "RUNS_ROOT", runs)
+    d = runs / "orbit" / TL.ROOT / "M2_test"
+    d.mkdir(parents=True)
+    freeze_sha = "f" * 64                       # open_claims takes the sha, not the freeze dict
+    exp = TL.experiment("M2/test", "dev_v5")
+    (d / "TEST_LOOK.json").write_text(json.dumps({"look": "M2/test", "freeze_sha256": "f" * 64, "pid": os.getpid(),
+                                                  "host": __import__("socket").gethostname(), "experiment": exp}))
+    seen = {"rows": set()}
+    monkeypatch.setattr(TL, "_control_row", lambda e, m: (e, m) in seen["rows"])
+    assert TL.open_claims(freeze_sha) == ["M2/test"]                      # no marker, no control row: still open
+    seen["rows"].add((exp, "predictions_sealed"))
+    assert TL.open_claims(freeze_sha) == []                               # a sealing row closes it
+    seen["rows"] = {(exp, "look_aborted")}
+    assert TL.open_claims(freeze_sha) == []                               # so does an abort row
+    seen["rows"] = set()
+    assert TL.open_claims(freeze_sha) == ["M2/test"]
+    (d / "ABORTED.json").write_text("{}")
+    assert TL.open_claims(freeze_sha) == []                               # and so does the on-disk marker

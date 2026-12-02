@@ -197,7 +197,10 @@ def test_every_station_has_a_status():
 
 
 def test_min_groups_thresholds_are_mechanical():
-    assert ES.min_groups({i: 4 for i in range(15)}) == {"n_stations": 60, "G": 15, "G_eff": 15.0, "status": "claim"}
+    m = ES.min_groups({i: 4 for i in range(15)})
+    assert {k: m[k] for k in ("n_stations", "G", "G_eff", "status")} == {"n_stations": 60, "G": 15, "G_eff": 15.0,
+                                                                         "status": "claim"}
+    assert m["below_power_minimum"] is False and m["G_eff_min"] == ES.G_EFF_MIN
     assert ES.min_groups({i: 4 for i in range(14)})["status"] == "descriptive"            # G < 15
     lop = {0: 60, **{i: 1 for i in range(1, 20)}}                                           # G = 20, G_eff = 1.7
     r = ES.min_groups(lop)
@@ -303,3 +306,42 @@ def test_us_common_refuses_an_override_or_a_non_training_role():
         ED.load_us_common(roles=("test",))
     with pytest.raises(ED.EAProtectedError, match="training-grade"):
         ED.load_us_common(blocks=("test",))
+
+
+
+def test_below_minimum_cells_carry_the_E1_wording_and_the_gate_can_only_block():
+    """Lead ruling E-1: wherever the gate's outcome appears, G_eff, the minimum of 8 and the words 'below the power
+    minimum; direction only' appear with it, and the gate never licenses anything. Emitted by the code, not typed."""
+    weak = ES.min_groups({0: 100, 1: 20, 2: 21})                 # G_eff well below 8
+    assert weak["status"] == "descriptive" and weak["below_power_minimum"] is True
+    assert "below the power minimum; direction only" in weak["disclosure"]
+    assert str(ES.G_EFF_MIN) in weak["disclosure"] and f"{weak['G_eff']:.2f}" in weak["disclosure"]
+    strong = ES.min_groups({i: 4 for i in range(20)})
+    assert "below the power minimum" not in strong["disclosure"]
+    # a cell at the zero-shot level (G_eff ~6.5) is direction-only: it blocks on a worse point estimate and the
+    # outcome never licenses a claim
+    zero_shot = ES.min_groups({0: 30, 1: 25, 2: 25, 3: 25, 4: 20, 5: 16})
+    assert 4.0 <= zero_shot["G_eff"] < ES.G_EFF_MIN
+    for better, want in ((True, "proceed"), (False, "blocked")):
+        g = ES.gate_g_d1b(zero_shot, better)
+        assert g["outcome"] == want and g["direction_only"] is True
+        assert g["licenses"].startswith("nothing") and "carries no weight" in g["interval_weight"]
+        assert "below the power minimum; direction only" in g["disclosure"]
+    # the fine-tuned cell (G_eff ~3.1) decides nothing at all, not even direction
+    fine = ES.min_groups({0: 20, 1: 6, 2: 5, 3: 4, 4: 3, 5: 3, 6: 2})
+    assert fine["G_eff"] < ES.G_EFF_MIN / 2
+    for better in (True, False):
+        g = ES.gate_g_d1b(fine, better)
+        assert g["outcome"] == "no_reading" and "decides nothing at all" in g["disclosure"]
+
+
+def test_reach_distance_counts_are_emitted_as_a_table():
+    """Lead ruling E-4: the drop counts go in every T-E write-up, so the loader emits them rather than leaving them
+    to prose."""
+    from sentinel.hydromet_sota import ea_data as ED
+
+    info = {"rule": "E-4", "max_snap_m": 1000.0, "roles": ["train", "val"], "n_sites_before": 2012,
+            "n_sites_kept": 1904, "n_sites_dropped": 108, "n_1km_to_5km": 106, "n_no_reach_within_5km": 2}
+    t = ED.snap_table(info)
+    assert len(t) == 1 and int(t["sites_dropped"].iloc[0]) == 108 and int(t["sites_kept"].iloc[0]) == 1904
+    assert "every T-E write-up" in t["disclose"].iloc[0]

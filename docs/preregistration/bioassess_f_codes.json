@@ -1,0 +1,1018 @@
+{
+ "api_limits": {
+  "max_records_per_query": 20000,
+  "min_interval_s": 0.5,
+  "page_size": 5000,
+  "station_batch": 50
+ },
+ "biology": {
+  "date_floor": "2007-01-01",
+  "supports": {
+   "10": {
+    "code": "10",
+    "label": "Diatomées benthiques",
+    "source": {
+     "bytes": 1498,
+     "fetched_utc": "2026-11-10T18:04:08Z",
+     "file": "sandre_sup_10.json",
+     "sha256": "57469591e7ceaab97c63697cdd870d1b600998e694666f564c9d4879f2d9ca64",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/10.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "13": {
+    "code": "13",
+    "label": "Macroinvertébrés aquatiques",
+    "source": {
+     "bytes": 1685,
+     "fetched_utc": "2026-11-10T18:04:09Z",
+     "file": "sandre_sup_13.json",
+     "sha256": "efe7f4cd200ecdefe2e6f47c6881aac7daba248bec4d0c9a4692e6806763c978",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/13.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   }
+  },
+  "whitelist_columns": [
+   "code_station_hydrobio",
+   "date_prelevement",
+   "code_support",
+   "code_operation_prelevement",
+   "code_prelevement",
+   "code_banque_reference",
+   "code_appel_taxon",
+   "libelle_appel_taxon",
+   "codes_taxons_parents",
+   "libelles_taxons_parents",
+   "code_type_resultat",
+   "resultat_taxon",
+   "code_qualification",
+   "code_methode",
+   "libelle_methode",
+   "code_lot",
+   "codes_indices_operation",
+   "code_indice",
+   "libelle_indice",
+   "resultat_indice",
+   "unite_indice",
+   "longitude",
+   "latitude",
+   "code_departement",
+   "code_commune",
+   "code_cours_eau",
+   "code_masse_eau"
+  ]
+ },
+ "chemistry": {
+  "date_floor": "2006-01-01",
+  "fractions": {
+   "23": {
+    "code": "23",
+    "label": "Eau brute",
+    "source": {
+     "bytes": 1831,
+     "fetched_utc": "2026-11-10T18:04:06Z",
+     "file": "sandre_fan_23.json",
+     "sha256": "24109e9430e1611023e30bf9f361592dd009a98f82450549d81efedd563f5a46",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/fan/23.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "3": {
+    "code": "3",
+    "label": "Phase aqueuse de l'eau (filtrée, centrifugée...)",
+    "source": {
+     "bytes": 2020,
+     "fetched_utc": "2026-11-10T18:04:05Z",
+     "file": "sandre_fan_3.json",
+     "sha256": "7d5b1114ddc01c11e07c08c3bd2bda95f3197b7e81f915057125b99a14bf8af8",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/fan/3.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   }
+  },
+  "label_rule_codes": {
+   "1301": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "27"
+    ]
+   },
+   "1302": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "264"
+    ]
+   },
+   "1303": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "147"
+    ]
+   },
+   "1305": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "162"
+    ]
+   },
+   "1311": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "175"
+    ]
+   },
+   "1312": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "243"
+    ]
+   },
+   "1313": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "175"
+    ]
+   },
+   "1319": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "168"
+    ]
+   },
+   "1335": {
+    "fractions": [
+     "3",
+     "23"
+    ],
+    "units": [
+     "169",
+     "168"
+    ]
+   },
+   "1337": {
+    "fractions": [
+     "3",
+     "23"
+    ],
+    "units": [
+     "164",
+     "162"
+    ]
+   },
+   "1339": {
+    "fractions": [
+     "3",
+     "23"
+    ],
+    "units": [
+     "171",
+     "168"
+    ]
+   },
+   "1340": {
+    "fractions": [
+     "3",
+     "23"
+    ],
+    "units": [
+     "173",
+     "168"
+    ]
+   },
+   "1350": {
+    "fractions": [
+     "23"
+    ],
+    "units": [
+     "177"
+    ]
+   },
+   "1433": {
+    "fractions": [
+     "3",
+     "23"
+    ],
+    "units": [
+     "176",
+     "177"
+    ]
+   }
+  },
+  "parameters": {
+   "1301": {
+    "code": "1301",
+    "label": "Température de l'Eau",
+    "source": {
+     "bytes": 4145,
+     "fetched_utc": "2026-11-10T18:03:31Z",
+     "file": "sandre_par_1301.json",
+     "sha256": "20fcc477ea2613329531bc323570f461e4fc7ed5f558e7dd6c6c0092849e3935",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1301.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1302": {
+    "code": "1302",
+    "label": "Potentiel en Hydrogène (pH)",
+    "source": {
+     "bytes": 4019,
+     "fetched_utc": "2026-11-10T18:03:32Z",
+     "file": "sandre_par_1302.json",
+     "sha256": "3a13bd6066bbc5bee7c3f0eb7cf1bed6786c709dcd11350d79f4cea0a3dc6c9e",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1302.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1303": {
+    "code": "1303",
+    "label": "Conductivité à 25°C",
+    "source": {
+     "bytes": 3826,
+     "fetched_utc": "2026-11-10T18:03:33Z",
+     "file": "sandre_par_1303.json",
+     "sha256": "7122191332bc8e4ffe84eda5e8d5f7f21e7e146d0b373fdba34b70deb3172c3d",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1303.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1305": {
+    "code": "1305",
+    "label": "Matières en suspension",
+    "source": {
+     "bytes": 5539,
+     "fetched_utc": "2026-11-10T18:03:35Z",
+     "file": "sandre_par_1305.json",
+     "sha256": "ae57818468394cf2c8a5254bfdb97b0b18feac50f07bf77e37b970464e018651",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1305.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1311": {
+    "code": "1311",
+    "label": "Oxygène dissous",
+    "source": {
+     "bytes": 5153,
+     "fetched_utc": "2026-11-10T18:03:36Z",
+     "file": "sandre_par_1311.json",
+     "sha256": "e163a7ba5e382e7efc7b0f5134ebc8487b95d7622057a9ac133ff80f1b3baa6c",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1311.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1312": {
+    "code": "1312",
+    "label": "Taux de saturation en oxygène",
+    "source": {
+     "bytes": 4267,
+     "fetched_utc": "2026-11-10T18:03:37Z",
+     "file": "sandre_par_1312.json",
+     "sha256": "7c847a26c7c30751918520aa5ffb232637df22ee2af20069e5a1487c0559d2a0",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1312.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1313": {
+    "code": "1313",
+    "label": "Demande Biochimique en oxygène en 5 jours (D.B.O.5)",
+    "source": {
+     "bytes": 4149,
+     "fetched_utc": "2026-11-10T18:03:38Z",
+     "file": "sandre_par_1313.json",
+     "sha256": "36c20001a79d78def0297ff9c7b59cb57102480a5ab10e4c1990d317832fe12c",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1313.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1319": {
+    "code": "1319",
+    "label": "Azote Kjeldahl",
+    "source": {
+     "bytes": 6061,
+     "fetched_utc": "2026-11-10T18:03:39Z",
+     "file": "sandre_par_1319.json",
+     "sha256": "40377783d14ce4ecb8a237ce0611053df16eab927f4ef31af67decb6c66860f1",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1319.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1335": {
+    "code": "1335",
+    "label": "Ammonium",
+    "source": {
+     "bytes": 8072,
+     "fetched_utc": "2026-11-10T18:03:40Z",
+     "file": "sandre_par_1335.json",
+     "sha256": "3f7635a816965dda1626e6ac7abd389194873dc37f9b9f5eec59535342e79e41",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1335.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1337": {
+    "code": "1337",
+    "label": "Chlorures",
+    "source": {
+     "bytes": 5610,
+     "fetched_utc": "2026-11-10T18:03:40Z",
+     "file": "sandre_par_1337.json",
+     "sha256": "684470986918ac79c85aba597fb1579b218ebc341f23ca068af9bd71c9ea2d73",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1337.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1339": {
+    "code": "1339",
+    "label": "Nitrites",
+    "source": {
+     "bytes": 6919,
+     "fetched_utc": "2026-11-10T18:03:41Z",
+     "file": "sandre_par_1339.json",
+     "sha256": "2d7abc3f2bc70650a66db46eb11ae332109aa35eec355181705f19d98f539d3b",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1339.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1340": {
+    "code": "1340",
+    "label": "Nitrates",
+    "source": {
+     "bytes": 6892,
+     "fetched_utc": "2026-11-10T18:03:42Z",
+     "file": "sandre_par_1340.json",
+     "sha256": "04618449a3393284ef3d1dd4ec012b85ea443a34c9f8f6b198766fb98c8354e4",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1340.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1350": {
+    "code": "1350",
+    "label": "Phosphore total",
+    "source": {
+     "bytes": 7424,
+     "fetched_utc": "2026-11-10T18:03:45Z",
+     "file": "sandre_par_1350.json",
+     "sha256": "a2a300760174eec756d778dc18942f42c6eed22352105795334907ebbcea0a48",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1350.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "1433": {
+    "code": "1433",
+    "label": "Orthophosphates (PO4)",
+    "source": {
+     "bytes": 6652,
+     "fetched_utc": "2026-11-10T18:03:46Z",
+     "file": "sandre_par_1433.json",
+     "sha256": "e801192c6ba86c55836ddbf03a987e3fd94668bd8e75011fc630aa1e3aa78604",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1433.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   }
+  },
+  "qualification_keep": [
+   "1",
+   "4",
+   "0"
+  ],
+  "remark_keep": [
+   "1",
+   "2",
+   "7",
+   "10",
+   "3"
+  ],
+  "support": {
+   "3": {
+    "code": "3",
+    "label": "Eau",
+    "source": {
+     "bytes": 1280,
+     "fetched_utc": "2026-11-10T18:04:07Z",
+     "file": "sandre_sup_3.json",
+     "sha256": "11cea706faffb3ec61af5b617b602df64fd8a367ba8521a1545b91dbfaac2360",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/3.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   }
+  },
+  "units": {
+   "147": {
+    "code": "147",
+    "label": "microSiemens par centimètre",
+    "source": {
+     "bytes": 1452,
+     "fetched_utc": "2026-11-10T18:04:10Z",
+     "file": "sandre_urf_147.json",
+     "sha256": "8cf78ece51cb81216e40b73f66cd89fd2f41468d4ace038b5ee882283e528594",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/147.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "162": {
+    "code": "162",
+    "label": "milligramme par litre",
+    "source": {
+     "bytes": 1478,
+     "fetched_utc": "2026-11-10T18:04:11Z",
+     "file": "sandre_urf_162.json",
+     "sha256": "ccd4011dc05707ecde6db775cbe2c91fb18e10d34e2bbf23bff1e3259b182948",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/162.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "164": {
+    "code": "164",
+    "label": "milligramme de chlore par litre",
+    "source": {
+     "bytes": 1458,
+     "fetched_utc": "2026-11-10T18:04:12Z",
+     "file": "sandre_urf_164.json",
+     "sha256": "aa189cdd339404b31fa51c56271d8323089575714b2ffa5661bfc40bc0484a01",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/164.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "168": {
+    "code": "168",
+    "label": "milligramme d'azote par litre",
+    "source": {
+     "bytes": 1455,
+     "fetched_utc": "2026-11-10T18:04:13Z",
+     "file": "sandre_urf_168.json",
+     "sha256": "cdf4922c7c03050ce2fbf24614a01885fa8a57cdb53560866b4b1e98dfe0e214",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/168.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "169": {
+    "code": "169",
+    "label": "milligramme d'ammonium par litre",
+    "source": {
+     "bytes": 1460,
+     "fetched_utc": "2026-11-10T18:04:13Z",
+     "file": "sandre_urf_169.json",
+     "sha256": "5fb1b0b52f04b63ed7e957c0a0fd55849f0c53f51c09ae71512f07bae569ce2f",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/169.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "171": {
+    "code": "171",
+    "label": "milligramme de nitrite par litre",
+    "source": {
+     "bytes": 1460,
+     "fetched_utc": "2026-11-10T18:04:14Z",
+     "file": "sandre_urf_171.json",
+     "sha256": "6448c14bb013ffe16710191717e391263fba4d34e89a47ca303673b4c96d7707",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/171.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "173": {
+    "code": "173",
+    "label": "milligramme de nitrate par litre",
+    "source": {
+     "bytes": 1460,
+     "fetched_utc": "2026-11-10T18:04:15Z",
+     "file": "sandre_urf_173.json",
+     "sha256": "fb829e482b87a37317d841b7e365e7d139a45ad751c142baf0ba12c3c630aa93",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/173.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "175": {
+    "code": "175",
+    "label": "milligramme de dioxygène par litre",
+    "source": {
+     "bytes": 1655,
+     "fetched_utc": "2026-11-10T18:04:16Z",
+     "file": "sandre_urf_175.json",
+     "sha256": "0ddf7610bbcd01e7e2fa5605b9e46bebe57191601dbb40c48d6fd4c33553b1eb",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/175.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "176": {
+    "code": "176",
+    "label": "milligramme de phosphate par litre",
+    "source": {
+     "bytes": 1462,
+     "fetched_utc": "2026-11-10T18:04:16Z",
+     "file": "sandre_urf_176.json",
+     "sha256": "685e8d529943e8d244f739bc08c9403282ac5725b8046f53397a4d7bf282fe13",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/176.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "177": {
+    "code": "177",
+    "label": "milligramme de phosphore par litre",
+    "source": {
+     "bytes": 1564,
+     "fetched_utc": "2026-11-10T18:04:17Z",
+     "file": "sandre_urf_177.json",
+     "sha256": "2b8920dd3e4958bc30893894eea26fd51b9103331f031a313f3fccb6ceb43b98",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/177.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "243": {
+    "code": "243",
+    "label": "pourcentage",
+    "source": {
+     "bytes": 1545,
+     "fetched_utc": "2026-11-10T18:04:18Z",
+     "file": "sandre_urf_243.json",
+     "sha256": "41cc6c954bf819b025b3539de71e01b87ee13ea298e2959b8a06afb9f54d65ce",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/243.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "264": {
+    "code": "264",
+    "label": "unité pH",
+    "source": {
+     "bytes": 1499,
+     "fetched_utc": "2026-11-10T18:04:19Z",
+     "file": "sandre_urf_264.json",
+     "sha256": "39f4a57d240bdb5b1408d9a2756e84b4f9c01dd8c8bac61a3d84b3d9ac2c20ae",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/264.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   },
+   "27": {
+    "code": "27",
+    "label": "degré Celsius",
+    "source": {
+     "bytes": 1685,
+     "fetched_utc": "2026-11-10T18:04:10Z",
+     "file": "sandre_urf_27.json",
+     "sha256": "626fb3f18dd9287fe77d1f49c31b0fb334b1c759f836fb3fdb83848d23f98fa9",
+     "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/27.json?outputSchema=SANDREv4"
+    },
+    "status": "Validé"
+   }
+  },
+  "value_columns_never_extracted_before_g4": [
+   "resultat",
+   "limite_detection",
+   "limite_quantification",
+   "limite_saturation"
+  ],
+  "whitelist_columns": [
+   "code_station",
+   "date_prelevement",
+   "heure_prelevement",
+   "code_parametre",
+   "resultat",
+   "code_unite",
+   "code_fraction",
+   "code_support",
+   "code_remarque",
+   "code_insitu",
+   "limite_detection",
+   "limite_quantification",
+   "limite_saturation",
+   "code_statut",
+   "code_qualification",
+   "code_operation",
+   "code_prelevement",
+   "code_analyse",
+   "code_banque_reference"
+  ]
+ },
+ "code_lists": {
+  "in_situ": {
+   "bytes": 2653,
+   "fetched_utc": "2026-11-10T18:04:35Z",
+   "file": "sandre_nsa_446.json",
+   "sha256": "b2b86ed5437d01b0bb7fc3084f22ce2675684d6ff8112f3164251f71a5c134ed",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/446.json?outputSchema=SANDREv3.1"
+  },
+  "qualification": {
+   "bytes": 3100,
+   "fetched_utc": "2026-11-10T18:04:34Z",
+   "file": "sandre_nsa_414.json",
+   "sha256": "5279f67b8e74d749540eaad112df8bcff55b57d878435c930ae2b878da317209",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/414.json?outputSchema=SANDREv3.1"
+  },
+  "remark": {
+   "bytes": 7469,
+   "fetched_utc": "2026-11-10T18:04:33Z",
+   "file": "sandre_nsa_155.json",
+   "sha256": "64ec85fcbcf8650953f30c324a30ec44e6d042ba3108a536c17b6d92582993fa",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/155.json?outputSchema=SANDREv3.1"
+  },
+  "status": {
+   "bytes": 2506,
+   "fetched_utc": "2026-11-10T18:04:36Z",
+   "file": "sandre_nsa_156.json",
+   "sha256": "c27f03cc91604511950ef0fad2a4e839be885b3c0b883d14431bbbe2d5ac8cd4",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/156.json?outputSchema=SANDREv3.1"
+  }
+ },
+ "endpoints": {
+  "analyse_pc": "/v2/qualite_rivieres/analyse_pc",
+  "indices": "/v1/hydrobio/indices",
+  "station_pc": "/v2/qualite_rivieres/station_pc",
+  "stations_hydrobio": "/v1/hydrobio/stations_hydrobio",
+  "taxons": "/v1/hydrobio/taxons"
+ },
+ "licence": {
+  "attribution": "Source: Naiades / Hub'eau (eaufrance), OFB and the French water agencies",
+  "source": {
+   "bytes": 36786,
+   "fetched_utc": "2026-11-10T18:05:00Z",
+   "file": "hubeau_page_conditions.html",
+   "sha256": "08a79bc0f18347c5a81b636ac858979b6c51ee4ecd92e9a6dd0aa622078c7d52",
+   "url": "https://hubeau.eaufrance.fr/page/conditions-generales"
+  },
+  "text": "Licence Ouverte / Open Licence Etalab 2.0"
+ },
+ "reference_documents": {
+  "eaufrance_guide_reee_decembre_2023.pdf": {
+   "bytes": 8191069,
+   "fetched_utc": "2026-11-10T18:06:24Z",
+   "sha256": "0a1f9df50e9f70d4052cf309d9e0bc4c60857f89731c425a8c364dd87f6c663d",
+   "url": "https://www.eaufrance.fr/sites/default/files/2023-12/guide_reee_decembre_2023.pdf"
+  },
+  "hubeau_hydrobio_v1_api-docs.json": {
+   "bytes": 58609,
+   "fetched_utc": "2026-11-10T18:04:56Z",
+   "sha256": "ae6e1c0762e93d7e2c5fa7022564303ca3e1ce97b5ee935c3ce1def982557d1a",
+   "url": "https://hubeau.eaufrance.fr/api/v1/hydrobio/api-docs"
+  },
+  "hubeau_page_api-hydrobiologie.html": {
+   "bytes": 40134,
+   "fetched_utc": "2026-11-10T18:04:57Z",
+   "sha256": "b74fa1725e83cf8821fd0f8a7083cf897d53f2998a79528c2a81d8ece0a147ed",
+   "url": "https://hubeau.eaufrance.fr/page/api-hydrobiologie"
+  },
+  "hubeau_page_api-qualite-cours-deau.html": {
+   "bytes": 37631,
+   "fetched_utc": "2026-11-10T18:04:57Z",
+   "sha256": "4a2b81ac4a60071306f9d3d9d447ad75496c2e5ea41585a3044009c129ae8f99",
+   "url": "https://hubeau.eaufrance.fr/page/api-qualite-cours-deau"
+  },
+  "hubeau_page_conditions.html": {
+   "bytes": 36786,
+   "fetched_utc": "2026-11-10T18:05:00Z",
+   "sha256": "08a79bc0f18347c5a81b636ac858979b6c51ee4ecd92e9a6dd0aa622078c7d52",
+   "url": "https://hubeau.eaufrance.fr/page/conditions-generales"
+  },
+  "hubeau_qualite_rivieres_v2_api-docs.json": {
+   "bytes": 168473,
+   "fetched_utc": "2026-11-10T18:04:55Z",
+   "sha256": "2140152f91c5d5b5d7b1dd30d0b91fa069ab3b91a5b1d99bab8e1becbaba32a2",
+   "url": "https://hubeau.eaufrance.fr/api/v2/qualite_rivieres/api-docs"
+  },
+  "naiades_acces-donnees.html": {
+   "bytes": 31484,
+   "fetched_utc": "2026-11-10T18:04:58Z",
+   "sha256": "3bd16ec449f81b874f83eaa31f3ddb0c6a5322f906bf4700287342def3a9a705",
+   "url": "https://naiades.eaufrance.fr/acces-donnees"
+  },
+  "naiades_donnees-disponibles.html": {
+   "bytes": 27382,
+   "fetched_utc": "2026-11-10T18:05:50Z",
+   "sha256": "a9da1d5bcb560a49549bf534d0327a55d59b0e2a116139795391d71b0559ad40",
+   "url": "https://naiades.eaufrance.fr/donnees-disponibles"
+  },
+  "naiades_france-entiere.html": {
+   "bytes": 31429,
+   "fetched_utc": "2026-11-10T18:04:59Z",
+   "sha256": "8ffa3c689a23dc3f58c7e38981514ae497bd6c5737f1d1899400e5ea658ccbf6",
+   "url": "https://naiades.eaufrance.fr/france-entiere"
+  },
+  "naiades_gestion-des-url.html": {
+   "bytes": 38245,
+   "fetched_utc": "2026-11-10T18:05:52Z",
+   "sha256": "856237807890e923b984eff423dfc0f43c329c561ae9f905f3cce9cee4a6399e",
+   "url": "https://naiades.eaufrance.fr/gestion-des-url"
+  },
+  "naiades_mentions-legales.html": {
+   "bytes": 26529,
+   "fetched_utc": "2026-11-10T18:05:51Z",
+   "sha256": "3d01dae9f48280b5277267b90a1a4651f3e61e33cfef0bf83bca4672ac4af874",
+   "url": "https://naiades.eaufrance.fr/mentions-legales"
+  },
+  "naiades_organisation-des-donnees.html": {
+   "bytes": 24437,
+   "fetched_utc": "2026-11-10T18:05:49Z",
+   "sha256": "0be6c8fa61c6230efcfed8982c881b75528a45b268e09fb93425072c88d5c43e",
+   "url": "https://naiades.eaufrance.fr/organisation-des-donnees"
+  },
+  "naiades_validation-des-donnees.html": {
+   "bytes": 24897,
+   "fetched_utc": "2026-11-10T18:05:48Z",
+   "sha256": "20f6c7db13a39fb3ce9cbc9f1c81b3eb6ccbd83be28494f26cae42ac9868b63d",
+   "url": "https://naiades.eaufrance.fr/validation-des-donnees"
+  },
+  "sandre_fan_23.json": {
+   "bytes": 1831,
+   "fetched_utc": "2026-11-10T18:04:06Z",
+   "sha256": "24109e9430e1611023e30bf9f361592dd009a98f82450549d81efedd563f5a46",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/fan/23.json?outputSchema=SANDREv4"
+  },
+  "sandre_fan_3.json": {
+   "bytes": 2020,
+   "fetched_utc": "2026-11-10T18:04:05Z",
+   "sha256": "7d5b1114ddc01c11e07c08c3bd2bda95f3197b7e81f915057125b99a14bf8af8",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/fan/3.json?outputSchema=SANDREv4"
+  },
+  "sandre_nsa_155.json": {
+   "bytes": 7469,
+   "fetched_utc": "2026-11-10T18:04:33Z",
+   "sha256": "64ec85fcbcf8650953f30c324a30ec44e6d042ba3108a536c17b6d92582993fa",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/155.json?outputSchema=SANDREv3.1"
+  },
+  "sandre_nsa_156.json": {
+   "bytes": 2506,
+   "fetched_utc": "2026-11-10T18:04:36Z",
+   "sha256": "c27f03cc91604511950ef0fad2a4e839be885b3c0b883d14431bbbe2d5ac8cd4",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/156.json?outputSchema=SANDREv3.1"
+  },
+  "sandre_nsa_414.json": {
+   "bytes": 3100,
+   "fetched_utc": "2026-11-10T18:04:34Z",
+   "sha256": "5279f67b8e74d749540eaad112df8bcff55b57d878435c930ae2b878da317209",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/414.json?outputSchema=SANDREv3.1"
+  },
+  "sandre_nsa_446.json": {
+   "bytes": 2653,
+   "fetched_utc": "2026-11-10T18:04:35Z",
+   "sha256": "b2b86ed5437d01b0bb7fc3084f22ce2675684d6ff8112f3164251f71a5c134ed",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/nsa/446.json?outputSchema=SANDREv3.1"
+  },
+  "sandre_par_1000.json": {
+   "bytes": 5108,
+   "fetched_utc": "2026-11-10T18:04:05Z",
+   "sha256": "d013927e0230c5fd3acb754680cd37c575c092c846627c0b56e3a68212a689bd",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1000.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1022.json": {
+   "bytes": 25657,
+   "fetched_utc": "2026-11-10T18:03:53Z",
+   "sha256": "7968441403894f3b0c3d4ab9dc0eda2ae73d26cf6c0af1f84af8fd8c5ecdb73c",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1022.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1295.json": {
+   "bytes": 4509,
+   "fetched_utc": "2026-11-10T18:03:48Z",
+   "sha256": "3ffdfb2521af5977432fe3da2230331cb15e15d50b32d894078940c566093927",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1295.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1301.json": {
+   "bytes": 4145,
+   "fetched_utc": "2026-11-10T18:03:31Z",
+   "sha256": "20fcc477ea2613329531bc323570f461e4fc7ed5f558e7dd6c6c0092849e3935",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1301.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1302.json": {
+   "bytes": 4019,
+   "fetched_utc": "2026-11-10T18:03:32Z",
+   "sha256": "3a13bd6066bbc5bee7c3f0eb7cf1bed6786c709dcd11350d79f4cea0a3dc6c9e",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1302.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1303.json": {
+   "bytes": 3826,
+   "fetched_utc": "2026-11-10T18:03:33Z",
+   "sha256": "7122191332bc8e4ffe84eda5e8d5f7f21e7e146d0b373fdba34b70deb3172c3d",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1303.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1304.json": {
+   "bytes": 2539,
+   "fetched_utc": "2026-11-10T18:03:34Z",
+   "sha256": "a4ca8dd7049e1f7575f27cb890d8f919cf3b0eef5ae043030cd2bfda5079618c",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1304.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1305.json": {
+   "bytes": 5539,
+   "fetched_utc": "2026-11-10T18:03:35Z",
+   "sha256": "ae57818468394cf2c8a5254bfdb97b0b18feac50f07bf77e37b970464e018651",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1305.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1311.json": {
+   "bytes": 5153,
+   "fetched_utc": "2026-11-10T18:03:36Z",
+   "sha256": "e163a7ba5e382e7efc7b0f5134ebc8487b95d7622057a9ac133ff80f1b3baa6c",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1311.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1312.json": {
+   "bytes": 4267,
+   "fetched_utc": "2026-11-10T18:03:37Z",
+   "sha256": "7c847a26c7c30751918520aa5ffb232637df22ee2af20069e5a1487c0559d2a0",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1312.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1313.json": {
+   "bytes": 4149,
+   "fetched_utc": "2026-11-10T18:03:38Z",
+   "sha256": "36c20001a79d78def0297ff9c7b59cb57102480a5ab10e4c1990d317832fe12c",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1313.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1319.json": {
+   "bytes": 6061,
+   "fetched_utc": "2026-11-10T18:03:39Z",
+   "sha256": "40377783d14ce4ecb8a237ce0611053df16eab927f4ef31af67decb6c66860f1",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1319.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1335.json": {
+   "bytes": 8072,
+   "fetched_utc": "2026-11-10T18:03:40Z",
+   "sha256": "3f7635a816965dda1626e6ac7abd389194873dc37f9b9f5eec59535342e79e41",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1335.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1337.json": {
+   "bytes": 5610,
+   "fetched_utc": "2026-11-10T18:03:40Z",
+   "sha256": "684470986918ac79c85aba597fb1579b218ebc341f23ca068af9bd71c9ea2d73",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1337.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1339.json": {
+   "bytes": 6919,
+   "fetched_utc": "2026-11-10T18:03:41Z",
+   "sha256": "2d7abc3f2bc70650a66db46eb11ae332109aa35eec355181705f19d98f539d3b",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1339.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1340.json": {
+   "bytes": 6892,
+   "fetched_utc": "2026-11-10T18:03:42Z",
+   "sha256": "04618449a3393284ef3d1dd4ec012b85ea443a34c9f8f6b198766fb98c8354e4",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1340.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1345.json": {
+   "bytes": 4640,
+   "fetched_utc": "2026-11-10T18:03:43Z",
+   "sha256": "f329ee5d067d7090ca89ff1e46e3608bbc887b09b04731f0ccb99f9b27042377",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1345.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1347.json": {
+   "bytes": 3458,
+   "fetched_utc": "2026-11-10T18:03:44Z",
+   "sha256": "e4ae98cd8af805d97bfbc0c04bdd8dcc0d9cd64367a27b720138f51c4dfdcd54",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1347.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1350.json": {
+   "bytes": 7424,
+   "fetched_utc": "2026-11-10T18:03:45Z",
+   "sha256": "a2a300760174eec756d778dc18942f42c6eed22352105795334907ebbcea0a48",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1350.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1433.json": {
+   "bytes": 6652,
+   "fetched_utc": "2026-11-10T18:03:46Z",
+   "sha256": "e801192c6ba86c55836ddbf03a987e3fd94668bd8e75011fc630aa1e3aa78604",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1433.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_1841.json": {
+   "bytes": 7373,
+   "fetched_utc": "2026-11-10T18:03:47Z",
+   "sha256": "cf44eccf37768d3ffa8978e8576027e33117bad6464818ed73cee54a6094efb1",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/1841.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_5856.json": {
+   "bytes": 25113,
+   "fetched_utc": "2026-11-10T18:03:50Z",
+   "sha256": "bd5316581e962f60007d9e52904b76c4e1865c1f8599fa5aad195181c353f8b9",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/5856.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_5910.json": {
+   "bytes": 6148,
+   "fetched_utc": "2026-11-10T18:03:51Z",
+   "sha256": "164ad51ea03714b1e298a24e196cf6822b25414a886c7f2f976123396a9756e5",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/5910.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_6951.json": {
+   "bytes": 5040,
+   "fetched_utc": "2026-11-10T18:03:52Z",
+   "sha256": "506b660d2c88a7e04840a44e2da37c07a0a6259f4a24a298456b9f9ce07ce86e",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/6951.json?outputSchema=SANDREv4"
+  },
+  "sandre_par_7613.json": {
+   "bytes": 3110,
+   "fetched_utc": "2026-11-10T18:03:49Z",
+   "sha256": "45da54bfcff9a7beaf6acd1333d3eecd028d41ab33958ca15284fcfd17f3ddcc",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/par/7613.json?outputSchema=SANDREv4"
+  },
+  "sandre_sup_10.json": {
+   "bytes": 1498,
+   "fetched_utc": "2026-11-10T18:04:08Z",
+   "sha256": "57469591e7ceaab97c63697cdd870d1b600998e694666f564c9d4879f2d9ca64",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/10.json?outputSchema=SANDREv4"
+  },
+  "sandre_sup_13.json": {
+   "bytes": 1685,
+   "fetched_utc": "2026-11-10T18:04:09Z",
+   "sha256": "efe7f4cd200ecdefe2e6f47c6881aac7daba248bec4d0c9a4692e6806763c978",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/13.json?outputSchema=SANDREv4"
+  },
+  "sandre_sup_3.json": {
+   "bytes": 1280,
+   "fetched_utc": "2026-11-10T18:04:07Z",
+   "sha256": "11cea706faffb3ec61af5b617b602df64fd8a367ba8521a1545b91dbfaac2360",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/sup/3.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_147.json": {
+   "bytes": 1452,
+   "fetched_utc": "2026-11-10T18:04:10Z",
+   "sha256": "8cf78ece51cb81216e40b73f66cd89fd2f41468d4ace038b5ee882283e528594",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/147.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_162.json": {
+   "bytes": 1478,
+   "fetched_utc": "2026-11-10T18:04:11Z",
+   "sha256": "ccd4011dc05707ecde6db775cbe2c91fb18e10d34e2bbf23bff1e3259b182948",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/162.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_164.json": {
+   "bytes": 1458,
+   "fetched_utc": "2026-11-10T18:04:12Z",
+   "sha256": "aa189cdd339404b31fa51c56271d8323089575714b2ffa5661bfc40bc0484a01",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/164.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_168.json": {
+   "bytes": 1455,
+   "fetched_utc": "2026-11-10T18:04:13Z",
+   "sha256": "cdf4922c7c03050ce2fbf24614a01885fa8a57cdb53560866b4b1e98dfe0e214",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/168.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_169.json": {
+   "bytes": 1460,
+   "fetched_utc": "2026-11-10T18:04:13Z",
+   "sha256": "5fb1b0b52f04b63ed7e957c0a0fd55849f0c53f51c09ae71512f07bae569ce2f",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/169.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_171.json": {
+   "bytes": 1460,
+   "fetched_utc": "2026-11-10T18:04:14Z",
+   "sha256": "6448c14bb013ffe16710191717e391263fba4d34e89a47ca303673b4c96d7707",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/171.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_173.json": {
+   "bytes": 1460,
+   "fetched_utc": "2026-11-10T18:04:15Z",
+   "sha256": "fb829e482b87a37317d841b7e365e7d139a45ad751c142baf0ba12c3c630aa93",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/173.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_175.json": {
+   "bytes": 1655,
+   "fetched_utc": "2026-11-10T18:04:16Z",
+   "sha256": "0ddf7610bbcd01e7e2fa5605b9e46bebe57191601dbb40c48d6fd4c33553b1eb",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/175.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_176.json": {
+   "bytes": 1462,
+   "fetched_utc": "2026-11-10T18:04:16Z",
+   "sha256": "685e8d529943e8d244f739bc08c9403282ac5725b8046f53397a4d7bf282fe13",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/176.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_177.json": {
+   "bytes": 1564,
+   "fetched_utc": "2026-11-10T18:04:17Z",
+   "sha256": "2b8920dd3e4958bc30893894eea26fd51b9103331f031a313f3fccb6ceb43b98",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/177.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_243.json": {
+   "bytes": 1545,
+   "fetched_utc": "2026-11-10T18:04:18Z",
+   "sha256": "41cc6c954bf819b025b3539de71e01b87ee13ea298e2959b8a06afb9f54d65ce",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/243.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_264.json": {
+   "bytes": 1499,
+   "fetched_utc": "2026-11-10T18:04:19Z",
+   "sha256": "39f4a57d240bdb5b1408d9a2756e84b4f9c01dd8c8bac61a3d84b3d9ac2c20ae",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/264.json?outputSchema=SANDREv4"
+  },
+  "sandre_urf_27.json": {
+   "bytes": 1685,
+   "fetched_utc": "2026-11-10T18:04:10Z",
+   "sha256": "626fb3f18dd9287fe77d1f49c31b0fb334b1c759f836fb3fdb83848d23f98fa9",
+   "url": "https://api.sandre.eaufrance.fr/referentiels/v1/urf/27.json?outputSchema=SANDREv4"
+  },
+  "sun_holden_birks_2024_cp-20-2373.pdf": {
+   "bytes": 9367408,
+   "fetched_utc": "2026-11-10T23:55:18Z",
+   "sha256": "542beabefbdbbde6e54640ec36739ace2bd2fe99d30e44bd85ca6d31b367ed22",
+   "url": "https://cp.copernicus.org/articles/20/2373/2024/cp-20-2373-2024.pdf"
+  }
+ },
+ "rule": "Every code used in a Hub'eau request or in the §6.3 label rules, with the SANDRE reference record it was verified against. The records were fetched on 2026-11-10 under the pre-stamp documentation rule and are listed in docs/preregistration/bioassess_f_doc_fetch_log.md; each is re-hashed here and must match. No observation row is involved.",
+ "written": "2026-11-14 by the M5 engineer (AI-assisted); for the lead's gate G2 row"
+}

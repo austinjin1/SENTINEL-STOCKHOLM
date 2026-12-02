@@ -67,10 +67,18 @@ def _sha(p):
 
 def _base(**kw):
     return {"config_file": V1_CFG, "config_sha256": _sha(REPO / V1_CFG), "set": [], "fit_scheme": "base",
-            "selection_registry_row": "abc123", **kw}
+            "selection_registry_row": "abc123", "candidate_sha256": "c" * 64, **kw}
 
 
-def test_real_run_needs_the_selected_v1_configuration(tmp_path):
+@pytest.fixture
+def no_gate(monkeypatch):
+    """The R-19 registry gate (`check_selection`) has its own tests; a test whose subject is the configuration or
+    the stamp does not re-run it against the live registry and the live candidate."""
+    monkeypatch.setattr(ARM, "check_selection", lambda base, root, registry_path=None: {"id": base.get(
+        "selection_registry_row")})
+
+
+def test_real_run_needs_the_selected_v1_configuration(tmp_path, no_gate):
     for f in ARM_FILES.values():                          # as shipped: the base is not filled in yet
         with pytest.raises(ARM.ArmError, match="not set"):
             ARM.resolve_config(f)
@@ -383,7 +391,7 @@ def _script():
     return mod
 
 
-def test_script_refuses_a_real_run_before_the_stamp_and_writes_nothing(tmp_path, monkeypatch):
+def test_script_refuses_a_real_run_before_the_stamp_and_writes_nothing(tmp_path, monkeypatch, no_gate):
     monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path / "runs")
     mod = _script()
     monkeypatch.setattr(mod.PL, "setup_gpu", lambda *a, **k: pytest.fail("a GPU was requested"))
@@ -404,3 +412,93 @@ def test_script_refuses_a_real_run_before_the_stamp_and_writes_nothing(tmp_path,
         mod.main(["--config", str(f), "--unit", "0", "--init", "0", "--smoke", "--smoke-base", V1_CFG,
                   "--data-dir", str(tmp_path / "runs" / "orbit" / "cache" / "dev_v5m")])
     assert not (tmp_path / "runs").exists()
+
+
+# ------------------------------------------------------- R-03: the R-19 gate is checked, not merely declared
+
+def _sel_row(rid="sel1", scheme="base", exp=None, cand=None, supersedes=None):
+    row = {"id": rid, "experiment": exp or ARM.SELECTION_EXPERIMENT, "metric": "v1_selection_val_mdsa_chla",
+           "extra": {"fit_scheme": scheme}, "supersedes": supersedes}
+    if cand is not None:
+        row["extra"]["candidate_sha256"] = cand
+    return row
+
+
+def test_the_r19_gate_refuses_garbage_a_missing_row_and_a_superseded_one(tmp_path, monkeypatch):
+    """A gate that accepts `fit_scheme='garbage'` and any string as a selection row id is not a gate."""
+    import hashlib
+
+    cand = tmp_path / "docs" / "preregistration" / "orbit_freeze_candidate.json"
+    cand.parent.mkdir(parents=True)
+    cand.write_text('{"created": "2026-11-14"}')
+    sha = hashlib.sha256(cand.read_bytes()).hexdigest()
+    base = {"fit_scheme": "base", "selection_registry_row": "sel1", "candidate_sha256": sha}
+    rows = [_sel_row()]
+    monkeypatch.setattr("sentinel.core.registry.read_registry", lambda *a, **k: rows)
+    assert ARM.check_selection(base, tmp_path)["id"] == "sel1"                       # the happy path
+    with pytest.raises(ARM.ArmError, match="one of"):
+        ARM.check_selection({**base, "fit_scheme": "garbage"}, tmp_path)
+    with pytest.raises(ARM.ArmError, match="is in no registry row"):
+        ARM.check_selection({**base, "selection_registry_row": "does_not_exist"}, tmp_path)
+    rows[:] = [_sel_row(exp="orbit_dryrun_dev_v5")]
+    with pytest.raises(ARM.ArmError, match="not 'orbit_arch_v2/v1_selection'"):
+        ARM.check_selection(base, tmp_path)
+    rows[:] = [_sel_row(), _sel_row(rid="sel2", supersedes="sel1")]
+    with pytest.raises(ARM.ArmError, match="is superseded by"):
+        ARM.check_selection(base, tmp_path)
+    rows[:] = [_sel_row(scheme="recent")]
+    with pytest.raises(ARM.ArmError, match="names fit scheme 'recent'"):
+        ARM.check_selection(base, tmp_path)
+    rows[:] = [_sel_row()]
+    with pytest.raises(ARM.ArmError, match="does not match the candidate on disk"):
+        ARM.check_selection({**base, "candidate_sha256": "0" * 64}, tmp_path)
+    rows[:] = [_sel_row(cand="0" * 64)]                       # the row names another candidate than the one on disk
+    with pytest.raises(ARM.ArmError, match="names candidate"):
+        ARM.check_selection(base, tmp_path)
+    rows[:] = [_sel_row(cand=sha)]
+    assert ARM.check_selection(base, tmp_path)["id"] == "sel1"
+    cand.unlink()
+    with pytest.raises(ARM.ArmError, match="does not exist"):
+        ARM.check_selection(base, tmp_path)
+
+
+def test_a_real_arm_run_needs_the_candidate_sha(tmp_path):
+    """R-02: a selection that is not bound to the artefact it selected is a selection no one can check."""
+    assert "candidate_sha256" in ARM.BASE_KEYS
+    import yaml
+
+    for f in sorted((REPO / "configs" / "orbit_v2").glob("a*.yaml")):
+        spec = yaml.safe_load(f.read_text())
+        assert "candidate_sha256" in (spec.get("base") or {}), f.name
+    arm_file = tmp_path / "a0.yaml"
+    spec = yaml.safe_load((REPO / "configs" / "orbit_v2" / "a0.yaml").read_text())
+    spec["base"].update(config_file="configs/orbit/satwq.yaml", config_sha256="x" * 64, fit_scheme="base",
+                        selection_registry_row="sel1")          # everything but the candidate sha
+    arm_file.write_text(yaml.safe_dump(spec))
+    with pytest.raises(ARM.ArmError, match=r"candidate_sha256"):
+        ARM.resolve_config(arm_file)
+
+
+def test_resolve_config_actually_calls_the_gate(tmp_path, monkeypatch):
+    """R-10a: mutant A4 — `resolve_config` never calling `check_selection` — survived, because the gate's own
+    tests call it directly. A gate that is correct but not reached is not a gate."""
+    import yaml
+
+    calls = []
+    monkeypatch.setattr(ARM, "check_selection",
+                        lambda base, root, registry_path=None: calls.append((dict(base), Path(root))) or {"id": "x"})
+    f = _arm_file(tmp_path, base=_base())
+    ARM.resolve_config(f)
+    assert len(calls) == 1 and calls[0][0]["selection_registry_row"] == "abc123"
+    assert calls[0][0]["candidate_sha256"] == "c" * 64 and calls[0][1] == REPO
+    calls.clear()
+    ARM.resolve_config(ARM_FILES["a0"], smoke=True, smoke_base="configs/orbit/satwq.yaml")
+    assert not calls                                   # a smoke test names its own base and does not use the gate
+
+
+def test_the_gate_refuses_when_its_check_raises(tmp_path, monkeypatch):
+    def boom(base, root, registry_path=None):
+        raise ARM.ArmError("selection row sel9 is superseded by ['sel10']")
+    monkeypatch.setattr(ARM, "check_selection", boom)
+    with pytest.raises(ARM.ArmError, match="superseded"):
+        ARM.resolve_config(_arm_file(tmp_path, base=_base()))
