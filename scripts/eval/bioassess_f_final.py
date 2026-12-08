@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# MIT License — Bryan Cheng, 2026
+# Part of SENTINEL v2
+"""M5-F scorer: the decision core (``ftestlook.SCORING_ENTRY``).
+
+Sources:
+* protocol `bioassess_f_protocol.md` §10, as replaced by lead rulings §2.2 (`bioassess_f_lead_rulings.md`);
+* round-3 amendment §1.2–§1.3 and §3.4, and the route file §2 (stamp row d4b69570d340), with stamp rulings B1–B8 and
+  rulings part 3.
+
+This file holds the pure decision logic of the single look. Every rule below is unit-tested on fixtures in
+`tests/test_bioassess_f_final.py`. The look orchestration (sealed predictions → paired bootstraps → registry rows,
+inside `ftestlook`) is added by a later code-pin entry, before the freeze. Until then `main()` refuses to run.
+
+**Sign rule** (review W8; amendment §1.2). A cell's one-sided p is the two-sided paired bootstrap p if Δ > 0, else 1.
+* A cell with Δ ≤ 0 is never Holm-rejected.
+* No "First-in-class" or "Above" label is ever issued with Δ ≤ 0. `label_cell` asserts this.
+* Shared `sentinel/eval` Holm code is not used: it is frozen for M2 and has no sign rule (SHARED_CODE_FREEZE_M2).
+
+**Decision table**, per cell (track × target × metric × candidate), first matching row:
+* **Descriptive.** The cell is not in the confirmatory family fixed at G4 (A3 per cell, or the cluster floor). It is
+  never labelled and is not in the Holm family.
+* **Not estimable.** No finite paired estimate against the per-target comparator.
+* **Row 3, "Below", checked first** (rulings §2.2). The paired CI upper bound is < 0 against the per-target
+  comparator or against any listed comparator that applies. The matched controls are listed comparators of every
+  cell. Every such comparator is named.
+* **Row 1, "First-in-class"** (route file; amendment §1.3). All of:
+  * Holm-rejected (adjusted p ≤ α, sign rule);
+  * per-seed Δ > 0 for seeds 0, 1 and 2;
+  * region-unit CI lower bound > 0 (≥ 6 region units, otherwise "not evaluable" and row 1 fails);
+  * a paired CI lower bound > 0 against every listed comparator that applies. The caller lists the stamped baseline
+    ensembles there (amendment §3.6);
+  * a paired CI lower bound > 0 against both matched controls `fxr_noset` / `fxr_swap` (`fzr_*` for F-Z), for C-single
+    **and** C-ens cells (amendment §3.6; review of addendum_01, F4);
+  * for F-Z, the candidate's own 95 % CI above 0 (transfer condition).
+* **Row 2, "Above, not robust".** Holm-rejected, but row 1 fails. Each failed condition and each comparator not
+  beaten is named.
+* **Row 4, "Inconclusive (underpowered)".** The CI includes 0 and the realised Holm-worst MDE > 0.02. The MDE is
+  M(m) × CI width / 3.92, with m the realised family size and M(m) = z(1 − 0.05/(2m)) + z(0.80).
+* **Row 5, "Competitive".** Otherwise.
+
+**Family size** (rulings §2.2; review F5; re-check R3).
+* Holm runs over the family fixed at G4 (``m_fixed``). A family cell with no finite estimate at the look still
+  counts, with p = 1.
+* The row-4 MDE multiplier also uses ``m_fixed`` (amendment §1.2).
+* The realised count (cells with a finite estimate) is reported.
+
+**Route** (stamp ruling B4). A cell whose first-in-class route was voided by the human novelty pass carries
+``route="sota"``. Its row-1 label then reads "SOTA (M5-F, track, metric)", without the signature sentence.
+
+**Switch identity** (review F11). The switch CI must come from the configured signature switch: `ftrack.SWITCHES`,
+#1 `ma_inv` for F-A / F-T and #10 `ma_zs_inv` for F-Z, for both candidate types. Any other name is refused.
+
+**Signature sentence** (route file §2). A first-in-class label adds "using the joint invertebrate + diatom
+signature" only if the BioSet-MA model beats its signature switch at the look with a paired CI lower bound > 0 on that
+cell:
+* switch = #1 `ma_inv`, or #10 `ma_zs_inv` for F-Z;
+* for C-ens, the comparison is the ensemble's BioSet-MA member against its switch.
+
+Otherwise the label says that the contribution of the second assemblage was not shown.
+
+**Target level.** "First-in-class on target t in track k" needs row 1 on at least one co-primary metric, and not
+"Below" on the other.
+"""
+from __future__ import annotations
+
+import math
+import sys
+from dataclasses import dataclass, field
+
+SESOI = 0.02                       # committed effect (A3; stamp ruling B6)
+ALPHA = 0.05
+POWER = 0.80
+SEEDS = (0, 1, 2)
+MIN_REGION_UNITS = 6               # protocol §10
+SIGNATURE_YES = "using the joint invertebrate + diatom signature"
+SIGNATURE_NO = "the contribution of the second assemblage was not shown"
+CONTROLS = ("fxr_noset", "fxr_swap")        # F-Z names them fzr_noset / fzr_swap; stored here under these keys
+POSITIVE = ("First-in-class", "First-in-class as ensemble", "SOTA", "Above, not robust")
+LABELS = ("Descriptive", "Not estimable", "Below") + POSITIVE + ("Inconclusive (underpowered)", "Competitive")
+
+
+def _finite(*xs) -> bool:
+    return all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in xs)
+
+
+def one_sided_p(delta: float, p_two_sided: float) -> float:
+    """Sign rule: the two-sided paired bootstrap p if Δ > 0, else 1 (clipped to [0, 1]; a non-finite p gives 1)."""
+    if not _finite(delta) or delta <= 0:
+        return 1.0
+    return min(1.0, max(0.0, float(p_two_sided))) if _finite(p_two_sided) else 1.0
+
+
+def holm(pvals: dict) -> dict:
+    """Holm step-down adjusted p-values (monotone, capped at 1) over the keys of ``pvals``: the realised family."""
+    keys = sorted(pvals, key=lambda k: (pvals[k], str(k)))
+    m, run, out = len(keys), 0.0, {}
+    for i, k in enumerate(keys):
+        run = max(run, min(1.0, (m - i) * float(pvals[k])))
+        out[k] = run
+    return out
+
+
+def holm_worst_multiplier(m: int, alpha: float = ALPHA, power: float = POWER) -> float:
+    """M(m) = z(1 − α/(2m)) + z(power): 4.039 for m = 36, 4.233 for m = 72 (amendment §4)."""
+    from statistics import NormalDist
+
+    z = NormalDist().inv_cdf
+    return z(1 - alpha / (2 * int(m))) + z(power)
+
+
+@dataclass
+class Cell:
+    """One scored cell. CIs are 95 % percentile paired location-cluster bootstrap CIs (B = 10,000, the same draws for
+    every comparator) on the seed-mean statistic; Δ = candidate minus comparator."""
+    track: str                      # F-A, F-T, F-Z
+    target: str
+    metric: str                     # pooled_r2 or r2_anomaly
+    candidate: str                  # "single" or "ens"
+    confirmatory: bool              # family membership, fixed from the masks at G4
+    delta: float                    # seed-mean Δ against the per-target comparator
+    ci_low: float
+    ci_high: float
+    p_two_sided: float
+    seed_deltas: dict = field(default_factory=dict)     # seed -> Δ against the per-target comparator
+    region_ci_low: float = float("nan")
+    n_region_units: int = 0
+    listed: dict = field(default_factory=dict)          # listed comparator that applies -> (ci_low, ci_high)
+    controls: dict = field(default_factory=dict)        # C-ens: fxr_noset / fxr_swap -> (ci_low, ci_high)
+    own_ci_low: float = float("nan")                    # F-Z transfer condition: the candidate's own metric CI
+    switch_ci_low: float = float("nan")                 # model (C-ens: its member) minus #1 / #10, paired CI low
+    switch_name: str = ""                               # must be ftrack.SWITCHES["signature"][track]
+    route: str = "first-in-class"                       # "sota" if the B4 novelty pass voided the route
+
+
+SWITCH = {"F-A": "ma_inv", "F-T": "ma_inv", "F-Z": "ma_zs_inv"}        # = ftrack.SWITCHES["signature"]
+
+
+def family_pvalues(cells: list[Cell], m_fixed: int | None = None) -> dict:
+    """Holm-adjusted one-sided p over the confirmatory cells (amendment §1.2). Keys are cell indices.
+
+    ``m_fixed``: the family size fixed at G4. Family cells absent from ``cells`` enter with p = 1, which can only raise
+    the adjusted p of the others. Default: the confirmatory cells given."""
+    raw = {i: one_sided_p(c.delta, c.p_two_sided) for i, c in enumerate(cells) if c.confirmatory}
+    m = len(raw) if m_fixed is None else int(m_fixed)
+    if m < len(raw):
+        raise ValueError(f"{len(raw)} confirmatory cells exceed the G4 family size {m}")
+    pad = {("absent", k): 1.0 for k in range(m - len(raw))}
+    adj = holm({**raw, **pad})
+    return {i: adj[i] for i in raw}
+
+
+def realised_mde(c: Cell, m: int) -> float:
+    return holm_worst_multiplier(m) * (c.ci_high - c.ci_low) / 3.92 if _finite(c.ci_low, c.ci_high) else math.nan
+
+
+def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> tuple[str, str]:
+    """(label, reason) for one cell; see the module docstring. ``p_holm`` is None for a non-confirmatory cell and
+    ``m`` is the realised family size."""
+    if not c.confirmatory:
+        return "Descriptive", "not in the confirmatory family fixed at G4"
+    if not _finite(c.delta, c.ci_low, c.ci_high):
+        return "Not estimable", "no finite paired estimate against the per-target comparator"
+    comps = {**c.listed, **c.controls}                  # controls are listed comparators of every cell (F4)
+    below = sorted(n for n, ci in comps.items() if ci is not None and _finite(ci[1]) and ci[1] < 0)
+    if c.ci_high < 0:
+        below = ["the per-target comparator"] + below
+    if below:
+        return "Below", "paired CI upper bound < 0 against: " + ", ".join(below)
+    rejected = p_holm is not None and c.delta > 0 and p_holm <= alpha
+    if rejected:
+        fails = []
+        if set(c.seed_deltas) != set(SEEDS):
+            fails.append("per-seed Δ not available for seeds 0, 1 and 2")
+        elif not all(_finite(v) and v > 0 for v in c.seed_deltas.values()):
+            fails.append("per-seed Δ > 0 for seeds 0, 1 and 2")
+        if c.n_region_units < MIN_REGION_UNITS:
+            fails.append(f"region-unit CI not evaluable (fewer than {MIN_REGION_UNITS} region units)")
+        elif not (_finite(c.region_ci_low) and c.region_ci_low > 0):
+            fails.append("region-unit CI lower bound > 0")
+        if not c.listed:
+            fails.append("no listed comparator supplied")
+        not_beaten = sorted(n for n, ci in c.listed.items() if not (ci is not None and _finite(ci[0]) and ci[0] > 0))
+        if not_beaten:
+            fails.append("paired CI lower bound > 0 against every listed comparator (not beaten: "
+                         + ", ".join(not_beaten) + ")")
+        bad = sorted(k for k in CONTROLS
+                     if not (c.controls.get(k) is not None and _finite(c.controls[k][0]) and c.controls[k][0] > 0))
+        if bad:                                         # C-single and C-ens alike (amendment §3.6; F4)
+            fails.append("both matched controls beaten (not beaten: " + ", ".join(bad) + ")")
+        if c.track == "F-Z" and not (_finite(c.own_ci_low) and c.own_ci_low > 0):
+            fails.append("F-Z transfer condition (the candidate's own CI above 0)")
+        if not fails and c.route == "sota":             # B4: route voided by the novelty pass
+            out = ("SOTA", f"SOTA (M5-F, {c.track}, {c.metric})")
+        elif not fails:
+            if c.switch_name != SWITCH[c.track]:
+                raise ValueError(f"switch CI from {c.switch_name!r}; the signature switch of {c.track} is "
+                                 f"{SWITCH[c.track]!r} (review F11)")
+            sig = SIGNATURE_YES if (_finite(c.switch_ci_low) and c.switch_ci_low > 0) else SIGNATURE_NO
+            if c.candidate == "single":
+                name = "First-in-class"
+                text = f"First-in-class (M5-F, {c.track}, {c.metric}), SENTINEL-Biota (arm BioSet-MA), single model"
+            else:
+                name = "First-in-class as ensemble"
+                text = f"First-in-class as ensemble (M5-F, {c.track}, {c.metric})"
+            out = (name, f"{text}; {sig}")
+        else:
+            out = ("Above, not robust", "; ".join(fails))
+    elif c.ci_low <= 0 <= c.ci_high and realised_mde(c, m) > SESOI:
+        out = ("Inconclusive (underpowered)", f"CI includes 0; realised Holm-worst MDE {realised_mde(c, m):.4f} "
+                                              f"> {SESOI} (m = {m})")
+    else:
+        out = ("Competitive", "not Holm-rejected")
+    if out[0] in POSITIVE and not c.delta > 0:          # never an assert: it must hold under python -O (F11)
+        raise RuntimeError("sign rule violated: a positive label with Δ <= 0")
+    return out
+
+
+def label_all(cells: list[Cell], m_fixed: int, alpha: float = ALPHA) -> list[dict]:
+    """Labels for every cell. Holm and the row-4 multiplier both use the family fixed at G4 (``m_fixed``). The
+    realised count (confirmatory cells with a finite estimate) is reported."""
+    padj = family_pvalues(cells, m_fixed)
+    m_real = sum(1 for c in cells if c.confirmatory and _finite(c.delta, c.ci_low, c.ci_high))
+    out = []
+    for i, c in enumerate(cells):
+        lab, why = label_cell(c, padj.get(i), int(m_fixed), alpha)      # R3: the G4-fixed m (amendment §1.2)
+        out.append({"track": c.track, "target": c.target, "metric": c.metric, "candidate": c.candidate,
+                    "label": lab, "reason": why, "p_one_sided": one_sided_p(c.delta, c.p_two_sided),
+                    "p_holm": padj.get(i), "family_size_fixed": int(m_fixed), "family_size_realised": m_real})
+    return out
+
+
+METRICS = ("pooled_r2", "r2_anomaly")
+
+
+def target_level(rows: list[dict]) -> dict:
+    """(track, target, candidate) -> True if row 1 holds on at least one co-primary metric and the other metric is not
+    "Below". Both metrics must be present: a missing row is never a pass (review F5)."""
+    by: dict = {}
+    for r in rows:
+        by.setdefault((r["track"], r["target"], r["candidate"]), {})[r["metric"]] = r["label"]
+    out = {}
+    for k, labs in by.items():
+        if set(labs) != set(METRICS):
+            out[k] = False
+            continue
+        first = [mt for mt in METRICS if labs[mt].startswith("First-in-class") or labs[mt] == "SOTA"]
+        out[k] = any(labs[o] != "Below" for mt in first for o in METRICS if o != mt)
+    return out
+
+
+def main() -> int:
+    print("bioassess_f_final: the look orchestration is not implemented yet. It arrives in a later code-pin entry, "
+          "before the freeze (rulings part 3, P3-1). Refusing to run.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

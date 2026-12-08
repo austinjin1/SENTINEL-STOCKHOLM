@@ -167,18 +167,31 @@ def _module_file(mod: str) -> Path | None:
 
 
 def _imports_of(f: Path) -> set[str]:
+    """``sentinel`` modules a file imports, relative imports resolved against the file's package (review of addendum_01,
+    F3: relative imports were dropped; the same resolution as ``xtestlook._imports_of``)."""
     import ast
 
     out: set[str] = set()
     tree = ast.parse(f.read_text())
+    try:
+        rel = f.resolve().relative_to(paths.REPO_ROOT.resolve()).with_suffix("")
+        pkg = list(rel.parts[:-1])
+    except ValueError:                                    # a file outside the repository has no package
+        pkg = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            out |= {a.name for a in node.names if a.name.split(".")[0] == "sentinel"}
-        elif (isinstance(node, ast.ImportFrom) and node.module and node.level == 0
-              and node.module.split(".")[0] == "sentinel"):
-            out.add(node.module)
-            out |= {f"{node.module}.{a.name}" for a in node.names}
-    return out
+            out |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                if not pkg:
+                    continue
+                base = pkg[: len(pkg) - (node.level - 1)] if node.level > 1 else pkg
+                root = ".".join(base + ([node.module] if node.module else []))
+            else:
+                root = node.module or ""
+            out.add(root)
+            out |= {f"{root}.{a.name}" for a in node.names}
+    return {m for m in out if m == "sentinel" or m.startswith("sentinel.")}
 
 
 def code_closure(entries=SCORING_ENTRY) -> list[str]:

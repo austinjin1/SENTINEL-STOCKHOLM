@@ -62,15 +62,42 @@ DEFAULTS = {
     "val_region_km": 100.0,
     "coherence_weight": 0.0, "do_tol": 0.06,
     "embed_dim": 32,
+    "attention": True,                 # False: #4' (round-3 amendment §2), taxon-taxon attention switched off
+    "target_set": "all",               # "fa_primary_pm30d": #9 (multi-target / multi-window sharing switched off)
 }
-# The BioSet-MA recipes of protocol §9.3 (differences from DEFAULTS only).
+# The BioSet-MA recipes (differences from DEFAULTS only). Protocol §9.3 as amended in round 3 (stamp row
+# d4b69570d340):
+# * `ma_full_coh` (#4) is replaced by `ma_full_noattn` (#4'); the coherence code stays and is reachable only as an
+#   explicit override, never as a counted configuration;
+# * `ma_full_st` (#9) and `ma_zs_inv` (#10, the F-Z signature switch) are added.
 RECIPES = {
     "ma_inv": {"modalities": ("invertebrate",)},
     "ma_full": {},
     "ma_full_rc": {"region_context": True},
-    "ma_full_coh": {"coherence_weight": 0.1},
+    "ma_full_noattn": {"attention": False},
+    "ma_full_st": {"target_set": "fa_primary_pm30d"},
     "ma_zs": {"region_context": True, "context_cols": CONTEXT_COLS_NO_COORDS},
+    "ma_zs_inv": {"region_context": True, "context_cols": CONTEXT_COLS_NO_COORDS, "modalities": ("invertebrate",)},
 }
+FA_PRIMARY_PM30D = ("ph__pm30d", "log10_cond25_us_cm__pm30d", "log10_chloride_mg_l__pm30d", "log10_no3n_mg_l__pm30d",
+                    "log10_nh4n_mg_l__pm30d", "log10_po4p_mg_l__pm30d")
+
+
+def select_columns(cfg: dict, columns, primary=None) -> list:
+    """Target columns a recipe trains on. ``target_set == "fa_primary_pm30d"`` (#9) keeps the F-A primary ±30-day
+    columns only: no auxiliary analyte and no prior-365-day window. ``primary``: the final F-A primary list fixed at
+    G4 (after the replacement rule; review F10). Default: the six listed columns."""
+    columns = list(columns)
+    if cfg.get("target_set", "all") == "all":
+        return columns
+    if cfg["target_set"] == "fa_primary_pm30d":
+        keep = set(primary) if primary is not None else set(FA_PRIMARY_PM30D)
+        keep = {c for c in keep if str(c).endswith("__pm30d")}      # re-check R6: never a prior-365-day column
+        out = [c for c in columns if c in keep]
+        if not out:
+            raise ValueError("ma_full_st: none of the F-A primary ±30-day columns is present")
+        return out
+    raise ValueError(f"unknown target_set {cfg['target_set']!r}")
 
 
 def recipe(name: str, **over) -> dict:
@@ -549,16 +576,34 @@ def build_ma(cfg: dict, vocab_sizes: dict, n_ctx: int, n_src: int, n_proto: dict
             h = h + self.drop(a)
             return h + self.drop(self.ff(self.ln2(h)))
 
-    class SetEncoder(nn.Module):
-        """Shared across modalities: token embedding, SAB blocks, PMA(1) ⊕ abundance-weighted mean -> [n, 2d]."""
+    class TokenMLP(nn.Module):
+        """#4' (attention off): a pre-LN residual per-token MLP. Hidden width 4d, so a block holds about as many
+        parameters as an SAB block (attention + 2d feed-forward). Tokens never exchange information."""
 
         def __init__(self):
             super().__init__()
-            self.emb = TokenEmbedding()
-            self.blocks = nn.ModuleList([SAB() for _ in range(int(cfg["n_layers"]))])
             self.ln = nn.LayerNorm(d)
-            self.seed = nn.Parameter(torch.randn(1, 1, d) * 0.02)
-            self.pma = nn.MultiheadAttention(d, H, dropout=drop, batch_first=True)
+            self.ff = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Dropout(drop), nn.Linear(4 * d, d))
+            self.drop = nn.Dropout(drop)
+
+        def forward(self, h, pad):
+            return h + self.drop(self.ff(self.ln(h)))
+
+    class SetEncoder(nn.Module):
+        """Shared across modalities: token embedding, SAB blocks, PMA(1) ⊕ abundance-weighted mean -> [n, 2d].
+        With ``cfg["attention"] is False`` (#4'): per-token MLP blocks, and the unweighted mean of the token states
+        in place of PMA(1). That is DeepSets: no attention between taxa anywhere in the encoder."""
+
+        def __init__(self):
+            super().__init__()
+            self.attention = bool(cfg.get("attention", True))
+            self.emb = TokenEmbedding()
+            block = SAB if self.attention else TokenMLP
+            self.blocks = nn.ModuleList([block() for _ in range(int(cfg["n_layers"]))])
+            self.ln = nn.LayerNorm(d)
+            if self.attention:
+                self.seed = nn.Parameter(torch.randn(1, 1, d) * 0.02)
+                self.pma = nn.MultiheadAttention(d, H, dropout=drop, batch_first=True)
 
         def forward(self, lev, feat, mask, m: int):
             h = self.emb(lev, feat, m)
@@ -569,6 +614,10 @@ def build_ma(cfg: dict, vocab_sizes: dict, n_ctx: int, n_src: int, n_proto: dict
             w = feat[..., 1] * mask                               # relative abundance
             w = w / w.sum(1, keepdim=True).clamp_min(1e-9)
             wmean = (h.float() * w.unsqueeze(-1)).sum(1)
+            if not self.attention:                                # DeepSets: masked unweighted mean
+                mk = mask.float().unsqueeze(-1)
+                umean = (h.float() * mk).sum(1) / mk.sum(1).clamp_min(1.0)
+                return torch.cat([wmean, umean], -1)
             q = self.seed.expand(h.shape[0], -1, -1)
             p, _ = self.pma(q, h, h, key_padding_mask=pad, need_weights=False)
             return torch.cat([wmean, p[:, 0].float()], -1)
@@ -895,6 +944,8 @@ def fit_ma_chunk(cfg: dict, feat: MAFeaturizer, tr: MAData, Ytr: np.ndarray, va:
     from sentinel.core.seed import seed_everything
 
     columns = list(columns)
+    if columns != select_columns(cfg, columns, list(primary)):   # #9: the F-A primary ±30-day columns only
+        raise ValueError(f"{cfg.get('name', 'recipe')}: pass select_columns(cfg, columns) as the target columns")
     Ytr, Yva = np.asarray(Ytr, float), np.asarray(Yva, float)
     if Ytr.shape != (len(tr), len(columns)) or Yva.shape[1:] != (len(columns),) or len(Yva) != len(va):
         raise ValueError("target arrays do not match the data / columns")

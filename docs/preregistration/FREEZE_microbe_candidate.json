@@ -1,0 +1,928 @@
+{
+ "NOT_A_FREEZE": "candidate for lead review; the lead writes FREEZE_microbe.json (status FROZEN, authorised_by)",
+ "status": "CANDIDATE",
+ "authorised_by": "",
+ "candidate_version": 2,
+ "created": "2026-12-08T03:38:28+00:00",
+ "authority": "LEAD_RULINGS_ROUND3_20261207 \u00a7B M3 NOW; amendment \u00a711; rulings A3, B3, B8, B12, OQ4, OQ12",
+ "split_sha256": "aaeb05305afd8df9a1cc677f974d443b5417b1acdbd95ef1160368dd120626f8",
+ "scoring_code_sha256": "90fa73a41f28da4e92f83c5c768e7d10b889f4ad4bf1252c82555013bc0da016",
+ "scoring_code_files": [
+  "configs/events/microbe.yaml",
+  "configs/microbe/common.yaml",
+  "configs/microbe/seqset.yaml",
+  "docs/preregistration/events_microbe_protocol.md",
+  "docs/preregistration/microbe_protocol.md",
+  "docs/preregistration/microbe_split.json",
+  "scripts/eval/events_microbe.py",
+  "scripts/eval/microbe_final.py",
+  "scripts/train/microbe_arch_v2_cv.py",
+  "scripts/train/microbe_compare.py",
+  "scripts/train/microbe_controls.py",
+  "scripts/train/microbe_cv.py",
+  "scripts/train/microbe_embed.py",
+  "scripts/train/microbe_emp_pretrain.py",
+  "scripts/train/microbe_ensemble.py",
+  "scripts/train/microbe_freeze_split.py",
+  "scripts/train/microbe_freeze_track.py",
+  "scripts/train/microbe_round3_fold18.py",
+  "scripts/train/microbe_select.py",
+  "sentinel/__init__.py",
+  "sentinel/core/__init__.py",
+  "sentinel/core/paths.py",
+  "sentinel/core/registry.py",
+  "sentinel/core/runlog.py",
+  "sentinel/core/seed.py",
+  "sentinel/data/__init__.py",
+  "sentinel/data/microbe_geo.py",
+  "sentinel/data/microbe_wq.py",
+  "sentinel/eval/__init__.py",
+  "sentinel/eval/bootstrap.py",
+  "sentinel/eval/early_warning.py",
+  "sentinel/eval/events.py",
+  "sentinel/eval/ew_scoring.py",
+  "sentinel/eval/hazards.py",
+  "sentinel/eval/metrics.py",
+  "sentinel/eval/splits.py",
+  "sentinel/events/__init__.py",
+  "sentinel/events/microbe.py",
+  "sentinel/models/__init__.py",
+  "sentinel/models/chemtox/__init__.py",
+  "sentinel/models/chemtox/evaluate.py",
+  "sentinel/models/chemtox/features.py",
+  "sentinel/models/chemtox/tabpfn_model.py",
+  "sentinel/models/microbe/__init__.py",
+  "sentinel/models/microbe/archv2.py",
+  "sentinel/models/microbe/baselines.py",
+  "sentinel/models/microbe/cv.py",
+  "sentinel/models/microbe/design.py",
+  "sentinel/models/microbe/dna.py",
+  "sentinel/models/microbe/evaluate.py",
+  "sentinel/models/microbe/features.py",
+  "sentinel/models/microbe/geo_look.py",
+  "sentinel/models/microbe/niche.py",
+  "sentinel/models/microbe/seqset.py",
+  "sentinel/models/microbe/splits.py",
+  "sentinel/models/microbe/stamp.py",
+  "sentinel/models/microbe/testlook.py",
+  "sentinel/models/microbe/testlook_ea.py",
+  "sentinel/models/microbe/v4mr.py",
+  "sentinel/models/microbe/wa.py"
+ ],
+ "governing_sha256": {
+  "docs/preregistration/microbe_protocol.md": "7580d2c8570085547add54f034b2d952ea55ab68cad8732c7d9f1ec5767e2ec4",
+  "docs/preregistration/microbe_ea_protocol.md": "85ee36671775cc0ad0c90c77a75e80884e1ed4992e3d6f2ac49652f7f3f167e6",
+  "docs/preregistration/events_microbe_protocol.md": "b9b2bf21d5cc59293dc44a3de03f4bfa24348000b47ed1769b3ace23accd5d85",
+  "docs/preregistration/microbe_split.json": "aaeb05305afd8df9a1cc677f974d443b5417b1acdbd95ef1160368dd120626f8",
+  "docs/preregistration/microbe_split_lodo_x001.json": "a61416982db82cd10323e2e565d00fda544fdb9c6bd339194f02486556e58caa",
+  "docs/preregistration/microbe_arch_v2_amendment.md": "022841f3e94498efd94b4258449730472f790c5c2ef800556350cfe55d82eb6a",
+  "docs/preregistration/microbe_arch_v2_lead_rulings.md": "e148a09def685f6fa730650e24ba384389daa1fe44d29c07151568da028ecd95",
+  "docs/preregistration/microbe_arch_v2_v4mr_lead_ruling_20261110.md": "1a65d47ad65398827ad64d8e784d7a819c556ec17e65c8fa6d50d9a95625469e",
+  "docs/preregistration/microbe_arch_v2_deviations_01.md": "a3fdc1ed74468123c96e744b88a25958762487e2f5106178b50d6f9a96245a58",
+  "docs/preregistration/microbe_arch_v2_dev01_lead_rulings.md": "25b00774eba005c2bd73abb6fd838f886d3cbd531ec09925db95ff71acbcb86c",
+  "docs/preregistration/microbe_arch_v2_deviations_02.md": "dc25373c1f51424fc7f108203799819a4b76e3531fc5ed8f22a4c9efa78c02f8",
+  "docs/preregistration/microbe_arch_v2_deviations_02_lead_rulings.md": "b0358adcf16bc8d08961c1cd7ec1fbda0dca795190c27777359426212b7d604b",
+  "docs/preregistration/microbe_arch_v2_deviations_03.md": "8bb00f7c6593301e13dd8f0d50a0f041c05e6896ee6a3401783cb38c60eaa4d1",
+  "docs/preregistration/microbe_arch_v2_deviations_03_lead_rulings.md": "a1707b623b7ac1c3976db94d182f37c5a7bebf31b60cf3acee04831463d047ad",
+  "docs/preregistration/microbe_arch_v2_log.md": "072a0e70e85499b732611cd916b952293ecdd562cd98ee9f31980e54cd4deb72",
+  "docs/plans/round3/LEAD_RULINGS_ROUND3_20261207.md": "d27480bd9ca6631da200f2227b362c9f95c590e92a8344e53e9328739e9bd928",
+  "sentinel/data/microbe_geo.py": "4140ac21951879c0d5f6fc84bb98d0190a9266e06c911e88996a94456719bea3"
+ },
+ "stamp_rows": {
+  "amendment": "421854a9d225",
+  "deviations_01": "ccbf6d0e2fb5",
+  "v4mr_ruling": "fa48ff4c72bf",
+  "deviations_02 (EA key)": "3df99e7999f8",
+  "power_script_authorisation": "ea81ee3cefbb",
+  "deviations_03": "MISSING (lead action)",
+  "d1_gate": "f24d408cb4fe (supersedes 0dd1bce4203f)"
+ },
+ "model": {
+  "name": "ens_ridge_v4clr+xgb_v4clr",
+  "track": "lodo",
+  "family": "H-M3 (8 targets x 2 routes = 16)",
+  "comparators": [
+   "context_ridge",
+   "ens_ridge_clr+xgb_clr",
+   "global_mean",
+   "rf_clr",
+   "rf_clr_tuned",
+   "xgb_clr",
+   "xgb_clr_tuned"
+  ],
+  "pass_refs": {
+   "log_tn": [
+    "context_ridge",
+    "rf_clr_tuned",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_tp": [
+    "global_mean",
+    "rf_clr",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_doc": [
+    "context_ridge",
+    "rf_clr_tuned",
+    "xgb_clr_tuned",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_no3": [
+    "context_ridge",
+    "rf_clr",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_sc": [
+    "global_mean",
+    "rf_clr",
+    "xgb_clr_tuned",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_turb": [
+    "global_mean",
+    "rf_clr",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "do": [
+    "context_ridge",
+    "rf_clr_tuned",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ],
+   "log_chla": [
+    "context_ridge",
+    "rf_clr_tuned",
+    "xgb_clr",
+    "ens_ridge_clr+xgb_clr"
+   ]
+  },
+  "n_hypotheses": 16,
+  "selection": {
+   "selected": {
+    "name": "ens_ridge_v4clr+xgb_v4clr",
+    "track": "lodo",
+    "mean_r2": 0.325,
+    "rows": [
+     "5a2808f99cf4",
+     "bacde951a7a5",
+     "79254aae3cd1",
+     "f3b0f16d954f",
+     "ebb05e907380",
+     "f6d029f377cf",
+     "1695ba7d3b5d",
+     "86f58916b618"
+    ]
+   },
+   "ties_within_0.005": [
+    [
+     "ens_ridge_v4clr+xgb_v4clr",
+     "lodo",
+     0.325
+    ],
+    [
+     "ens_ridge_v4clr+xgb_v4clr",
+     "lodo_x001",
+     0.3245
+    ]
+   ],
+   "ranking": [
+    {
+     "name": "ens_ridge_v4clr+xgb_v4clr",
+     "track": "lodo",
+     "mean_r2": 0.325,
+     "rows": [
+      "5a2808f99cf4",
+      "bacde951a7a5",
+      "79254aae3cd1",
+      "f3b0f16d954f",
+      "ebb05e907380",
+      "f6d029f377cf",
+      "1695ba7d3b5d",
+      "86f58916b618"
+     ]
+    },
+    {
+     "name": "ens_ridge_v4clr+xgb_v4clr",
+     "track": "lodo_x001",
+     "mean_r2": 0.3245,
+     "rows": [
+      "6fb9f95f3958",
+      "342872720bc8",
+      "406afcd3b530",
+      "9362d09bca14",
+      "26dda2038927",
+      "a9f45bea0607",
+      "da06ab6c6451",
+      "dcad5ca5a6c8"
+     ]
+    },
+    {
+     "name": "xgb_v4clr_context",
+     "track": "lodo",
+     "mean_r2": 0.3171,
+     "rows": [
+      "d7bda3c94f09",
+      "2a4bc06b7f77",
+      "586c2a675664",
+      "03fbcb8e02a0",
+      "728f210f62c0",
+      "4cca0e0aebb7",
+      "96bd891e6cf6",
+      "54150b67bd45"
+     ]
+    },
+    {
+     "name": "xgb_v4clr",
+     "track": "lodo",
+     "mean_r2": 0.3143,
+     "rows": [
+      "38c9722e117b",
+      "921d7a30d92c",
+      "f9b14231cf8e",
+      "14961325f5a0",
+      "c532280237eb",
+      "3e09af37173e",
+      "c7b10295d767",
+      "a365bc998974"
+     ]
+    },
+    {
+     "name": "xgb_v4clr",
+     "track": "lodo_x001",
+     "mean_r2": 0.3049,
+     "rows": [
+      "1d83cb22c5ea",
+      "6964a6a798ff",
+      "c35aadeb1a24",
+      "c1b0680ff973",
+      "2c50ba332907",
+      "2173a77f390c",
+      "0b4e1eff7312",
+      "238a91f1a858"
+     ]
+    },
+    {
+     "name": "ens_ridge_v4clr+xgb_v4clr+context_ridge",
+     "track": "lodo",
+     "mean_r2": 0.3026,
+     "rows": [
+      "b5a7767fe1a5",
+      "75656fae6c23",
+      "ad7e849e9c0b",
+      "79cbe6004cc6",
+      "450b4728826c",
+      "4644fbbd65fd",
+      "56bb31f4d571",
+      "32f9ab334914"
+     ]
+    },
+    {
+     "name": "ridge_v4clr",
+     "track": "lodo_x001",
+     "mean_r2": 0.3011,
+     "rows": [
+      "f65e658a86d8",
+      "36141b46b5a6",
+      "622df6c8be8c",
+      "f25f90002ea8",
+      "640567abb7ce",
+      "4e8a93ddc8f5",
+      "36bc7ad66e1d",
+      "2a173e56a36b"
+     ]
+    },
+    {
+     "name": "ens_ridge_v4clr+xgb_v4clr+context_ridge",
+     "track": "lodo_x001",
+     "mean_r2": 0.2961,
+     "rows": [
+      "6f627fe49632",
+      "9f2dc8b46545",
+      "66cd221feb08",
+      "5e03b48368e6",
+      "db2063292ad3",
+      "a322b1446827",
+      "1ff937eaa693",
+      "648dcbe88cfa"
+     ]
+    },
+    {
+     "name": "ridge_v4clr",
+     "track": "lodo",
+     "mean_r2": 0.2911,
+     "rows": [
+      "a8348a9e2989",
+      "5849132ca164",
+      "20de1c3bfbe9",
+      "9a4cda93315f",
+      "4cac36dc0a65",
+      "821f3fd4bf6a",
+      "3366d83b81bc",
+      "1c959e0239e8"
+     ]
+    },
+    {
+     "name": "seqset_kmer_v4",
+     "track": "lodo",
+     "mean_r2": 0.269,
+     "rows": [
+      "a0a87727e011",
+      "77371b75e0cc",
+      "cda012f04495",
+      "996d626ee85c",
+      "54c06912fcbd",
+      "79866c3bf87f",
+      "fe8a1c925f2b",
+      "bac6a60f344a"
+     ]
+    },
+    {
+     "name": "ridge_seqclust",
+     "track": "lodo",
+     "mean_r2": 0.2558,
+     "rows": [
+      "902900b01949",
+      "2c5b5b5ff9bd",
+      "655cd6ab4176",
+      "ed5dbe5a59fe",
+      "51a3ec8a7b15",
+      "5199c307ae04",
+      "d45f7ada031d",
+      "203eda3c5960"
+     ]
+    },
+    {
+     "name": "seqset_kmer_v4_150",
+     "track": "lodo",
+     "mean_r2": 0.2458,
+     "rows": [
+      "8888c2c0336c",
+      "e0395a4cd97a",
+      "36cf651e970b",
+      "fc9188497374",
+      "64202f505cf4",
+      "e87c691b9610",
+      "f35d4fc732cf",
+      "57f978128a82"
+     ]
+    },
+    {
+     "name": "ridge_seqclust_kmer",
+     "track": "lodo",
+     "mean_r2": 0.2448,
+     "rows": [
+      "9e59a81c9b6c",
+      "19ea857bfbb0",
+      "7df6166234e4",
+      "ba8a280be3dd",
+      "ba24f83de876",
+      "aaa70a4c4722",
+      "b62b239fe819",
+      "fbb161f6b69e"
+     ]
+    },
+    {
+     "name": "seqset_kmer",
+     "track": "lodo",
+     "mean_r2": 0.2391,
+     "rows": [
+      "dae2d329939f",
+      "1d4438d3e010",
+      "6f04e3a4f417",
+      "6a4e95301163",
+      "7b4a4dd750a7",
+      "9c34f11c7c6b",
+      "d0fdd57f2aaa",
+      "07eefa2d4aab"
+     ]
+    },
+    {
+     "name": "seqset_kmer_v4",
+     "track": "lodo_x001",
+     "mean_r2": 0.2354,
+     "rows": [
+      "88faa22438c6",
+      "d974f4a5c8c6",
+      "80cc1d552e79",
+      "33da7650a4f0",
+      "040478fb6001",
+      "84255be6dd8d",
+      "6be56a99b772",
+      "78fcab7c26c7"
+     ]
+    },
+    {
+     "name": "seqset_id",
+     "track": "lodo",
+     "mean_r2": 0.2316,
+     "rows": [
+      "d5d8521bb645",
+      "e222075e689a",
+      "2680cca290a1",
+      "62fd2e121006",
+      "cb92acc75e3d",
+      "c6f192269ae0",
+      "8571e363e24f",
+      "a20be9077ae4"
+     ]
+    },
+    {
+     "name": "seqset_kmer_v4_150_emp",
+     "track": "lodo",
+     "mean_r2": 0.206,
+     "rows": [
+      "1a4962b35e23",
+      "562a0f9be18d",
+      "4ce181f556c1",
+      "d733a7bcdac5",
+      "76167e23d94d",
+      "2d8c1f7761d3",
+      "837ce9e10b97",
+      "e76c432bd454"
+     ]
+    },
+    {
+     "name": "ridge_seqclust",
+     "track": "lodo_x001",
+     "mean_r2": 0.2055,
+     "rows": [
+      "19f4d69ae17e",
+      "987dc4c4f9c1",
+      "879a10b40dd9",
+      "bda1c74e510b",
+      "2f75dedd9d4e",
+      "096a6273ccc6",
+      "de8ad44204f8",
+      "f536f92ae467"
+     ]
+    },
+    {
+     "name": "seqset_kmer",
+     "track": "lodo_x001",
+     "mean_r2": 0.201,
+     "rows": [
+      "86dca8178b72",
+      "cfd245ee83cc",
+      "ecbac9b8518f",
+      "beef13f04570",
+      "62f88f999e91",
+      "b2ff10d3511d",
+      "8fe31800b365",
+      "c79ec66ded12"
+     ]
+    },
+    {
+     "name": "niche_s",
+     "track": "lodo",
+     "mean_r2": 0.1857,
+     "rows": [
+      "b231341e010e",
+      "376dde97d444",
+      "8b5460253b13",
+      "4c5271fef615",
+      "5c79bbb02769",
+      "50021ece53bd",
+      "1c89afbd7edf",
+      "2c1806697bc9"
+     ]
+    },
+    {
+     "name": "seqset_dnabert",
+     "track": "lodo",
+     "mean_r2": 0.1745,
+     "rows": [
+      "9e38597b28fb",
+      "88fbbd1f1e89",
+      "5e85f7598f0e",
+      "29057ffb2cb0",
+      "8120aac166c3",
+      "b35e9e6dc3cd",
+      "ef3e6a8f5b8d",
+      "d8c032e71aa1"
+     ]
+    },
+    {
+     "name": "ridge_seqclust_kmer",
+     "track": "lodo_x001",
+     "mean_r2": 0.1631,
+     "rows": [
+      "9edeb5255dd7",
+      "e2e08f56c259",
+      "61019a6636e5",
+      "a27ac33556fb",
+      "ca441642d101",
+      "7dca0cf97231",
+      "69dcc4abe515",
+      "e7b361cfb449"
+     ]
+    },
+    {
+     "name": "rf_seqemb",
+     "track": "lodo",
+     "mean_r2": 0.0953,
+     "rows": [
+      "6f9961fcce22",
+      "19bc776a3090",
+      "28e61414301c",
+      "8faca05afacc",
+      "a3309d905226",
+      "f53f17bdc759",
+      "f1860ab9317c",
+      "ba97af80fcc6"
+     ]
+    },
+    {
+     "name": "ridge_seqemb",
+     "track": "lodo",
+     "mean_r2": -0.0055,
+     "rows": [
+      "666f34c1cd95",
+      "06cf81ef878c",
+      "0978324c34b8",
+      "7d5adc724c1c",
+      "0030b71dd147",
+      "a737e9115d12",
+      "21b4b5571266",
+      "601f8521e8fd"
+     ]
+    }
+   ]
+  },
+  "declared_candidates": {
+   "seqset_dnabert": "protocol \u00a76",
+   "seqset_kmer": "protocol \u00a76",
+   "seqset_id": "protocol \u00a76",
+   "ridge_seqemb": "protocol \u00a76",
+   "rf_seqemb": "protocol \u00a76",
+   "ridge_seqclust": "protocol \u00a710.2 (cycle 2)",
+   "ridge_seqclust_kmer": "protocol \u00a710.2 (cycle 2)",
+   "ridge_seqclust_multi": "protocol \u00a710.2 (cycle 2)",
+   "ridge_v4clr": "protocol \u00a710.3 (cycle 3)",
+   "xgb_v4clr": "protocol \u00a710.3 (cycle 3)",
+   "ens_ridge_v4clr+xgb_v4clr": "protocol \u00a710.3 (cycle-3 fusion analogue)",
+   "xgb_v4clr_context": "protocol \u00a710.4 (+context bar)",
+   "ens_ridge_v4clr+xgb_v4clr+context_ridge": "protocol \u00a710.4 (+context bar)",
+   "seqset_kmer_v4": "protocol \u00a710.6/\u00a710.8 #1-#2",
+   "seqset_kmer_v4_150": "protocol \u00a710.8 #3",
+   "seqset_kmer_v4_150_emp": "protocol \u00a710.8 #4",
+   "niche_s": "amendment \u00a72, slot #6 (+context bar, ruling B12)"
+  },
+  "not_eligible": {
+   "xgb_v4mr": "ruling B12: taxonomy labels; not eligible as M* for H-M3"
+  },
+  "strongest_simple_baseline": {
+   "log_tn": {
+    "model": "xgb_v4clr_mo",
+    "r2": 0.1516,
+    "row": "fed01f832cf3"
+   },
+   "log_tp": {
+    "model": "ridge_v4clr",
+    "r2": 0.3107,
+    "row": "5849132ca164"
+   },
+   "log_doc": {
+    "model": "tabpfn_v4clr",
+    "r2": 0.4041,
+    "row": "b2f88f8432b2"
+   },
+   "log_no3": {
+    "model": "tabpfn_clr",
+    "r2": 0.2637,
+    "row": "9d96c8440155"
+   },
+   "log_sc": {
+    "model": "xgb_v4clr_3000",
+    "r2": 0.8142,
+    "row": "c19d10034ce7"
+   },
+   "log_turb": {
+    "model": "wa_pls",
+    "r2": 0.2351,
+    "row": "9e5af5ae07dd"
+   },
+   "do": {
+    "model": "xgb_clr_context",
+    "r2": 0.471,
+    "row": "a2692239766e"
+   },
+   "log_chla": {
+    "model": "xgb_v4clr_context",
+    "r2": 0.2409,
+    "row": "54150b67bd45"
+   }
+  },
+  "wording": "community (V4-harmonised exact sequence units) fusion; ensembles credited only beside the matched baseline-only ensemble ens_ridge_clr+xgb_clr (X8)"
+ },
+ "model_geo": {
+  "name": "xgb_v4mr",
+  "track": "lodo",
+  "family": "H-GEO (8 targets, separate Holm family)",
+  "entries": {
+   "G1": "niche_s",
+   "G3": "xgb_v4mr",
+   "G7": "xgb_v4clr",
+   "G8": "xgb_v4clr_context",
+   "G9": "ens_ridge_v4clr+xgb_v4clr"
+  },
+  "selection": {
+   "selected": {
+    "name": "xgb_v4mr",
+    "track": "lodo",
+    "mean_r2": 0.3758,
+    "rows": [
+     "db059d3f98eb",
+     "aba08050bde5",
+     "92cfd5d1c0ec",
+     "f69610ca92d2",
+     "10c4adcae17e",
+     "2f4cdbc097f3",
+     "12e5d0a7d2b7",
+     "076e4f318d04"
+    ]
+   },
+   "ties_within_0.005": [
+    [
+     "xgb_v4mr",
+     "lodo",
+     0.3758
+    ]
+   ],
+   "ranking": [
+    {
+     "name": "xgb_v4mr",
+     "track": "lodo",
+     "mean_r2": 0.3758,
+     "rows": [
+      "db059d3f98eb",
+      "aba08050bde5",
+      "92cfd5d1c0ec",
+      "f69610ca92d2",
+      "10c4adcae17e",
+      "2f4cdbc097f3",
+      "12e5d0a7d2b7",
+      "076e4f318d04"
+     ]
+    },
+    {
+     "name": "ens_ridge_v4clr+xgb_v4clr",
+     "track": "lodo",
+     "mean_r2": 0.3545,
+     "rows": [
+      "318fec174d82",
+      "60650d33c635",
+      "edf2e678ff71",
+      "b0f9cf53eeb9",
+      "75901c36e1b6",
+      "5cf02de02167",
+      "efcdcc042be0",
+      "7f6f50f4cbf5"
+     ]
+    },
+    {
+     "name": "xgb_v4clr",
+     "track": "lodo",
+     "mean_r2": 0.3463,
+     "rows": [
+      "a19dd9a3a2ce",
+      "d786b344c8ba",
+      "5cdf03335588",
+      "169bebc8769e",
+      "447542464c18",
+      "8126ae784085",
+      "e379519131bd",
+      "b06dcbfcd35f"
+     ]
+    },
+    {
+     "name": "xgb_v4clr_context",
+     "track": "lodo",
+     "mean_r2": 0.3419,
+     "rows": [
+      "fbb7ff6d2a66",
+      "1e301d1c0f91",
+      "a90c3c932c14",
+      "5d1d48dbb831",
+      "82b8822f02fb",
+      "a204ef4fc382",
+      "1ac9500617bf",
+      "e5398e3c7967"
+     ]
+    },
+    {
+     "name": "niche_s",
+     "track": "lodo",
+     "mean_r2": 0.1989,
+     "rows": [
+      "1d53da190d35",
+      "31d4ef4ddf2c",
+      "00b18f2e99fe",
+      "4587b6718b4f",
+      "5dcea32a3bae",
+      "1d4531dc94ac",
+      "3bc9cae328c1",
+      "f54e5375e14f"
+     ]
+    }
+   ]
+  },
+  "pass_refs": {
+   "ph": [
+    "tier0_best",
+    "xgb_clr_tuned"
+   ],
+   "log_cl": [
+    "tier0_best",
+    "xgb_clr_tuned"
+   ],
+   "log_so4": [
+    "tier0_best",
+    "rf_clr_tuned"
+   ],
+   "log_ca": [
+    "tier0_best",
+    "xgb_clr"
+   ],
+   "log_dic": [
+    "tier0_best",
+    "xgb_clr_tuned"
+   ],
+   "do_sat": [
+    "tier0_best",
+    "rf_clr_tuned"
+   ],
+   "log_nh4": [
+    "tier0_best",
+    "xgb_clr_tuned"
+   ],
+   "log_uv254": [
+    "tier0_best",
+    "xgb_clr"
+   ]
+  },
+  "strongest_simple_baseline": {
+   "ph": {
+    "model": "wa_pls",
+    "r2": 0.6786,
+    "row": "0a6e710ff964"
+   },
+   "log_cl": {
+    "model": "xgb_clr_tuned",
+    "r2": 0.2096,
+    "row": "b0cf60448878"
+   },
+   "log_so4": {
+    "model": "ridge_clr",
+    "r2": 0.2592,
+    "row": "419e85574e3c"
+   },
+   "log_ca": {
+    "model": "ridge_clr",
+    "r2": 0.4616,
+    "row": "ccffc4c2bca0"
+   },
+   "log_dic": {
+    "model": "wa_pls",
+    "r2": 0.8706,
+    "row": "a545975fd98b"
+   },
+   "do_sat": {
+    "model": "rf_clr_tuned",
+    "r2": 0.227,
+    "row": "0ca9ed6c0487"
+   },
+   "log_nh4": {
+    "model": "xgb_clr_context",
+    "r2": 0.3747,
+    "row": "700338cedde3"
+   },
+   "log_uv254": {
+    "model": "xgb_v4clr_context",
+    "r2": 0.3388,
+    "row": "e5398e3c7967"
+   }
+  },
+  "n_hypotheses": 8,
+  "wording": "table model with taxonomy labels; no architecture label (ruling B12)"
+ },
+ "looks": {
+  "M3/test": {
+   "routes": [
+    "timeout",
+    "reserve"
+   ],
+   "role": "primary",
+   "families": [
+    "H-M3 (16 hypotheses)",
+    "H-GEO (8; timeout route only)"
+   ]
+  },
+  "M3/test_b": {
+   "role": "secondary",
+   "status": "data not yet available (NEON RELEASE-2027)"
+  }
+ },
+ "artifacts": {
+  "docs/preregistration/microbe_split.json": "aaeb05305afd8df9a1cc677f974d443b5417b1acdbd95ef1160368dd120626f8",
+  "docs/preregistration/microbe_split_lodo_x001.json": "a61416982db82cd10323e2e565d00fda544fdb9c6bd339194f02486556e58caa",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv/lodo/tier0_best_choice.json": "3417e66a654236ee463acba89d272d16f38de4e88a0da5b574dc92dc04beede6",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo/G/tier0_best_choice.json": "2960fddeff22c2d03bfc3354f41da274e3e3f11c682695a35aeb37f1ecddc401",
+  "docs/preregistration/microbe_geo_power.json": "b5d321c1513ecf9d0bdb140d0a300badc87e790d7382454cc25b5ebf5d75caf6"
+ },
+ "data_snapshots": {
+  "microbe_wq": {
+   "rel_dir": "processed/microbe_wq",
+   "patterns": [
+    "*.parquet"
+   ],
+   "content_sha256": "c43a6855488b629c4a2175689e8620699cd181259937aee622379acc3cb4e266"
+  },
+  "microbe_wq_v1": {
+   "rel_dir": "processed/microbe_wq_v1",
+   "patterns": [
+    "*.parquet"
+   ],
+   "content_sha256": "f1b4665187a073bfaccc3ba26a92042112003832ac8e1c5bda48d7222a66e6df"
+  },
+  "microbe_wq_geo": {
+   "rel_dir": "processed/microbe_wq_geo",
+   "patterns": [
+    "dev_targets.parquet",
+    "protected_labels.parquet",
+    "ids.json"
+   ],
+   "content_sha256": "176179b1253b08bba817e91d27aeaa4f33382a2b0f2430e8a1f4c8e325e21358"
+  }
+ },
+ "d1_gate": {
+  "outcome": "fail",
+  "rows": [
+   "0dd1bce4203f",
+   "f24d408cb4fe"
+  ],
+  "condition_1": "mean 0.1857 vs threshold 0.294",
+  "condition_2": "0 of 8 targets >= +0.03"
+ },
+ "not_run": [
+  {
+   "arm": "D2 NicheGeo-Phys (slot #8 if the D1 gate passed)",
+   "reason": "D1 gate failed on both conditions",
+   "record": "registry f24d408cb4fe (supersedes 0dd1bce4203f); log E32"
+  },
+  {
+   "arm": "D3b xgb_v4mr_stack (slot #8)",
+   "reason": "projected 98-107 CPU-h (family P) against 12 stamped; no reduction remains the pre-registered arm",
+   "record": "log E31-E33 (lead decision of 2026-11-13)"
+  },
+  {
+   "arm": "G5 (slot-#8 model on GEO)",
+   "reason": "slot #8 not run",
+   "record": "log E33, E39"
+  },
+  {
+   "arm": "G2, G4, G6 (lodo_x001 GEO entries)",
+   "reason": "dropped by ruling A3 (cap of 8)",
+   "record": "microbe_arch_v2_lead_rulings.md A3"
+  },
+  {
+   "arm": "G10 (+QMP twin of the best GEO entry) and the D4 +QMP twins",
+   "reason": "not chosen before the stamped date; arms unfinished on 2026-11-30 are not run (OQ12); no new arm joins the NEON look (lead 2026-12-07)",
+   "record": "LEAD_RULINGS_ROUND3_20261207 \u00a7B M3; confound rows aebe3c13e662..01ea6ca3de74"
+  },
+  {
+   "arm": "niche_s_qmp",
+   "reason": "only if G10 named G1; G10 not run",
+   "record": "amendment \u00a75; log E39-E40"
+  },
+  {
+   "arm": "H4 England-internal",
+   "reason": "label file has no site or date key",
+   "record": "dev02 lead rulings \u00a72"
+  },
+  {
+   "arm": "GAS-3 dissolved gases",
+   "reason": "download not authorised (L5); Test-B only (B11)",
+   "record": "microbe_arch_v2_lead_rulings.md L5, B11"
+  },
+  {
+   "arm": "cycle-6 #5 (EMP-pretrained SeqSet on lodo_x001); MiCoDa fetch",
+   "reason": "#4 below #3 (rule)",
+   "record": "protocol \u00a710.8; amendment \u00a71.1"
+  },
+  {
+   "arm": "the V4-window DNA-LM reserve slot",
+   "reason": "dropped by the stamp",
+   "record": "amendment \u00a71.2"
+  }
+ ],
+ "pending": [
+  "event-track development run (scripts/eval/events_microbe.py for M*) and its frozen sigma/Platt maps (protocol \u00a710.7: before the candidate)",
+  "independent review (ruling I-05; lead commissions) of the GEO extension (sentinel/models/microbe/geo_look.py and its calls in scripts/eval/microbe_final.py; tests/test_microbe_geo_look.py), of this writer and of the guard pins",
+  "look duration against the 2-h job limit (part 1 A8): the per-domain refits of M*, M*_GEO and every reference (tuned grids included) inside one claim exceed 2 h on development timings; lead ruling needed",
+  "git commit and public push before the freeze (lead commits under part-2 C1)"
+ ]
+}

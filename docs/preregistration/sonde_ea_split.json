@@ -1,0 +1,100 @@
+{
+ "hydromet_ea_split_sha256": "1395957e471284ff09dce3e26de576b50369a08c572e5a60afe60ad3419b0246",
+ "m1_test_groups": [],
+ "version": "1.0",
+ "rule": "---------\n* ``docs/plans/ea_england_allocation.md``, lead decision 2026-11-09 (approved variant):\n  - M1 draws its M1-test groups **only from M6's published non-test-role basin groups**, after M6's EA split is frozen;\n  - **at most 20 %** of those groups, by a seeded hash over group ids;\n  - pre-2023-10-01 data only;\n  - the list and its sha256 are written before any M1 fit on EA data.\n* ``docs/preregistration/hydromet_round3_amendment.md`` §2.2 (stamped): M1 draws after the lead writes\n  ``hydromet_ea_split.json``; **an empty list is valid**.\n* Coordinator instruction, 2026-12-07: draw under M1's existing rules for that block and register it from a script.\n\nThe rule is fixed here, before this file runs. It reads metadata only: no EA value is read.\n1. **Pool** = the groups whose role in ``hydromet_ea_split.json`` is ``train`` or ``val``. Its recorded core sha256\n   must equal ``1395957e…0246`` (lead row ``e6d936cfa916``).\n2. **Order** the pool by ``sha256(SALT + group_id)``, hex digest ascending, with SALT = ``\"M1-EA-2026-12-07:\"``.\n3. **Cap** k_max = floor(0.20 × |pool|).\n4. **Power rule** (A3, ``LEAD_RULINGS_ROUND3_20261207.md``; M1 committed effect δ* = 0.015, approved in part 2 G1;\n   method of ``sonde_round3_amendment.md`` §2.6):\n   - A variable can be confirmatory on a block of G groups only if G ≥ G_min = ceil((1.974·c/δ*)²), with\n     c = 0.044 (temperature) and 0.055 (DO).\n   - The EA build has no specific conductance.\n   - If k_max < min(G_min), no M1 cell on the block can be confirmatory. Taking groups would then remove M6\n     training/validation data for no possible claim, so **k = 0 (empty draw)**.\n   - Otherwise k = k_max groups are taken in hash order.\n5. Write the JSON (sha256 over its core keys), set it 0444, and register one row (workstream ``M1-sonde``, experiment\n   ``sonde_ea_split/draw``) inside ``TrainingRun``.\n\n    python -B scripts/data/draw_sonde_ea_split.py",
+ "salt": "M1-EA-2026-12-07:",
+ "cap_share": 0.2,
+ "pool_roles": [
+  "train",
+  "val"
+ ],
+ "pool": {
+  "n_groups": 27,
+  "by_role": {
+   "val": 10,
+   "train": 17
+  },
+  "n_eligible_stations": 517
+ },
+ "k_max": 5,
+ "power_rule": {
+  "delta_star": 0.015,
+  "c": {
+   "temp_c": 0.044,
+   "do_mgl": 0.055
+  },
+  "k_mde": 1.974,
+  "G_min": {
+   "temp_c": 34,
+   "do_mgl": 53
+  },
+  "source": "LEAD_RULINGS_ROUND3 A3; part 2 G1 (delta* approved); sonde_round3_amendment.md §2.6"
+ },
+ "decision": "EMPTY: the 20 % cap allows at most 5 groups, below the smallest A3 G_min (34); no M1 cell on this block could be confirmatory, so no M6 group is taken",
+ "k": 0,
+ "m1_test_stations": [],
+ "m1_test_period": "dates before 2023-10-01 at M1-test groups only (none drawn)",
+ "hash_order_of_pool": [
+  "2070337930",
+  "2070050770",
+  "2070049490",
+  "2070050690",
+  "2070049720",
+  "2070053290",
+  "2070327510",
+  "2070050470",
+  "2070053560",
+  "2070049680",
+  "2070334510",
+  "2070052960",
+  "2070053100",
+  "2070053670",
+  "2070053210",
+  "2070053640",
+  "2070050520",
+  "2070335200",
+  "2070053470",
+  "2070053790",
+  "2070053630",
+  "2070050460",
+  "2070332480",
+  "2070050680",
+  "2070053800",
+  "2070050420",
+  "2070053410"
+ ],
+ "hydromet_ea_split": {
+  "path": "docs/preregistration/hydromet_ea_split.json",
+  "file_sha256": "e0c3563d1bbade25191ce97a7ba3419f3cbbb2027826f9d06e9c5736a603fdf7",
+  "core_sha256": "1395957e471284ff09dce3e26de576b50369a08c572e5a60afe60ad3419b0246",
+  "lead_row": "e6d936cfa916"
+ },
+ "draw_script_sha256": "ad20c842e0978eda7da48c228a5dc24c3ff1677a0d8c868036606af1205a63c9",
+ "note": "Metadata only (group roles and station-group membership of the M6 split); no EA value was read.",
+ "created_utc": "2026-12-07T22:34:04.894769+00:00",
+ "format_reseal": "lead, 2026-12-07: format-only reseal into the ea_split contract (top-level hydromet_ea_split_sha256); M1's draw and decision unchanged; previous file sha256 fb45079c19fb78aec47296e1f3e706cb2ac7b2bb8f333ff51463dfb0b2b6c1e7",
+ "core_keys": [
+  "cap_share",
+  "created_utc",
+  "decision",
+  "draw_script_sha256",
+  "format_reseal",
+  "hash_order_of_pool",
+  "hydromet_ea_split",
+  "hydromet_ea_split_sha256",
+  "k",
+  "k_max",
+  "m1_test_groups",
+  "m1_test_period",
+  "m1_test_stations",
+  "note",
+  "pool",
+  "pool_roles",
+  "power_rule",
+  "rule",
+  "salt",
+  "version"
+ ],
+ "sha256": "15f3920c185ea248e918ec4ede2d233ba34ce005e0d221f1b42b5a6fbf1ec535"
+}

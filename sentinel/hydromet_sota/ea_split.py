@@ -264,7 +264,8 @@ def gate_g_d1b(cell: dict, point_estimate_better: bool) -> dict:
     nothing at all, not even direction, which this function reports rather than deciding."""
     c = dict(cell)
     below = bool(c.get("below_power_minimum", c.get("status") != "claim"))
-    decides_nothing = float(c.get("G_eff", 0.0)) < G_EFF_NO_READING
+    # "at or below half the minimum" (protocol text; lead ruling of 2026-12-07: the text governs) -> <=, not <
+    decides_nothing = float(c.get("G_eff", 0.0)) <= G_EFF_NO_READING
     if decides_nothing:
         outcome = "no_reading"
     else:

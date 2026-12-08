@@ -1,0 +1,160 @@
+{
+ "created": "2026-12-07T17:49:33",
+ "block": "M2 Test-L",
+ "definition": "AquaCorr Landsat L5/L7/L8/L9, passed_qc, US_conus, in-lake, not buffer-excluded, test role (orbit split v3), date_insitu <= 2023-12-31",
+ "exclusion_rules": [
+  "same site-date as an AquaCorr S2 row (site_id) or within 100 m of a WQP S2 matchup site-date",
+  "NLA 2022 (2022 rows within 100 m of an NLA 2022 site, or site_id naming NARS/NLA)",
+  "GLORIA-sourced rows",
+  "within 100 m of a reserved M1 sonde site"
+ ],
+ "keys_only": true,
+ "label_values_read": false,
+ "candidates_before_exclusions": 39283,
+ "excluded_rows": {
+  "s2_same_site_date_aquacorr": 1915,
+  "s2_wqp_matchup_within_100m_same_date": 1489,
+  "nla2022": 2,
+  "gloria": 27,
+  "reserved_m1_sonde_site_100m": 121,
+  "any": 2159
+ },
+ "n_ids": 37124,
+ "ids_file": "docs/preregistration/orbit_testL_ids_20261207.txt",
+ "ids_sha256": "d0d6713cf8b9e9c0f3b0a5746e1166a732b0d1efde97158ad0cda39dbdc6409f",
+ "inputs_sha256": {
+  "aquacorr_matchups": "e73c17073170b604802a941c52d996a1c90103e2944bd10d499ca3243a6283c2",
+  "orbit_split_v3": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
+  "nla22_siteinfo": "fcb2e2b5cd956be551669d342958e6476207baf5451515582f635541cda14273",
+  "sonde_newsites_list": "6200a77cbdb0bb7963e6373a962374a764a6577bd7b945a42530a2b2e4e8b720",
+  "s2_wqp_matchups/matchups": "34688671d49135735df0a4ebccfa2de7b2bf599156a5d439c8d99a32670fa8bf",
+  "s2_wqp_matchups_hist/matchups": "8b029c554b8f2182cb1ea1ce882cd4f516397a3ae3a0f4a37bbc468718942967",
+  "s2_wqp_matchups_2026/matchups": "36373c5d8b2fcab283bc7a64a57acd75598f0445f7f34e9feb6a9a67ba52e1fd"
+ },
+ "counts": {
+  "any": {
+   "n_rows": 37124,
+   "n_waterbodies": 1630,
+   "n_role_blocks": 277
+  },
+  "chla": {
+   "n_rows": 12409,
+   "n_waterbodies": 1270,
+   "n_role_blocks": 245
+  },
+  "secchi": {
+   "n_rows": 28873,
+   "n_waterbodies": 1402,
+   "n_role_blocks": 229
+  },
+  "tss": {
+   "n_rows": 1925,
+   "n_waterbodies": 388,
+   "n_role_blocks": 135
+  },
+  "turbidity": {
+   "n_rows": 337,
+   "n_waterbodies": 73,
+   "n_role_blocks": 50
+  }
+ },
+ "counts_by_sensor_group": {
+  "L8/9": {
+   "any": {
+    "n_rows": 5932,
+    "n_waterbodies": 767,
+    "n_role_blocks": 156
+   },
+   "chla": {
+    "n_rows": 3083,
+    "n_waterbodies": 573,
+    "n_role_blocks": 140
+   },
+   "secchi": {
+    "n_rows": 3569,
+    "n_waterbodies": 574,
+    "n_role_blocks": 117
+   },
+   "tss": {
+    "n_rows": 400,
+    "n_waterbodies": 113,
+    "n_role_blocks": 65
+   },
+   "turbidity": {
+    "n_rows": 88,
+    "n_waterbodies": 29,
+    "n_role_blocks": 22
+   }
+  },
+  "L5/7": {
+   "any": {
+    "n_rows": 31192,
+    "n_waterbodies": 1532,
+    "n_role_blocks": 264
+   },
+   "chla": {
+    "n_rows": 9326,
+    "n_waterbodies": 1157,
+    "n_role_blocks": 232
+   },
+   "secchi": {
+    "n_rows": 25304,
+    "n_waterbodies": 1337,
+    "n_role_blocks": 216
+   },
+   "tss": {
+    "n_rows": 1525,
+    "n_waterbodies": 359,
+    "n_role_blocks": 128
+   },
+   "turbidity": {
+    "n_rows": 249,
+    "n_waterbodies": 65,
+    "n_role_blocks": 45
+   }
+  }
+ },
+ "years": {
+  "1984": 47,
+  "1985": 127,
+  "1986": 236,
+  "1987": 273,
+  "1988": 246,
+  "1989": 370,
+  "1990": 344,
+  "1991": 434,
+  "1992": 425,
+  "1993": 392,
+  "1994": 473,
+  "1995": 517,
+  "1996": 489,
+  "1997": 433,
+  "1998": 508,
+  "1999": 972,
+  "2000": 1731,
+  "2001": 1737,
+  "2002": 1674,
+  "2003": 1375,
+  "2004": 1329,
+  "2005": 1491,
+  "2006": 1932,
+  "2007": 1793,
+  "2008": 1981,
+  "2009": 2106,
+  "2010": 1946,
+  "2011": 1778,
+  "2012": 736,
+  "2013": 1295,
+  "2014": 1206,
+  "2015": 1436,
+  "2016": 1267,
+  "2017": 1061,
+  "2018": 652,
+  "2019": 399,
+  "2020": 385,
+  "2021": 477,
+  "2022": 661,
+  "2023": 390
+ },
+ "reservation": "docs/plans/round3/RESERVATIONS_ROUND3.md (lead ruling part 2 E4)"
+}

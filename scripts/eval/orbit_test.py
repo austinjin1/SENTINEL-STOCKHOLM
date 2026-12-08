@@ -58,6 +58,9 @@ SATWQ = "SENTINEL"
 INTERVAL_QS = (0.025, 0.16, 0.5, 0.84, 0.975)   # central 68% / 95% predictive intervals (log10)
 SMALL_LAKE_KM2 = 1.0         # protocol §11.4: a-priori small-lake stratum (HydroLAKES Lake_area < 1 km²)
 H1_FAMILIES = ("mdn_b", "gbm_imagery_context", "location_knn")
+LABEL_FLOOR = 20             # labelled rows a target, stratum or event code needs to be scored (protocol reporting floor)
+E1_RULE_FILE = "docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part2_E1_correction.md"
+E1_RULE_SHA256 = "0363bf27ca01e5563d245b640dee2460833b11637d650387426b1a35dccb6853"
 
 
 def lake_area_km2(waterbody) -> np.ndarray:
@@ -260,7 +263,10 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
         blocks, wb = P.block.to_numpy(), P.waterbody.to_numpy()
         for t in D.TARGETS:
             y = P[f"y|{t}"].to_numpy(float)
-            if np.isfinite(y).sum() < 20:
+            if np.isfinite(y).sum() < LABEL_FLOOR:      # re-review F-2: a declared skip, never a silent omission
+                stratum_skips.append({"kind": "target_below_label_floor", "cell": cell_name, "target": t,
+                                      "stratum": "all", "n_labelled": int(np.isfinite(y).sum()),
+                                      "reason": f"fewer than {LABEL_FLOOR} labelled rows"})
                 continue
             preds = {(label if m == SATWQ else m): P[c].to_numpy(float) for c in P.columns
                      if c.startswith(f"pred|{t}|") for m in [c.split("|", 2)[2]]}
@@ -280,14 +286,19 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
                         strata[sname] = (np.ones(len(P), bool), P[f"y|{col}"].to_numpy(float))
             for sname, (sm, ys) in strata.items():
                 yy = np.where(sm, ys, np.nan)
-                if np.isfinite(yy).sum() < 20:
+                if np.isfinite(yy).sum() < LABEL_FLOOR:   # re-review F-2: declared, with its count of labelled rows
+                    if sname != "all":
+                        stratum_skips.append({"kind": "stratum_below_label_floor", "cell": cell_name, "target": t,
+                                              "stratum": sname, "n_labelled": int(np.isfinite(yy).sum()),
+                                              "reason": f"fewer than {LABEL_FLOOR} labelled rows"})
                     continue
                 claim = _claim_models(preds, label)
                 try:
                     tab, ok = E.score_models(yy, preds, blocks, compare=claim, n_boot=n_boot)
                 except E.ScoreFloorError as e:      # R-08: contain a thin stratum to itself, never end the look
-                    stratum_skips.append({"cell": cell_name, "target": t, "stratum": sname,
-                                          "n_labelled": int(np.isfinite(yy).sum()), "reason": str(e)})
+                    stratum_skips.append({"kind": "stratum_below_floor", "cell": cell_name, "target": t,
+                                          "stratum": sname, "n_labelled": int(np.isfinite(yy).sum()),
+                                          "reason": str(e)})
                     print(f"[score] {cell_name}/{t}/{sname}: declared skip — {e}", flush=True)
                     continue
                 _add_intervals(tab, P, t, yy, ok, blocks, label, n_boot, conformal)
@@ -310,11 +321,11 @@ def score_sealed(pred_dir: Path, *, n_boot: int, events_art, label: str, conform
         # ---- event track (§12): an error is recorded as "not run", never raised (the look is not burnt)
         if events_art is None or ev_status.get(cell_name) != "run":
             continue
-        n_ev0, n_evp0 = len(evrows), len(evpairs)
+        n_ev0, n_evp0, n_sk0 = len(evrows), len(evpairs), len(stratum_skips)
         try:
-            _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs)
+            _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs, stratum_skips)
         except Exception as e:  # noqa: BLE001
-            del evrows[n_ev0:], evpairs[n_evp0:]
+            del evrows[n_ev0:], evpairs[n_evp0:], stratum_skips[n_sk0:]
             ev_status[cell_name] = f"not run (scoring): {type(e).__name__}: {str(e)[:300]}"
     if not rows:          # every stratum skipped: still a declared record, never an empty silence
         print("[score] no stratum produced a scorable table; all are recorded as declared skips", flush=True)
@@ -362,16 +373,19 @@ def _add_intervals(tab, P, t, yy, ok, blocks, label, n_boot, conformal=None):
                 tab.loc[i, f"width{lvl}{sfx}_log10"] = float(np.mean(H - L))
 
 
-def _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs):
+def _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs, skips=None):
     from sentinel.eval import events as EV
     from sentinel.eval import metrics as M
     from sentinel.events import orbit as EO
 
+    skips = [] if skips is None else skips
     ychl = P["ylin|chla"].to_numpy(float)
     for code in EO.E4A_CODES:
         y = EO.labels(ychl, code)
         m = np.isfinite(y)
-        if m.sum() < 20:
+        if m.sum() < LABEL_FLOOR:                       # re-review F-2: declared
+            skips.append({"kind": "event_below_label_floor", "cell": cell_name, "target": code, "stratum": "event",
+                          "n_labelled": int(m.sum()), "reason": f"fewer than {LABEL_FLOOR} labelled rows"})
             continue
         ref = P[f"event|{code}|climatology|cal"].to_numpy(float)[m]
         prev = events_art["by_event"][code]["prevalence_fit"]
@@ -401,12 +415,17 @@ def _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs)
                         cr = EV.compare_routes(y[m], pd_, p, groups=g, n_boot=n_boot)
                         evpairs.append({"cell": cell_name, "event": code, "calib": calib, "comparator": sc,
                                         "unit": unit, "n": cr["n"], "n_pos": cr["n_pos"],
+                                        "n_units": int(len(np.unique(g))),
                                         **{f"{k}{s}": cr[k][s2] for k in ("delta_brier", "delta_auprc")
                                            for s, s2 in (("", "diff"), ("_lo", "ci_low"), ("_hi", "ci_high"),
                                                          ("_p", "p_value"))}})
     for code, t in EO.E3_DEFS:
         y = EO.labels(P[f"ylin|{t}"].to_numpy(float), code)
         m = np.isfinite(y)
+        if m.sum() < LABEL_FLOOR:   # re-review F-2: E3 gets the same floor; never an n_pos = 0.0 row from no labels
+            skips.append({"kind": "event_below_label_floor", "cell": cell_name, "target": code, "stratum": "event",
+                          "n_labelled": int(m.sum()), "reason": f"fewer than {LABEL_FLOOR} labelled rows"})
+            continue
         p = P[f"event|{code}|derived|raw"].to_numpy(float)
         n_pos = int(np.nansum(y[m]))
         ngp = int(pd.Series(wb[m][y[m] == 1]).nunique())
@@ -418,10 +437,77 @@ def _score_events(P, cell_name, blocks, wb, events_art, n_boot, evrows, evpairs)
         evrows.append(rec)
 
 
-SKIP_VALUE = 0.0
-"""Value of a declared-skip row. A skip is recorded with its own metric and its reason, never as a NaN value:
-``registry.log_result`` refuses NaN, so a NaN skip would abort registration part-way through an irreversible look
-(B-02), and dropping the row instead would turn a declared skip into a silent absence (R-06)."""
+SKIP_METRIC = "n_skipped_cells"
+"""Lead ruling round 3 part 2, E1, as corrected (``docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part2_E1_correction.md``,
+sha256 0363bf27…; :data:`E1_RULE_SHA256`).
+* A skipped or undefined cell gets NO metric row: no 0.0 and no other number standing in for a score.
+* ``registry.log_result`` refuses NaN, so a skip cannot be a NaN row either.
+* Each scoring run writes exactly ONE row with metric :data:`SKIP_METRIC`. Its value is the number of skip records;
+  its ``extra.skipped_cells`` lists every one with its kind and its reason.
+* Every value — event pairs included — is validated as finite, or declared a skip, BEFORE anything is printed or
+  written (:func:`plan_registration`), so that one undefined metric can never refuse the look's registration after its
+  numbers are known (re-review 2026-12-07, B-1). A row whose value is finite but whose CI (when the metric carries one)
+  is not is declared too. ``register`` refuses only on a programming error.
+
+Skip kinds: ``cell_empty`` (R-06), ``event_track_not_run``, ``target_below_label_floor``,
+``stratum_below_label_floor``, ``event_below_label_floor`` (F-2), ``stratum_below_floor`` and
+``comparison_below_floor`` (R-08 / B-02), ``model_no_scorable_row`` (R-07), ``comparison_undefined``,
+``event_comparison_undefined``, ``event_metric_undefined`` and ``ci_undefined`` (B-1). Supersessions recorded in the
+ruling file: protocol §9b item 8 ("event_track_run = 0") and R-06's ``cell empty`` row became list entries."""
+CI_METRICS = ("mdsa", "cov68", "cov95", "cov68_conf", "cov95_conf")   # descriptive rows that carry a CI by design
+EV_CI_METRICS = ("auprc", "brier", "bss")
+
+
+def _fin(*v) -> bool:
+    try:
+        return all(x is not None and np.isfinite(float(x)) for x in v)
+    except (TypeError, ValueError):
+        return False
+
+
+def _undefined_reason(n, n_pos, n_units=None) -> str:
+    n, n_pos = int(n or 0), int(n_pos or 0)
+    if n == 0:
+        return "no labelled row"
+    if n_pos == 0:
+        return "no positive in the cell"
+    if n_pos == n:
+        return "no negative in the cell"
+    if n_units is not None and int(n_units) < 2:
+        return "fewer than 2 resampling units"
+    return "undefined: every bootstrap resample was non-finite"
+
+
+def skip_records(res, pr, ev_status: dict | None, skipped: dict | None, *, label: str,
+                 stratum_skips: list | None = None) -> list[dict]:
+    """The skips of one scoring run that are known before any row is planned, in a fixed order (E1)."""
+    out: list[dict] = []
+    for cell, rec in (skipped or {}).items():       # R-06 empty cells (and, from old callers, "cell:target:stratum")
+        kind = "stratum_below_floor" if cell.count(":") == 2 else "cell_empty"
+        out.append({"kind": kind, "cell": cell, "n_rows": int(rec.get("n_rows", 0)),
+                    "reason": str(rec.get("reason") or "the cell selected no row")})
+    for cell, st in (ev_status or {}).items():
+        if st != "run":
+            out.append({"kind": "event_track_not_run", "cell": cell, "n_rows": None, "reason": str(st)})
+    for sk in stratum_skips or []:                   # F-2 label floors and R-08 stratum floors
+        out.append({"kind": sk.get("kind", "stratum_below_floor"), "cell": f"{sk['cell']}:{sk['stratum']}",
+                    "target": sk["target"], "n_rows": int(sk["n_labelled"]), "reason": str(sk["reason"])})
+    if res is not None and len(res):
+        for r in res.itertuples():
+            if r.mdsa is None or not np.isfinite(r.mdsa):       # R-07: a model with too few rows of its own
+                out.append({"kind": "model_no_scorable_row", "cell": f"{r.cell}:{r.stratum}", "target": r.target,
+                            "model": r.model, "n_rows": int(r.n),
+                            "reason": f"no scorable row for this model in this stratum (n = {int(r.n)})"})
+    if pr is not None and len(pr):
+        for p in pr.itertuples():
+            reason = getattr(p, "skipped", None)
+            if reason or p.diff is None or not np.isfinite(p.diff):     # R-08 / B-02: a below-floor comparison
+                out.append({"kind": "comparison_below_floor", "cell": f"{p.cell}:{p.stratum}", "target": p.target,
+                            "model": label, "comparator": p.comparator, "n_rows": int(p.n),
+                            "claim_comparator": bool(getattr(p, "claim_comparator", True)),
+                            "reason": str(reason or "no paired comparison was computed"),
+                            "floor": int(E.MIN_COMMON_ROWS)})
+    return out
 
 
 def _registrable(kw: dict) -> str | None:
@@ -438,102 +524,285 @@ def _registrable(kw: dict) -> str | None:
     return None
 
 
-def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
-             ev_status: dict | None = None, skipped: dict | None = None, log_result=None):
-    """Build every row first, refuse the whole set if any row is unwritable, then write (B-02).
+def plan_registration(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
+                      ev_status: dict | None = None, skipped: dict | None = None, stratum_skips: list | None = None,
+                      n_boot: int = E.N_BOOT) -> tuple[list[dict], list[dict]]:
+    """Every row of one scoring run and every declared skip, built without writing or printing anything.
 
-    The look is irreversible: a row that ``log_result`` rejects part-way leaves the experiment half-registered,
-    with no SCORED marker and rescoring refused. Validating the complete set before the first write closes that
-    for every unrepresentable value, not only for NaN."""
-    if log_result is None:
-        from sentinel.core.registry import log_result
-
+    A metric whose value — or, for a metric that carries one, whose CI — is not finite becomes a declared skip with
+    its reason instead of a row (E1 as corrected; re-review B-1). The ``n_skipped_cells`` row comes first."""
+    res = res if res is not None else pd.DataFrame()
+    pr = pr if pr is not None else pd.DataFrame()
+    ev = ev if ev is not None else pd.DataFrame()
+    evp = evp if evp is not None else pd.DataFrame()
+    extra = {**extra, "n_boot": int(n_boot), "e1_rule_file": E1_RULE_FILE, "e1_rule_sha256": E1_RULE_SHA256}
     common = dict(workstream=PL.WORKSTREAM, experiment=experiment, data_manifests=[f"orbit_{version}"], extra=extra)
     planned: list[dict] = []
+    skips = skip_records(res, pr, ev_status, skipped, label=label, stratum_skips=stratum_skips)
+    B = int(n_boot)
 
-    def add(**kw):
+    def add(*, ci_by_design: bool = False, skip_kind: str = "ci_undefined", skip: dict | None = None, **kw):
+        """Plan one row, or declare it a skip when its value (or its CI, for a metric that carries one) is not
+        finite. Nothing here refuses: a data condition is a declared skip, never an exception."""
+        base = {"model": kw.get("model"), "metric": kw.get("metric"), "cell": kw.get("split"),
+                "target": kw.get("target"), "n_rows": None if kw.get("n") is None else int(kw["n"])}
+        sk = dict(skip or {})
+        if not _fin(kw.get("value")):
+            skips.append({**base, **sk, "kind": sk.get("kind", "metric_undefined"),
+                          "reason": sk.get("reason") or "the value is not finite"})
+            return
+        if ci_by_design and not _fin(kw.get("ci_low"), kw.get("ci_high")):
+            skips.append({**base, **sk, "kind": skip_kind,
+                          "reason": sk.get("reason") or "the bootstrap CI is not finite"})
+            return
         planned.append(kw)
-    for cell, rec in (skipped or {}).items():       # R-06: an empty cell is declared in the record, never absent
-        add(model=f"{label}:cell", metric="cell_empty", value=1.0, split=f"{cell}", n=int(rec.get("n_rows", 0)),
-                   is_baseline=False, notes=f"{note}; declared skip: {rec.get('reason', 'the cell selected no row')}"
-                   " — an empty cell is recorded, never dropped (R-06)", **common)
+
     for cell, st in (ev_status or {}).items():
-        add(model=f"{label}:event_track", metric="event_track_run", value=1.0 if st == "run" else 0.0,
-                   split=f"{cell}", notes=f"{note}; event track §12 status: {st}", **common)
+        if st == "run":                                     # a not-run event track is a declared skip
+            add(model=f"{label}:event_track", metric="event_track_run", value=1.0, split=f"{cell}",
+                notes=f"{note}; event track §12 status: {st}", **common)
     for r in res.itertuples():
-        if r.mdsa is None or not np.isfinite(r.mdsa):       # a model with too few rows of its own (R-07)
-            add(model=r.model, metric="mdsa_skipped", value=SKIP_VALUE, split=f"{r.cell}:{r.stratum}", n=int(r.n),
-                target=r.target, is_baseline=r.model != label,
-                notes=f"{note}; declared skip: no scorable row for this model in this stratum (n = {int(r.n)}); "
-                      "recorded, never dropped",
-                **{**common, "extra": {**extra, "skip": "no_scorable_row", "n_rows": int(r.n)}})
+        if r.mdsa is None or not np.isfinite(r.mdsa):       # R-07: already declared, no metric row
             continue
-        ci = {}
-        if np.isfinite(getattr(r, "mdsa_ci_low", np.nan)) and np.isfinite(getattr(r, "mdsa_ci_high", np.nan)):
-            ci = dict(ci_low=float(r.mdsa_ci_low), ci_high=float(r.mdsa_ci_high),
-                      ci_method="role-block cluster bootstrap (B=2000)")
         add(model=r.model, metric="mdsa", value=float(r.mdsa), split=f"{r.cell}:{r.stratum}", n=int(r.n),
-            target=r.target, is_baseline=r.model != label, notes=note, **ci, **common)
+            target=r.target, is_baseline=r.model != label, notes=note, ci_by_design=True,
+            ci_low=getattr(r, "mdsa_ci_low", np.nan), ci_high=getattr(r, "mdsa_ci_high", np.nan),
+            ci_method=f"role-block cluster bootstrap (B={B})", **common)
         for met in ("sspb", "slope", "rmsle", "cov68", "cov95", "width68_log10", "width95_log10",
                     "cov68_conf", "cov95_conf", "width68_conf_log10", "width95_conf_log10"):
             v = getattr(r, met, np.nan)
-            if v is None or not np.isfinite(v):
+            if v is None or not np.isfinite(v):             # an interval metric exists only for interval models
+                if met in ("sspb", "slope", "rmsle"):
+                    skips.append({"kind": "metric_undefined", "model": r.model, "metric": met,
+                                  "cell": f"{r.cell}:{r.stratum}", "target": r.target, "n_rows": int(r.n),
+                                  "reason": "not finite on this stratum"})
                 continue
             ci = {}
-            if met in ("cov68", "cov95", "cov68_conf", "cov95_conf") and np.isfinite(getattr(r, f"{met}_ci_low")):
-                ci = dict(ci_low=float(getattr(r, f"{met}_ci_low")), ci_high=float(getattr(r, f"{met}_ci_high")),
-                          ci_method="role-block cluster bootstrap (B=2000)")
-            add(model=r.model, metric=met, value=float(v), split=f"{r.cell}:{r.stratum}", n=r.n,
-                       target=r.target, is_baseline=r.model != label, notes=note, **ci, **common)
+            if met in CI_METRICS:
+                ci = dict(ci_by_design=True, ci_low=getattr(r, f"{met}_ci_low", np.nan),
+                          ci_high=getattr(r, f"{met}_ci_high", np.nan),
+                          ci_method=f"role-block cluster bootstrap (B={B})")
+            add(model=r.model, metric=met, value=float(v), split=f"{r.cell}:{r.stratum}", n=int(r.n),
+                target=r.target, is_baseline=r.model != label, notes=note, **ci, **common)
     for p in pr.itertuples():
         reason = getattr(p, "skipped", None)
-        if reason or p.diff is None or not np.isfinite(p.diff):     # a below-floor comparator (R-08, B-02)
-            add(model=label, metric=f"mdsa_diff_skipped_vs_{p.comparator}", value=SKIP_VALUE,
-                split=f"{p.cell}:{p.stratum}", n=int(p.n), target=p.target,
-                notes=f"{note}; declared skip: {reason or 'no paired comparison was computed'} — recorded as a "
-                      "skip, never dropped and never a number from no rows",
-                **{**common, "extra": {**extra, "skip": "below_common_row_floor", "reason": reason,
-                                       "n_rows": int(p.n), "floor": int(E.MIN_COMMON_ROWS),
-                                       "claim_comparator": bool(getattr(p, "claim_comparator", True))}})
+        if reason or p.diff is None or not np.isfinite(p.diff):     # R-08 / B-02: already declared
             continue
         add(model=label, metric=f"mdsa_diff_vs_{p.comparator}", value=float(p.diff), split=f"{p.cell}:{p.stratum}",
-            n=int(p.n), ci_low=float(p.ci_low), ci_high=float(p.ci_high), target=p.target,
-            ci_method="paired role-block cluster bootstrap (B=2000)",
+            n=int(p.n), ci_low=p.ci_low, ci_high=p.ci_high, target=p.target, ci_by_design=True,
+            skip_kind="comparison_undefined", skip={"comparator": p.comparator,
+                                                    "reason": "the paired bootstrap CI is not finite"},
+            ci_method=f"paired role-block cluster bootstrap (B={B})",
             **{**common, "extra": {**extra, "p_value": p.p_value,
                                    **({"holm_p_smalllake": p.holm_p_smalllake}
                                       if np.isfinite(getattr(p, "holm_p_smalllake", np.nan)) else {})}}, notes=note)
     for r in ev.itertuples():
-        for met in ("auprc", "brier", "bss", "ece", "auroc", "bss_prev", "recall_at_frozen_fpr10_cut", "n_pos"):
+        desc = r.unit == "descriptive"
+        mets = ("n_pos", "auprc", "auroc", "brier") if desc else \
+            ("auprc", "brier", "bss", "ece", "auroc", "bss_prev", "n_pos") + \
+            (("recall_at_frozen_fpr10_cut",) if r.calib == "cal" else ())
+        why = _undefined_reason(r.n, r.n_pos, None)
+        ex = {**extra, "power_flag": getattr(r, "power_flag", None),
+              "n_groups_pos": None if not _fin(getattr(r, "n_groups_pos", np.nan)) else int(r.n_groups_pos)}
+        for met in mets:
             v = getattr(r, met, np.nan)
-            if v is None or not np.isfinite(v):
-                continue
             ci = {}
-            if met in ("auprc", "brier", "bss") and np.isfinite(getattr(r, f"{met}_lo", np.nan)):
-                ci = dict(ci_low=float(getattr(r, f"{met}_lo")), ci_high=float(getattr(r, f"{met}_hi")),
-                          ci_method=f"{r.unit} cluster bootstrap (B=2000)")
+            if met in EV_CI_METRICS and not desc:
+                ci = dict(ci_by_design=True, ci_low=getattr(r, f"{met}_lo", np.nan),
+                          ci_high=getattr(r, f"{met}_hi", np.nan), ci_method=f"{r.unit} cluster bootstrap (B={B})")
             add(model=f"{label}:{r.score}", metric=f"{r.event}_{met}" + ("_vs_clim" if met == "bss" else ""),
-                       value=float(v), split=f"{r.cell}:{r.calib}:{r.unit}", n=int(r.n), target=r.event,
-                       is_baseline=r.score not in ("derived", "direct"), notes=f"{note}; event track §12", **ci, **common)
+                value=v if v is None else float(v), split=f"{r.cell}:{r.calib}:{r.unit}", n=int(r.n),
+                target=r.event, is_baseline=r.score not in ("derived", "direct"), notes=f"{note}; event track §12",
+                skip={"kind": "event_metric_undefined", "reason": why}, **ci, **{**common, "extra": ex})
     for p in evp.itertuples():
+        why = _undefined_reason(p.n, p.n_pos, getattr(p, "n_units", None))
         for met in ("delta_brier", "delta_auprc"):
             add(model=label, metric=f"{p.event}_{met}_derived_vs_{p.comparator}", value=float(getattr(p, met)),
-                       split=f"{p.cell}:{p.calib}:{p.unit}", n=int(p.n), target=p.event,
-                       ci_low=float(getattr(p, f"{met}_lo")), ci_high=float(getattr(p, f"{met}_hi")),
-                       ci_method=f"paired {p.unit} cluster bootstrap (B=2000)",
-                       **{**common, "extra": {**extra, "p_value": float(getattr(p, f"{met}_p"))}},
-                       notes=f"{note}; event track §12")
+                split=f"{p.cell}:{p.calib}:{p.unit}", n=int(p.n), target=p.event, ci_by_design=True,
+                ci_low=getattr(p, f"{met}_lo"), ci_high=getattr(p, f"{met}_hi"),
+                skip_kind="event_comparison_undefined",
+                skip={"kind": "event_comparison_undefined", "comparator": p.comparator, "reason": why},
+                ci_method=f"paired {p.unit} cluster bootstrap (B={B})",
+                **{**common, "extra": {**extra, "p_value": getattr(p, f"{met}_p")}}, notes=f"{note}; event track §12")
+    for kw in planned:                     # CIs that passed the check are plain floats in the registry
+        for k in ("ci_low", "ci_high"):
+            if kw.get(k) is not None:
+                kw[k] = float(kw[k])
+        if "p_value" in (kw.get("extra") or {}) and not _fin(kw["extra"]["p_value"]):
+            kw["extra"] = {**kw["extra"], "p_value": None}
+    kinds: dict[str, int] = {}
+    for sk in skips:
+        kinds[sk["kind"]] = kinds.get(sk["kind"], 0) + 1
+    head = dict(model=f"{label}:skips", metric=SKIP_METRIC, value=float(len(skips)), split="all_cells", n=len(skips),
+                is_baseline=False,
+                notes=f"{note}; declared skips of this scoring run: {len(skips)} (by kind: {kinds or 'none'}). A "
+                      "skipped or undefined cell has no metric row (E1 as corrected, "
+                      f"{E1_RULE_FILE} sha256 {E1_RULE_SHA256[:12]}…); each is listed in extra.skipped_cells with its "
+                      "reason. The count is of skip records (cells, strata, models, comparisons, event tracks)",
+                **{**common, "extra": {**extra, "skipped_cells": skips, "skip_counts_by_kind": kinds,
+                                       "rule": "E1 as corrected (no metric row for a skipped or undefined cell, never "
+                                               "0.0; one n_skipped_cells row per scoring run; every value validated "
+                                               "before anything is shown)"}})
+    return [head] + planned, skips
+
+
+def validate_planned(planned: list[dict]) -> None:
+    """Refuse the whole set if any planned row is unwritable. After :func:`plan_registration` this can only be a
+    programming error, and it is raised before anything is printed or written."""
     unwritable = [(kw, why) for kw in planned for why in [_registrable(kw)] if why]
-    if unwritable:                      # B-02: refuse the whole set before the first write, never part-way through
+    if unwritable:
         kw, why = unwritable[0]
         raise ValueError(f"register: {len(unwritable)} of {len(planned)} rows cannot be written, so nothing was "
                          f"registered; the first is {kw.get('model')}/{kw.get('metric')} on {kw.get('split')}: "
                          f"{why}. An irreversible look is never half-registered.")
-    for kw in planned:
-        log_result(**kw)
+
+
+def write_registration(planned: list[dict], log_result=None) -> int:
+    """Write the validated set with SIGINT, SIGTERM and SIGHUP blocked, so that no signal can leave the look
+    half-registered (re-review F-8). A blocked signal is delivered after the last row."""
+    import signal
+
+    if log_result is None:
+        from sentinel.core.registry import log_result
+    sigs = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
+    old = signal.pthread_sigmask(signal.SIG_BLOCK, sigs)
+    try:
+        for kw in planned:
+            log_result(**kw)
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, old)
     return len(planned)
 
 
+def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
+             ev_status: dict | None = None, skipped: dict | None = None, stratum_skips: list | None = None,
+             n_boot: int = E.N_BOOT, log_result=None):
+    """Plan, validate, then write every row of one scoring run (B-02, B-1, F-8)."""
+    planned, _ = plan_registration(res, pr, ev, evp, experiment=experiment, label=label, note=note, version=version,
+                                   extra=extra, ev_status=ev_status, skipped=skipped, stratum_skips=stratum_skips,
+                                   n_boot=n_boot)
+    validate_planned(planned)
+    return write_registration(planned, log_result)
+
+
+# =========================================================================== pre-claim checks (re-review F-4, F-5)
+def side_table_precheck() -> dict:
+    """The wqp_surface side-table checks of ``wqp_surface.load_side`` (meta, file sha256, rule, input fingerprint),
+    WITHOUT reading the table (it holds protected samples' values). ``load_side`` repeats them inside the claim, so a
+    failure there would burn the look; here it refuses before the claim."""
+    from sentinel.models.orbit import wqp_surface as WS
+
+    d = WS.side_dir()
+    if not ((d / WS.SIDE_FILE).exists() and (d / WS.META_FILE).exists()):
+        raise guard.ProtectedDataError(f"pre-claim: side table {d / WS.SIDE_FILE} or its meta is missing")
+    meta = json.loads((d / WS.META_FILE).read_text())
+    if WS._sha_file(d / WS.SIDE_FILE) != meta["side_table_sha256"]:
+        raise guard.ProtectedDataError("pre-claim: the side table does not match its meta file")
+    if meta.get("rule") != WS.RULE or meta.get("sidecars_left_out") != list(WS.SIDECARS):
+        raise guard.ProtectedDataError("pre-claim: the side table was built under a different rule")
+    now = WS.input_fingerprint([paths.PROCESSED / f for f in meta["input_files"] if (paths.PROCESSED / f).exists()])
+    if now != meta["input_files"]:
+        bad = sorted(k for k in set(now) | set(meta["input_files"]) if now.get(k) != meta["input_files"].get(k))
+        raise guard.ProtectedDataError(f"pre-claim: wqp_discrete (size, mtime) fingerprint differs from the side-table "
+                                       f"meta for {bad[:5]} (a touch or copy without -p changes mtime; restore it)")
+    return {"side_table_sha256": meta["side_table_sha256"], "n_inputs": len(now)}
+
+
+def look_point_keys() -> np.ndarray:
+    """Point keys (``split.point_key``) of every row ``data.build_table`` will assign: WQP samples with a same-day,
+    chip-ok matchup and AquaCorr chip requests with an ok chip. Keys only; no label is read."""
+    from sentinel.models.orbit import split as SP
+
+    keys = []
+    for name in D.WQP_MATCHUP_SETS:
+        d = paths.PROCESSED / name
+        if not ((d / "samples.parquet").exists() and (d / "matchups.parquet").exists()):
+            continue
+        mt = pd.read_parquet(d / "matchups.parquet", columns=["point_key", "win_same_day", "chip_ok"])
+        pk = set(mt.point_key[mt.win_same_day.astype(bool) & mt.chip_ok.astype(bool)].astype(str))
+        smp = pd.read_parquet(d / "samples.parquet", columns=["point_key", "lat", "lon"]).drop_duplicates()
+        smp = smp[smp.point_key.astype(str).isin(pk)]
+        keys.append(SP.point_key(smp.lon.to_numpy(float), smp.lat.to_numpy(float)))
+    req = pd.read_parquet(paths.PROCESSED / "aquacorr_global" / "s2_chip_requests.parquet",
+                          columns=["chip_request_key", "lat", "lon"])
+    ok = set(D._index("aquacorr").request_key.astype(str))
+    req = req[req.chip_request_key.astype(str).isin(ok)].drop_duplicates(["lat", "lon"])
+    keys.append(SP.point_key(req.lon.to_numpy(float), req.lat.to_numpy(float)))
+    return np.unique(np.concatenate(keys).astype(str))
+
+
+def lake_cache_precheck() -> dict:
+    """F-5: the HydroLAKES manifest is readable and every point the look assigns is already in the lake-assignment
+    cache (content-pinned in the freeze's data_pins), so that no assignment is recomputed or written in the look."""
+    from sentinel.models.orbit import split as SP
+
+    cp = SP._lake_cache_path()                       # reads manifests/hydrolakes.json (F-4c)
+    if not cp.is_file():
+        raise guard.ProtectedDataError(f"pre-claim: lake-assignment cache {cp} is missing")
+    cached = pd.read_parquet(cp, columns=["point_key"]).point_key.to_numpy().astype(str)
+    need = look_point_keys()
+    missing = np.setdiff1d(need, cached)
+    if missing.size:
+        raise guard.ProtectedDataError(f"pre-claim: {missing.size} look points are not in the lake-assignment cache "
+                                       f"{cp.name} (first {list(missing[:3])}); the look would assign and write them")
+    return {"cache": cp.name, "n_points_needed": int(need.size), "n_cached": int(cached.size)}
+
+
+def functional_precheck(*, version: str, ckpts, fitted_paths, events_art, comparators, blend_with,
+                        extra_ckpts=(), log=print) -> dict:
+    """F-4: every artifact the look will load is loaded once BEFORE the claim — each fitted-baselines pickle, every
+    checkpoint (``torch.load``) — and one development row (val cell, never protected) runs through
+    :func:`predict_cells` with the look's own artifacts into a temporary directory."""
+    import shutil
+    import tempfile
+
+    import cloudpickle
+    import torch
+
+    fitted = None
+    for i, fp in enumerate(fitted_paths):
+        f = cloudpickle.loads(Path(fp).read_bytes())["fitted"]
+        if i == 0:
+            fitted = f
+    for c in list(ckpts) + list(extra_ckpts):
+        torch.load(c, map_location="cpu", weights_only=False)
+    df, pix, _, masks = PL.load_dev(version)
+    sel = np.zeros(len(df), bool)
+    sel[np.flatnonzero(masks[PL.PRIMARY_CELL])[0]] = True
+    tmp = Path(tempfile.mkdtemp(prefix="orbit_precheck_"))
+    try:
+        predict_cells({"precheck": sel}, df, pix, ckpts=ckpts, fitted=fitted, comparators=comparators,
+                      blend_with=blend_with, events_art=events_art, dev_train=df[df.role == "train"], device="cpu",
+                      pred_dir=tmp, log=lambda *a: None)
+        P = pd.read_parquet(tmp / "cell_precheck.parquet")
+        st = json.loads((tmp / "events_status.json").read_text())
+        if not np.isfinite(P[f"pred|chla|{SATWQ}"].to_numpy(float)).all():
+            raise guard.ProtectedDataError("pre-claim: the one-row development prediction is not finite")
+        if events_art is not None and st.get("precheck") != "run":
+            raise guard.ProtectedDataError(f"pre-claim: the event track did not run on a development row: {st}")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    log(f"[pre-claim] artifacts load and predict: {len(fitted_paths)} baseline pickles, "
+        f"{len(list(ckpts)) + len(list(extra_ckpts))} checkpoints, 1 development row")
+    return {"n_columns": int(P.shape[1]), "events": st.get("precheck")}
+
+
+def _install_handlers() -> None:
+    """F-7: SIGTERM and SIGHUP raise SystemExit (SIGINT raises KeyboardInterrupt by default), installed BEFORE the
+    claim, so that any of them after the claim is recorded by ``mark_aborted``."""
+    import signal
+
+    def _term(signum, frame):
+        raise SystemExit(f"signal {signum}")
+
+    signal.signal(signal.SIGTERM, _term)
+    signal.signal(signal.SIGHUP, _term)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
+
+
 def main() -> int:
+    import signal
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--look", default="M2/test", choices=list(TL.LOOKS))
     ap.add_argument("--allow-test", action="store_true")
@@ -548,13 +817,18 @@ def main() -> int:
     ap.add_argument("--version", default=D.CACHE_VERSION, help="dry-run only (test: FREEZE data_version)")
     ap.add_argument("--label", default="sentinel_orbit", help="dry-run only: run label")
     ap.add_argument("--register", action="store_true", help="dry-run only: register under orbit_dryrun_<version>")
-    ap.add_argument("--n-boot", type=int, default=E.N_BOOT)
+    ap.add_argument("--n-boot", type=int, default=E.N_BOOT, help=f"dry-run only; the test looks use {E.N_BOOT}")
     ap.add_argument("--gpu", action="store_true", help="lock a GPU via the shared helper (cap 0,1) for inference")
+    ap.add_argument("--skip-precheck", action="store_true", help="dry-run only: skip the functional pre-claim check")
     a = ap.parse_args()
-    import cloudpickle
+    if not a.dry_run_dev and a.n_boot != E.N_BOOT:      # re-review F-18: B of the irreversible look is not a CLI knob
+        raise SystemExit(f"--n-boot is fixed to {E.N_BOOT} on the test looks (and on rescoring)")
+    if not a.dry_run_dev and a.skip_precheck:
+        raise SystemExit("--skip-precheck is for dry runs only")
 
     label = "SENTINEL"
     df = pix = cells = dev_train = None          # dry run: dev val cell; test: loaded inside the guarded claim
+    pre = {}
     if a.dry_run_dev:
         if a.allow_test or a.rescore_from_saved:
             raise SystemExit("--dry-run-dev never takes --allow-test / --rescore-from-saved")
@@ -573,12 +847,18 @@ def main() -> int:
         ev_path = Path(a.events_artifact) if a.events_artifact else None
         cf_path = Path(a.conformal_artifact) if a.conformal_artifact else None
         experiment, version = f"orbit_dryrun_{a.version}", a.version
-        TL.claim(a.look, freeze, root=root, register=False)
+        events_art = _check_events_artifact(ev_path)
+        conformal = json.loads(Path(cf_path).read_text()) if cf_path else None
+        if not a.skip_precheck:
+            pre["functional"] = functional_precheck(version=version, ckpts=ckpts, fitted_paths=[fitted_path],
+                                                    events_art=events_art, comparators=comparators,
+                                                    blend_with=blend_with)
     else:
         freeze = guard.load_freeze()       # ONLY FREEZE_orbit.json (status FROZEN, lead-authorised); never a candidate
         if not a.allow_test:
             raise guard.ProtectedDataError("pass --allow-test to score the frozen test look")
-        TL.verify_data_pins(freeze)        # before the claim: a data mismatch never burns the look
+        TL.verify_data_pins(freeze)        # before the claim: a data mismatch never burns the look (incl. lake cache)
+        pre["environment"] = guard.verify_environment(freeze)      # F-6: third-party distributions
         root = TL.ROOT
         version = freeze["data_version"]
         experiment = TL.experiment(a.look, version)
@@ -597,30 +877,38 @@ def main() -> int:
             guard.verify_weights(freeze, "conformal_orbit" if a.look == "M2/test" else "conformal_orbit_track_u", cf_path)
         blend_with = freeze.get("blend_with")
         comparators = freeze["comparators"]
-        # every artifact / dependency is verified BEFORE the claim (M7 review): a failure here never burns the look
-        _check_events_artifact(ev_path)
+        # every artifact / dependency is verified BEFORE the claim (M7 review; re-review F-4): no failure burns the look
+        events_art = _check_events_artifact(ev_path)
+        conformal = json.loads(Path(cf_path).read_text()) if cf_path else None
         if a.look == "M2U/test":
             from sentinel.models.orbit import track_u as U
 
             U.verify_track_file()
         if blend_with and not any(blend_with in str(k) for k in comparators.get("chla", {})):
             raise guard.ProtectedDataError(f"blend_with {blend_with} has no frozen comparator entry")
-        if a.rescore_from_saved:
-            TL.require_no_scores(a.look, freeze)     # rescore refused once any scoring row exists
-        else:
-            TL.claim(a.look, freeze)       # registry refusal + O_EXCL marker + look_claimed row
+        if not a.rescore_from_saved:
+            other = freeze["track_u"] if a.look == "M2/test" and freeze.get("track_u") else freeze
+            pre["side_table"] = side_table_precheck()
+            pre["lake_cache"] = lake_cache_precheck()
+            pre["functional"] = functional_precheck(
+                version=version, ckpts=ckpts, fitted_paths=[fitted_path, other["fitted_baselines"]],
+                events_art=events_art, comparators=comparators if a.look == "M2/test" else freeze["comparators"],
+                blend_with=blend_with, extra_ckpts=other["satwq_checkpoints"])
     look_dir = TL.look_dir(a.look, root)
     pred_dir = look_dir / "predictions"
-    events_art = _check_events_artifact(ev_path)
-    conformal = json.loads(Path(cf_path).read_text()) if cf_path else None
-    if not a.rescore_from_saved:
-        import signal
-
-        def _term(signum, frame):
-            raise SystemExit(f"signal {signum}")
-
-        signal.signal(signal.SIGTERM, _term)
-        try:   # claimed look: any exception before sealing (incl. KeyboardInterrupt/SIGTERM) is recorded, then raised
+    sigs = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP}
+    if a.rescore_from_saved:
+        TL.require_no_scores(a.look, freeze)       # rescore refused once any scoring row exists
+    else:
+        _install_handlers()                         # F-7: before the claim
+        signal.pthread_sigmask(signal.SIG_BLOCK, sigs)       # the claim is never half-written by a signal
+        try:
+            TL.claim(a.look, freeze, root=root, register=not a.dry_run_dev)   # refusal + O_EXCL marker + claim row
+        except BaseException:
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, sigs)
+            raise
+        try:   # opened immediately after the claim: ANY exception or signal from here to the seal is recorded
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, sigs)  # a signal that arrived during the claim lands here
             _predict_and_seal(a, freeze, root, pred_dir, ckpts, fitted_path, comparators, blend_with, events_art,
                               version, df, pix, cells, dev_train)
         except BaseException as e:
@@ -629,31 +917,39 @@ def main() -> int:
     sealed = TL.check_sealed(a.look, root=root)
     res, pr, ev, evp, ev_status, stratum_skips = score_sealed(sealed, n_boot=a.n_boot, events_art=events_art,
                                                               label=label, conformal=conformal)
+    note = ("TEST (single look after freeze)" if not a.dry_run_dev else
+            "dry run of orbit_test.py on the val cell (development, not a claim)")
+    extra = {"look": a.look, "freeze_sha256": freeze["_sha256"], "dry_run": bool(a.dry_run_dev),
+             "device": "cuda" if a.gpu else "cpu", "preclaim": pre}
+    skipped_cells = {}
+    sf = pred_dir / "cells_skipped.json"
+    if sf.is_file():
+        skipped_cells = json.loads(sf.read_text())
+    # B-1: the complete set is planned and validated BEFORE any CSV is written or any number is printed
+    planned, skips = plan_registration(res, pr, ev, evp, experiment=experiment, label=label, note=note,
+                                       version=version, extra=extra, ev_status=ev_status, skipped=skipped_cells,
+                                       stratum_skips=stratum_skips, n_boot=a.n_boot)
+    validate_planned(planned)
     out = paths.ensure(look_dir / "scores")
     for name, tab in (("metrics", res), ("paired", pr), ("event_metrics", ev), ("event_paired", evp)):
         tab.to_csv(out / f"{name}.csv", index=False)
+    (out / "skips.json").write_text(json.dumps(skips, indent=1, default=str))
     pd.set_option("display.width", 250)
-    print(res[res.stratum == "all"].round(3).to_string(index=False))
-    print(pr[pr.stratum == "all"].round(3).to_string(index=False))
-    if len(ev):
+    if len(res) and "stratum" in res:                  # F-14: an all-skipped run prints its skips, never crashes
+        print(res[res.stratum == "all"].round(3).to_string(index=False))
+    if len(pr) and "stratum" in pr:
+        print(pr[pr.stratum == "all"].round(3).to_string(index=False))
+    if len(ev) and "event" in ev:
         print(ev[(ev.event == "E4a") & (ev.unit == "waterbody")].round(3).to_string(index=False))
-    note = ("TEST (single look after freeze)" if not a.dry_run_dev else
-            "dry run of orbit_test.py on the val cell (development, not a claim)")
-    extra = {"look": a.look, "freeze_sha256": freeze["_sha256"], "dry_run": bool(a.dry_run_dev)}
-    print(f"event track status: {ev_status}")
-    if not a.dry_run_dev:
-        TL.require_no_scores(a.look, freeze)
+    print(f"event track status: {ev_status}; declared skips: {len(skips)}")
     if not a.dry_run_dev or a.register:
-        skipped_cells = {}
-        sf = pred_dir / "cells_skipped.json"
-        if sf.is_file():
-            skipped_cells = json.loads(sf.read_text())
-        for sk in stratum_skips:          # R-08: a stratum skipped for want of common rows is in the record too
-            skipped_cells[f"{sk['cell']}:{sk['target']}:{sk['stratum']}"] = {
-                "n_rows": int(sk["n_labelled"]), "reason": sk["reason"], "scored": False}
-        register(res, pr, ev, evp, experiment=experiment, label=label, note=note, version=version, extra=extra,
-                 ev_status=ev_status, skipped=skipped_cells)
+        lock = TL.acquire_scoring_lock(a.look, root=root)      # F-9: one scorer at a time
+        if not a.dry_run_dev:
+            TL.require_no_scores(a.look, freeze)
+        write_registration(planned)                           # F-8: signals blocked for the whole set
+        lock.unlink(missing_ok=True)
     TL.mark_scored(a.look, {"experiment": experiment, "n_metric_rows": int(len(res)), "n_event_rows": int(len(ev)),
+                            "n_planned_rows": int(len(planned)), "n_skips": int(len(skips)),
                             "freeze_sha256": freeze["_sha256"]}, root=root)
     return 0
 

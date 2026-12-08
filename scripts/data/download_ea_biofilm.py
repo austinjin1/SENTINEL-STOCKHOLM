@@ -38,6 +38,7 @@ from sentinel.core.manifest import write_manifest
 UA = "SENTINEL-v2 research (public-data download)"
 PROJECT = "PRJEB90117"
 WIN, EE_MAX, MIN_COUNT, CAP_GB = 230, 1.0, 2, 5.0
+FLOOR_GB = 65.0   # disk floor (lead ruling 2026-12-07: M3 stops below 65 GB free; I-11: checked before every run)
 CORE = ["G", "C", "AC", "G", "C", "C", "G", "C", "G", "G", "T", "AG", "A"]    # 3' 13 bp of 515F-Y
 ERR = 10 ** (-(np.arange(256) - 33).clip(0, 60) / 10.0)
 
@@ -120,6 +121,9 @@ def main(argv=None):
         r1 = str(r.fastq_ftp).split(";")[0]
         if run in done or not r1 or r1 == "nan":
             continue
+        free = shutil.disk_usage(out).free / 1e9               # I-11: the floor is checked before every run
+        if free < FLOOR_GB:
+            raise SystemExit(f"stopping before run {run}: disk free {free:.0f} GB is below the {FLOOR_GB:.0f} GB floor")
         f = tmp / f"{run}_1.fastq.gz"
         subprocess.run(["curl", "-sS", "--fail", "--retry", "5", "--retry-delay", "20", "-A", UA, "-o", str(f),
                         f"ftp://{r1}"], check=True)
@@ -135,7 +139,7 @@ def main(argv=None):
             used = sum(p.stat().st_size for p in out.rglob("*") if p.is_file()) / 1e9
             free = shutil.disk_usage(out).free / 1e9
             print(f"{k}/{len(runs)} stored {used:.2f} GB, disk free {free:.0f} GB", flush=True)
-            if used > CAP_GB or free < 50:
+            if used > CAP_GB or free < FLOOR_GB:
                 raise SystemExit(f"stopping: stored {used:.2f} GB / free {free:.0f} GB (cap {CAP_GB} GB)")
     tmp.rmdir()
     parts = pd.concat([pd.read_parquet(p) for p in sorted(part_dir.glob("*.parquet"))], ignore_index=True)

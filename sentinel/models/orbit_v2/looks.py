@@ -156,6 +156,10 @@ DATA_PIN_SPECS = {
     # L-03: the pin lives inside the dev_v5m cache, so the artefact audit covers it
     "context_store_pin": ("RUNS:orbit/cache/dev_v5m/context_store_pin", ["chips.parquet", "pin.json"]),
     "m7_keys_list": ("RUNS:lite/counts_arch_v2", ["c2_teacher_scored_m2_test_lake_keys.csv"]),
+    # v1 re-review 2026-12-07 F-5: the lake-assignment cache and the HydroLAKES manifest that names it decide role,
+    # in-lake status and water body of every protected row this loader builds (same pins as the v1 look)
+    "lake_cache": ("RUNS:orbit/cache", ["lake_assign_v3_*.parquet"]),
+    "hydrolakes_manifest": ("MANIFESTS:", ["hydrolakes.json"]),
 }
 REQUIRED_PINS = tuple(DATA_PIN_SPECS)
 

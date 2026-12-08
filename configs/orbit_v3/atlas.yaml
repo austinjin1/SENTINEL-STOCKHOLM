@@ -1,0 +1,30 @@
+# SatWQ-Atlas (docs/preregistration/orbit_round3_amendment.md §2.3; ablations §8). Cap: 1 selectable configuration
+# (variant main) + 3 trained ablations (a_a, a_b, a_c; 1 seed unit each) + (A-d) at inference on main unit 0.
+# The architecture is fixed in sentinel/models/orbit_v3/atlas.py; the values below repeat the amendment's
+# constants and the loader (orbit_v3/atlas_train.resolve) refuses a file that differs from the code.
+ema_decay: 0.999            # §2.3 item 6 (§3.2 / R-17)
+amp: true                   # fp16 AMP
+p_view_drop: 0.3            # §2.3 item 2: per view, never both
+p_set_drop: 0.3             # §2.3 item 3: whole-set dropout
+h_slots: 32                 # 16 nearest + 16 by hash order
+n_sab: 2
+k: 5                        # §2.3 item 5
+targets: [chla, secchi, tss, turbidity]
+select_targets: [chla, secchi]
+units: [0, 1, 2]            # network seed = 100 x unit + init
+inits: [0, 1, 2]
+checkpoint_every: 5
+budget_minutes: 105         # one process < 2 h; a longer run continues from its checkpoint
+# The v1 recipe of amendment §2.1 (learning rate, batch, epochs, patience, dropout, augmentation, SSL initialisation):
+# the values stamped in §2.1, bound to the regenerated candidate (R-02). Atlas starts before A0 under P3-1 (lead
+# message 2026-12-08, "Atlas may start now"); A0 / A1 keep their own base blocks empty until the re-review passes (O7).
+# The loader enforces R-19 / R-02 with orbit_v2.arm.check_selection: the selection row must exist, be current and
+# agree on the fit scheme, and candidate_sha256 must equal the candidate on disk.
+base:
+  config_file: configs/orbit/satwq.yaml
+  config_sha256: 3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd
+  set: [ssl.enabled=true, ssl.mask_frac=0.3, ssl.max_pixels=2000000, pretrain.enabled=false,
+        pretrain.aug.p_rgbn=0, pretrain.aug.p_band_drop=0, finetune.aug.p_rgbn=0, finetune.aug.p_band_drop=0]
+  fit_scheme: base
+  selection_registry_row: cd8afa764afb
+  candidate_sha256: cc2d1376c8599c0a471ce4ffb319a0b4de1a1fb80a87198e697002b409bac903

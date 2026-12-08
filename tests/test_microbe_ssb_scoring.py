@@ -1,0 +1,225 @@
+# MIT License — Bryan Cheng, 2026
+# Part of SENTINEL v2
+"""End-to-end NEON scoring with the strongest-simple-baseline columns (round-3 deviations 02). SYNTHETIC data only.
+
+``scripts/eval/microbe_final.py:score`` is run on a sealed look in a sandbox, and through it
+``geo_look.score``. The real registry, runs root, data root and freeze directory are never touched.
+
+Each target is built for one case:
+- `log_sc` (P) and `ph` (G): beat every other reference, but lose to the strongest simple baseline → not eligible.
+  This fails if the baseline comparison is removed.
+- `log_doc` (P): a descriptive target of deviations 02 §4.2. It beats its references and a deliberately weak baseline
+  column, so it is eligible unless the descriptive list holds. This fails if the list is removed.
+- `do` (P) and `log_cl` (G): beat everything → eligible. The baseline record must exist and show a positive,
+  Holm-rejected difference, so this fails if the comparison is removed.
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from sentinel.core import paths
+from sentinel.data import microbe_geo as G
+from sentinel.models.microbe import geo_look as GEO
+from sentinel.models.microbe import testlook as TL
+from sentinel.models.microbe.design import TARGET_NAMES, TARGETS
+
+REPO = Path(__file__).resolve().parents[1]
+LOOK = "M3/test"
+REAL_LOOKS = paths.RUNS_ROOT / "microbe" / "test_looks"
+
+
+def _driver():
+    spec = importlib.util.spec_from_file_location("microbe_final_ssb", REPO / "scripts/eval/microbe_final.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(autouse=True)
+def no_escape():
+    assert not REAL_LOOKS.exists()
+    yield
+    assert not REAL_LOOKS.exists()
+
+
+def _ids(prefix, n_dom=16, per=10):
+    ids, dom, site = [], [], []
+    for d in range(n_dom):
+        for j in range(per):
+            ids.append(f"{prefix}{d:02d}{j:02d}")
+            dom.append(f"D{d:02d}")
+            site.append(f"D{d:02d}-S{j % 2}")
+    return ids, dom, site
+
+
+@pytest.fixture()
+def look(tmp_path, monkeypatch):
+    for attr, sub in (("RUNS_ROOT", "runs"), ("DATA_ROOT", "data"), ("PROCESSED", "data/processed")):
+        monkeypatch.setattr(paths, attr, tmp_path / sub)
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")
+    fdir = tmp_path / "prereg"
+    fdir.mkdir()
+    (fdir / "microbe_split.json").write_text("{}")
+    monkeypatch.setattr(TL, "FREEZE_DIR", fdir)
+    rng = np.random.default_rng(7)
+    to, dom_t, site_t = _ids("T")
+    rs, dom_r, site_r = _ids("R")
+    ids, dom, site = to + rs, dom_t + dom_r, site_t + site_r
+    Y = pd.DataFrame({t: rng.normal(size=len(ids)) for t in TARGET_NAMES}, index=ids)
+    S = pd.DataFrame({"sample_id": ids, "domain_id": dom, "site_id": site, "source_product": "DP1.20141.002",
+                      "collect_date": pd.Timestamp("2024-05-01")})
+    for t, (raw, how, _) in TARGETS.items():
+        S[raw] = (10 ** Y[t] if how == "log10" else Y[t]).to_numpy()
+    for n in ("microbe_wq", "microbe_wq_v1"):
+        (paths.PROCESSED / n).mkdir(parents=True)
+        (S if n == "microbe_wq" else S.iloc[:0]).to_parquet(paths.PROCESSED / n / "samples.parquet")
+    GY = pd.DataFrame({t: rng.normal(size=len(to)) for t in G.GEO_TARGETS}, index=to)
+    gdir = tmp_path / "geo"
+    gdir.mkdir()
+    GY.reset_index(names="sample_id").to_parquet(gdir / "protected_labels.parquet")
+    monkeypatch.setattr(G, "dataset_dir", lambda root=None: gdir)
+    monkeypatch.setattr(GEO, "tier0_choice", lambda track: {t: {"model": "gt0"} for t in G.GEO_TARGETS})
+    monkeypatch.setattr(GEO, "underpowered", lambda: {})
+
+    rec = {"created": "2026-12-08", "status": "FROZEN", "authorised_by": "lead (test)",
+           "split_sha256": TL.sha_file(fdir / "microbe_split.json"), "scoring_code_sha256": "abc",
+           "looks": {LOOK: {}}, "data_snapshots": {"d": {}}, "artifacts": {"a": "b"},
+           "model": {"name": "cand", "track": "lodo", "comparators": ["ref1"],
+                     "pass_refs": {t: ["ref1"] for t in TARGET_NAMES}},
+           "model_geo": {"name": "gcand", "track": "lodo",
+                         "pass_refs": {t: ["tier0_best", "gref"] for t in G.GEO_TARGETS}}}
+    (fdir / TL.FREEZE_NAME).write_text(json.dumps(rec))
+    fr = TL.load_freeze(fdir / TL.FREEZE_NAME, check_code=False)
+    TL.claim(LOOK, fr)
+    out = TL.pred_dir(LOOK)
+    out.mkdir(parents=True)
+
+    def noise(n):
+        return rng.normal(size=n)
+
+    GOOD_P = ("log_sc", "do", "log_doc", "log_turb")          # log_turb: seed 2 of the candidate loses (B4)
+    seeds_rec = {"P": {}, "ssb": {}}
+    for route, rid in (("timeout", to), ("reserve", rs)):
+        y = Y.loc[rid]
+        n = len(rid)
+        cand_s = {}
+        for sd in (0, 1, 2):
+            cand_s[sd] = pd.DataFrame({t: (y[t].to_numpy() + 0.3 * noise(n)
+                                           if t in GOOD_P and not (t == "log_turb" and sd == 2) else
+                                           (noise(n) if t in GOOD_P else 0.0 * noise(n) + y["log_tp"].to_numpy() * 0))
+                                       for t in TARGET_NAMES}, index=rid)
+        ref = pd.DataFrame({t: (noise(n) if t in GOOD_P else 0.0) for t in TARGET_NAMES}, index=rid)
+        ssb = pd.DataFrame({"log_sc": y["log_sc"].to_numpy() + 0.05 * noise(n),    # better than the candidate
+                            "do": noise(n),                                          # weaker than the candidate
+                            "log_doc": noise(n),                                     # weak; descriptive by dev02
+                            "log_turb": noise(n)}, index=rid)                        # weak; B4 decides
+        sum(cand_s.values()).div(3).to_parquet(out / f"{route}__cand.parquet")
+        for sd, f in cand_s.items():
+            f.to_parquet(out / f"{route}__cand__seed{sd}.parquet")
+        ref.to_parquet(out / f"{route}__ref1.parquet")
+        ref.to_parquet(out / f"{route}__ref1__seed0.parquet")                      # deterministic comparator
+        ssb.to_parquet(out / f"{route}__ssb.parquet")
+        for sd in (0, 1, 2):
+            ssb.to_parquet(out / f"{route}__ssb__seed{sd}.parquet")
+        seeds_rec["P"][route] = {"cand": [0, 1, 2], "ref1": [0]}
+        seeds_rec["ssb"][route] = {t: [0, 1, 2] for t in ssb.columns}
+    (out / "seeds.json").write_text(json.dumps(seeds_rec))
+    gy = GY.loc[to]
+    ng = len(to)
+    GOOD_G = ("ph", "log_cl", "log_so4")                                             # log_so4: seed 1 loses (B4)
+    gc_s = {sd: pd.DataFrame({t: (gy[t].to_numpy() + 0.3 * noise(ng)
+                                  if t in GOOD_G and not (t == "log_so4" and sd == 1) else noise(ng))
+                              for t in G.GEO_TARGETS}, index=to) for sd in (0, 1, 2)}
+    gmean = sum(gc_s.values()).div(3)
+    gmean.to_parquet(out / f"{GEO.PREFIX}gcand.parquet")
+    for sd, f in gc_s.items():
+        f.to_parquet(out / f"{GEO.PREFIX}gcand__seed{sd}.parquet")
+    for nm in ("gt0", "gref"):
+        f = pd.DataFrame({t: (noise(ng) if t in GOOD_G else gmean[t]) for t in G.GEO_TARGETS}, index=to)
+        f.to_parquet(out / f"{GEO.PREFIX}{nm}.parquet")
+        f.to_parquet(out / f"{GEO.PREFIX}{nm}__seed0.parquet")
+    gssb = pd.DataFrame({"ph": gy["ph"].to_numpy() + 0.05 * noise(ng), "log_cl": noise(ng), "log_so4": noise(ng)},
+                        index=to)
+    gssb.to_parquet(out / f"{GEO.PREFIX}ssb.parquet")
+    gssb.to_parquet(out / f"{GEO.PREFIX}ssb__seed0.parquet")
+    (out / GEO.IDS).write_text(json.dumps({"timeout": list(to), "models": ["gcand", "gt0", "gref"], "track": "lodo",
+                                           "seeds": {"gcand": [0, 1, 2], "gt0": [0], "gref": [0]},
+                                           "ssb_seeds": {t: [0] for t in gssb.columns}}))
+    (out / "test_ids.json").write_text(json.dumps({"timeout": to, "reserve": rs}))
+    TL.seal_predictions(LOOK)
+    return fr
+
+
+def _rows():
+    return [json.loads(x) for x in paths.REGISTRY_PATH.read_text().splitlines() if x.strip()]
+
+
+def test_label_eligibility_needs_the_baseline_win_and_excludes_the_descriptive_targets(look):
+    summary = _driver().score(look, LOOK)
+    rows = _rows()
+    hm3 = {(r["split"].rsplit("/", 1)[1], r["target"]): r["extra"] for r in rows
+           if r["metric"] == "r2" and r["split"] in ("M3/test/timeout", "M3/test/reserve")}
+    for route in ("timeout", "reserve"):
+        a = hm3[(route, "log_sc")]                    # beats its reference, loses to its strongest baseline
+        assert a["passes_all_refs"] is True and a["label_eligible"] is False
+        assert a["vs_strongest_simple_baseline"]["diff"] < 0 and a["vs_strongest_simple_baseline"]["holm_both"] is False
+        b = hm3[(route, "log_doc")]                   # descriptive (deviations 02 §4.2), whatever its baseline
+        assert b["passes_all_refs"] is True and b["label_eligible"] is False
+        assert b["vs_strongest_simple_baseline"]["status"].startswith("descriptive")
+        c = hm3[(route, "do")]                        # beats everything
+        assert c["passes_all_refs"] is True and c["label_eligible"] is True
+        assert c["vs_strongest_simple_baseline"]["holm_both"] is True and c["vs_strongest_simple_baseline"]["diff"] > 0
+        e = hm3[(route, "log_turb")]                  # beats everything in the seed mean; seed 2 loses (B4)
+        assert e["passes_all_refs"] is True and e["vs_strongest_simple_baseline"]["holm_both"] is True
+        assert e["b4_seeds"]["pass"] is False and e["label_eligible"] is False
+        assert c["b4_seeds"]["pass"] is True and c["b4_seeds"]["candidate_seeds"] == 3
+    elig = [r for r in rows if r["metric"] == "hm3_label_eligible"][0]
+    assert elig["extra"]["eligible"] == ["reserve|do", "timeout|do"] and summary["label_eligible"] == elig["extra"]["eligible"]
+    geo = {r["target"]: r["extra"] for r in rows if r["metric"] == "r2" and r["split"] == "M3/test/geo"}
+    assert geo["ph"]["passes_all_refs"] is True and geo["ph"]["label_eligible"] is False
+    assert geo["ph"]["vs_strongest_simple_baseline"]["holm_both"] is False
+    assert geo["log_cl"]["passes_all_refs"] is True and geo["log_cl"]["label_eligible"] is True
+    assert geo["log_so4"]["passes_all_refs"] is True and geo["log_so4"]["b4_seeds"]["pass"] is False
+    assert geo["log_so4"]["label_eligible"] is False
+    gsum = [r for r in rows if r["metric"] == "hgeo_targets_passing"][0]
+    assert gsum["extra"]["label_eligible"] == ["log_cl"]
+
+
+@pytest.mark.parametrize("mutation", ["no_descriptive_list", "no_baseline_comparison", "no_seed_rule"])
+def test_the_assertions_bite_when_a_rule_is_removed(look, monkeypatch, mutation):
+    """Mutation check of the test above: with the descriptive list emptied, `log_doc` becomes eligible; with the
+    baseline comparison neutralised (every baseline 'beaten'), `log_sc` and `ph` become eligible."""
+    from sentinel.models.microbe import prefit_extra as PX
+
+    from sentinel.models.microbe import seed_rule as SR
+
+    if mutation == "no_descriptive_list":
+        monkeypatch.setattr(PX, "DESCRIPTIVE", ())
+    elif mutation == "no_seed_rule":
+        real_b4 = SR.b4_check
+        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000: {
+            k: {**v, "pass": True} for k, v in real_b4(hyps, n_boot).items()})
+    else:                     # the baseline comparison removed everywhere: the seed-mean test and its B4 seed pairs
+        real = PX.ssb_compare
+        monkeypatch.setattr(PX, "ssb_compare", lambda recs, n_boot=2000: {
+            k: {**v, "holm_both": True} for k, v in real(recs, n_boot).items()})
+        real_b4 = SR.b4_check
+        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000: real_b4(
+            {k: (*h[:4], {r: v for r, v in h[4].items() if r != "strongest_simple_baseline"}) for k, h in hyps.items()},
+            n_boot))
+    _driver().score(look, LOOK)
+    rows = _rows()
+    hm3 = {(r["split"].rsplit("/", 1)[1], r["target"]): r["extra"] for r in rows
+           if r["metric"] == "r2" and r["split"] in ("M3/test/timeout", "M3/test/reserve")}
+    geo = {r["target"]: r["extra"] for r in rows if r["metric"] == "r2" and r["split"] == "M3/test/geo"}
+    if mutation == "no_descriptive_list":
+        assert hm3[("timeout", "log_doc")]["label_eligible"] is True
+    elif mutation == "no_seed_rule":
+        assert hm3[("timeout", "log_turb")]["label_eligible"] is True and geo["log_so4"]["label_eligible"] is True
+    else:
+        assert hm3[("timeout", "log_sc")]["label_eligible"] is True and geo["ph"]["label_eligible"] is True

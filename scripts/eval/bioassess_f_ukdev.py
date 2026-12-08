@@ -22,6 +22,18 @@ GPU stages are started through the lock helper:
         python -B scripts/eval/bioassess_f_ukdev.py ma --areas ... --chunk-epochs N
 
 Exit codes: 0 done; 3 time limit reached (run again).
+
+**Round 3** (amendment §3, stamp row d4b69570d340; rulings part 3, P3-1):
+* `refs` and `table` run only under a registered code-pin entry, named by ``--codepin-sha``
+  (``ftrack.assert_codepin``).
+* They write and read ``pred_r3/``. The November predictions in ``pred/`` stay as the pinned record.
+* `refs` fits non-TabPFN comparators only. Before each fit it asserts the parity row count of amendment §3.2 and
+  stops on any mismatch. The count, the column blocks and the label id go into each unit file.
+* Every registry row carries ``extra.pre_review = true`` and the code-pin sha256.
+* `ma` fits #7 `ma_zs` and #10 `ma_zs_inv` only (lead ruling of 2026-12-08; addendum_06). It prints no inner-
+  validation number, writes to ``pred_r3/`` and is never scored.
+* ``--candidates`` stays closed (stamp ruling B2: no candidate validation number before the TabPFN-2.5 / 3.5
+  comparators can run).
 """
 from __future__ import annotations
 
@@ -36,6 +48,7 @@ import pandas as pd
 
 from sentinel.core.registry import log_result
 from sentinel.core.runlog import TrainingRun
+from sentinel.models.bioassess import bioset_ma as MA
 from sentinel.models.bioassess import fdata as FD
 from sentinel.models.bioassess import fdev as FV
 from sentinel.models.bioassess import ftrack as F
@@ -60,8 +73,16 @@ def load_dev() -> FV.UKDev:
     return FV.UKDev(D, role)
 
 
-def pred_file(model: str, area: str, seed: int = 0) -> Path:
-    d = OUT / "pred" / model / f"seed{seed}"
+PRED_R3 = OUT / "pred_r3"
+CLOSED_R3 = ("ma_", "ens_", "tabpfn", "b2_tabpfn", "memlm")    # B2 / P3-1: not fitted here in round 3; MEMLM: French
+NOT_TABLED_R3 = ("ma_", "ens_", "tabpfn__", "b2_tabpfn")        # B2: no candidate number. TabPFN-2.5 / 3.5
+# (tabpfn25__*, tabpfn35__*, fitted by bioassess_r3_tabpfn_next.py) are comparators and are tabled.
+EXPERIMENT_R3 = "bioassess_f/ukdev_r3"
+UK_MA_RECIPES = ("ma_zs", "ma_zs_inv")                         # #7 and its signature switch #10 (F-Z)
+
+
+def pred_file(model: str, area: str, seed: int = 0, root: Path | None = None) -> Path:
+    d = (root or OUT / "pred") / model / f"seed{seed}"
     d.mkdir(parents=True, exist_ok=True)
     return d / (area.replace("/", "_").replace(" ", "_") + ".parquet")
 
@@ -87,24 +108,37 @@ def stage_design(a) -> int:
     return 0
 
 
+def round3_guard(a) -> str:
+    F.assert_stamped()
+    F.assert_round3_stamped()
+    if not a.codepin_sha:
+        raise SystemExit("round 3: --codepin-sha is required (rulings part 3, P3-1)")
+    F.assert_codepin(a.codepin_sha)
+    return a.codepin_sha
+
+
 def stage_refs(a) -> int:
     import os
 
-    F.assert_stamped()
+    sha = round3_guard(a)
     dev = load_dev()
     TB = FV.TaxonBlocks(dev.D)
     areas = a.areas.split(",") if a.areas else dev.areas
     models = a.models.split(",")
+    closed = [m for m in models if m.startswith(CLOSED_R3)]
+    if closed:
+        raise SystemExit(f"round 3: {closed} are not fitted by this stage (B2 / P3-1; MEMLM is French-only)")
     deadline = time.monotonic() + 60.0 * a.max_minutes
-    device = "cpu" if a.cpu else "cuda"
+    device = "cpu"
     for model in models:
         done_units, t_model = 0, time.time()
         cfg = {"model": model, "seed": a.seed, "spec": repr(FV.ML_SPECS.get(model)), "targets": PRIMARY,
-               "rf_max_rows": FV.RF_MAX_ROWS, "tabpfn_max_rows": FV.TABPFN_MAX_ROWS, "threads": a.threads}
-        with TrainingRun("bioassess", f"bioassess_f/ukdev/{model}", config=cfg, data=DATA, plan_ref=PLAN,
-                         iteration="dev", artifacts_dir=str(OUT / "pred" / model)) as run:
+               "rf_max_samples": FV.RF_MAX_SAMPLES, "tabpfn_max_rows": FV.TABPFN_MAX_ROWS, "threads": a.threads,
+               **F.pre_review_extra(sha)}
+        with TrainingRun("bioassess", f"{EXPERIMENT_R3}/{model}", config=cfg, data=DATA, plan_ref=PLAN,
+                         iteration="dev", artifacts_dir=str(PRED_R3 / model)) as run:
             for g in areas:
-                f = pred_file(model, g, a.seed)
+                f = pred_file(model, g, a.seed, PRED_R3)
                 if f.exists():
                     continue
                 if time.monotonic() > deadline:
@@ -113,18 +147,43 @@ def stage_refs(a) -> int:
                     return 3
                 tr, te = dev.training_ids(g), dev.test_ids(g)
                 dev.assert_fit_ids(tr, g)                      # -> ftrack.assert_fit_ids( ... ) and the fold pool
+                import resource
+
+                ru0 = resource.getrusage(resource.RUSAGE_SELF)
                 t0, out, info = time.time(), pd.DataFrame(index=te), {}
                 for t in PRIMARY:
                     inf = {}
                     out[t] = FV.fit_predict(model, t, dev, TB, tr, te, seed=a.seed, n_jobs=a.threads, device=device,
-                                            info=inf)
+                                            info=inf, inner_groups="region")
+                    par = inf.get("parity") or {}
+                    want = FV.expected_fit_rows(model, dev.D, tr, t)       # parity log, amendment §3.2
+                    par["n_rows_of_7"] = int(np.isfinite(dev.D.Y.loc[tr, t].to_numpy(float)).sum())
+                    inv = tr[dev.D.samples.loc[tr, "has_inv"].to_numpy(bool)]
+                    par["n_inv_rows_of_7"] = int(np.isfinite(dev.D.Y.loc[inv, t].to_numpy(float)).sum())
+                    par["n_pool_of_7"] = int(len(MA.usable_ids(dev.D.samples, tr, FD.MODALITIES)))
+                    par["label_id"] = f"{t} | UK design labels of design.pkl (fdata Y_COLUMNS)"
+                    if par.get("label") != t:
+                        raise AssertionError(f"parity: {model} / {g}: label {par.get('label')} is not {t}")
+                    if par.get("n_fit_rows", 0) != want:             # 0: no labelled row, nothing fitted
+                        raise AssertionError(f"parity: {model} / {g} / {t} trained on {par.get('n_fit_rows')} rows, "
+                                             f"the rule allows {want}; stopping (amendment §3.2)")
+                    if want:                                         # against the candidate's pool (review F6, R1)
+                        FV.parity_against_pool(model, par, par["n_rows_of_7"], par["n_inv_rows_of_7"],
+                                               n_pool_of_7=par["n_pool_of_7"])
+                    inf["parity"] = par
                     info[t] = inf
                 out.to_parquet(f)
+                ru1 = resource.getrusage(resource.RUSAGE_SELF)
+                cpu = (ru1.ru_utime - ru0.ru_utime) + (ru1.ru_stime - ru0.ru_stime)
                 f.with_suffix(".json").write_text(json.dumps({"model": model, "area": g, "seed": a.seed,
                                                               "n_train_pool": int(len(tr)), "n_test": int(len(te)),
-                                                              "seconds": time.time() - t0, "info": info,
-                                                              "device": device if "tabpfn" in model else "cpu",
-                                                              "gpu": os.environ.get("CUDA_VISIBLE_DEVICES")}))
+                                                              "seconds": time.time() - t0, "cpu_seconds": cpu,
+                                                              "threads": a.threads,
+                                                              "six_thread_job_hours": cpu / 6.0 / 3600.0,
+                                                              "info": info,
+                                                              "device": "cpu", **F.pre_review_extra(sha),
+                                                              "gpu": os.environ.get("CUDA_VISIBLE_DEVICES")},
+                                                             default=str))
                 done_units += 1
                 log(f"{model} / {g}: {len(te)} rows, {time.time() - t0:.0f}s")
             run.metric("units_fitted", done_units)
@@ -140,7 +199,14 @@ def stage_ma(a) -> int:
 
     from sentinel.models.bioassess import bioset_ma as MA
 
-    F.assert_stamped()
+    # Round 3 (lead ruling of 2026-12-08, addendum_06): BioSet-MA development FITS may run, pre-review. Stamp ruling B2
+    # still forbids any candidate validation number before the TabPFN-2.5 / 3.5 comparators can run, so:
+    # * inner-validation losses are never printed or logged (the fit's own history stays inside the checkpoint);
+    # * predictions go to pred_r3/ and are never scored ('table' keeps ma_* and ens_* out);
+    # * the UK design serves the F-Z configurations only: #7 ma_zs and its signature switch #10 ma_zs_inv.
+    sha = round3_guard(a)
+    if a.recipe not in UK_MA_RECIPES:
+        raise SystemExit(f"round 3, UK design: --recipe is one of {UK_MA_RECIPES}")
     torch.set_num_threads(a.threads)
     device = "cuda" if torch.cuda.is_available() and not a.cpu else "cpu"
     dev = load_dev()
@@ -149,9 +215,9 @@ def stage_ma(a) -> int:
     k_of = {g: k for k, g in enumerate(dev.areas)}
     cols = list(FD.Y_COLUMNS)
     deadline = time.monotonic() + 60.0 * a.max_minutes
-    name = "ma_zs"
+    name = a.recipe
     for g in areas:
-        f = pred_file(name, g, a.seed)
+        f = pred_file(name, g, a.seed, PRED_R3)
         if f.exists() and not a.time_only:
             continue
         if time.monotonic() > deadline:
@@ -162,9 +228,10 @@ def stage_ma(a) -> int:
         tag = FV.fold_tag(g)
         rc = {"recipe": name, "cfg": cfg, "area": g, "seed": a.seed, "device": device,
               "chunk_epochs": a.chunk_epochs, "time_only": a.time_only}
-        exp = f"bioassess_f/ukdev/{name}" + ("_timing" if a.time_only else "")
+        rc.update(F.pre_review_extra(sha))
+        exp = f"{EXPERIMENT_R3}/{name}" + ("_timing" if a.time_only else "")
         with TrainingRun("bioassess", exp, config=rc, data=DATA, plan_ref=PLAN, iteration="dev",
-                         artifacts_dir=str(OUT / "ckpt" / name)) as run:
+                         artifacts_dir=str(OUT / "ckpt_r3" / name)) as run:
             t0 = time.time()
             pool = MA.usable_ids(S, dev.training_ids(g), cfg["modalities"])
             dev.assert_fit_ids(pool, g)                       # -> ftrack.assert_fit_ids( ... ) and the fold pool
@@ -179,8 +246,8 @@ def stage_ma(a) -> int:
                         D.Y.loc[val_ids, cols].to_numpy(float))
             # timing run: no inner-validation number is printed (§9.1: chunk length before any validation number)
             fit_kw = {"columns": cols, "primary": FD.PRIMARY["F-Z"], "seed": a.seed, "device": device,
-                      "log": None if a.time_only else log}
-            ck_dir = OUT / "ckpt" / name / f"seed{a.seed}"
+                      "log": None}                            # B2: no inner-validation number is printed
+            ck_dir = OUT / "ckpt_r3" / name / f"seed{a.seed}"
             ck_dir.mkdir(parents=True, exist_ok=True)
             stem = g.replace("/", "_").replace(" ", "_")
             resume = ck_dir / f"{stem}.resume.pt"
@@ -193,10 +260,11 @@ def stage_ma(a) -> int:
                 state = MA.load_fit_state(resume, S, FV.TRACK, tag, FV.GUARD_DESIGN) if resume.exists() else None
                 if state is not None:
                     log(f"{g}: resumed at epoch {state['epoch']} (resume point {len(state['chunks'])})")
-                    log_result(workstream="bioassess", experiment=f"bioassess_f/ukdev/{name}/resume", model=name,
+                    log_result(workstream="bioassess", experiment=f"{EXPERIMENT_R3}/{name}/resume", model=name,
                                metric="resume_epoch", value=float(state["epoch"]), split=SPLIT, target=g,
-                               notes="resume point of a chunked fit (lead ruling (o))",
-                               extra={"area": g, "seed": a.seed, "chunks": state["chunks"]})
+                               notes="resume point of a chunked fit (lead ruling (o)); round 3, pre-review",
+                               extra={"area": g, "seed": a.seed, "chunks": state["chunks"],
+                                      **F.pre_review_extra(sha)})
                 fitted = None
                 while fitted is None:
                     fitted, state = MA.fit_ma_chunk(*fit_args, state=state, chunk_epochs=a.chunk_epochs, **fit_kw)
@@ -210,18 +278,28 @@ def stage_ma(a) -> int:
             n_ep = len(fitted.history)
             vram = torch.cuda.max_memory_allocated() / 2 ** 20 if device == "cuda" else 0.0
             ep_s = t_fit / max(n_ep, 1)
-            log(f"{g}: {n_ep} epochs, {ep_s:.1f} s/epoch, best epoch {fitted.best_epoch}, peak VRAM {vram:.0f} MB")
-            for k, v in (("fit_rows", len(fit_ids)), ("inner_val_rows", len(val_ids)), ("epochs", n_ep),
-                         ("epoch_seconds", ep_s), ("featurize_seconds", t_feat), ("peak_vram_train_mb", vram),
-                         ("n_params", fitted.n_params)):
+            # The epoch count, the per-epoch time and the chunk record reveal the early-stopping epoch (lead, re-check
+            # info item), so a fit logs only its rounded GPU time. The timing run (no early stopping) still logs its
+            # per-epoch time, which sets the chunk length.
+            if a.time_only:
+                log(f"{g}: {n_ep} epochs, {ep_s:.1f} s/epoch, peak VRAM {vram:.0f} MB")
+            else:
+                log(f"{g}: fit done, about {round(t_fit / 900.0) * 0.25:.2f} GPU-h, peak VRAM {vram:.0f} MB")
+            for k, v in (("fit_rows", len(fit_ids)), ("inner_val_rows", len(val_ids)),
+                         ("featurize_seconds", t_feat), ("peak_vram_train_mb", vram), ("n_params", fitted.n_params)):
                 run.metric(k, v)
+            if a.time_only:
+                run.metric("epoch_seconds", ep_s)
             if a.time_only:
                 run.note("timing run on UK rows: sets the chunk length; no pseudo-test prediction is made")
                 log_result(workstream="bioassess", experiment=exp, model=name, metric="epoch_seconds", value=ep_s,
                            split="ukdev training rows (timing only)", n=len(fit_ids), target=g, config=rc,
                            notes="timing run that fixes the chunk schedule (protocol §9.1); no validation number",
                            extra={"peak_vram_train_mb": vram, "featurize_seconds": t_feat, "device": device,
-                                  "gpu": os.environ.get("CUDA_VISIBLE_DEVICES")})
+                                  "gpu": os.environ.get("CUDA_VISIBLE_DEVICES"),
+                                  "chunk_epochs_rule": "floor(5400 s / epoch_seconds), capped at max_epochs",
+                                  "chunk_epochs": int(min(int(cfg["max_epochs"]), max(1, 5400 // max(ep_s, 1e-9)))),
+                                  **F.pre_review_extra(sha)})
                 continue
             MA.save_checkpoint(ck_dir / f"{stem}.pt", fitted, feat, pool, track=FV.TRACK, g=tag,
                                design=FV.GUARD_DESIGN)
@@ -235,13 +313,13 @@ def stage_ma(a) -> int:
                 out = pd.DataFrame(loc, index=te, columns=cols)
                 for j, c in enumerate(cols):
                     out["scale__" + c] = sc[:, j]
-                out.to_parquet(pred_file(nm, g, a.seed))
+                out.to_parquet(pred_file(nm, g, a.seed, PRED_R3))
             f.with_suffix(".json").write_text(json.dumps({
                 "model": name, "area": g, "seed": a.seed, "n_pool": int(len(pool)), "n_fit": int(len(fit_ids)),
                 "n_inner_val": int(len(val_ids)), "n_test": int(len(te)), "n_context": int(len(ctx)),
-                "epochs": n_ep, "best_epoch": int(fitted.best_epoch), "epoch_seconds": ep_s, "fit_seconds": t_fit,
-                "chunks": fitted.info.get("chunks"), "peak_vram_train_mb": vram, "device": device,
-                "gpu": os.environ.get("CUDA_VISIBLE_DEVICES")}))
+                "gpu_hours_rounded_quarter": round(t_fit / 900.0) * 0.25, "peak_vram_train_mb": vram,
+                "device": device, "gpu": os.environ.get("CUDA_VISIBLE_DEVICES"), "scored": False,
+                **F.pre_review_extra(sha)}))
             if resume.exists():
                 resume.unlink()
                 Path(str(resume) + F.SIDECAR_SUFFIX).unlink(missing_ok=True)
@@ -260,44 +338,53 @@ def _stored(model: str, areas, seed: int = 0):
 def stage_table(a) -> int:
     from sentinel.models.bioassess import evaluate as EV
 
+    sha = round3_guard(a)
+    if a.candidates:
+        raise SystemExit("round 3: --candidates is closed (stamp ruling B2)")
     dev = load_dev()
     S, Y = dev.D.samples, dev.D.Y
     areas = dev.areas
     te = pd.Index(np.concatenate([dev.test_ids(g).to_numpy(object) for g in areas]))
     region = S.loc[te, "region"].astype(str).to_numpy()
     fill = {g: {t: float(np.nanmean(Y.loc[dev.training_ids(g), t].to_numpy(float))) for t in PRIMARY} for g in areas}
-    names = sorted(p.name for p in (OUT / "pred").iterdir() if p.is_dir())
+    names = sorted(p.name for p in PRED_R3.iterdir() if p.is_dir()) if PRED_R3.is_dir() else []
     preds = {}
     for m in names:
-        df = _stored(m, areas, a.seed)
-        if df is not None:
-            preds[m] = df.reindex(te)[PRIMARY]
-    for ens, members in {**FV.ENSEMBLES, "ens_zs": ("ma_zs",) + FV.MEMBERS_B2,
-                         "ens_zs_noregion": ("ma_zs_noregion",) + FV.MEMBERS_B2}.items():
-        if all(m in preds for m in members):
-            preds[ens] = sum(preds[m] for m in members) / len(members)
-    cand = {"ma_zs", "ens_zs", "ma_zs_noregion", "ens_zs_noregion"}
-    missing_refs = [m for m in FV.UK_REFERENCES if m not in preds]
-    if not a.candidates or missing_refs:                      # gate G5: references first; §9.5: score after G4
-        if a.candidates:
-            log(f"gate G5: candidates not scored; references without stored predictions: {missing_refs}")
-        preds = {m: P for m, P in preds.items() if m not in cand}
-    rows = []
+        if m.startswith(NOT_TABLED_R3):                       # never scored here in round 3 (B2)
+            continue
+        fs = [pred_file(m, g, a.seed, PRED_R3) for g in areas]
+        if all(f.exists() for f in fs):
+            preds[m] = pd.concat([pd.read_parquet(f) for f in fs]).reindex(te)[PRIMARY]
+
+    def score(P, t):
+        y = Y.loc[te, t].to_numpy(float)
+        p = P[t].to_numpy(float)
+        miss = ~np.isfinite(p) & np.isfinite(y)
+        p = np.where(np.isfinite(p), p, np.array([fill[g][t] for g in region]))
+        sm = EV.summary(y, p, region)
+        sm.pop("r2_by_region", None)
+        return {"n_missing_filled": int(miss.sum()), **sm}
+
+    rows, dev_scores = [], {}
     for m, P in sorted(preds.items()):
         for t in PRIMARY:
-            y = Y.loc[te, t].to_numpy(float)
-            p = P[t].to_numpy(float)
-            miss = ~np.isfinite(p) & np.isfinite(y)
-            p = np.where(np.isfinite(p), p, np.array([fill[g][t] for g in region]))
-            sm = EV.summary(y, p, region)
-            sm.pop("r2_by_region", None)
-            rows.append({"model": m, "target": t, "candidate": m in cand, "n_missing_filled": int(miss.sum()), **sm})
+            r = {"model": m, "target": t, "candidate": False, **score(P, t)}
+            rows.append(r)
+            dev_scores.setdefault(m, {})[t] = (r["r2"] + r["r2_anomaly"]) / 2
+    chosen = {}
+    if all(m in preds for m in FV.MEMBERS_B2):                # matched controls of #8 (amendment §3.4, B1)
+        ctrl, chosen = FV.rule_controls(FV.MEMBERS_B2, preds, dev_scores, eligible=list(preds))
+        for k, P in (("fzr_noset", ctrl["noset"]), ("fzr_swap", ctrl["swap"])):
+            for t in PRIMARY:
+                rows.append({"model": k, "target": t, "candidate": False, **score(P, t),
+                             **({"swap_partner": chosen[t]} if k == "fzr_swap" else {})})
+        log("fzr_swap partners (UK design selection score, development aid): " + json.dumps(chosen))
     T = pd.DataFrame(rows)
     if T.empty:
         log("no complete model stored yet")
         return 0
     T["selection_component"] = (T["r2"] + T["r2_anomaly"]) / 2
-    T.to_csv(OUT / "ukdev_table.csv", index=False)
+    T.to_csv(OUT / "ukdev_table_r3.csv", index=False)
     piv = T.pivot(index="model", columns="target", values="selection_component")[PRIMARY]
     piv["mean"] = piv.mean(axis=1)
     log("mean over targets of (pooled R2 + r2_anomaly) / 2, seed 0:\n" + piv.round(4).to_string())
@@ -305,13 +392,16 @@ def stage_table(a) -> int:
         for r in rows:
             for metric in ("r2", "r2_anomaly"):
                 if np.isfinite(r[metric]):
-                    log_result(workstream="bioassess", experiment=f"bioassess_f/ukdev/{r['model']}", model=r["model"],
+                    log_result(workstream="bioassess", experiment=f"{EXPERIMENT_R3}/{r['model']}", model=r["model"],
                                metric=metric, value=float(r[metric]), split=SPLIT, n=int(r["n"]), target=r["target"],
-                               is_baseline=not r["candidate"], config={"model": r["model"], "seed": a.seed},
+                               is_baseline=True, config={"model": r["model"], "seed": a.seed},
                                data_manifests=DATA,
-                               notes="UK development design, seed 0; point estimate on the pooled pseudo-test rows",
+                               notes="Round 3, UK development design, seed 0; comparators only (B2); point estimate "
+                                     "on the pooled pseudo-test rows. PRE-REVIEW (P3-1).",
                                extra={"n_missing_filled": r["n_missing_filled"], "rmse": r["rmse"],
-                                      "spearman": r["spearman"], "r2_region_median": r["r2_region_median"]})
+                                      "spearman": r["spearman"], "r2_region_median": r["r2_region_median"],
+                                      **({"swap_partner": r["swap_partner"]} if r.get("swap_partner") else {}),
+                                      **F.pre_review_extra(sha)})
         log(f"registry: {2 * len(rows)} rows")
     return 0
 
@@ -328,6 +418,8 @@ if __name__ == "__main__":
     ap.add_argument("--chunk-epochs", type=int, default=None)
     ap.add_argument("--time-only", type=int, default=0, help="timing run of E epochs on the first area given")
     ap.add_argument("--log-registry", action="store_true")
+    ap.add_argument("--codepin-sha", default="", help="sha256 of the registered code-pin entry (round 3, P3-1)")
+    ap.add_argument("--recipe", default="ma_zs", help="ma stage: ma_zs (#7) or ma_zs_inv (#10)")
     ap.add_argument("--candidates", action="store_true",
                     help="also score #7 / #8 (only when every UK reference is stored; after the lead's G4 stamp)")
     args = ap.parse_args()

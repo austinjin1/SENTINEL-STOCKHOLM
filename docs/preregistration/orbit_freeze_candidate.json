@@ -1,5 +1,5 @@
 {
- "created": "2026-11-14T03:37:17",
+ "created": "2026-12-08T00:08:11",
  "status": "CANDIDATE",
  "split_sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
  "data_version": "dev_v5",
@@ -156,6 +156,188 @@
   "events_orbit_track_u": "c60b6e03ce9ae5c896035561c0680bbfea6a28532799df944c21fefff79465d1",
   "conformal_orbit_track_u": "de6ab9490eab858b71db80cc6bbbf5680ff4783c473848f1dde246898bb5d631"
  },
+ "environment": {
+  "python": "3.11.17",
+  "distributions": {
+   "PyYAML": {
+    "version": "6.0.3",
+    "record_sha256": "c6767b180f59be8feab615e58837508a1e923ff856582989688248d0f4a5951f",
+    "modules": [
+     "yaml"
+    ]
+   },
+   "charset-normalizer": {
+    "version": "3.5.2",
+    "record_sha256": "d26fb32cf5f68db3273290beccae6bd6e840ee4d52de96975a0232cc6dcfbb64",
+    "modules": [
+     "charset_normalizer"
+    ]
+   },
+   "cloudpickle": {
+    "version": "3.1.2",
+    "record_sha256": "99673ca23b64c3e102bad5e8f4361520424120f4c5316347c6c299795b2ad3fd",
+    "modules": [
+     "cloudpickle"
+    ]
+   },
+   "dill": {
+    "version": "0.4.1",
+    "record_sha256": "6d5a23146477f99cc1c582ff13ca0e8bb47a96c62103712bd3f725dc4bf4532c",
+    "modules": [
+     "dill"
+    ]
+   },
+   "geopandas": {
+    "version": "1.2.0",
+    "record_sha256": "aab0ddc3e2547dd345a1337dd35aa782bc5420f8aab74a333c40016b8416f8e7",
+    "modules": [
+     "geopandas"
+    ]
+   },
+   "h5py": {
+    "version": "3.12.1",
+    "record_sha256": "6dc4811ab2d6e13b3803737021c5aec9c083a0ae699880768ce2f1a5a3ea1c6c",
+    "modules": [
+     "h5py"
+    ]
+   },
+   "joblib": {
+    "version": "1.6.0",
+    "record_sha256": "a77b6d0136afb30f8c62758f2c1177a5d1a63f50e1dfeeb83bc6ffa638f54392",
+    "modules": [
+     "joblib"
+    ]
+   },
+   "lightgbm": {
+    "version": "4.7.0",
+    "record_sha256": "8047b617cb9686082770554197adf838085b553c217f6833d3d923a59db60e7e",
+    "modules": [
+     "lightgbm"
+    ]
+   },
+   "narwhals": {
+    "version": "2.27.1",
+    "record_sha256": "22a17cc07eec117ef4a42517724d16754c9ddd1e2c2b80691e5cae52ca29dbe5",
+    "modules": [
+     "narwhals"
+    ]
+   },
+   "numpy": {
+    "version": "2.2.6",
+    "record_sha256": "189939e8862500fb2a8e72d18459ff6d9b76e9bd2e0619dac03e404eab9b29c3",
+    "modules": [
+     "numpy"
+    ]
+   },
+   "nvidia-ml-py": {
+    "version": "13.615.71",
+    "record_sha256": "ff4fae4647199a0f75343580977db94c7c21e48743370841bfbb3a1c2268ad61",
+    "modules": [
+     "pynvml"
+    ]
+   },
+   "pandas": {
+    "version": "2.3.3",
+    "record_sha256": "b2da65c4a85de0b65f55f6d4f232d5fdde9cb1a6b87ab8d6dbddff322f03cd6c",
+    "modules": [
+     "pandas"
+    ]
+   },
+   "psutil": {
+    "version": "7.2.2",
+    "record_sha256": "cdc0fdcbe823c0533785085d41a002e8d67d4ea338515edb4d063e74062e8d07",
+    "modules": [
+     "psutil"
+    ]
+   },
+   "pyarrow": {
+    "version": "26.0.0",
+    "record_sha256": "5ca5422cd99616ddf3d1986b35b64fc23b632a8eeebceaa2ad04638fcdf3c969",
+    "modules": [
+     "pyarrow"
+    ]
+   },
+   "python-dateutil": {
+    "version": "3.0.0",
+    "record_sha256": "353ab52c3af487208fd0fa2312437db3c8281e7425fa18a7e8288b136f6bd20a",
+    "modules": [
+     "dateutil"
+    ]
+   },
+   "pytz": {
+    "version": "2026.5",
+    "record_sha256": "fbf337adff78ba1e7030b69c7d2ca0aea7f3656331aefca1626dee8ad7c867de",
+    "modules": [
+     "pytz"
+    ]
+   },
+   "rich": {
+    "version": "15.0.0",
+    "record_sha256": "b253cb94ac41b7a4eb8952946328587372b1fb2d624b263221218b9bbccb4342",
+    "modules": [
+     "rich"
+    ]
+   },
+   "scikit-learn": {
+    "version": "1.9.1",
+    "record_sha256": "088d5489c122004658af3b0b6b6a9ce845a81492ea66439a1c537c6e9756e7aa",
+    "modules": [
+     "sklearn"
+    ]
+   },
+   "scipy": {
+    "version": "1.17.1",
+    "record_sha256": "b8ea386fea9f83a6696fb52817f71582fb1174192a306225bc87ea13177b1b64",
+    "modules": [
+     "scipy"
+    ]
+   },
+   "shapely": {
+    "version": "2.2.0",
+    "record_sha256": "82938264b35f27f98ef86a8c644af58c6fb91627d90a5826fe02f981a5cc87bc",
+    "modules": [
+     "shapely"
+    ]
+   },
+   "six": {
+    "version": "1.17.0",
+    "record_sha256": "b4da9e24e598662bf65a3e2314bf54cb7d88a8cb29e42b5dfcb50d6bb746b777",
+    "modules": [
+     "six"
+    ]
+   },
+   "threadpoolctl": {
+    "version": "3.7.0",
+    "record_sha256": "544f4211948b2d113d61032732b27c6933504d394e66789b03184b28f5fef29f",
+    "modules": [
+     "threadpoolctl"
+    ]
+   },
+   "torch": {
+    "version": "2.7.1+cu118",
+    "record_sha256": "bc7ae687de90c040998059e5364cfb2128846b600727ab6d65252b63f4b58991",
+    "modules": [
+     "torch",
+     "torchgen"
+    ]
+   },
+   "tqdm": {
+    "version": "4.70.1",
+    "record_sha256": "cf5c8808e714781ff5bb1b09dd064c66e4e422a2b2f18679870e112a2b3197fd",
+    "modules": [
+     "tqdm"
+    ]
+   },
+   "typing_extensions": {
+    "version": "4.16.0",
+    "record_sha256": "bef8a87e9866f1a161c8eb7a1b1c1af3a2d81b6cecf39368228972c0078d1988",
+    "modules": [
+     "typing_extensions"
+    ]
+   }
+  },
+  "rule": "re-review F-6: version and RECORD sha256 of every distribution with a module in the look's runtime closure (orbit_look_closure.runtime_probe) or guard.ENV_FLOOR; verified before the claim"
+ },
  "data_pins": {
   "wqp_matchups": {
    "loader_dir_rel": "",
@@ -262,9 +444,27 @@
    "n_files": 21,
    "bytes": 6297893,
    "content_sha256": "7c831ba8d08c76ccc8dd19a0fb20bd40d224e4dc8dcec22168ec3eb207e13553"
+  },
+  "lake_cache": {
+   "loader_dir_rel": "RUNS:orbit/cache",
+   "patterns": [
+    "lake_assign_v3_*.parquet"
+   ],
+   "n_files": 1,
+   "bytes": 1398479,
+   "content_sha256": "3e0c54d5bc8a52b6295bbae8b473e96e29733b8619de44934c9c882e0469b1f9"
+  },
+  "hydrolakes_manifest": {
+   "loader_dir_rel": "MANIFESTS:",
+   "patterns": [
+    "hydrolakes.json"
+   ],
+   "n_files": 1,
+   "bytes": 1695,
+   "content_sha256": "cd241ac4a224d19c22238cc8645f50da8566f7e998447780e3676ac492c8c3e6"
   }
  },
- "scoring_code_sha256": "dd239bdeb346b11a108f3a0336b6e3a8d68774fad1e89e1a9b564598405a22fd",
+ "scoring_code_sha256": "06e38458059672705443a96eb9a6e1d53c8efcfaa0afad154e88b71aa27ef32a",
  "frozen_files": [
   "configs/events/orbit.yaml",
   "configs/orbit/satwq.yaml",
@@ -272,6 +472,7 @@
   "docs/preregistration/orbit_split_v3.json",
   "scripts/eval/events_orbit.py",
   "scripts/eval/orbit_conformal.py",
+  "scripts/eval/orbit_look_closure.py",
   "scripts/eval/orbit_prepare_freeze.py",
   "scripts/eval/orbit_test.py",
   "scripts/train/orbit_baselines.py",
@@ -283,7 +484,16 @@
   "scripts/train/orbit_satwq.py",
   "scripts/train/orbit_tracks.py",
   "sentinel/__init__.py",
+  "sentinel/core/__init__.py",
+  "sentinel/core/gpu.py",
+  "sentinel/core/manifest.py",
+  "sentinel/core/paths.py",
+  "sentinel/core/registry.py",
+  "sentinel/data/__init__.py",
   "sentinel/data/chips.py",
+  "sentinel/data/matchups.py",
+  "sentinel/data/sonde_splits.py",
+  "sentinel/data/sources/__init__.py",
   "sentinel/data/sources/hydrolakes.py",
   "sentinel/data/sources/stac.py",
   "sentinel/eval/__init__.py",
@@ -296,6 +506,7 @@
   "sentinel/eval/splits.py",
   "sentinel/events/__init__.py",
   "sentinel/events/orbit.py",
+  "sentinel/models/__init__.py",
   "sentinel/models/orbit/__init__.py",
   "sentinel/models/orbit/baselines.py",
   "sentinel/models/orbit/conformal.py",
@@ -310,6 +521,8 @@
   "sentinel/models/orbit/ssl.py",
   "sentinel/models/orbit/testlook.py",
   "sentinel/models/orbit/track_u.py",
-  "sentinel/models/orbit/wqp_surface.py"
+  "sentinel/models/orbit/wqp_surface.py",
+  "sentinel/models/sonde/__init__.py",
+  "sentinel/models/sonde/guard.py"
  ]
 }

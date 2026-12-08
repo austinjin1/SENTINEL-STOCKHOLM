@@ -29,7 +29,7 @@ def test_module_follows_v11_and_names_the_deviations_file():
     for token in ("v11", "write-once", "code snapshot", "single-shot", "bioassess_f_deviations.md"):
         assert token in s, token
     assert FL.EXPERIMENT == "bioassess_f_test"
-    assert FL.HOLM_FAMILY == F.HOLM_FAMILY == 36
+    assert FL.HOLM_FAMILY == F.HOLM_FAMILY == 72                       # round-3 amendment §1.2
     assert FL.FREEZE_FILE.name == "bioassess_f_freeze.json"
     assert FL.CANDIDATE_FILE.name == "bioassess_f_freeze_candidate.json"
     # the four one-time markers and the write-once unit API exist
@@ -89,7 +89,7 @@ def test_deviations_gate_refuses_until_the_lead_stamps_the_file(tmp_path, monkey
         FL.assert_deviations_stamped(good, tmp_path)
 
 
-def test_scoring_code_closure_covers_fevents_and_refuses_a_missing_entry():
+def test_scoring_code_closure_covers_fevents_and_refuses_a_missing_entry(monkeypatch):
     """The scoring-code hash is the whole import closure, ``fevents.py`` and the shared event module included; a
     missing entry point is refused rather than silently dropped from the hash (§12)."""
     files = FL.scoring_code_files(strict=False)
@@ -98,8 +98,16 @@ def test_scoring_code_closure_covers_fevents_and_refuses_a_missing_entry():
     assert "sentinel/models/bioassess/ftrack.py" in files       # reached through fevents / ftestlook
     assert any(f.endswith("sentinel/eval/events.py") or f == "sentinel/eval/events.py" for f in files)
     assert all(not f.startswith("scripts/") or (ROOT / f).is_file() for f in files)
+    assert "scripts/eval/bioassess_f_final.py" in FL.scoring_code_files()     # written in round 3 (amendment §8)
+    scoring = set(FL.scoring_code_files())                                       # re-check R4: events.py's own
+    assert {"sentinel/eval/ew_scoring.py", "sentinel/eval/hazards.py",              # relative imports are followed
+            "sentinel/eval/early_warning.py"} <= scoring
+    full = set(FL.code_closure(("sentinel/models/bioassess/fdev.py",)))          # relative imports resolved (F3)
+    assert "sentinel/models/chemtox/tabpfn_model.py" in full
+    assert {"sentinel/models/chemtox/features.py", "sentinel/models/chemtox/evaluate.py"} & full
+    monkeypatch.setattr(FL, "SCORING_ENTRY", FL.SCORING_ENTRY + ("scripts/eval/bioassess_f_missing.py",))
     with pytest.raises(FL.SingleLookError, match="entry points do not exist"):
-        FL.scoring_code_files()                                 # bioassess_f_final.py is not written yet
+        FL.scoring_code_files()
     assert len(files) == len(set(files))
 
 
@@ -242,7 +250,7 @@ def test_claim_units_seal_and_single_shot_scoring(tmp_path, monkeypatch):
     run, root, reg = _look(tmp_path, monkeypatch)
     rec = {"_path": "toy", "_sha256": "f00d", "code_snapshot": {"dir": str(tmp_path)}}
     me = FL.claim(rec, "lead", run, root=root, registry_path=reg)
-    assert me["holm_family"] == 36 and not ((root / "F_TEST_LOOK.json").stat().st_mode & 0o222)
+    assert me["holm_family"] == F.HOLM_FAMILY == 72 and not ((root / "F_TEST_LOOK.json").stat().st_mode & 0o222)
     with pytest.raises(FL.SingleLookError, match="already claimed"):
         FL.claim(rec, "lead", run, root=root, registry_path=reg)
     assert FL.require_open_claim(root, reg, run_dir=run, freeze_sha256="f00d")

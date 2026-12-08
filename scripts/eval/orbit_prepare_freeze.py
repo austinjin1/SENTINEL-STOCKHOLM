@@ -101,6 +101,20 @@ def main() -> int:
                                                   if a.track_u_conformal_artifact else None),
                            "track_file_sha256": hashlib.sha256(tf.read_bytes()).hexdigest()}
     body["weights_sha256"] = weights
+    # re-review 2026-12-07 F-6: the third-party part of the look's runtime closure, pinned by distribution
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("orbit_look_closure_pf",
+                                                  paths.REPO_ROOT / "scripts" / "eval" / "orbit_look_closure.py")
+    clos = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(clos)
+    arts = [p for p in (body["fitted_baselines"], body["events_artifact"], (body.get("track_u") or {}).get(
+        "fitted_baselines"), (body.get("track_u") or {}).get("events_artifact")) if p and Path(p).is_file()]
+    probe = clos.runtime_probe(clos.static_closure(), arts, clos.candidate_checkpoints(body))
+    body["environment"] = {**guard.environment_pin(sorted(set(probe["third_party"]) | set(guard.ENV_FLOOR))),
+                           "rule": "re-review F-6: version and RECORD sha256 of every distribution with a module in "
+                                   "the look's runtime closure (orbit_look_closure.runtime_probe) or guard.ENV_FLOOR; "
+                                   "verified before the claim"}
     print("[freeze] hashing source data for content pins (a few minutes)...", flush=True)
     body["data_pins"] = TL.make_data_pins()
     body["scoring_code_sha256"] = guard.scoring_code_sha256()

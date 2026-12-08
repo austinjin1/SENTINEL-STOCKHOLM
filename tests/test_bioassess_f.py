@@ -110,7 +110,8 @@ def test_fold_table_holds_each_department_once():
     F.validate_folds()
     assert len(F.DEPT_TO_FOLD) == 96 and set(F.FOLDS) == set(F.FOLD_NAMES) == set(F.MERGE_PARTNER)
     assert all(F.MERGE_PARTNER[F.MERGE_PARTNER[g]] == g and F.MERGE_PARTNER[g] != g for g in F.FOLDS)
-    assert len(F.CONFIGS) == F.CONFIG_CAP == 8 and F.HOLM_FAMILY == len(F.TRACKS) * 6 * 2
+    assert len(F.CONFIGS) == F.CONFIG_CAP == 9 and F.HOLM_FAMILY == len(F.TRACKS) * 6 * 2 * 2      # round 3
+    assert not set(F.DROPPED_CONFIGS) & set(F.CONFIGS)
 
 
 @pytest.mark.parametrize("dept, commune, expect", [
@@ -272,7 +273,7 @@ def test_static_single_checkpoint_loader_and_no_locked_store_access():
     for k, v in src.items():
         if not k.endswith("ftrack.py"):
             assert not re.search(r"naiades[\"'/, ]+\s*[\"']?locked", v), k   # only ftrack names the locked store
-            assert "locked_dir(" not in v, k
+            assert not re.search(r"(?<!un)locked_dir\(", v), k           # unlocked_dir() is the extractor's output
         assert "load_uk(" not in v, k                                   # the M5 loader reads every pool row's labels
         assert "load_pretrained_encoder" not in v, k                    # no M5 / M5-X checkpoint reuse
         assert "keys.env" not in v, k
@@ -518,7 +519,8 @@ def test_fz_candidates_take_no_coordinates_and_fz_comparators_name_their_input_s
     assert F.fz_comparator_names("rf_community") == ("rf_community__coords", "rf_community__nocoords")
     zs = MA.recipe("ma_zs")
     assert tuple(zs["context_cols"]) == bare and zs["region_context"]
-    assert all(tuple(MA.recipe(r)["context_cols"]) == full for r in MA.RECIPES if r != "ma_zs")
+    assert all(tuple(MA.recipe(r)["context_cols"]) == full for r in MA.RECIPES if r not in ("ma_zs", "ma_zs_inv"))
+    assert tuple(MA.recipe("ma_zs_inv")["context_cols"]) == bare and MA.recipe("ma_zs_inv")["region_context"]
     assert tuple(PH.HYBRID["context_cols"]) == full and tuple(PH.HYBRID["context_cols_fz"]) == bare
     D = _toy()
     f_zs = MA.MAFeaturizer(_small("ma_zs")).fit(D, D.samples.index)
@@ -750,7 +752,7 @@ def test_do_coherence_uses_the_altitude_pressure_and_the_shared_solubility_routi
 
 def test_fit_counts_training_rows_without_altitude_for_the_do_term():
     D = _toy()
-    fitted, feat, pool, fit_ids, _ = _fit_toy(D, _small("ma_full_coh", max_epochs=1))
+    fitted, feat, pool, fit_ids, _ = _fit_toy(D, _small("ma_full", coherence_weight=0.1, max_epochs=1))
     rec = fitted.info["do_coherence"]
     n_miss = int(D.samples.loc[fit_ids, "altitude_m"].isna().sum())
     assert n_miss > 0 and rec["n_altitude_missing"] == n_miss and rec["n_train_rows"] == len(fit_ids)
@@ -916,7 +918,8 @@ def test_fit_ma_region_context_coherence_and_invertebrate_only_recipes():
     D = _toy()
     S = D.samples
     te = F.test_ids(S, "G1", "dev")
-    for name, over in (("ma_full_rc", {"region_max": 8, "episode_rows": 16}), ("ma_full_coh", {}), ("ma_inv", {})):
+    for name, over in (("ma_full_rc", {"region_max": 8, "episode_rows": 16}), ("ma_full", {"coherence_weight": 0.1}),
+                       ("ma_inv", {}), ("ma_full_noattn", {}), ("ma_zs_inv", {"region_max": 8, "episode_rows": 16})):
         cfg = _small(name, max_epochs=2, **over)
         fitted, feat, pool, _, _ = _fit_toy(D, cfg)
         q = feat.transform(D, te)
@@ -933,8 +936,10 @@ def test_fit_ma_region_context_coherence_and_invertebrate_only_recipes():
             assert np.isfinite(fitted.predict(q, region=mixed)["loc"]).all()
         if name == "ma_inv":
             assert S.loc[pool, "has_inv"].all() and set(feat.transform(D, te).mod) == {"invertebrate"}
-        if name == "ma_full_coh":
+        if over.get("coherence_weight"):
             assert len(MA.default_constraints(fitted.columns, cfg["do_tol"])) == 8
+        if name in ("ma_inv", "ma_zs_inv"):
+            assert set(feat.transform(D, te).mod) == {"invertebrate"}
 
 
 def _fit_parts(D, cfg, g="G1"):
@@ -1466,10 +1471,8 @@ def test_the_real_stamp_row_passes_the_guard_and_names_both_files():
 
     row = F.assert_stamped()
     assert row["workstream"] == "bioassess" and set(F.STAMPED_FILES) <= set(row["extra"]["sha256"])
-    with pytest.raises(F.StampError):                                    # the lead has not logged G2 or G4
-        F.assert_g2()
-    with pytest.raises(F.StampError):
-        F.assert_g4()
+    # The former "G2 / G4 not logged yet" assertions were live-state checks that went stale when the lead logged G2
+    # on 2026-11-14 (review 2026-11-24, failing test 1). Gate behaviour is tested on fixtures above.
 
 
 _BIO = {"code_departement": "01", "code_support": "13", "date_debut_prelevement": "2019-01-01",
@@ -1827,3 +1830,129 @@ def test_locked_availability_applies_rules_1_to_8_and_returns_counts_only(tmp_pa
     assert len(F.locked_availability(ops, root=tmp_path / "empty", **kw)) == 0
     with pytest.raises(F.StampError):                                    # the reader calls the stamp guard first
         F.locked_availability(ops, root=root, registry_path=tmp_path / "none.jsonl", repo=kw["repo"])
+
+
+# ------------------------------------------------------------------------------------------------ round 3
+def test_round3_guard_needs_the_lead_row_with_all_four_current_hashes_and_read_only_files(tmp_path):
+    """Round-3 amendment §8 step 1 (stamp row d4b69570d340): pass; missing row; writable file; changed file."""
+    from sentinel.models.bioassess import ftrack as F
+
+    files = F.ROUND3_FILES
+    assert F.ROUND3_EXPERIMENT == "bioassess_f/round3_amendment" and len(files) == 4
+    repo, reg = tmp_path / "repo", tmp_path / "repo" / "registry.jsonl"
+    repo.mkdir()
+    reg.touch()
+    for f in files:
+        (repo / f).parent.mkdir(parents=True, exist_ok=True)
+        (repo / f).write_text(f"text of {f}")
+        os.chmod(repo / f, 0o444)
+    with pytest.raises(F.StampError, match="no registry row"):
+        F.assert_round3_stamped(reg, repo)
+    _gate_row(repo, F.ROUND3_EXPERIMENT, files[:3])                      # one file not recorded
+    _gate_row(repo, F.ROUND3_EXPERIMENT, files, written_by="engineer")   # not the lead's row
+    with pytest.raises(F.StampError):
+        F.assert_round3_stamped(reg, repo)
+    _gate_row(repo, F.ROUND3_EXPERIMENT, files)
+    assert set(F.assert_round3_stamped(reg, repo)["extra"]["sha256"]) == set(files)
+    f = files[1]
+    os.chmod(repo / f, 0o644)
+    with pytest.raises(F.StampError, match="writable"):
+        F.assert_round3_stamped(reg, repo)
+    (repo / f).write_text("changed")
+    os.chmod(repo / f, 0o444)
+    with pytest.raises(F.StampError, match="current sha256"):
+        F.assert_round3_stamped(reg, repo)
+
+
+def test_round3_configurations_switches_and_candidates():
+    from sentinel.models.bioassess import bioset_ma as MA
+    from sentinel.models.bioassess import ftrack as F
+
+    assert set(F.CONFIGS) - {"ens_f", "ens_zs"} == set(MA.RECIPES)          # every model configuration has a recipe
+    assert "ma_full_coh" not in MA.RECIPES and "pfn_hybrid" not in F.CONFIGS
+    for track, cands in F.CANDIDATES_SINGLE.items():                        # candidates read both assemblages
+        assert all("diatom" in MA.recipe(c)["modalities"] for c in cands), track
+    for track, sw in F.SWITCHES["signature"].items():                       # signature switches drop the diatoms
+        assert tuple(MA.recipe(sw)["modalities"]) == ("invertebrate",), track
+    zs, zsi = MA.recipe("ma_zs"), MA.recipe("ma_zs_inv")
+    assert {k: v for k, v in zs.items() if k not in ("modalities", "name")} == \
+        {k: v for k, v in zsi.items() if k not in ("modalities", "name")}  # #10 differs from #7 in modalities only
+
+
+def test_attention_off_encoder_has_no_taxon_attention_and_a_matched_parameter_count():
+    """#4' (amendment §2): per-token MLP blocks and mean pooling; parameter count within ±15 % of #2."""
+    import torch
+
+    from sentinel.models.bioassess import bioset_ma as MA
+
+    vocab = {lv: (2000 if lv == "name" else 300) for lv in MA.LEVELS}
+    def build(name):
+        return MA.build_ma(MA.recipe(name), vocab, 8, 3, {"invertebrate": 4, "diatom": 3}, 15)
+    full, off = build("ma_full"), build("ma_full_noattn")
+    n_full, n_off = (sum(p.numel() for p in m.parameters()) for m in (full, off))
+    assert 0.85 <= n_off / n_full <= 1.15
+    enc = [m for n, m in off.named_modules() if type(m).__name__ == "SetEncoder"]
+    assert enc and not any(isinstance(x, torch.nn.MultiheadAttention) for e in enc for x in e.modules())
+    enc_full = [m for n, m in full.named_modules() if type(m).__name__ == "SetEncoder"]
+    assert any(isinstance(x, torch.nn.MultiheadAttention) for e in enc_full for x in e.modules())
+
+
+def test_multi_target_off_keeps_only_the_fa_primary_pm30d_columns():
+    from sentinel.models.bioassess import bioset_ma as MA
+
+    cols = ["ph__pm30d", "ph__prior365d", "log10_tp_mg_l__pm30d", "log10_no3n_mg_l__pm30d", "do_sat_pct__pm30d"]
+    assert MA.select_columns(MA.recipe("ma_full"), cols) == cols
+    assert MA.select_columns(MA.recipe("ma_full_st"), cols) == ["ph__pm30d", "log10_no3n_mg_l__pm30d"]
+    with pytest.raises(ValueError):
+        MA.select_columns(MA.recipe("ma_full_st"), ["ph__prior365d"])
+    from sentinel.models.bioassess import fdata as FD
+
+    assert set(MA.FA_PRIMARY_PM30D) == set(FD.PRIMARY["F-A"]) and len(MA.FA_PRIMARY_PM30D) == 6
+    assert MA.select_columns(MA.recipe("ma_full_st"), list(FD.Y_COLUMNS)) == \
+        [c for c in FD.Y_COLUMNS if c in FD.PRIMARY["F-A"]]
+    D = _toy()
+    with pytest.raises(ValueError, match="select_columns"):                 # the fit refuses the full column list
+        _fit_toy(D, _small("ma_full_st", max_epochs=1))
+    g4 = ["ph__pm30d", "log10_tp_mg_l__pm30d"]                               # a G4-replaced F-A list (review F10)
+    assert MA.select_columns(MA.recipe("ma_full_st"), list(FD.Y_COLUMNS), primary=g4) == \
+        [c for c in FD.Y_COLUMNS if c in g4]
+    joint = list(FD.PRIMARY["F-A"]) + list(FD.PRIMARY["F-T"])               # re-check R6: the joint list
+    got = MA.select_columns(MA.recipe("ma_full_st"), list(FD.Y_COLUMNS), primary=joint)
+    assert got == [c for c in FD.Y_COLUMNS if c in FD.PRIMARY["F-A"]] and not any("p365" in c for c in got)
+
+
+def test_codepin_guard_passes_only_for_an_unchanged_registered_entry(tmp_path):
+    """Rulings part 3, P3-1: a development run names its code-pin entry; any pinned change refuses the run."""
+    import hashlib
+    import json
+
+    from sentinel.models.bioassess import ftrack as F
+
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    (repo / "code.py").write_text("x = 1\n")
+    (repo / "docs/addendum.md").write_text("pins code.py\n")
+    sha = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()           # noqa: E731
+    entry = sha(repo / "docs/addendum.md")
+    reg = repo / "registry.jsonl"
+    reg.write_text("")
+    with pytest.raises(F.StampError, match="no registry row"):
+        F.assert_codepin(entry, reg, repo)
+    row = {"workstream": "bioassess", "experiment": F.CODEPIN_EXPERIMENT,
+           "extra": {"pre_review": True, "codepin_sha256": entry, "addendum": "docs/addendum.md",
+                     "files": {"code.py": sha(repo / "code.py")}}}
+    reg.write_text(json.dumps(row) + "\n")
+    assert F.assert_codepin(entry, reg, repo)["extra"]["codepin_sha256"] == entry
+    assert F.pre_review_extra(entry)["pre_review"] is True
+    (repo / "code.py").write_text("x = 2\n")
+    with pytest.raises(F.StampError, match="code.py"):
+        F.assert_codepin(entry, reg, repo)
+    (repo / "code.py").write_text("x = 1\n")
+    (repo / "docs/addendum.md").write_text("edited\n")
+    with pytest.raises(F.StampError, match="changed"):
+        F.assert_codepin(entry, reg, repo)
+    (repo / "docs/addendum.md").write_text("pins code.py\n")
+    row["extra"]["pre_review"] = False
+    reg.write_text(json.dumps(row) + "\n")
+    with pytest.raises(F.StampError, match="neither"):
+        F.assert_codepin(entry, reg, repo)

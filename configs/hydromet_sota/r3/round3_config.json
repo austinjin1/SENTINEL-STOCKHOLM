@@ -1,0 +1,117 @@
+{
+ "version": "r3-1",
+ "written": "2026-12-07 16:22 EST",
+ "written_by": "M6 workstream agent (AI-assisted)",
+ "amendment": "docs/preregistration/hydromet_round3_amendment.md",
+ "status": "pinned by sha256 in the amendment; changed only through a stamped entry of that amendment",
+ "schema": {
+  "basis": "configs/hydromet_sota/v2/schema_variant.yaml (round-2 T-E common-schema variant) with raw lat and lon removed",
+  "forcing_channels": ["precip_mm", "tmax_c", "tmin_c", "srad_wm2", "wind_ms", "rhmax_pct", "rhmin_pct", "sph_kgkg",
+                       "vpd_kpa", "pet_mm", "tmean_c"],
+  "forcing_source": {"US": "gridMET (processed/forcings_daily)",
+                     "England": "ERA5-Land, Open-Meteo era5_seamless land cell, sentinel.data.sources.openmeteo.era5_to_harmonised"},
+  "forcing_everywhere_era5_land": "not in this version; waits on the user's Copernicus account; would be a new configuration under a stamped entry before any England number",
+  "static_source": "sentinel.hydromet_sota.ea_data.COMMON_STATIC minus the two columns below",
+  "static_dropped_for_every_model": ["lat", "lon"],
+  "static": ["ele_mt_cav", "ele_mt_uav", "slp_dg_cav", "slp_dg_uav", "sgr_dk_rav", "UPLAND_SKM", "CATCH_SKM",
+             "ORD_STRA", "tmp_dc_cyr", "tmp_dc_uyr", "tmp_dc_cmx", "tmp_dc_cmn", "pre_mm_cyr", "pre_mm_uyr",
+             "pet_mm_uyr", "ari_ix_uav", "cmi_ix_uyr", "snw_pc_uyr", "dis_m3_pyr", "run_mm_cyr", "gwt_cm_cav",
+             "lka_pc_use", "dor_pc_pva", "rev_mc_usu", "for_pc_cse", "for_pc_use", "crp_pc_use", "pst_pc_use",
+             "urb_pc_cse", "urb_pc_use", "wet_pc_ug1", "cly_pc_uav", "snd_pc_uav", "soc_th_uav", "kar_pc_use",
+             "ppd_pk_cav", "ppd_pk_uav", "hft_ix_u09", "rdd_mk_uav", "nli_ix_uav"],
+  "elev_m": "ele_mt_cav in both domains (pressure for DO saturation)",
+  "solar_dynamic": "the 4 channels of sentinel/hydromet_sota/gso_mt/solar.py, computed from latitude, elevation and day of year (latitude enters only here)",
+  "calendar": "day-of-year harmonics",
+  "reach_rule_max_snap_m": 1000,
+  "no_in_situ_input": true
+ },
+ "pool_us": {
+  "rows": "FINAL train-role sonde sites + lever USGS fit sites + Tier-1 WQP fit stations (arch-v2 pins.json pool), each with a RiverATLAS reach within 1 km; train block WY2008-2021; hygiene rules 1-5 of the arch-v2 amendment §2.4",
+  "never": ["val-role or test-role sites", "val or test blocks", "track-N val/test stations", "reserved sites (sonde_newsites_list.json)", "raw/uk_ea (EA Water Quality Archive)"],
+  "grab_dedupe": "same station-key date and value within 100 m across organisations: keep one (counts logged)",
+  "do_sites_dropped": "the split sites whose daily DO min/mean/max come from different sensors (review W6), dropped from every model's DO rows (counts only)"
+ },
+ "loro_dev": {
+  "folds_file": "docs/preregistration/hydromet_track_r_folds.json",
+  "folds_body_sha256": "142341a9d0379f2b50c90bdc72508cce8aa24d78d79db855aba9f1065f92a6c8",
+  "regions": ["R1_northeast", "R2_southeast", "R3_midwest_greatlakes", "R4_plains_texas", "R5_southwest_basin", "R6_pacific"],
+  "region_of_non_split_locations": "HUC2 of the location, mapped to the region holding that HUC2 in the fold file",
+  "fit_rows_fold_k": "pool locations outside region k x train block",
+  "early_stopping_fold_k": "15 % of the fold's training basin groups, seed 0; never region k",
+  "scored_rows_fold_k": "FINAL train-role sonde sites inside region k x train block",
+  "metadata_counts_scored": {"R1_northeast": [289, 8], "R2_southeast": [313, 15], "R3_midwest_greatlakes": [78, 10],
+                              "R4_plains_texas": [326, 10], "R5_southwest_basin": [162, 7], "R6_pacific": [457, 9],
+                              "total": [1625, 59], "format": "[train-role sonde sites within 1 km of a reach, basin groups]"},
+  "cells": "approved observation and every compared model finite; a site enters an endpoint with >= 60 such days",
+  "J_T": "mean over temp_c_mean and temp_c_7dadm of MSE / Var(observation) on the pooled cells of the six folds",
+  "J_DO": "same over do_mgl_mean and do_mgl_min (reported; gates C3 only)",
+  "diffs_logged_per_fold": true
+ },
+ "arms": {
+  "C1": {
+   "name": "delta-A2S-T",
+   "core_A": "sentinel.models.hydromet.physics.air2stream_simulate (torch path), parameters a1,a2,a3,a5,a6 in A2S_BOUNDS",
+   "core_B": "sentinel.hydromet_sota.physics.air2stream_q_simulate (torch path), parameters + a4 in Q_BOUNDS, theta = Qhat/mean(Qhat), Qhat = QStack(stop_on='fit_holdout') refitted inside each fold",
+   "air_temperature": "tmean_c (the channel the frozen air2stream_regional integrates)",
+   "parameter_network": {"inputs": "the 40 schema statics, log1p on heavy-tailed attributes, standardised on the fold's training pool",
+                          "layers": [40, 64, 32], "activation": "GELU", "norm": "LayerNorm", "attribute_noise_sigma": 0.3,
+                          "output": "sigmoid to the bounds of the frozen implementation"},
+   "diel_head": "A_t = softplus(w.z + b1*(tmax-tmin)_t + b2*cloud_ratio_t + b0) / delta_t (delta_t = theta_t^a4 in B, 1 in A); daily max = Tw + A_t; 7-DADMax = strict trailing 7-day mean of daily max; grab value at local solar hour h = Tw + A_t*cos(2*pi*(h - phi)/24), phi in [12, 18] h from z",
+   "do_head": "WeightedDOSatRatio over C1's Tw (DO_sat(Tw, elev_m) x monthly ratio fitted on the fold's training DO rows)",
+   "loss": "MSE in standardised units: sonde daily temp_c_mean, temp_c_7dadm, daily max; grab instantaneous temperature through the hour operator with total weight 0.5 of the sonde term; each station's weight min(1, 365 / n_obs) per row type",
+   "window_days": 730, "spin_up_days": 365,
+   "optimiser": {"name": "Adam", "lr": 0.001, "batch": 256, "steps_per_epoch": 200, "max_epochs": 60, "patience": 6,
+                 "min_delta": 0.0001, "kept_state": "best saved state; its epoch is the reported epoch"},
+   "configs": ["A", "B"],
+   "selection": "lower pooled LORO-dev J_T at seed 0; tie -> A",
+   "ablation_free_head": "same encoder, inputs, diel head, DO head, loss and data; the integrator replaced by a GRU(hidden 32) over [tmean_c, theta (B only), DOY harmonics] with its initial state from z",
+   "seeds": [0, 1, 2],
+   "cap_neural_configs": 3
+  },
+  "C2": {
+   "name": "TW-Stack",
+   "members": ["C1 (selected)", "R-TDc (better form on LORO-dev)", "G1c", "G2c", "G1c-Ta", "Pc"],
+   "weights": "non-negative, sum 1, per endpoint; fitted on LORO-dev held-out predictions, cross-fitted over folds (fit on 5 regions, evaluate on the 6th)",
+   "x8_control": "identical procedure over the members without C1",
+   "cap": 1
+  },
+  "C3": {"status": "deferred; starts only if C1 passes K2, under its own stamped entry"}
+ },
+ "comparators": {
+  "published": {"R-TDc": "configs/hydromet_sota/v2/rtd.yaml recipe re-run in this schema, both label forms (with grab; published = no grab)",
+                "R-DOT": "Tan, Yi, Ma & Shan 2026 (Water 18:2757) Transformer re-run on our split for the DO endpoints from its public code, opened before its fit; if it cannot be re-run within 3 GPU-h, the DO endpoints of the round-3 families are descriptive"},
+  "simple": {"G1c": "round-2 G1 recipe (gso_mt/gbm_ref.py) in this schema, grab form, its round-2 grid selected per target on pooled LORO-dev at seed 0",
+             "G2c": "G1c + Te prior features + DO saturation + stacked predictions (round-2 G2 recipe) in this schema, same selection",
+             "G1c-Ta": "G1c with only air-temperature-derived dynamic features (tmean_c, tmax_c, tmin_c and their causal trailing features) + statics + calendar + solar: the parsimony control",
+             "Pc": "air2stream_regional and dosat_ratio[air2stream_regional] (frozen code), donors over the schema statics; and Pc-Q, the flow-scaled pair with the fold's clean-stop Qhat"},
+  "matched_ensemble": "the C2 X8 control, whenever C2 is the claim model",
+  "row_caps": "every model is offered every pool row; a GBM's max_rows_per_site is a tuned grid value {1000, 3000, all} chosen by the same LORO-dev rule, never a fixed cap"
+ },
+ "gates": {
+  "K1": "smoke on <= 50 train-role sites: finite gradients through 730 steps; <= 0.3 s/step at batch 256 on a 2080 Ti",
+  "K2": "stop_rule.json written before the first LORO-dev fit: the selected C1 config's pooled LORO-dev J_T at seed 0 <= that of every one of G1c, G2c, G1c-Ta, Pc, Pc-Q and the better R-TDc form, and <= the free-head ablation; else STOP",
+  "K2_C2": "C2 cross-fitted LORO-dev J_T <= 0.98 x its X8 control",
+  "K3": "England zero-shot go/no-go via sentinel.hydromet_sota.ea_split.gate_g_d1b: direction only, can only block; the claim model's balanced point estimate >= every comparator on temp_c_mean and temp_c_7dadm KGE",
+  "K4": "a gate stage that exceeds 2 x its declared GPU or CPU budget stops and is reported"
+ },
+ "estimand": {
+  "primary_balanced": "equal unit weights (A2 form 2): mean over EA basin groups of the group's median per-station KGE (heatwave endpoints: of the group's median per-station window-day RMSE)",
+  "unit": "EA basin group of docs/preregistration/hydromet_ea_split.json (station_group), frozen by the lead's split writer before any fit",
+  "k": null,
+  "natural": "median per-station KGE / RMSE (the stamped estimand), reported beside the balanced one with equal prominence",
+  "label_needs_same_sign": true,
+  "bootstrap": {"unit": "EA basin group", "B": 10000, "seed": 0, "interval": "percentile 95 %"},
+  "planning_icc": 1.0
+ },
+ "committed_effects_written_before_power": {
+  "temp_c_mean_kge": 0.017, "temp_c_7dadm_kge": 0.014, "do_mgl_mean_kge": 0.090, "do_mgl_min_kge": 0.071,
+  "heatwave_temp_c_mean_rmse_c": 0.5, "heatwave_temp_c_7dadm_rmse_c": 0.5
+ },
+ "families": {
+  "zero_shot": {"endpoints": ["temp_c_mean", "temp_c_7dadm", "do_mgl_mean", "do_mgl_min", "heatwave_rmse_temp_c_mean",
+                              "heatwave_rmse_temp_c_7dadm"], "holm": 6},
+  "fine_tuned": {"run_only_on": "the lead's written go after K3", "holm": 6}
+ },
+ "seeds": [0, 1, 2],
+ "look": "M6EA/test"
+}

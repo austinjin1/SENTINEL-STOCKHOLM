@@ -1,4 +1,192 @@
-# Handoff — M3 SENTINEL-Microbe (updated 2026-11-10 20:36 EST = 2026-11-11 01:36 UTC)
+# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 05:15Z; round 3)
+
+## Status at 2026-12-08 05:35Z (newest first; log E48–E52)
+
+**The lead's order of 2026-12-08:**
+1. **NEON B4:** the per-seed predictions are sealed and the seed rule runs in both scorers (`seed_rule.py`), with the
+   end-to-end test `tests/test_microbe_ssb_scoring.py`. Then the NEON code pin, whose row goes to the lead for the
+   delta review. **No edits to the delta files during that review:** `prefit_extra.py`, `microbe_prefit_extra.py`,
+   `prefit_look.py`, `microbe_final.py`, `geo_look.py`, the candidate writer, `microbe_prefit_close.py` and
+   `seed_rule.py`.
+2. **R3-A**, in `sentinel/models/microbe_r3/`. Done: `hamming`, `embed`, `gates` (+ script), `residual`,
+   `nn_tables`, `seqbin`, with tests. Still to write: DG-A, the England run script and the code-pin entry.
+3. **England fixes E1–E13** (review `docs/preregistration/reviews/microbe_ea_driver_review_20261208.md`; rulings
+   `microbe_ea_lead_rulings_20261208.md`, row `78f32c5520b5`), each with a failing-before test and its own code pin,
+   before the EA freeze.
+
+Deviations 02 is stamped (`e38bb0cf8347`). The 13-baseline pre-fit may run, in a third slot while the 5-min load is
+below 60 (`prefit_extra_now.sh`; it stops above 80).
+
+**England fixes E1–E13: the work plan.** Sources: review `docs/preregistration/reviews/microbe_ea_driver_review_20261208.md` and rulings `microbe_ea_lead_rulings_20261208.md`. Each fix gets a failing-before test; all go under a NEW England code-pin row, then the same reviewer re-checks them. Two files are frozen while the R3-A review runs (pin `742af654ad9f`): `microbe_ea/design.py` and `rdp.py`. So **E9 waits** for that review.
+
+| Fix | What to do | Where |
+|---|---|---|
+| E1 | The every-seed rule: a cluster Δρ test per (candidate seed, comparator seed); Holm per (comparator, seed pair) over the family; Δρ > 0 and CI > 0 in every pair. It replaces `seeds_all_above`. | `scoring.py` |
+| E2 | GEO heads get both genus-CLR learners. Simplest: all four of `rf_clr`, `rf_clr_tuned`, `xgb_clr`, `xgb_clr_tuned`, declared as a tightening. | `plan.py` |
+| E3 | Done: `microbe_ea/tabpfn_pin.py` (2.2.1; checkpoint 44,390,977 B, sha `2ab5a07d…`; vendored shim). Wire `models.predict_tabpfn` to it, passing `model_path`; add it to the EA code pin; verify before prediction. | `models.py` |
+| E4 | New pre-claim step, `scripts/eval/microbe_ea_predict.py`: predict EVERY model (TabPFN on GPU) on England, write the predictions and per-seed files with a sha256 manifest, pinned in the EA freeze. The look verifies them, copies them, seals and scores. Also the per-sample OOV share (EA-1). | `look.py`, `microbe_ea_final.py` |
+| E5 | `check_freeze`: candidates equal to the ids file's lists, comparators a superset. `check_states`: seed sets per `models.stochastic`. | `microbe_ea_final.py` |
+| E6 | The FREEZE names the `code_pin_ea` row. Every unit's pin hashes the fit modules to the current files. Lock and closed state in the England pre-fit. | `microbe_ea_prefit.py`, `look.py` |
+| E7 | Label-download script (size, md5, sha256, `label_pinned` row) and the I-08 count-only script (`counts_only` row, units E16). `check_freeze` recomputes the §4.5 decisions from the pinned counts. | new scripts |
+| E8 | Correct the docstring at `models.py:11-12` (OOV pooled into "other"). | `models.py` |
+| E9 | The majority vote counts "unassigned" as a category. **After the R3-A review.** | `design.py:46` |
+| E10 | Declare and report the per-sample 150-bp loss (singleton 230-bp reads / passing reads). The stream must keep per-run stats across passes: today `run_stats_this_pass.parquet` is overwritten, so re-pin both pins. If the median is above 5 %, report to the lead. | stream script |
+| E11 | Catch `BaseException` after the seal, and install the SIGTERM handler. | `microbe_ea_final.py` |
+| E12 | A test that the driver refuses without `-I`. | test |
+| E13 | A log line on the download pin change (see E48). | log |
+
+**R3-A code pin `742af654ad9f` (log E55).** The prep and DG-A driver are written. NOTHING of R3-A is run: DG-A
+waits for the R3-A code review. The budget has two lines (MB-1 to MB-3). Next: the England fixes E1–E13.
+**DG rulings (row `ab77d61a2861`).** DG-2: the budget is in six-thread job-hours, (user + sys)/6
+(`microbe_r3/budget.py`; the ledger enforces 35). DG-3: sized in E54 as about 10.9 + 20.8·c, where c is the number
+of confirmatory added heads at the ids freeze. **No R3-A compute until the lead rules on the Warren share.**
+**DG-A design: APPROVED by the lead (nested 5-fold anchor cross-fit, XGB seed 0).** Deviations 03
+(`docs/preregistration/microbe_round3_deviations_03.md`, `60cfae4f…`) awaits the stamp before DG-A runs.
+`dga.py` and its tests are written (log E53). Next: the prep script (clusters, PCA, φ), the DG-A driver, the R3-A
+code pin and its review. Superseded question, kept for the record:
+**R3-A, open design question for the lead: DG-A residual targets.** The residual is trained on the anchor's LODO
+out-of-fold residuals. Inside the DG-A simulation, the dev OOF residuals of a training row came from anchors that saw
+the held-out domain, so using them would leak. Proposal (B): a nested 5-fold, domain-grouped anchor OOF per
+(outer fold, draw), XGB seed 0 for the targets; about 15 CPU-h for DG-A, against the ~10 h of amendment §3.8. Ask
+before writing DG-A. The NEON pre-fit's per-domain M* states serve DG-A (b), the case with no removal.
+
+
+**F16 option 2 (lead ruling).**
+- Deviations 02 (`docs/preregistration/microbe_round3_deviations_02.md`, `092df867…`) awaits the lead's stamp before
+  the FREEZE.
+- The 13-baseline pre-fit is written: `prefit_extra.py`, `microbe_prefit_extra.py` and the scoring in
+  `microbe_final.py`/`geo_look.py`. It needs a re-review of the NEON path.
+- It is queued by `sentinel_runs/microbe/round3/prefit_queue2.sh`: after the first P chain, then G. Its driver
+  refuses before the stamp.
+- The England driver is under independent review: **do not edit** `sentinel/models/microbe_ea/`,
+  `scripts/eval/microbe_ea_*.py` or `tests/test_microbe_ea_*.py` until it is back.
+
+**After the pre-fit:** R6 closed record → regenerate the candidate → commit/push (user's standing OK; the lead
+commits) → the lead's FREEZE.
+
+
+**NEON-path review.** PASS WITH FIXES. Fixes R1–R8 are written (log E49):
+- `sentinel/models/microbe/prefit_look.py` and `scripts/eval/microbe_prefit_close.py` are new;
+- edited: `microbe_final.py`, `geo_look.py`, `microbe_prefit.py`, the candidate writer and `microbe_code_pin.py`;
+- `prefit.py` is unchanged;
+- tests: 9 + 31 passed.
+
+**Before the FREEZE:**
+1. The pre-fit finishes.
+2. Regenerate the candidate.
+3. Run `nice -n 10 python -B scripts/eval/microbe_prefit_close.py --close` once, so the candidate gets its `prefit`
+   block.
+4. Lead decision F16 (strongest simple baselines on NEON: pre-fit paths, or a descriptive look recorded before the
+   FREEZE).
+
+**Pre-fit running under the host CPU rules.** nice 10; 4 threads; M3 at most 2 jobs; pytest at nice 15, one
+targeted run at a time.
+- `sentinel_runs/microbe/round3/prefit_queue.sh` (began 04:57Z) runs `prefit_chain.sh` for P:timeout and P:reserve.
+  G:timeout takes the first free slot.
+- Status: `prefit_*.status`; queue log: `prefit_queue.log`.
+- About 4 days of wall time remain.
+- The old lanes and the watcher are stopped.
+
+**Code pins (P3-1).** NEON: `9366f8852a47` (latest). England: `scripts/eval/microbe_ea_code_pin.py`
+(`microbe_round3/code_pin_ea`); not yet registered, so register it before the first England fit.
+
+**England driver, written:**
+- `sentinel/models/microbe_ea/`: `design`, `models`, `plan`, `store`, `look`, `warren`, `rdp`, `scoring`, `labels`,
+  `power`;
+- scripts `microbe_ea_prefit.py` (stages inputs → core → search → warren), `microbe_ea_rdp.py`, `microbe_ea_ids.py`
+  and `microbe_ea_final.py`;
+- tests `tests/test_microbe_ea_*.py`.
+
+England fits wait for the NEON FREEZE, the ids freeze for G-A1/G-A2 (R3-A, still to write), and the download floor is
+fixed (E48). **The England driver is reviewable (log E50).** F16 is costed in E50 (a lead decision); H3 has a
+full-NEON fit of every comparator in `plan.core_units` plus the Warren units. **Next: the R3-A code**
+(`sentinel/models/microbe_r3/`; amendment §3; gates G-A1/G-A2 to `microbe_round3_gates`).
+
+
+## Round 3 — where it stands (read this first; supersedes the sections below where they differ)
+
+**Governing texts (stamped, read-only):**
+- `docs/plans/round3/LEAD_RULINGS_ROUND3_20261207{,_part2,_part3}.md`;
+- `docs/preregistration/microbe_round3_amendment.md` (= arch-v2 deviations 04), `microbe_round3_route.md` and
+  `docs/novelty_checks/microbe_round3_20261207.md`: stamp row `4df0147dcb8a`; rulings
+  `docs/preregistration/microbe_round3_lead_rulings.md` (M1–M8);
+- deviations 03: row `1add9b88f0af`;
+- `docs/preregistration/microbe_round3_deviations_01.md` (option 2: pre-fit before the claim): STAMPED by the lead.
+- Plan: `docs/plans/round3/M3_round3_plan.md`. Backlog for RESULTS.md: `docs/plans/round3/M3_results_backlog.md`.
+
+**Rulings that bind now:**
+- H3 England keeps the dev02 §0 rule plus the tightenings of amendment §4. Its route is first-in-class, scoped to
+  the task; the Warren recipe (both genus versions) and the tuned GBM twins `xgb_v4clr_tuned` / `xgb_v4mr_tuned`
+  are mandatory comparators.
+- R3-A (SeqShare-X) is descriptive in every cell (A3, part-2 D1). Its code goes in `sentinel/models/microbe_r3/`,
+  never in `sentinel/models/microbe/`, which the NEON guard hashes. Every R3-A entry point calls
+  `microbe_r3.guard.require_round3_stamp`. `stamp.require_stamp` does not cover the round-3 files (log E47).
+- Option 2 (deviations 01): every per-domain final model of the NEON look is fitted before the claim. The claim only
+  loads pinned states, predicts, seals and scores, and refuses on any hash difference.
+- **Disk:** M3 cap 20 GB until the NEON look is scored. Then keep only the Test-B states (§10.5), delete the rest, and
+  write a deletion record. `df` before each part; stop below 65 GB free.
+- **P3-1:** code review runs in parallel. Code-pin row first (`extra.pre_review` = true). Nothing final before the
+  review passes and the lead stamps it.
+- **25 shared files are 0444** (`docs/plans/round3/SHARED_CODE_FREEZE_M2.md`): never edit them; use new modules.
+
+**Done in round 3 (log entries E45–E47 in `docs/preregistration/microbe_arch_v2_log.md`):**
+- `xgb_clr_tuned` G fold 18 and its merge. GEO power file `microbe_geo_power.json` (`b5d321c1…`): all 8 GEO
+  targets are underpowered on the 2024 holdout.
+- D1 provenance script `scripts/adhoc/microbe_d1_gate_recompute.py`; the lead's row `20c413894154` reproduces the
+  gate.
+- SILVA 138.2 NR99 downloaded: `sentinel_data/raw/silva_138_2/`, md5 matches the publisher.
+- Novelty: `docs/novelty_checks/microbe_round3_systematic_20261207.md` (5 APIs; H3 stays first-in-class).
+- R3-A guard: `sentinel/models/microbe_r3/guard.py` (+ 12 tests).
+- GEO extension: `sentinel/models/microbe/geo_look.py` (new) and its calls in `scripts/eval/microbe_final.py`.
+- Option-2 pre-fit:
+  - `sentinel/models/microbe/prefit.py`: fit/predict split, exact on synthetic data; gzip states; pinned loading;
+    `verify_pinned` before the claim;
+  - `scripts/eval/microbe_prefit.py`: 3 parts × 19 domains = 1,045 states, a fixed plan file, per-part manifests;
+  - `scripts/eval/microbe_code_pin.py`: P3-1 rows `a238f976db0c` (no fit ran under it) and then `22a0c568f5a6`.
+- Candidate writer `scripts/eval/microbe_freeze_candidate_v2.py`. Candidate `FREEZE_microbe_candidate.json`:
+  M\* = `ens_ridge_v4clr+xgb_v4clr` on `lodo` (tie with `lodo_x001` → primary track, confirmed); M\*_GEO =
+  `xgb_v4mr`. It must be regenerated after the pre-fit finishes, so that it pins the manifests.
+- **NEON-path review commissioned:** it writes `docs/preregistration/reviews/microbe_neon_look_path_review_20261207.md`.
+
+**Running (2026-12-08 04:04Z onward):**
+- three pre-fit lanes without forests (`sentinel_runs/microbe/round3/prefit_lane.sh`, status
+  `prefit_{P_timeout,P_reserve,G_timeout}.status`);
+- the watcher `prefit_forest_after.sh`, which starts the forest lane `prefit_lane_rf.sh` of each part when its first
+  lane prints "lane PART done". The forest lane checks `df` before each job and stops below 65 + 6 GB.
+- One process per part only: one manifest each.
+- When all three parts are done: regenerate the candidate (`microbe_freeze_candidate_v2.py`) and record the manifest
+  hashes in the log. The event-track development run (protocol §10.7) is still owed; its comparators are ruled at the
+  stamp.
+
+**England components already written (package `sentinel/models/microbe_ea/`, outside the NEON hash):**
+- `scoring.py`: Spearman, Δρ with the letter-group bootstrap, Holm, B4 seeds, group-centred R²; tests `tests/test_microbe_ea_scoring.py` (6).
+- `design.py`: the England design from the stream outputs, NEON exact-window taxonomy, the out-of-vocabulary share for G-A1; tests `tests/test_microbe_ea_design.py` (5).
+
+**Next, in order:**
+1. **England driver** `scripts/eval/microbe_ea_final.py`. It follows the guard order in `testlook_ea.py`'s docstring
+   and logs only under workstream `M3-microbe`, experiment `M3E/test`, splits `M3E/…` (dev03 §2.4). It needs these
+   components first:
+   - (a) an England design builder from `processed/ea_biofilm/{samples,tokens,sequences}.parquet`. Stream `seq_id` =
+     sha1(window); the NEON V4 unit key = "v4:" + sha1(window)[:16]; the letter group is the first character of
+     `sample_title`;
+   - (b) England pre-fit states: NEON fits on **all** development rows with descriptors off, as a new pre-fit part;
+   - (c) the Warren recipe: genus relative abundance, the authors' filter (< 0.001 % aggregate or < 10 samples),
+     published hyperparameters for TON, and the authors' search for the other heads (amendment §4.4);
+   - (d) classifier genus: an RDP-style naive Bayes, k = 8, on SILVA 138.2 trimmed to the window (§4.3);
+   - (e) the tuned twins `xgb_v4clr_tuned` / `xgb_v4mr_tuned` (W6 grid on the same features);
+   - (f) WA-PLS[V4] applied to England;
+   - (g) scoring: Spearman per determinand, Δρ against every comparator, a 22-group cluster bootstrap with B = 2,000,
+     Holm over the confirmatory determinands, intersection–union, each seed (B4).
+   - **Defect to fix before the stream runs:** `scripts/data/download_ea_biofilm.py` stops at `free < 50` GB; the
+     floor is 60 GB (I-11), and 65 GB is the M3 forest-phase stop.
+2. **R3-A code** in `sentinel/models/microbe_r3/` (amendment §3).
+   - Label-free gates G-A1/G-A2 come after the England stream; development gate DG-A on NEON.
+   - Register a code-pin row before its first fit. Its review comes later.
+3. The England guard's third review and the read stream (order of ruling M7), then the ids freeze, the label
+   download, and the look.
+
+## Earlier state (2026-11-10)
+
 
 ## Architecture round v2 — where it stands (read this first)
 

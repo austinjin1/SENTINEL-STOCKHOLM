@@ -810,8 +810,11 @@ def test_code_pin_record_is_written_once(tmp_path, monkeypatch):
 # the four files of the non-smoke import closure that neither pin record holds bind at these hashes; a change to any
 # of them voids every fit made after it until the lead has read the diff and ruled. Enforced here, not in
 # code_pin_targets() (which lives in the code-pinned, fit-code-class gso_mt/runner.py).
+# Lead re-pin 2026-12-07 (docs/preregistration/hydromet_round3_lead_rulings.md H7a; diff read by the lead; default
+# path byte-identical in 16/16 fixture cases, registry ab31e9602941): gbm.py e97af854… -> be352230… adds stop_on with
+# the stamped clean stop "fit_holdout" (stamp e5204edddc21); Q-hat built by the unsaved first edit is void.
 B2_HASHES = {
-    "sentinel/hydromet_sota/gbm.py": "e97af8545638ff398b6c12325bf4478aa8e9d1be7361c0c5e9f3fa5b23a99126",
+    "sentinel/hydromet_sota/gbm.py": "be352230cebfc2546a47a7fbaa9aae3999020ac7ba29d64cfa3ec23dc2258b9d",
     "sentinel/hydromet_sota/data.py": "75ffc6ea47ffbb5f2bd0fd845e8d6887e2b732302490b84783f4da6c609b742d",
     "sentinel/hydromet_sota/runner.py": "751d2c71c4e2153db4a1202b9422e542ceceeb6089acdaa1478e38dd7b1015b8",
     "sentinel/hydromet_sota/__init__.py": "04b4b42c6b1024341bd78a9c546e6d46857d169fa96172a8cc11cfbe3ac4ed56",

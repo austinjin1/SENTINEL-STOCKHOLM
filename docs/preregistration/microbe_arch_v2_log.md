@@ -1252,3 +1252,408 @@ experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is st
   lead-written row; a stamped file gets the next-numbered file, never an edit.
 - The guard code, tests and brief of E43 are unchanged (717ee477…, 8153f57d…, 0c429b6f…). GEO power authorisation
   (E42) unaffected. No label, no look, no acquisition, no GPU, no git commit.
+
+### E45 — `xgb_clr_tuned` family G: the 2026-11-14 stop recorded; round-3 lead ruling; fold 18 relaunched under a re-derived bound, chained to the merge and the GEO power file (logged 2026-12-07T21:06Z)
+
+- **The stop, owed since 2026-11-14 (recorded from the lane-f status files; no entry existed).** Per-job watchdog
+  3711540 at 2026-11-14T11:37:29Z: "shards xgb_clr_tuned_G exceeded its bound of 2.9 h (elapsed 174 min since
+  2026-11-14T08:42:43Z)"; TERM to pid 4075296 (folds 0 6 12 18), which ended rc 143 while on fold 18 (domain
+  D19); the five sibling shards ended rc 0; "no merge xgb_clr_tuned_G: a shard failed"; "lane f done
+  2026-11-14T11:37:30Z". 18 of 19 fold files written (folds 0–17), no file of fold 18, no registry row (the shard
+  code writes no metric). The 2.9 h bound assumed ~28 min per fold; the measured folds took 46–52 min.
+- **Lead ruling 2026-12-07** (`docs/plans/round3/LEAD_RULINGS_ROUND3_20261207.md` §B, M3, NOW): "complete fold 18
+  under a re-derived time bound on CPU, then report."
+- **Bound, derived before any output of the unit exists (lead rule of E39).** Fold 18 alone is a new unit; the
+  killed attempt left no file and no metric. Basis, outside the unit: the 18 finished folds of the same shard set,
+  46.4–51.5 min wall and 0.773–0.857 CPU-h each at one thread (`fold00.json`–`fold17.json`). Bound = 1.5 × 51.5 min
+  = 77.3 → **78 min** (`timeout`, TERM then KILL after 60 s); lead rule A8 caps any job at 2 h. Merge: bound
+  15 min (earlier merges 20–35 s). GEO power file: bound 15 min, expected ≤ 5 min (E41; row `ea81ee3cefbb`).
+- **Launched 2026-12-07T21:04:28Z**, detached (`setsid nohup`), load 1.12, 142 GB free:
+  `scripts/train/microbe_round3_fold18.py` (sha256 `8f1b8e7e289574886b9a9ba29c92064273f52a3387cbca61764203577c5ac5eb`), one
+  `TrainingRun`, wrapper pid 504549, shard pid 504551 (one thread). Preflight passed: the three shard-hashed files
+  equal the set's `fold00.json` record (niche.py 32d01a52…, archv2.py a92bbf55…, runner 94ac5fa2…); folds 0–17
+  present and no fold-18 file; `microbe_geo_power.json` absent; `scripts/eval/microbe_geo_power.py` = `2eeabb69…`
+  (the hash authorised by `ea81ee3cefbb`). Chain: fold 18 → (rc 0) one merge-and-score → (rc 0) the GEO power file,
+  once. Status `sentinel_runs/microbe/round3/fold18_chain.status`; logs `fold18_chain_{shard,merge,power}.log`.
+- No new arm, no protected row, no label of any reserved block, no GPU, no git commit.
+
+### E46 — fold 18 finished inside its bound; `xgb_clr_tuned` family G merged and scored once; the GEO power file written once (logged 2026-12-07T21:58Z)
+
+- **Fold 18 (D19):** rc 0, 46.7 min wall, 0.775 CPU-h, inside the 78-min bound of E45 (status
+  `sentinel_runs/microbe/round3/fold18_chain.status`, 21:04:28Z → 21:51:10Z).
+- **Merge-and-score, once, rc 0 (21:51:10Z → 21:51:37Z):** 19 shard folds, one code state, 15.21 CPU-h in total.
+  `xgb_clr_tuned` family G, development LODO, seeds 0–2. Mean R² 0.3491 (from `fold18_chain_merge.log`): ph 0.531,
+  log_cl 0.210, log_so4 0.202, log_ca 0.358, log_dic 0.747, do_sat 0.193, log_nh4 0.335, log_uv254 0.217. r2 rows
+  `6f7386e43632`, `b0cf60448878`, `9262cb030437`, `230cc2c89bdd`, `001d97c6e614`, `9b43c3945acd`, `4fcf7cf655d4`,
+  `bc4a6e3b37dd` (with their `mse_skill_vs_context_rf` and the other metric rows of the same minute). The family-G
+  parity list of amendment §6 is now complete.
+- **GEO power file, once, rc 0 (21:51:37Z → 21:52:25Z; 0.8 min against the 15-min bound):**
+  `docs/preregistration/microbe_geo_power.json`, sha256 `b5d321c1513ecf9d0bdb140d0a300badc87e790d7382454cc25b5ebf5d75caf6`; script
+  `2eeabb69…` as authorised by `ea81ee3cefbb`. 24 rows of experiment `microbe_arch_v2_geo_power`, `6421086c106d` …
+  `dce4d492dbad`. Development MDD (α = 0.05/8, largest SE over pairs): ph 0.525, log_cl 0.450, log_so4 0.353,
+  log_ca 0.423, log_dic 0.317, do_sat 0.441, log_nh4 0.186, log_uv254 0.337. Holdout-scaled (×2.383, ruling D2):
+  0.44 (log_nh4) to 1.25 (ph). **All 8 GEO targets are "underpowered" (holdout-scaled MDD > 0.30)**; they stay in the
+  family, and the Holm denominator stays 8.
+- **G10:** not chosen and not run (OQ12; lead ruling 2026-12-07: no new arm joins the NEON look).
+- No new arm, no protected row, no label of any reserved block, no GPU, no git commit.
+
+### E47 — round-3 stamp received; the stamp guard does not cover the round-3 files; SILVA 138.2 downloaded under ruling M4 (logged 2026-12-07T22:35Z)
+
+- **Stamp (lead, recorded as given):** row `4df0147dcb8a` (`microbe/prereg_snapshot`, written_by lead,
+  2026-12-07T22:28:48Z). It maps `microbe_round3_amendment.md` (`069b5cd8…`), `microbe_round3_route.md` (`dba9e0dc…`)
+  and `docs/novelty_checks/microbe_round3_20261207.md` (`4c26d7bd…`). The rulings are
+  `docs/preregistration/microbe_round3_lead_rulings.md` (M1–M8; read-only; they win where they differ).
+- **Also from the lead:**
+  - deviations 03 stamp row `1add9b88f0af` (missing since 2026-11-14);
+  - D1 provenance row `20c413894154`, written with `scripts/adhoc/microbe_d1_gate_recompute.py` (`061108fd…`),
+    which reproduces the gate;
+  - the five pinned M3 files are now 0444.
+- **Check requested by the lead: does `stamp.require_stamp` accept the round-3 row? No, by construction.** It checks
+  only the fixed path `AMENDMENT` = `microbe_arch_v2_amendment.md`. It returns stamped = True, through the arch-v2
+  rows, whatever the state of the round-3 files, so it is **not** a valid guard for R3-A.
+- **The generic lookup `stamp._stamped_shas()` does see the round-3 row** at the current hashes of all three files
+  (`4df0147dcb8a`), and deviations 03 at `1add9b88f0af`.
+- **What R3-A will use instead.** Every R3-A entry point will check its own path and current sha256 against
+  lead-written `microbe/prereg_snapshot` rows: the rule of amendment §3.3. The check goes in
+  `sentinel/models/microbe_r3/guard.py`, with a unit test (refuses when unstamped, and when the file has changed).
+  `stamp.py` is not edited: it lies inside the NEON guard's frozen globs.
+- **SILVA 138.2 SSU Ref NR99 (ruling M4).**
+  - `df` before: 135 GB free.
+  - Downloaded 2026-12-07T22:31Z into the new, empty directory
+    `sentinel_data/raw/silva_138_2/SILVA_138.2_SSURef_NR99_tax_silva.fasta.gz`.
+  - 201,107,829 bytes, equal to the HTTP HEAD size recorded in `docs/licenses.md`.
+  - md5 `c3b7638cab8bf2fe1e5cad01ce406a53`, **equal to SILVA's published `.md5`**; `gzip -t` OK.
+  - sha256 `c779f51f1c605377f23d240005cbdd96068a77fdf85117f15d9f598b138a2072`.
+  - `df` after: 135 GB free.
+  - M3 new data this round: about 0.20 GB, against the 5 GB cap.
+- No England label, no new-arm number, no GPU, no git commit.
+
+### E48 — round-3 code records: option-2 pre-fit launched; the England stream's disk floor corrected; code-pin rows (logged 2026-12-08T05:00Z)
+
+- **Deviations file 01 (option 2) stamped by the lead.** All per-domain final models of the NEON look are fitted
+  before the claim.
+- **Pre-review code-pin rows (P3-1),** experiment `microbe_round3/code_pin`, `extra.pre_review` = true:
+  - `a238f976db0c`: no fit ran under it;
+  - `22a0c568f5a6`: the option-2 pre-fit with gzip states;
+  - **`6993857a4f0f`**: adds `scripts/data/download_ea_biofilm.py` after the floor fix below.
+- **Pre-fit lanes launched 2026-12-08T04:04Z.** `sentinel_runs/microbe/round3/prefit_lane.sh`, three parts
+  (P:timeout, P:reserve, G:timeout), forests deferred. The forests start automatically per part
+  (`prefit_forest_after.sh` → `prefit_lane_rf.sh`, which checks `df` before each job and stops below 65 + 6 GB), under
+  the lead's ruling of 2026-12-07: M3 cap 20 GB until the NEON look is scored.
+- **Measured state sizes,** one fold, seed 0, 8 targets: `rf_clr` 89.3 MB raw / 30.7 MB gzip; `xgb_clr` 7.4 / 1.7 MB;
+  `ridge_v4clr` 0.1 MB.
+- **`scripts/data/download_ea_biofilm.py`: the disk floor is corrected before any England read stream** (lead
+  instruction of 2026-12-07; I-11).
+  - Before: the check stopped at `free < 50` GB, once every 50 runs. The project floor is 60 GB, the M3 stop is now
+    65 GB, and I-11 asks for the check before every run.
+  - After: `FLOOR_GB = 65`, checked before every run and in the 50-run report.
+  - sha256 **old `4c4e31351aafbdc1a3e53491e5acf66eae0db90bbbb645fba181f1f20baf03fc` → new
+    `21f4218a24aedb53342effe97c1f237bf408759f9d159e03abfc39b3954e3317`**. The old hash is pinned "at writing" in
+    round-3 amendment §1; re-pin it.
+  - No run of the script has happened since 2026-11-10 (5 parts of the smoke test only).
+- No England label, no look, no GPU, no git commit.
+
+### E49 — NEON-path review PASS WITH FIXES: fixes R1–R8 written; host CPU rules applied to the pre-fit (logged 2026-12-08T05:10Z)
+
+- **Review.** `docs/preregistration/reviews/microbe_neon_look_path_review_20261207.md`, PASS WITH FIXES. Lead rulings
+  of 2026-12-08: every fix before any FREEZE; the new checks go in a new module; the fit code of `prefit.py` stays
+  untouched (sha256 `7f04e426745cfc4f…`, unchanged), so no state is re-fitted.
+- **Fixes, as written:**
+  - **New module `sentinel/models/microbe/prefit_look.py`** (`b148feb731a0c975…`). It implements:
+    - R1, coverage by key, seed set and definition, derived from the FREEZE;
+    - R2, the FREEZE's code-pin row and every unit's code-pin row must carry the current sha256 of the 9 fit and
+      transform modules; the data pins must equal the FREEZE's `microbe_wq` pin and the current GEO development
+      tables;
+    - R3, a load-and-predict rehearsal on each unit's own-domain development rows, checked against the development
+      OOF (tolerance 1e-5, `timeout` route) and against the closed rehearsal (1e-9), with library versions;
+    - R4, training ids recomputed by domain, route and track, against `train_ids_sha256` and `n_train` (the
+      sorted-set hash is recorded beside it);
+    - R5, part-wise manifest loading;
+    - R6, the closed-record check;
+    - `check_before_claim` runs all of these.
+  - **New script `scripts/eval/microbe_prefit_close.py`** (`ebd72cd2fec578cd…`), R6. It refuses after the FREEZE,
+    takes every part lock, runs R1–R4 and the rehearsal, writes `prefit_rehearsal.parquet`, sets the states and
+    manifests to 0444, writes `PREFIT_CLOSED.json` once (0444) and logs one row (`microbe_round3/prefit_closed`).
+  - **`scripts/eval/microbe_final.py`** (`914265b5d1b38f24…`):
+    - `check_before_claim` replaces `verify_pinned` before the claim;
+    - the P path loads only the P manifests (R5);
+    - SIGTERM and SIGHUP raise `SystemExit` before the claim (R8);
+    - runbook: never run the look under `timeout`.
+  - **`sentinel/models/microbe/geo_look.py`** (`d763f4d521398bf1…`): the G manifest is loaded only inside GEO's
+    `predict` (R5).
+  - **`scripts/eval/microbe_prefit.py`** (`b8fa675efc4c83be…`):
+    - refuses once the FREEZE, the closed record or a read-only manifest exists (R6);
+    - one flock per part (R6). It is used instead of an O_EXCL file because the kernel releases it when a job is
+      stopped by the outer `timeout`, so no stale lock is left;
+    - route-aware training ids (F5; identical on the ruled track `lodo`);
+    - no unit is started that the longest recorded fit of its model cannot finish within the budget (F13);
+    - `fit_seconds` and library versions are recorded per new unit.
+  - **`scripts/eval/microbe_freeze_candidate_v2.py`** (`135a728d16738671…`), R7 and R1:
+    - `GOVERNING` gains the round-3 amendment, its lead rulings, the route file and round-3 deviations 01;
+    - `stamp_rows` now read: deviations 03 `1add9b88f0af`; round-3 amendment `4df0147dcb8a`; round-3 deviations 01
+      `ba92ca8e27d6`;
+    - the resolved "2-h" pending item is dropped;
+    - the artifacts gain the pre-fit driver, the code-pin script, the closing script, `prefit_look.py` and
+      `prefit_plan.json`;
+    - the `prefit` block is emitted only when the R1 coverage test passes and the closed record exists, and it names
+      the latest code-pin row and pins the closed record.
+  - **Tests.**
+    - `tests/test_microbe_prefit_look.py` (`e429a8f07c6337de…`): 9 passed (coverage, G only with `model_geo`, pins,
+      route-aware training rows, the order-hash convention, the rehearsal against the OOF and against drift, part
+      loading, the closed record, and the signal → `SystemExit` path).
+    - `test_microbe_prefit.py` + `test_microbe_geo_look.py`: 31 passed after the edits.
+- **Code-pin rows (P3-1, `extra.pre_review` = true).**
+  - `2dead607fb00`: adds `prefit_look.py` and `microbe_prefit_close.py`.
+  - `9366f8852a47`: the thread cap below.
+  - No fit-module hash differs between `22a0c568f5a6`, `6993857a4f0f`, `2dead607fb00` and `9366f8852a47`.
+- **Host CPU rules of 2026-12-08** (nice 10; 4 threads per python process; M3 at most 2 CPU jobs; pytest at nice 15,
+  one targeted run at a time).
+  - **G lane.** The G lane was stopped at 04:50Z and its job ended at 04:56Z; 4 G states are kept.
+  - **P lanes.** The P jobs were stopped at 04:56Z, between units; no orphan state file and no temporary file.
+  - **Thread cap.** Every M3 script now forces 4 threads; `N_JOBS` = 4 in the pre-fit and look drivers. `n_jobs`
+    does not change a fitted state: the review found the states (n_jobs 6) equal the development OOF (n_jobs 8) bit
+    for bit, apart from the float32 ridge difference.
+  - **Queue.** `sentinel_runs/microbe/round3/prefit_queue.sh` began at 04:57:38Z. It runs `prefit_chain.sh` for
+    P:timeout and P:reserve (non-forest, then forests with the 65-GB `df` guard), under `nice -n 10` and 4 threads.
+    G:timeout takes the first freed slot. The old watcher is stopped.
+- **Pace (measured, 6 threads, loaded host).** xgb_v4clr about 95 s per unit, xgb_clr about 130 s, xgb_clr_tuned about
+  650 s, G xgb_v4mr about 700 s.
+  - At 4 threads and 2 slots, the non-forest plus forest pre-fit needs roughly 4 days of wall time: the two P parts
+    in parallel take about 2 days, then G about 2 days.
+- No England label, no look, no GPU, no git commit.
+
+### E50 — the England driver is reviewable; F16 costed; H3 comparator fits planned (logged 2026-12-08T05:25Z)
+
+- **England driver (round-3 amendment §4; dev02 §4–§5; dev03 §2.4)**, package `sentinel/models/microbe_ea/` (outside
+  the NEON hash):
+  - modules: `design`, `models` (England forms, absent-label tolerant), `plan` (lists and units from the NEON
+    FREEZE), `store`, `look` (pinned path), `warren` (recipe and published values), `rdp` (SILVA classifier),
+    `scoring`, `labels` and `power` (dev02 §0 ICC bound and MDE);
+  - scripts:
+    - `microbe_ea_prefit.py` (stages inputs → core → search → warren);
+    - `microbe_ea_rdp.py`;
+    - `microbe_ea_ids.py` (the ids freeze, label-free; it refuses before the G-A1/G-A2 rows exist, ruling M7);
+    - `microbe_ea_final.py` (the look; every check before the claim; it runs only under `python -I`);
+    - `microbe_ea_code_pin.py` (`microbe_round3/code_pin_ea`; not yet registered: no England fit can run before the
+      NEON FREEZE).
+  - Tests: every `tests/test_microbe_ea_*.py` file passed (89, at nice 15). The driver file was then re-run after the
+    pre-claim ids/design check: 5 passed.
+- **F16 (cost of pre-fit paths for the 16 NEON strongest simple baselines).**
+  - 3 are in the plan already (`ridge_v4clr`, `xgb_clr_tuned`, `rf_clr_tuned`).
+  - 7 have a `prefit` path, but are not planned (`xgb_v4clr_3000`, `xgb_clr_context` ×2, `xgb_v4clr_context` ×2,
+    `ridge_clr` ×2).
+  - 6 need new paths: `wa_pls` ×3, `tabpfn_v4clr`, `tabpfn_clr`, `xgb_v4clr_mo`.
+  - Per-target units are exact for the per-target learners, so a baseline can be fitted on its own target only.
+  - Measured or derived costs:
+    - non-TabPFN, non-multi-output: about 2 CPU-h;
+    - `xgb_v4clr_mo` (joint over 8 targets): about 6 min per fit × 114 ≈ 11–15 CPU-h;
+    - TabPFN: storage only before the claim, but about 40–50 GPU-min **inside** the NEON claim (114 fit+predicts per
+      model at about 13 s, from the development run of 99 min). That pushes the claim toward the 2-h limit.
+  - Code: one new module, plan and driver scoring, GPU locking in the NEON driver, and bit-for-bit tests: about one
+    session plus a review.
+  - Decision for the lead.
+- **H3 England comparator fits.** Every H3 comparator has a full-NEON fit in the plan:
+  - the strongest simple baseline per head is included (`tabpfn_clr`, `ridge_v4clr`, `tabpfn_v4clr`,
+    `xgb_v4clr_3000`, `xgb_clr_context` in DOY form, `wa_pls`, `xgb_clr_tuned`, `rf_clr_tuned`);
+  - core: 38 P + 21 G units;
+  - Warren: 24 units and at most 32 searches;
+  - RDP classification for NEON and England.
+  - Estimate: about 20 CPU-job-h, about 10 h wall time in 2 slots, after the NEON FREEZE (dev02 §4.3).
+- Code pin `1183358e26c6`: the candidate writer's coverage probe now carries the GEO pass_refs.
+- No England label, no look, no GPU, no git commit.
+
+### E51 — F16 option 2 (lead ruling 2026-12-08): deviations 02 for stamping; the 13-baseline pre-fit written and queued (logged 2026-12-08T05:20Z)
+
+- **`docs/preregistration/microbe_round3_deviations_02.md`, proposed** (sha256
+  `092df867655d036907abc1da6f28d91a4554c24da21f498aa31210c79936aa1c`). It contains:
+  - the 16-baseline table and the option table;
+  - the decision: 13 baselines pre-fitted and scored; `log_tn`, `log_doc` and `log_no3` descriptive on the NEON
+    look;
+  - why it lowers no bar: a pre-look decision that withholds labels and replaces no comparator.
+
+  It needs the lead's stamp before the FREEZE. The extra units are fitted only after the stamp: the driver refuses
+  without a lead `microbe/prereg_snapshot` row for this sha256.
+- **Code** (NEON path; needs re-review before the FREEZE):
+  - `sentinel/models/microbe/prefit_extra.py` (new):
+    - a WA-PLS state equal to `wa.fit_predict`;
+    - units on their own targets (exact; tested against all-target fits);
+    - the unit plan from the FREEZE lists;
+    - the pinned loader and predictions;
+    - `ssb_compare` (paired, site and domain units, Holm across the family's hypotheses).
+  - `scripts/eval/microbe_prefit_extra.py` (new): the fixed plan `prefit_plan_extra.json` and per-part manifests
+    `prefit_manifest_extra_*`, under the same refusals and lock as the main driver.
+  - `prefit_look.py`: R1 to R6 now cover the extra manifests (`extra|part`).
+  - `microbe_final.py` and `geo_look.py`:
+    - each target's strongest simple baseline is predicted from its pinned states;
+    - the candidate is scored against it; `label_eligible` = the family's pass and a Holm pass over the baseline;
+    - a summary row `hm3_label_eligible`.
+  - The candidate writer and the closing script carry the extra manifests, the descriptive targets and the deviations
+    02 stamp row; the writer lists the stamp as pending until it exists.
+  - Tests: `test_microbe_prefit_extra.py` + `test_microbe_prefit_look.py` 17 passed; `test_microbe_prefit.py` +
+    `test_microbe_geo_look.py` 31 passed.
+  - Gap for the reviewer: there is no end-to-end synthetic test of the NEON `score()` with the baseline columns;
+    `ssb_compare` is unit-tested.
+- **Plan.** 532 states: P, both routes — `xgb_v4clr_3000`, `wa_pls`, `xgb_clr_context` and `xgb_v4clr_context`; G —
+  `ridge_clr`, `wa_pls`, `xgb_clr_context` and `xgb_v4clr_context`.
+- **Code pin `9547185a02b6`** (adds `prefit_extra.py`, `microbe_prefit_extra.py` and deviations 02).
+- **Queue.** `prefit_queue2.sh` (from 05:14Z) replaces the queue process; the two P chains keep running. When the
+  first P chain ends, its slot runs `prefit_extra_run.sh` (the three extra parts), then the G chain. M3 stays at 2 CPU
+  jobs.
+- No England label, no look, no GPU, no git commit.
+
+### E52 — NEON ruling B4 in both scorers; end-to-end baseline test; R3-A begun (logged 2026-12-08, UTC)
+
+- **Deviations 02 stamped by the lead** (row `e38bb0cf8347`); the 13-baseline pre-fit may run.
+- **B4 (lead ruling of 2026-12-08; NEON review addendum, line 393).**
+  - Sealed before the seal: the P family's per-seed predictions (`{route}__{model}__seed{s}.parquet`, ensembles
+    included) and the per-seed strongest-baseline frames (`{route}__ssb__seed{s}.parquet`), with `seeds.json`. GEO
+    records its seeds in `geo_test_ids.json`.
+  - Applied in both scorers through the new module `sentinel/models/microbe/seed_rule.py`:
+    - every candidate seed is compared with every seed of every comparator (the references and the strongest simple
+      baseline);
+    - the test is the same paired one at the site and domain units, with Holm across the family's hypotheses per
+      (comparator, seed pair, unit);
+    - every pair must reject at both units with a positive difference.
+
+    `label_eligible` = the family's pass AND the baseline pass AND B4. The rows carry `b4_seeds`.
+  - `prefit_extra.predict_baselines` now returns per-seed frames. GEO prediction goes through
+    `seed_rule.predict_pinned_seeds`, which covers ensembles too (F8).
+- **End-to-end synthetic test** `tests/test_microbe_ssb_scoring.py`. It runs `microbe_final.score` on a sealed
+  sandbox look, and through it `geo_look.score`. Cases:
+  - beats its references but loses to its strongest baseline → not eligible;
+  - a descriptive target → not eligible;
+  - one losing seed (B4) → not eligible;
+  - passes everything → eligible.
+
+  Mutation cases show each assertion fails when the descriptive list, the baseline comparison or the seed rule is
+  removed.
+- **R3-A begun** (`sentinel/models/microbe_r3/`):
+  - `hamming.py`: packed-bit ungapped Hamming, pigeonhole radius index, greedy abundance-ordered clusters,
+    nearest-neighbour reassignment with ties to the more abundant, and the G-A2 far share;
+  - `embed.py`: 5-mer PCA-64 of the 150-bp view, fitted on NEON dev plus EMP freshwater with the sha-checked
+    exclusion, deterministic;
+  - `gates.py` and `scripts/train/microbe_r3_gates.py`: G-A1/G-A2, label-free, logged once; the script requires the
+    round-3 stamp;
+  - tests `test_microbe_r3_hamming.py` and `test_microbe_r3_gates.py`.
+
+  No R3-A development number runs before its review (ruling M6).
+- **NEON code-pin row `7d6c562847bd`** (`extra.pre_review` = true). It adds `seed_rule.py` and covers the B4 and
+  deviations-02 changes. The delta review snapshot:
+  - `prefit_extra.py`, `microbe_prefit_extra.py`, `prefit_look.py`, `microbe_final.py`, `geo_look.py`;
+  - the candidate writer, `microbe_prefit_close.py` and `seed_rule.py`.
+- **The 13-baseline pre-fit is running in a third CPU slot** since 05:33Z (`prefit_extra_now.sh`). The lead allows it
+  while the 5-min load is below 60; it stops above 80. Settings: nice 10, 4 threads.
+- No England label, no look, no git commit.
+
+### E53 — B4 mutation re-run passes; deviations 03 (DG-A nested cross-fit) proposed; R3-A modules and tests (logged 2026-12-08T05:45Z)
+
+- **Mutation re-run** of `tests/test_microbe_ssb_scoring.py` (3 cases; nice 15): all pass.
+  - The first harness neutralised only the seed-mean baseline comparison. `log_sc` stayed ineligible because ruling
+    B4 also tests the baseline in every seed pair.
+  - The harness now removes the baseline from both, and `log_sc` and `ph` become eligible, as intended.
+  - The main test, with the code unchanged since code pin `7d6c562847bd`, passed in the run before.
+- **`docs/preregistration/microbe_round3_deviations_03.md` proposed** (the lead approved the design on 2026-12-08). It
+  sets:
+  - DG-A residual targets from a domain-grouped 5-fold anchor cross-fit per (outer domain, draw), with XGB at seed 0;
+    the outer domain never enters an inner fit;
+  - the gate aggregations: (a) mean over the 9 (draw, seed) pairs, ≥ 0.02; (b) mean over seeds, ≥ −0.01;
+  - cost: 18–21 CPU-h for DG-A against about 10 in §3.8, with the R3-A total against the 35-CPU-h kill rule stated.
+
+  It needs the stamp before DG-A runs.
+- **R3-A code** (`sentinel/models/microbe_r3/`; not yet reviewed; no number computed):
+  - `hamming.py`: packed ungapped Hamming, pigeonhole index with numpy candidate arrays, greedy clusters, nearest
+    neighbour, far share;
+  - `embed.py`: 5-mer PCA-64 on NEON dev + EMP freshwater, sha-checked;
+  - `gates.py` + `scripts/train/microbe_r3_gates.py`: G-A1/G-A2, logged once;
+  - `residual.py`: g_θ, VD, s selection; the seq-off and VD-off flags;
+  - `nn_tables.py`: England sequence reassignment, and token-level reassignment for mixed-primer NEON designs;
+  - `seqbin.py`: SeqBin-XGB;
+  - `dga.py`: the DG-A unit, the nested cross-fit and the gate statistics.
+- **Tests:** `test_microbe_r3_{hamming,gates,residual,dga}.py`, 14 passed. Among them:
+  - `test_the_outer_domain_never_enters_an_inner_fit`: a spy records every fit's training rows;
+  - its companion, which shows a leaking call would be caught.
+- **Still to write:** the prep script (clusters, PCA, φ, pinned), the DG-A driver (chunked; CPU time recorded), the
+  England R3-A path (after the E3/E4 restructure), and the R3-A code-pin entry.
+
+### E54 — DG-3: R3-A sized in six-thread job-hours before any R3-A compute (logged 2026-12-08T06:00Z)
+
+- **Rulings DG-1 to DG-3** (`microbe_round3_deviations_03_lead_rulings.md`, row `ab77d61a2861`) are in force.
+- **Accounting (DG-2):** new module `sentinel/models/microbe_r3/budget.py`.
+  - Every R3-A job records user + sys (the process and its children), its threads, its wall time and
+    `job_hours_dg2` = (user + sys) / 6 / 3600 in its `TrainingRun`.
+  - The ledger sums them over the R3-A experiments, plus the classifier-genus and Warren experiments, which §3.8
+    counts here.
+  - `require_headroom` refuses a job once the total reaches 35, or once GPU hold time reaches 2 h.
+  - `scripts/train/microbe_r3_gates.py` uses it. Tests: `tests/test_microbe_r3_budget.py`, 2 passed.
+- **Sizing (no R3-A compute run).** Basis: logged development wall times at 6 threads.
+  - Rates measured: `xgb_v4clr` 73 s per 8-target fit; `rf_clr` 7.9 s and `xgb_clr` 4.4 s per single-target fit.
+  - Converted to user + sys at about 0.8–0.9 thread efficiency, then scaled to each workload.
+
+| Item | Workload | Projection (range) |
+|---|---|---|
+| Embeddings and clusters | 5-mer profiles, a 1,024² covariance and eigh, about 10⁵ greedy ≤ 4-mismatch centroid queries | 0.1 (0.05–0.3) |
+| Nearest-neighbour reassignment | about 10⁵ England OOV windows × about 3·10⁵ NEON windows, packed 8-word Hamming | 0.15 (0.05–0.5) |
+| SeqBin and the -nn tables | k-means 256 on about 5·10⁵ φ, 6 small XGB states; the -nn tables only predict from the frozen England states | 0.1 (0.05–0.4) |
+| DG-A | 551 `xgb_v4clr` fits (7.6); 551 ridge fits (0.5); 1,368 residual MLPs (1.9, range 0.8–4); bags and -nn (0.2) | 10.2 (8–14) |
+| Classifier genus | SILVA parse and RDP training twice; about 3·10⁵ window classifications at about 3 ms | 0.1 (0.05–0.3) |
+| Warren recipe, fixed part | published TON and nitrate-N values; descriptive heads at the TON values: 4 models × 3 seeds × 2 families | 0.2 (0.1–0.5) |
+| Warren recipe, per confirmatory added head | 2 genus versions × (RF search, 5,000 fits, 7.6 + XGB search, 5,000 fits, 2.8), on the authors' spaces | 20.8 per head (10–31) |
+
+- **R3-A projected total ≈ 10.9 + 20.8 · c**, where c is the number of confirmatory added heads. c is fixed only at
+  the ids freeze, by the label-free ICC bound:
+  - c = 0: about 11 (9–16);
+  - c = 1: about 32 (19–47);
+  - c ≥ 2: about 53 or more.
+
+  **This exceeds 35 for c ≥ 2, and possibly for c = 1, so no R3-A compute starts until the lead rules (DG-3).** The
+  Warren search also serves H3 as its published-method comparator, whatever happens to R3-A.
+- No R3-A number, no England label, no git commit.
+
+### E55 — budget ruling MB-1 to MB-3 applied; R3-A prep and DG-A driver written; R3-A code pin (logged 2026-12-08T06:15Z)
+
+- **Budget ruling** `microbe_round3_budget_lead_ruling_20261208.md` (row `ca148356aa77`).
+  - `budget.py` now keeps two lines.
+  - **R3-A line:** prefix `microbe_round3:r3a`. The automatic kill at 35 six-thread job-hours or 2 GPU-h applies to
+    this line only.
+  - **Comparator line:** the classifier genus and the Warren recipe. It never kills. `comparator_check(c)` compares it
+    with 0.3 + 20.8·c and flags a report when it passes twice that.
+  - Tests: `tests/test_microbe_r3_budget.py`, 3 passed.
+- **New scripts:**
+  - `scripts/train/microbe_r3_prep.py` (`3f29b164…`). It writes once the NEON-dev 150-bp windows with mass and
+    greedy ≤ 4-mismatch clusters, the PCA-64 (NEON dev + EMP freshwater, sha-checked) and φ, with sha256 in
+    `prep_record.json`.
+  - `scripts/train/microbe_r3_dga.py` (`9ed3480e…`), the DG-A driver:
+    - part a, 57 units (g × draws); part b, 19 units, with the outer anchors from the pinned NEON pre-fit;
+    - outputs written once with sha256; resumable;
+    - `--score` logs `microbe_round3/r3a_dga` under the deviations-03 §3 statistics;
+    - it refuses without a PASS review of the R3-A code (`--review`), the deviations-03 stamp, a matching code pin
+      and R3-A headroom.
+  - `scripts/train/microbe_r3_code_pin.py` (`3b14af65…`).
+  - Every R3-A job records user + sys, threads and wall (DG-2).
+- **R3-A code-pin row `742af654ad9f`** (`microbe_round3/code_pin_r3a`, `extra.pre_review` = true). It covers:
+  - the 10 `microbe_r3` modules, `budget.py` included, and the 4 R3-A scripts;
+  - the NEON and England modules they call;
+  - the governing texts;
+  - the data pins of `microbe_wq` and `emp_freshwater`.
+- **Tests:** all R3-A tests, 29 passed.
+- **Not run:** the prep, DG-A and the gates. DG-A waits for the independent review of the R3-A code.
+- No R3-A number, no England label, no git commit.
+
+### E56 — R3-A prep run under code pin 742af654ad9f (lead instruction of 2026-12-08; label-free) (logged 2026-12-08T05:56Z)
+
+- **Run:** `scripts/train/microbe_r3_prep.py` at nice 10 with 4 threads, rc 0, at 2026-12-08T05:53:51Z.
+  - To keep M3 at 3 CPU jobs, the third-slot baseline pre-fit was paused between units for its duration (no orphan
+    state; 39 units kept) and restarted at 05:54Z.
+- **Record** `sentinel_runs/microbe/r3a/prep/prep_record.json`:
+  - 72,582 NEON-development 150-bp windows (1,215 events);
+  - 66,681 greedy ≤ 4-mismatch clusters;
+  - 67,133 EMP-freshwater windows;
+  - the PCA-64 fitted on 129,981 distinct windows.
+- **sha256:**
+  - `windows150.parquet` `39052464acd4668618b0d0bc48217adedd856c78eaf00f31cbe1df64b2dd25bd`;
+  - `phi_neon.npy` `da25d32be40bf0dd5213b042948cde50d0910563e1eb3865fd862423a4682086`;
+  - `pca.npz` `9ae6fbb9231444383852358a2145bace7074b3432830b1e7b41ce5e206b2f5af`.
+- **Budget (DG-2, R3-A line):** user + sys 69.1 s, 4 threads, wall 56.2 s, 0.0032 six-thread job-hours.
+- **Not run:** G-A1/G-A2 and DG-A; they wait for the R3-A review.
+- **If the review changes the prep code,** the prep re-runs into a new versioned directory, and this output is
+  superseded with the reason.

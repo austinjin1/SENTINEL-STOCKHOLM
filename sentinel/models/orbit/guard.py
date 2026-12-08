@@ -33,7 +33,8 @@ FREEZE_FILE = paths.REPO_ROOT / "docs" / "preregistration" / "FREEZE_orbit.json"
 # the reviewed candidate (written by scripts/eval/orbit_prepare_freeze.py); it NEVER unlocks protected rows
 CANDIDATE_FILE = paths.REPO_ROOT / "docs" / "preregistration" / "orbit_freeze_candidate.json"
 FREEZE_KEYS = ("created", "split_sha256", "scoring_code_sha256", "weights_sha256", "comparators", "data_version",
-               "data_manifest_sha256", "data_pins", "status", "authorised_by", "authorised", "candidate_sha256")
+               "data_manifest_sha256", "data_pins", "status", "authorised_by", "authorised", "candidate_sha256",
+               "environment")
 # keys the lead adds when copying the candidate to FREEZE_orbit.json; every other key must equal the candidate's
 AUTH_KEYS = ("status", "authorised_by", "authorised", "candidate_sha256")
 FROZEN_GLOBS = ("sentinel/models/orbit/*.py", "configs/orbit/*.yaml", "scripts/train/orbit_*.py",
@@ -53,11 +54,76 @@ EVENT_CODE = ("sentinel/eval/events.py", "sentinel/eval/hazards.py", "sentinel/e
               "sentinel/eval/early_warning.py", "sentinel/eval/__init__.py", "sentinel/__init__.py",
               "sentinel/events/__init__.py", "sentinel/events/orbit.py",
               "scripts/eval/events_orbit.py", "configs/events/orbit.yaml")
+# The rest of the look's runtime import closure, outside the globs and lists above (lead ruling round 3 part 2, E2,
+# 2026-12-07, option (i)). Measured by scripts/eval/orbit_look_closure.py: a static walk of every import statement
+# (module level and inside functions) from scripts/eval/orbit_test.py, plus a fresh-interpreter import that also
+# unpickles the candidate's artifacts. tests/test_orbit_look_closure.py fails if the closure ever leaves the frozen set.
+# Consequence: none of these shared files may change between the FREEZE and the seal of M2/test and M2U/test.
+LOOK_CLOSURE = ("sentinel/core/__init__.py", "sentinel/core/gpu.py", "sentinel/core/manifest.py",
+                "sentinel/core/paths.py", "sentinel/core/registry.py", "sentinel/data/__init__.py",
+                "sentinel/data/matchups.py", "sentinel/data/sonde_splits.py", "sentinel/data/sources/__init__.py",
+                "sentinel/models/__init__.py", "sentinel/models/sonde/__init__.py", "sentinel/models/sonde/guard.py")
+
+
+# Third-party part of the look's runtime closure (re-review 2026-12-07, F-6). The candidate records the version and the
+# sha256 of the installed RECORD (or top-level __init__) of every distribution that provides a module of the look's
+# runtime closure (scripts/eval/orbit_look_closure.py --runtime --artifacts) or of this floor; orbit_test.py verifies
+# them before the claim. The conda env is shared, so any install that changes one of them refuses the look.
+ENV_FLOOR = ("numpy", "pandas", "torch", "sklearn", "lightgbm", "cloudpickle", "scipy", "pyarrow", "geopandas",
+             "shapely", "h5py", "yaml")
+
+
+def environment_pin(modules=ENV_FLOOR) -> dict:
+    """{"python": version, "distributions": {dist: {"version", "record_sha256"}}} for the top-level modules given."""
+    import importlib.metadata as md
+    import importlib.util
+    import sys
+
+    pkg = md.packages_distributions()
+    dists = {}
+    for m in sorted({str(x).split(".")[0] for x in modules}):
+        for d in pkg.get(m, []):
+            dists.setdefault(d, set()).add(m)
+    out = {}
+    for d, mods in sorted(dists.items()):
+        dist = md.distribution(d)
+        rec = None
+        for name in ("RECORD", "installed-files.txt"):
+            t = dist.read_text(name)
+            if t:
+                rec = hashlib.sha256(t.encode()).hexdigest()
+                break
+        if rec is None:                     # no file list: hash the top-level package files instead
+            h = hashlib.sha256()
+            for m in sorted(mods):
+                spec = importlib.util.find_spec(m)
+                if spec and spec.origin and Path(spec.origin).is_file():
+                    h.update(Path(spec.origin).read_bytes())
+            rec = "init:" + h.hexdigest()
+        out[d] = {"version": dist.version, "record_sha256": rec, "modules": sorted(mods)}
+    return {"python": sys.version.split()[0], "distributions": out}
+
+
+def verify_environment(freeze: dict) -> dict:
+    """Refuse (before the claim) if any recorded distribution changed version or files, or Python changed."""
+    env = freeze.get("environment") or {}
+    if not env.get("distributions"):
+        raise ProtectedDataError("freeze has no environment pin (re-review F-6)")
+    mods = sorted({m for v in env["distributions"].values() for m in v.get("modules", [])})
+    now = environment_pin(mods)
+    bad = [d for d, v in env["distributions"].items()
+           if now["distributions"].get(d, {}).get("version") != v["version"]
+           or now["distributions"].get(d, {}).get("record_sha256") != v["record_sha256"]]
+    if now["python"] != env.get("python"):
+        bad.append(f"python {now['python']} != {env.get('python')}")
+    if bad:
+        raise ProtectedDataError(f"third-party environment changed since the freeze: {bad[:5]}")
+    return {"n_distributions": len(env["distributions"]), "python": now["python"]}
 
 
 def frozen_files(root: Path | None = None) -> list[str]:
     root = Path(root) if root else paths.REPO_ROOT
-    files = set(SHARED_CODE) | set(EVENT_CODE)
+    files = set(SHARED_CODE) | set(EVENT_CODE) | set(LOOK_CLOSURE)
     for g in FROZEN_GLOBS:
         files |= {str(f.relative_to(root)) for f in root.glob(g) if f.is_file()}
     return sorted(files - set(NOT_FROZEN))

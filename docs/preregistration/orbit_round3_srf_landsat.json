@@ -1,0 +1,54 @@
+{
+ "ruling": "orbit_round3_lead_rulings_02.md O12; amendment \u00a72.3 item 1",
+ "method": "RSR on a 1 nm grid over its measured range (linear interpolation, negatives clipped), centroid = sum(lambda * RSR) / sum(RSR) (as sentinel.data.sources.gloria.srf_table)",
+ "centroids": {
+  "L5": {
+   "B1": 486.2557682319412,
+   "B2": 570.5961850440079,
+   "B3": 660.6119102491965,
+   "B4": 838.1498971797886,
+   "B5": 1677.1788546607895,
+   "B7": 2217.3638156739016
+  },
+  "L7": {
+   "B1": 478.71324623534315,
+   "B2": 561.0345671541158,
+   "B3": 661.4413427650162,
+   "B4": 834.5699450537618,
+   "B5": 1650.2774609226615,
+   "B7": 2208.117239052686
+  },
+  "L8": {
+   "B1": 442.9822110780658,
+   "B2": 482.5888728067078,
+   "B3": 561.3343388183615,
+   "B4": 654.6083061550163,
+   "B5": 864.5710894862697,
+   "B6": 1609.0905414222361,
+   "B7": 2201.2491540305446
+  },
+  "L9": {
+   "B1": 442.7588357758939,
+   "B2": 482.30050172256483,
+   "B3": 560.9164974650107,
+   "B4": 654.3048237453314,
+   "B5": 864.6080668872937,
+   "B6": 1608.381433139416,
+   "B7": 2201.0502861235314
+  }
+ },
+ "files_sha256": {
+  "L5": "1d7e0bd16bf5723acee1958c0e3ae852b6452298dabfd049865d227fb34bb57c",
+  "L7": "b075f8ff6ff8fb894d45c0a2979486a77878e453e7788dc671457d3f9bc0ceee",
+  "L8": "6b8bb8bf0c6f1a3cef56eb497096283f6cd66f1af163989eb03c59aa6588cfe0",
+  "L9": "31b6c3c618716419d2c2a650b77ae8c4604abde36af84c7bd38031e58c174812"
+ },
+ "files": {
+  "L5": "/home/bcheng/STOCKHOLM/sentinel_data/raw/usgs_rsr/L5_TM_RSR.xlsx",
+  "L7": "/home/bcheng/STOCKHOLM/sentinel_data/raw/usgs_rsr/L7_ETM_RSR.xlsx",
+  "L8": "/home/bcheng/STOCKHOLM/sentinel_data/raw/usgs_rsr/L8_OLI_RSR.xlsx",
+  "L9": "/home/bcheng/STOCKHOLM/sentinel_data/raw/usgs_rsr/L9_OLI2_RSR.xlsx"
+ },
+ "manifest": "/home/bcheng/STOCKHOLM/sentinel_data/manifests/usgs_rsr_landsat.json",
+ "manifest_sha256": "0ad3d1587048d4250d22c16587b146d32f85a88a3b6205806c33781ba537b8c1"
+}

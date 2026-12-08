@@ -59,6 +59,10 @@ DATA_PIN_SPECS = {
     "gloria_srf": ("gloria", ["srf_info.parquet"]),
     # official MDN-STREAM MSI weights (comparator mdn_official), read from RAW (prefix "RAW:")
     "mdn_official_weights": ("RAW:mdn_stream_weights/MSI/x2025", ["**/*"]),
+    # re-review 2026-12-07 F-5: the lake-assignment cache decides role, in-lake status and water body of every test
+    # row, and the HydroLAKES manifest names it (prefixes "RUNS:" = $SENTINEL_RUNS, "MANIFESTS:" = manifests dir)
+    "lake_cache": ("RUNS:orbit/cache", ["lake_assign_v3_*.parquet"]),
+    "hydrolakes_manifest": ("MANIFESTS:", ["hydrolakes.json"]),
 }
 CONTROL_METRICS = ("look_claimed", "predictions_sealed", "look_aborted")   # registry rows that are not scores
 
@@ -96,6 +100,10 @@ def _excl_write(p: Path, rec: dict) -> None:
 def _pin_root(loader_dir: str) -> Path:
     if loader_dir.startswith("RAW:"):
         return paths.RAW / loader_dir[4:]
+    if loader_dir.startswith("RUNS:"):
+        return paths.RUNS_ROOT / loader_dir[5:]
+    if loader_dir.startswith("MANIFESTS:"):
+        return paths.MANIFESTS / loader_dir[10:] if loader_dir[10:] else paths.MANIFESTS
     return paths.PROCESSED / loader_dir if loader_dir else paths.PROCESSED
 
 
@@ -163,6 +171,30 @@ def require_no_scores(look: str, freeze: dict) -> None:
         raise ProtectedDataError(f"{look}: registry already holds {n} scoring rows of {exp} — no re-scoring")
 
 
+def proc_start(pid: int | None = None) -> str | None:
+    """Start time of a process (clock ticks since boot, /proc/<pid>/stat field 22): with the pid and host it names one
+    process, so a later process that reuses the pid cannot inherit an open claim (re-review F-10)."""
+    try:
+        stat = Path(f"/proc/{pid or os.getpid()}/stat").read_text()
+        return stat.rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError):
+        return None
+
+
+def acquire_scoring_lock(look: str, root: str = ROOT) -> Path:
+    """O_EXCL ``SCORING.lock`` in the look directory (re-review F-9): two scorers of one look (two rescores, or a
+    rescore next to a still-running original) can never both register. A lock left by a crash is never taken over
+    automatically; the lead inspects it."""
+    p = look_dir(look, root) / "SCORING.lock"
+    try:
+        _excl_write(p, {"pid": os.getpid(), "host": socket.gethostname(), "proc_start": proc_start(),
+                        "locked": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    except FileExistsError as e:
+        raise ProtectedDataError(f"{look}: {p} exists — another scorer holds the look, or a scoring run crashed "
+                                 "(inspect it; it is never taken over automatically)") from e
+    return p
+
+
 def claim(look: str, freeze: dict, *, root: str = ROOT, register: bool = True) -> dict:
     exp = experiment(look, freeze["data_version"])
     n = registry_rows(exp)
@@ -170,7 +202,7 @@ def claim(look: str, freeze: dict, *, root: str = ROOT, register: bool = True) -
         raise ProtectedDataError(f"{look}: registry already holds {n} rows of {exp} — the test look was used")
     rec = {"look": look, "experiment": exp, "freeze_file": freeze.get("_path"), "freeze_sha256": freeze["_sha256"],
            "scoring_code_sha256": freeze.get("scoring_code_sha256"), "claimed": time.strftime("%Y-%m-%dT%H:%M:%S"),
-           "pid": os.getpid(), "host": socket.gethostname()}
+           "pid": os.getpid(), "host": socket.gethostname(), "proc_start": proc_start()}
     try:
         _excl_write(marker(look, root), rec)
     except FileExistsError as e:
@@ -210,6 +242,8 @@ def open_claims(freeze_sha: str, root: str = ROOT) -> list[str]:
             continue
         if rec.get("pid") != os.getpid() or rec.get("host") != socket.gethostname():
             continue                                     # only the claiming process may load protected rows
+        if rec.get("proc_start") is not None and rec.get("proc_start") != proc_start():
+            continue                                     # F-10: a reused pid is another process
         closed = any((m.parent / f).exists() for f in ("PREDICTIONS_SAVED.json", "SCORED.json", "ABORTED.json"))
         exp = rec.get("experiment")
         if root == ROOT and exp and (_control_row(exp, "predictions_sealed") or _control_row(exp, "look_aborted")):

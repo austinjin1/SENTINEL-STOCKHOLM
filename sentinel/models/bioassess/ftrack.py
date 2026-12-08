@@ -68,10 +68,19 @@ TRACKS = ("F-A", "F-Z", "F-T")
 SECONDARY_TRACKS = ("F-E", "F-MA")
 EXPLORATORY_TRACKS = ("F-TOX",)
 DESIGNS = ("test", "dev")
-CONFIG_CAP = 8
-CONFIGS = ("ma_inv", "ma_full", "ma_full_rc", "ma_full_coh", "pfn_hybrid", "ens_f", "ma_zs", "ens_zs")
+# Round-3 amendment (stamp row d4b69570d340), §2. #4 `ma_full_coh` is replaced by #4' `ma_full_noattn` (attention
+# off). #5 `pfn_hybrid` is dropped (rulings part 2, C2; it never produced a number, so it is not counted). #9
+# `ma_full_st` (multi-target off) and #10 `ma_zs_inv` (F-Z signature switch) are added. The cap is 9.
+CONFIG_CAP = 9
+CONFIGS = ("ma_inv", "ma_full", "ma_full_rc", "ma_full_noattn", "ens_f", "ma_zs", "ens_zs", "ma_full_st", "ma_zs_inv")
+CANDIDATES_SINGLE = {"F-A": ("ma_full", "ma_full_rc"), "F-T": ("ma_full", "ma_full_rc"), "F-Z": ("ma_zs",)}
+CANDIDATES_ENS = {"F-A": "ens_f", "F-T": "ens_f", "F-Z": "ens_zs"}
+SWITCHES = {"signature": {"F-A": "ma_inv", "F-T": "ma_inv", "F-Z": "ma_zs_inv"},     # route file §2
+            "attention": "ma_full_noattn", "multi_target": "ma_full_st"}
+DROPPED_CONFIGS = ("ma_full_coh", "pfn_hybrid")
 SEEDS = (0, 1, 2)
-HOLM_FAMILY = 36                           # 3 tracks x 6 targets x 2 co-primary metrics
+HOLM_FAMILY = 72                           # round-3 amendment §1.2: 3 tracks x 6 targets x 2 metrics x 2 candidates
+# (the maximum; the realised family is the cells that pass A3 per cell and the 650-cluster floor, fixed at G4)
 
 # ------------------------------------------------------------------------------------------------ context (§9.1)
 CONTEXT_COLS = ("doy_sin", "doy_cos", "lat", "lon", "altitude_m")
@@ -642,6 +651,78 @@ def assert_g2(registry_path=None, repo=None, rows=None) -> dict:
     """Gate G2 (L2): the lock list and the codes file exist read-only and the LEAD has logged their sha256 in a
     registry row ``bioassess`` / ``bioassess_f/gate_g2`` (``extra.sha256``). No chemistry request before it."""
     return _assert_gate(G2_EXPERIMENT, (LOCK_FILE, CODES_FILE), registry_path, repo, rows)
+
+
+ROUND3_EXPERIMENT = "bioassess_f/round3_amendment"
+ROUND3_FILES = ("docs/preregistration/bioassess_round3_amendment.md", "docs/preregistration/bioassess_round3_route.md",
+                "docs/novelty_checks/bioassess_round3_20261207.md",
+                "docs/preregistration/bioassess_round3_lead_rulings.md")
+
+
+def assert_round3_stamped(registry_path=None, repo=None, rows=None) -> dict:
+    """Round-3 amendment §8 step 1. Passes only if:
+    * a registry row of workstream ``bioassess``, experiment ``bioassess_f/round3_amendment``, written by the lead,
+      maps the amendment, the route file, the novelty check and the lead's stamp rulings to their current sha256;
+    * all four files are read-only.
+
+    Every round-3 French or UK development entry point calls it after ``assert_stamped``. Before addendum_01 (stamp
+    rulings B5) no candidate validation fit may run; that is a separate gate."""
+    return _assert_gate(ROUND3_EXPERIMENT, ROUND3_FILES, registry_path, repo, rows)
+
+
+CODEPIN_EXPERIMENT = "bioassess_f/round3_codepin"
+NOT_FINAL = ("pre-review development row (rulings part 3, P3-1): not final until the independent review of this "
+             "code-pin entry passes and the lead stamps it")
+
+
+def assert_codepin(codepin_sha256: str, registry_path=None, repo=None, rows=None) -> dict:
+    """Rulings part 3, P3-1: every round-3 development run names the code-pin entry it runs under. Passes only if:
+    * a registry row ``bioassess`` / ``bioassess_f/round3_codepin`` has ``extra.codepin_sha256`` equal to
+      ``codepin_sha256``, and ``extra.pre_review`` is true (pre-review entry) or the lead has stamped it;
+    * the entry file (``extra.addendum``) still has that sha256;
+    * every file the entry pins (``extra.files``: path -> sha256) still has its pinned sha256. A path is relative to
+      the repository, or starts with ``$RUNS/`` or ``$DATA/`` (run and data roots, ``codepin_path``).
+
+    A changed file therefore needs a new code-pin entry before the next run. Returns the code-pin row."""
+    from sentinel.core.registry import file_sha256
+
+    repo = Path(repo) if repo is not None else paths.REPO_ROOT
+    rows = gate_rows(CODEPIN_EXPERIMENT, registry_path) if rows is None else rows
+    rows = [r for r in rows if (r.get("extra") or {}).get("codepin_sha256") == codepin_sha256]
+    if not rows:
+        raise StampError(f"no registry row {STAMP_WORKSTREAM} / {CODEPIN_EXPERIMENT} with codepin_sha256 "
+                         f"{codepin_sha256[:12]}")
+    row = rows[-1]
+    extra = row["extra"]
+    if not (extra.get("pre_review") is True or extra.get("written_by") == GATE_WRITER):
+        raise StampError("the code-pin row is neither a pre-review entry nor the lead's stamp")
+    entry = repo / str(extra.get("addendum", ""))
+    if not entry.is_file() or file_sha256(entry) != codepin_sha256:
+        raise StampError(f"code-pin entry {extra.get('addendum')} is missing or changed since it was registered")
+    files = extra.get("files") or {}
+    if not files:
+        raise StampError("the code-pin row lists no files")
+    bad = [f for f, h in files.items()
+           if not codepin_path(f, repo).is_file() or file_sha256(codepin_path(f, repo)) != h]
+    if bad:
+        raise StampError("pinned files changed since the code-pin entry (a new entry is needed): " + ", ".join(bad))
+    return row
+
+
+def codepin_path(key: str, repo=None) -> Path:
+    """A pinned-file key -> its path: ``$RUNS/...`` under the run root, ``$DATA/...`` under the data root, else
+    relative to the repository."""
+    repo = Path(repo) if repo is not None else paths.REPO_ROOT
+    if key.startswith("$RUNS/"):
+        return paths.RUNS_ROOT / key[len("$RUNS/"):]
+    if key.startswith("$DATA/"):
+        return paths.DATA_ROOT / key[len("$DATA/"):]
+    return repo / key
+
+
+def pre_review_extra(codepin_sha256: str) -> dict:
+    """The fields every pre-review development row carries (P3-1 step 3)."""
+    return {"pre_review": True, "codepin_sha256": codepin_sha256, "not_final_until": NOT_FINAL}
 
 
 def assert_g4(registry_path=None, repo=None, rows=None) -> dict:

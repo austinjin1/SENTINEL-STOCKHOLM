@@ -1,0 +1,77 @@
+{
+ "created": "2026-12-07T22:49:56+00:00",
+ "n_per_call": 25,
+ "screen": [
+  "16s|bacteri|microbi|amplicon|metabarcod|edna",
+  "predict|machine learning|random forest|xgboost|boosting|model",
+  "nitrat|phosph|nitrogen|conductiv|chemi|water quality|nutrient|salin|ph\\b"
+ ],
+ "runs": [
+  {
+   "query_id": "Q1_cross_network_transfer",
+   "api": "semanticscholar",
+   "query": "16S water chemistry prediction transfer between countries river stream lake",
+   "utc": "2026-12-07T22:42:52+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  },
+  {
+   "query_id": "Q2_ml_water_quality",
+   "api": "semanticscholar",
+   "query": "bacterial community machine learning predict water quality river nitrate phosphorus",
+   "utc": "2026-12-07T22:44:03+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  },
+  {
+   "query_id": "Q3_asv_gbm",
+   "api": "semanticscholar",
+   "query": "amplicon sequence variants random forest XGBoost predict nutrients river water",
+   "utc": "2026-12-07T22:45:13+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  },
+  {
+   "query_id": "Q4_biofilm_nitrate",
+   "api": "semanticscholar",
+   "query": "river biofilm 16S rRNA nitrate machine learning indicator",
+   "utc": "2026-12-07T22:46:24+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  },
+  {
+   "query_id": "Q5_neon",
+   "api": "semanticscholar",
+   "query": "NEON aquatic 16S surface water chemistry",
+   "utc": "2026-12-07T22:47:35+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  },
+  {
+   "query_id": "Q6_edna_spatial",
+   "api": "semanticscholar",
+   "query": "metabarcoding bacteria water quality spatial validation transferability independent dataset",
+   "utc": "2026-12-07T22:48:45+00:00",
+   "url": null,
+   "count": null,
+   "error": "HTTPError: HTTP Error 429: ",
+   "attempts": 3,
+   "records": []
+  }
+ ]
+}

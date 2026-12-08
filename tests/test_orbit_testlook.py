@@ -463,14 +463,19 @@ def test_an_empty_cell_is_a_declared_skip_in_the_record(tmp_path, monkeypatch):
     mod.register(empty, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), experiment="orbit_TEST_dev_v5",
                  label="SENTINEL", note="test", version="dev_v5", extra={},
                  skipped={"testB_2026": {"n_rows": 0, "reason": "the cell selected no row", "scored": False}})
-    skips = [r for r in rows if r["metric"] == "cell_empty"]
-    assert len(skips) == 1 and skips[0]["split"] == "testB_2026" and skips[0]["n"] == 0
-    assert skips[0]["value"] == 1.0 and "declared skip" in skips[0]["notes"]
-    assert skips[0]["model"] == "SENTINEL:cell"
+    # E1 (corrected 2026-12-07): the empty cell has no row of its own; the one skip row declares it with its reason
+    assert not [r for r in rows if r["metric"] == "cell_empty"]
+    skips = [r for r in rows if r["metric"] == mod.SKIP_METRIC]
+    assert len(skips) == 1 and skips[0]["value"] == 1.0 and skips[0]["n"] == 1
+    listed = skips[0]["extra"]["skipped_cells"]
+    assert listed == [{"kind": "cell_empty", "cell": "testB_2026", "n_rows": 0, "reason": "the cell selected no row"}]
+    assert "declared skips" in skips[0]["notes"] and skips[0]["model"] == "SENTINEL:skips"
     rows.clear()
     mod.register(empty, pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), experiment="orbit_TEST_dev_v5",
                  label="SENTINEL", note="test", version="dev_v5", extra={}, skipped={})
-    assert not [r for r in rows if r["metric"] == "cell_empty"]          # nothing invented when nothing was skipped
+    skips = [r for r in rows if r["metric"] == mod.SKIP_METRIC]          # still one row per run, nothing invented
+    assert len(skips) == 1 and skips[0]["value"] == 0.0 and skips[0]["extra"]["skipped_cells"] == []
+    assert len(rows) == 1
 
 
 # --------------------------------------------------- B-02 / R-07 / R-08: the look's own scorer, with the shapes
@@ -519,14 +524,20 @@ def test_score_sealed_with_a_thin_descriptive_a_thin_claim_and_an_empty_model(tm
     base = _sealed_cell(tmp_path / "a")
     res, pr, ev, evp, st, skips = mod.score_sealed(base, n_boot=50, events_art=None, label="SENTINEL")
     allrows = res[res.stratum == "all"]
-    assert not skips and len(allrows) == 6 and (allrows["n"] == 80).all()      # one row per model, every row kept
+    floor = [s for s in skips if s["kind"] == "stratum_below_floor"]
+    assert not floor and len(allrows) == 6 and (allrows["n"] == 80).all()      # one row per model, every row kept
+    # re-review F-2: label-floor skips are declared with their counts (unlabelled targets, thin track-E strata)
+    lab = {(s["kind"], s["target"], s["stratum"]) for s in skips}
+    assert {("target_below_label_floor", t, "all") for t in ("tss", "turbidity", "secchi")} <= lab
+    assert all(s["n_labelled"] < 20 and s["reason"] for s in skips if s["kind"].endswith("label_floor"))
     assert set(res.stratum) > {"all"} and set(pr.comparator) >= {"mdn_official", "mdn_b[mdn_b12_5k_lin]"}
     assert pr[pr.stratum == "all"].skipped.isna().all()
 
     thin = _sealed_cell(tmp_path / "b", thin={"mdn_official": 12})     # a descriptive comparator on 12 rows
     res2, pr2, _, _, _, skips2 = mod.score_sealed(thin, n_boot=50, events_art=None, label="SENTINEL")
     a2 = res2[res2.stratum == "all"]
-    assert a2.loc[a2.model == "SENTINEL", "n"].eq(80).all() and not skips2   # the claim comparison keeps every row
+    assert a2.loc[a2.model == "SENTINEL", "n"].eq(80).all()                   # the claim comparison keeps every row
+    assert not [s for s in skips2 if s["kind"] == "stratum_below_floor"]
     sk = pr2[(pr2.comparator == "mdn_official") & (pr2.stratum == "all")]
     assert len(sk) and sk.skipped.notna().all() and (sk["n"] == 12).all()   # and the thin one is a declared skip
     assert a2.loc[a2.model == "mdn_official", "below_floor"].all()          # R-07: counts, not a metric with a CI
@@ -534,13 +545,15 @@ def test_score_sealed_with_a_thin_descriptive_a_thin_claim_and_an_empty_model(tm
 
     thin_claim = _sealed_cell(tmp_path / "c", thin={"gbm_imagery_context[gbm_imagery_context#v6]": 10})
     res3, pr3, _, _, _, skips3 = mod.score_sealed(thin_claim, n_boot=50, events_art=None, label="SENTINEL")
-    assert skips3 and all("refusing to score" in s["reason"] for s in skips3)     # R-08: contained to the stratum
-    assert {s["stratum"] for s in skips3} and not len(res3)                       # no stratum survived; none scored
+    fl3 = [s for s in skips3 if s["kind"] == "stratum_below_floor"]
+    assert fl3 and all("refusing to score" in s["reason"] for s in fl3)          # R-08: contained to the stratum
+    assert {s["stratum"] for s in fl3} and not len(res3)                          # no stratum survived; none scored
 
     empty = _sealed_cell(tmp_path / "d", nan_model="mdn_official")
     res4, pr4, _, _, _, skips4 = mod.score_sealed(empty, n_boot=50, events_art=None, label="SENTINEL")
     a4 = res4[res4.stratum == "all"]
-    assert a4.loc[a4.model == "SENTINEL", "n"].eq(80).all() and not skips4
+    assert a4.loc[a4.model == "SENTINEL", "n"].eq(80).all()
+    assert not [s for s in skips4 if s["kind"] == "stratum_below_floor"]
     assert a4.loc[a4.model == "mdn_official", "n"].eq(0).all()
     assert pr4[pr4.comparator == "mdn_official"].skipped.notna().all()
 
@@ -555,11 +568,22 @@ def test_register_refuses_the_whole_set_before_writing_anything(tmp_path):
                      version="dev_v5", extra={}, ev_status=st, log_result=lambda **kw: written.append(kw))
     assert n == len(written) and written
     assert all(np.isfinite(float(w["value"])) for w in written)        # never a NaN into value
-    skipped_rows = [w for w in written if "skipped" in w["metric"]]
-    assert skipped_rows and all(w["value"] == mod.SKIP_VALUE for w in skipped_rows)
-    assert any(w["metric"] == "mdsa_diff_skipped_vs_mdn_official" for w in skipped_rows)
-    assert all("declared skip" in w["notes"] for w in skipped_rows)
-    assert any(w["extra"].get("skip") for w in skipped_rows)
+    # E1 (corrected 2026-12-07): exactly one skip row; no skipped cell has a metric row, so no 0.0 placeholder exists
+    skip_rows = [w for w in written if w["metric"] == mod.SKIP_METRIC]
+    assert len(skip_rows) == 1
+    assert not [w for w in written if w["metric"] != mod.SKIP_METRIC and "skipped" in w["metric"]]
+    listed = skip_rows[0]["extra"]["skipped_cells"]
+    assert skip_rows[0]["value"] == float(len(listed)) and listed
+    assert all(s["reason"] for s in listed)
+    offic = [s for s in listed if s["kind"] == "comparison_below_floor" and s["comparator"] == "mdn_official"]
+    assert offic and all(s["n_rows"] <= 12 and s["reason"] for s in offic)
+    assert [s["n_rows"] for s in offic if s["cell"] == "headline:all"] == [12]
+    assert any(s["kind"] == "model_no_scorable_row" and s["model"] == "mdn_official" for s in listed)
+    assert any(s["kind"] == "event_track_not_run" for s in listed)       # "not run: test" is declared, not a 0.0
+    assert not [w for w in written if w["metric"] == "event_track_run" and w["value"] != 1.0]
+    for w in written:                    # the thin comparator and model leave no number behind on their own
+        assert not (w["metric"].endswith("_vs_mdn_official") and w["n"] == 12)
+        assert not (w["model"] == "mdn_official" and w["metric"] == "mdsa")
     assert mod._registrable({"value": float("nan"), "model": "m", "metric": "x", "split": "s"})
     assert mod._registrable({"value": None, "model": "m", "metric": "x", "split": "s"})
     assert mod._registrable({"value": float("inf"), "model": "m", "metric": "x", "split": "s"})
@@ -606,3 +630,177 @@ def test_control_rows_close_an_open_claim(tmp_path, monkeypatch):
     assert TL.open_claims(freeze_sha) == ["M2/test"]
     (d / "ABORTED.json").write_text("{}")
     assert TL.open_claims(freeze_sha) == []                               # and so does the on-disk marker
+
+
+
+# --------------------------------------------- re-review 2026-12-07: B-1, F-2, F-7..F-10, F-14, F-18 (synthetic only)
+
+def _event_cell(tmp_path, *, n=22, n_wb=11, n_blocks=8, chl_lo=1.0, chl_hi=30.0, single_wb=False, single_block=False,
+                seed=0, e3_labels=True):
+    """A sealed testB-like cell whose event track ran (shape of the reviewer's rr/synth_events.py)."""
+    from sentinel.events import orbit as EO
+
+    rs = np.random.default_rng(seed)
+    chl = np.exp(rs.uniform(np.log(chl_lo), np.log(chl_hi), n))
+    y = np.log10(chl)
+    sc = ("derived", "direct", "climatology", "mdn_b_P", "gbm_P")
+    out = {"row_id": [f"r{i}" for i in range(n)],
+           "block": ["b0"] * n if single_block else [f"b{i % n_blocks}" for i in range(n)],
+           "waterbody": ["L0"] * n if single_wb else [f"L{i % n_wb}" for i in range(n)],
+           "dist_train_km": rs.uniform(0, 40, n), "turbidity_unit_class": "NTU", "lake_area_km2": 5.0,
+           "y|chla": y, "ylin|chla": chl, "y|tss": np.nan, "y|turbidity": np.nan, "y|secchi": np.nan,
+           "ylin|tss": np.nan if not e3_labels else rs.uniform(1, 100, n),
+           "ylin|turbidity": np.nan if not e3_labels else rs.uniform(1, 100, n)}
+    for m, sd in (("SENTINEL", .15), ("SENTINEL_mixture_median", .15), ("mdn_b[mdn_b12_5k_lin]", .3),
+                  ("gbm_imagery_context[gbm_imagery_context#v6]", .3), ("location_knn[location_knn]", .6)):
+        out[f"pred|chla|{m}"] = y + rs.normal(0, sd, n)
+    for code in EO.E4A_CODES:
+        for k in sc:
+            pr_ = np.clip(rs.uniform(0, 1, n), 0.01, 0.99)
+            out[f"event|{code}|{k}|raw"] = pr_
+            out[f"event|{code}|{k}|cal"] = pr_
+    for code, t in EO.E3_DEFS:
+        out[f"event|{code}|derived|raw"] = rs.uniform(0, 1, n)
+    d = tmp_path / "predictions"
+    d.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(out).to_parquet(d / "cell_testB_2026.parquet", index=False)
+    (d / "cells.json").write_text(json.dumps({"testB_2026": n}))
+    (d / "events_status.json").write_text(json.dumps({"testB_2026": "run"}))
+    (d / "cells_skipped.json").write_text("{}")
+    art = {"by_event": {c: {"prevalence_fit": 0.1, "fpr10_cut": {k: 0.5 for k in sc}} for c in EO.E4A_CODES}}
+    return d, art
+
+
+@pytest.mark.parametrize("case,kw", [("zero_positive_t50", {}),
+                                      ("all_positive_t12", {"chl_lo": 60.0, "chl_hi": 400.0}),
+                                      ("single_waterbody", {"single_wb": True, "chl_hi": 80.0}),
+                                      ("single_block", {"single_block": True, "chl_hi": 80.0})])
+def test_b1_an_undefined_event_metric_is_a_declared_skip_never_a_refusal(tmp_path, case, kw):
+    """B-1: these cells used to make register() refuse the whole look after its numbers were shown."""
+    mod = _orbit_test_mod()
+    d, art = _event_cell(tmp_path / case, **kw)
+    res, pr, ev, evp, st, sk = mod.score_sealed(d, n_boot=50, events_art=art, label="SENTINEL")
+    assert st["testB_2026"] == "run"
+    written = []
+    n = mod.register(res, pr, ev, evp, experiment="orbit_TEST_dev_v5", label="SENTINEL", note="t", version="dev_v5",
+                     extra={}, ev_status=st, stratum_skips=sk, n_boot=50, log_result=lambda **kw: written.append(kw))
+    assert n == len(written) > 1
+    for w in written:                                           # every written value and CI is finite
+        assert np.isfinite(float(w["value"]))
+        for k in ("ci_low", "ci_high"):
+            assert w.get(k) is None or np.isfinite(float(w[k]))
+    head = [w for w in written if w["metric"] == mod.SKIP_METRIC]
+    assert len(head) == 1
+    listed = head[0]["extra"]["skipped_cells"]
+    assert head[0]["value"] == float(len(listed)) and all(s.get("reason") for s in listed)
+    kinds = {s["kind"] for s in listed}
+    assert kinds & {"event_comparison_undefined", "event_metric_undefined", "ci_undefined"}
+    assert head[0]["extra"]["e1_rule_sha256"] == mod.E1_RULE_SHA256 and head[0]["extra"]["n_boot"] == 50
+    if case in ("single_waterbody", "single_block"):
+        un = [s for s in listed if s["kind"] == "event_comparison_undefined"]
+        assert un and any("resampling units" in s["reason"] for s in un)
+    if case == "zero_positive_t50":
+        assert any(s["kind"] in ("event_comparison_undefined", "event_metric_undefined") and
+                   s["reason"] == "no positive in the cell" for s in listed)
+    assert all("B=50" in w["ci_method"] for w in written if w.get("ci_method"))       # F-18: the actual B
+    ev_rows = [w for w in written if "power_flag" in (w.get("extra") or {})]
+    assert ev_rows                                                                    # F-15: flag in extra
+
+
+def test_f2_e3_without_labels_is_a_declared_skip_not_an_n_pos_zero(tmp_path):
+    mod = _orbit_test_mod()
+    d, art = _event_cell(tmp_path, chl_hi=80.0, e3_labels=False)
+    res, pr, ev, evp, st, sk = mod.score_sealed(d, n_boot=50, events_art=art, label="SENTINEL")
+    e3 = [s for s in sk if s["kind"] == "event_below_label_floor" and s["target"].startswith("E3")]
+    assert len(e3) == 2 and all(s["n_labelled"] == 0 for s in e3)
+    written = []
+    mod.register(res, pr, ev, evp, experiment="x", label="SENTINEL", note="t", version="dev_v5", extra={},
+                 ev_status=st, stratum_skips=sk, log_result=lambda **kw: written.append(kw))
+    assert not [w for w in written if w["metric"].startswith("E3")]                   # no n_pos = 0.0 row
+
+
+def test_b1_numbers_are_validated_before_anything_is_shown():
+    src = (Path(__file__).resolve().parents[1] / "scripts" / "eval" / "orbit_test.py").read_text()
+    main = src[src.index("def main() -> int:"):]
+    assert main.index("validate_planned(planned)") < main.index(".to_csv(") < main.index("print(res[")
+    assert main.index("_install_handlers()") < main.index("TL.claim(") < main.index("try:   # opened immediately")
+
+
+def test_f8_registration_is_not_cut_by_a_signal(monkeypatch):
+    import signal
+    import time
+
+    mod = _orbit_test_mod()
+    got, fired = [], []
+
+    def handler(signum, frame):
+        fired.append(len(got))                                 # rows written when the signal was handled
+
+    old = signal.signal(signal.SIGTERM, handler)
+    try:
+        planned = [dict(model="m", metric=f"x{i}", value=1.0, split="s") for i in range(6)]
+
+        def lr(**kw):
+            got.append(kw)
+            if len(got) == 2:
+                os.kill(os.getpid(), signal.SIGTERM)          # arrives mid-registration
+        mod.write_registration(planned, lr)
+        time.sleep(0.05)
+        assert len(got) == 6 and fired == [6]                  # handled only after the whole set was written
+    finally:
+        signal.signal(signal.SIGTERM, old)
+
+
+def test_f18_n_boot_is_not_a_cli_knob_on_the_test_look(monkeypatch):
+    import sys
+
+    mod = _orbit_test_mod()
+    monkeypatch.setattr(sys, "argv", ["orbit_test.py", "--allow-test", "--look", "M2/test", "--n-boot", "200"])
+    with pytest.raises(SystemExit, match="fixed"):
+        mod.main()
+
+
+def test_f14_an_all_skipped_run_plans_without_crashing():
+    mod = _orbit_test_mod()
+    planned, skips = mod.plan_registration(pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame(),
+                                           experiment="x", label="SENTINEL", note="t", version="v", extra={},
+                                           ev_status={"c": "not run: no events artifact"},
+                                           stratum_skips=[{"kind": "target_below_label_floor", "cell": "c",
+                                                           "target": "chla", "stratum": "all", "n_labelled": 3,
+                                                           "reason": "fewer than 20 labelled rows"}])
+    mod.validate_planned(planned)
+    assert len(planned) == 1 and planned[0]["value"] == 2.0 and len(skips) == 2
+
+
+def test_f9_f10_scoring_lock_and_process_identity(tmp_path, monkeypatch):
+    monkeypatch.setattr(TL.paths, "RUNS_ROOT", tmp_path / "runs")
+    (tmp_path / "runs" / "orbit" / TL.ROOT / "M2_test").mkdir(parents=True)
+    lk = TL.acquire_scoring_lock("M2/test")
+    with pytest.raises(TL.ProtectedDataError, match="SCORING.lock"):
+        TL.acquire_scoring_lock("M2/test")
+    lk.unlink()
+    assert TL.proc_start() is not None
+    d = tmp_path / "runs" / "orbit" / TL.ROOT / "M2_test"
+    rec = {"look": "M2/test", "experiment": "orbit_TEST_x", "freeze_sha256": "f" * 64, "pid": os.getpid(),
+           "host": __import__("socket").gethostname(), "proc_start": "1"}            # same pid, another start time
+    (d / "TEST_LOOK.json").write_text(json.dumps(rec))
+    assert TL.open_claims("f" * 64) == []
+    rec["proc_start"] = TL.proc_start()
+    (d / "TEST_LOOK.json").write_text(json.dumps(rec))
+    assert TL.open_claims("f" * 64) == ["M2/test"]
+
+
+def test_f5_f6_pins_cover_the_lake_cache_manifest_and_environment(tmp_path, monkeypatch):
+    assert {"lake_cache", "hydrolakes_manifest"} <= set(TL.DATA_PIN_SPECS)
+    assert TL._pin_root("RUNS:orbit/cache") == TL.paths.RUNS_ROOT / "orbit" / "cache"
+    assert TL._pin_root("MANIFESTS:") == TL.paths.MANIFESTS
+    from sentinel.models.orbit import guard as G
+
+    assert "environment" in G.FREEZE_KEYS
+    env = G.environment_pin(["numpy"])
+    assert G.verify_environment({"environment": env})["n_distributions"] >= 1
+    bad = json.loads(json.dumps(env))
+    d0 = next(iter(bad["distributions"]))
+    bad["distributions"][d0]["version"] = "0.0.0"
+    with pytest.raises(G.ProtectedDataError, match="environment changed"):
+        G.verify_environment({"environment": bad})
