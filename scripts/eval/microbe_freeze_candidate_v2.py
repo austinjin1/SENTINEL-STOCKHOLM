@@ -69,10 +69,12 @@ GEO_ENTRIES = {"G1": "niche_s", "G3": "xgb_v4mr", "G7": "xgb_v4clr", "G8": "xgb_
                "G9": "ens_ridge_v4clr+xgb_v4clr"}
 # amendment §11.1 simplicity order for ties (lower is simpler); unlisted models rank after the listed tables
 SIMPLICITY = {"ridge": 0, "tree": 1, "xgb_v4mr": 2, "xgb_v4mr_stack": 3, "niche_s": 4, "neural": 5}
-# amendment §6 parity list (comparators) per family; the strongest simple baseline is the best of these
-PARITY = ("tier0_best", "global_mean", "context_ridge", "context_rf", "rf_clr", "xgb_clr", "rf_clr_tuned", "xgb_clr_tuned", "ridge_clr", "tabpfn_clr",
+# amendment §6 parity list (comparators) per family; the strongest simple baseline is the best of these. No TabPFN
+# entry (tabpfn_clr, tabpfn_v4clr): no TabPFN anywhere, and its baselines are replaced by the strongest non-TabPFN
+# ones (ruling NO_TABPFN rev1 N-2, row 646092e919b2; deviations 06, stamped by row 591811d53920)
+PARITY = ("tier0_best", "global_mean", "context_ridge", "context_rf", "rf_clr", "xgb_clr", "rf_clr_tuned", "xgb_clr_tuned", "ridge_clr",
           "ens_ridge_clr+xgb_clr", "rf_clr_context", "xgb_clr_context", "xgb_v4clr", "xgb_v4clr_context",
-          "ridge_v4clr", "ens_ridge_v4clr+xgb_v4clr", "rf_v4clr", "tabpfn_v4clr", "xgb_v4clr_3000", "xgb_gfo",
+          "ridge_v4clr", "ens_ridge_v4clr+xgb_v4clr", "rf_v4clr", "xgb_v4clr_3000", "xgb_gfo",
           "wa_tol", "wa_pls", "xgb_v4clr_mo", "xgb_clr_stack")
 
 GOVERNING = (
@@ -92,6 +94,9 @@ GOVERNING = (
     "docs/preregistration/microbe_round3_amendment.md", "docs/preregistration/microbe_round3_lead_rulings.md",
     "docs/preregistration/microbe_round3_route.md", "docs/preregistration/microbe_round3_deviations_01.md",
     "docs/preregistration/microbe_round3_deviations_02.md",
+    # no TabPFN (ruling rev1) and its replacement baselines (deviations 06 and its lead rulings D6-1..D6-4)
+    "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md", "docs/preregistration/microbe_round3_deviations_06.md",
+    "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md",
 )
 
 NOT_RUN = [
@@ -297,10 +302,10 @@ def main() -> int:
             xm[part] = {"path": str(mp.relative_to(paths.RUNS_ROOT)), "sha256": sha(mp),
                         "n_states": len(json.loads(mp.read_text())["units"])}
             artifacts[str(mp)] = TL.sha_file(mp)
-    from sentinel.models.microbe import prefit_extra as PX
+    from sentinel.models.microbe import seed_rule as SR
 
     prefit["extra_manifests"] = xm
-    prefit["descriptive_targets"] = list(PX.DESCRIPTIVE)
+    prefit["descriptive_targets"] = list(SR.DESCRIPTIVE)           # deviations 06: ("log_tn",)
     closed = pre / PLK.CLOSED_NAME
     cov_err = None
     try:
@@ -340,7 +345,9 @@ def main() -> int:
                        "deviations_03": "1add9b88f0af", "d1_gate": "f24d408cb4fe (supersedes 0dd1bce4203f)",
                        "round3_amendment (also arch-v2 deviations 04), route file, novelty check": "4df0147dcb8a",
                        "round3_deviations_01 (option 2)": "ba92ca8e27d6",
-                       "round3_deviations_02 (option 2, F16)": dev02_row},
+                       "round3_deviations_02 (option 2, F16)": dev02_row,
+                       "no_tabpfn_ruling_rev1": "646092e919b2",
+                       "round3_deviations_06 (non-TabPFN baselines; D6-1..D6-4)": "591811d53920"},
         "model": {"name": mstar["name"], "track": mstar["track"], "family": "H-M3 (8 targets x 2 routes = 16)",
                   "comparators": sorted(comps), "pass_refs": pass_refs, "n_hypotheses": 2 * len(PRIMARY),
                   "selection": sel_p, "declared_candidates": CANDIDATES_P, "not_eligible": NOT_ELIGIBLE_P,

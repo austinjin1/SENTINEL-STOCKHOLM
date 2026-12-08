@@ -23,7 +23,10 @@ family track:
      a tightening, declared in the EA freeze (England review E2);
 3. tier-0: ``global_mean`` and ``ridge_doy`` (Ridge[DOY]);
 4. ``wa_pls`` (WA-PLS[V4]);
-5. the head's strongest simple baseline frozen at the NEON freeze, in its England form;
+5. the head's strongest simple baseline frozen at the NEON freeze, in its England form. It is never a TabPFN model
+   (no TabPFN anywhere: lead ruling ``LEAD_RULING_NO_TABPFN_20261208_rev1.md``, row ``646092e919b2``; deviations 06).
+   Where the stamped rule had chosen TabPFN, the NEON freeze carries the strongest non-TabPFN baseline instead (rev1
+   N-2), and every head stays label-eligible (rev1 N-1). A TabPFN baseline in the freeze is refused;
 6. the tuned twin on the candidate's signal: ``xgb_v4clr_tuned`` for M\\* heads, ``xgb_v4mr_tuned`` for M\\*_GEO heads;
 7. ``ens_ridge_clr+xgb_clr``, the matched baseline-only ensemble, wherever the candidate is an ensemble.
 
@@ -61,13 +64,21 @@ def _d(x):
     return json.loads(x) if isinstance(x, str) else x
 
 
+def is_tabpfn(name: str) -> bool:
+    """A TabPFN model, or an ensemble with a TabPFN member (no TabPFN anywhere; rev1, deviations 06)."""
+    return any(m in M.TABPFN or "tabpfn" in m for m in M.members(name))
+
+
 def _fittable(name: str) -> bool:
-    return all(m in M.PREFIT_NAMES or m in M.SIMPLE or m in M.TWINS or m in M.TABPFN or m in M.WARREN
-               or m == "wa_pls" for m in M.members(name))
+    """A model with an England form. No TabPFN model is fittable (rev1; deviations 06)."""
+    return not is_tabpfn(name) and all(m in M.PREFIT_NAMES or m in M.SIMPLE or m in M.TWINS or m in M.WARREN
+                                       or m == "wa_pls" for m in M.members(name))
 
 
 def lists(fr: dict) -> dict:
-    """{family: {candidate, track, heads, secondary, comparators: {head: [...]}}} from the NEON freeze ``fr``."""
+    """{family: {candidate, track, heads, secondary, comparators: {head: [...]}}} from the NEON freeze ``fr``. A
+    frozen strongest simple baseline that is a TabPFN model is refused: the freeze must carry its non-TabPFN
+    replacement (rev1 N-2; deviations 06)."""
     m, mg = fr["model"], fr["model_geo"]
     out = {}
     for fam, blk, heads in (("P", m, P_HEADS), ("G", mg, G_HEADS)):
@@ -81,6 +92,9 @@ def lists(fr: dict) -> dict:
                 raise PlanError(f"{fam}:{h}: the NEON freeze gives no genus-CLR role")
             if h not in ssb:
                 raise PlanError(f"{fam}:{h}: the NEON freeze gives no strongest simple baseline")
+            if is_tabpfn(ssb[h]["model"]):              # rev1 N-2: the freeze carries the non-TabPFN replacement
+                raise PlanError(f"{fam}:{h}: the frozen strongest simple baseline {ssb[h]['model']} is TabPFN; the "
+                                "NEON freeze must carry its strongest non-TabPFN replacement (deviations 06)")
             c = [*M.WARREN, *roles, *TIER0, "wa_pls", ssb[h]["model"], TWIN[fam]]
             if cand.startswith("ens_"):
                 c.append(MATCHED)

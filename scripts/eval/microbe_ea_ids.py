@@ -165,6 +165,8 @@ def build(write: bool) -> dict:
         "created": EP.now(), "design": "A", "h4": "not_run", "groups_scored": 22, "statement": STATEMENT,
         "confirmatory_determinands": conf,
         "descriptive_determinands": sorted(h for h in PL.ADDED if h not in conf),
+        "tabpfn_ruling": {"rule": "no TabPFN anywhere; no target loses label eligibility because of TabPFN "
+                                  "(LEAD_RULING_NO_TABPFN_20261208_rev1.md, row 646092e919b2; deviations 06)"},
         "registered_head": PL.REGISTERED_HEAD, "runs": runs, "runs_by_group": by, "n_by_group": n_by,
         "n_total": len(runs), "exclusions": rep, "min_retained_reads": MIN_READS,
         "partition_10_2": {k: part[k] for k in ("ea_test_groups", "ea_dev_groups", "n_test_runs", "n_dev_runs",

@@ -1,0 +1,552 @@
+{
+ "rule": "exclude every TF25 water body whose role set (tf25.build_plan grouping, recomputed keys-only) meets {test_n, test_time_n, test_p2}; lead ruling of 2026-12-08 on review F5; entry 23 \u00a723.2, F2(c)",
+ "reserved_roles": [
+  "test_n",
+  "test_time_n",
+  "test_p2"
+ ],
+ "pairs_sha256": "aed1ff47a03b82a4aa1ed8fab0dddbaf812e2203a3a98eadd847a652cec1345f",
+ "grouping_reproduced": "partition of the TF25 sites identical (labels follow input order)",
+ "n_tf25_water_bodies": 1189,
+ "water_bodies": [
+  "wb00021",
+  "wb01155",
+  "wb01395",
+  "wb01404",
+  "wb01410",
+  "wb01415",
+  "wb01419",
+  "wb01423",
+  "wb01429",
+  "wb01431",
+  "wb01444",
+  "wb01460",
+  "wb01461",
+  "wb01462",
+  "wb01468",
+  "wb01473",
+  "wb01481",
+  "wb01483",
+  "wb01485",
+  "wb01486",
+  "wb01488",
+  "wb01490",
+  "wb01496",
+  "wb01498",
+  "wb01499",
+  "wb01500",
+  "wb01518",
+  "wb01525",
+  "wb01530",
+  "wb01531",
+  "wb01535",
+  "wb01536",
+  "wb01554",
+  "wb01598",
+  "wb01599",
+  "wb01600",
+  "wb01607",
+  "wb01608",
+  "wb01610",
+  "wb01615",
+  "wb01620",
+  "wb01621",
+  "wb01622",
+  "wb01623",
+  "wb01722",
+  "wb01732",
+  "wb01739",
+  "wb01741",
+  "wb01742",
+  "wb01743",
+  "wb01750",
+  "wb01755",
+  "wb01756",
+  "wb01783",
+  "wb01837",
+  "wb01841",
+  "wb01863",
+  "wb01867",
+  "wb01868",
+  "wb01870",
+  "wb01892",
+  "wb01893",
+  "wb01896",
+  "wb01928",
+  "wb01947",
+  "wb01949",
+  "wb01971",
+  "wb01976",
+  "wb02018",
+  "wb02019",
+  "wb02029",
+  "wb02070",
+  "wb02079",
+  "wb02080",
+  "wb02084",
+  "wb02085",
+  "wb02087",
+  "wb02088",
+  "wb02091",
+  "wb02092",
+  "wb02094",
+  "wb02140",
+  "wb02194",
+  "wb02196",
+  "wb02241",
+  "wb02353",
+  "wb02411",
+  "wb02417",
+  "wb02436",
+  "wb02441",
+  "wb02516",
+  "wb02521",
+  "wb02541",
+  "wb02542",
+  "wb02546",
+  "wb02560",
+  "wb02590",
+  "wb02601",
+  "wb02620",
+  "wb02622",
+  "wb02629",
+  "wb03273",
+  "wb04866",
+  "wb04867",
+  "wb04868",
+  "wb04869",
+  "wb04870",
+  "wb04871",
+  "wb04873",
+  "wb04884",
+  "wb04929",
+  "wb04938",
+  "wb05023",
+  "wb05048",
+  "wb05084",
+  "wb05140",
+  "wb05172",
+  "wb05218",
+  "wb05271",
+  "wb05296",
+  "wb05312",
+  "wb05322",
+  "wb05336",
+  "wb05339",
+  "wb05384",
+  "wb05414",
+  "wb05418",
+  "wb05434",
+  "wb05467"
+ ],
+ "roles_of_excluded": {
+  "wb01535": [
+   "test_n"
+  ],
+  "wb01928": [
+   "test_time_n"
+  ],
+  "wb01525": [
+   "test_time_n"
+  ],
+  "wb01536": [
+   "test_n"
+  ],
+  "wb01531": [
+   "test_time_n"
+  ],
+  "wb02241": [
+   "test_time_n"
+  ],
+  "wb01863": [
+   "test_n",
+   "test_time_n"
+  ],
+  "wb01554": [
+   "test_time_n"
+  ],
+  "wb00021": [
+   "test_n"
+  ],
+  "wb01598": [
+   "test_time_n"
+  ],
+  "wb01607": [
+   "test_n"
+  ],
+  "wb01608": [
+   "test_time_n"
+  ],
+  "wb01620": [
+   "test_time_n"
+  ],
+  "wb01610": [
+   "test_n"
+  ],
+  "wb01621": [
+   "test_time_n"
+  ],
+  "wb01615": [
+   "test_time_n"
+  ],
+  "wb01623": [
+   "test_n"
+  ],
+  "wb01622": [
+   "test_time_n"
+  ],
+  "wb02094": [
+   "test_time_n"
+  ],
+  "wb02088": [
+   "test_time_n"
+  ],
+  "wb02560": [
+   "test_time_n"
+  ],
+  "wb02590": [
+   "test_time_n"
+  ],
+  "wb02436": [
+   "test_n"
+  ],
+  "wb02541": [
+   "test_n"
+  ],
+  "wb02516": [
+   "test_n"
+  ],
+  "wb02521": [
+   "test_time_n"
+  ],
+  "wb02194": [
+   "test_n"
+  ],
+  "wb02196": [
+   "test_time_n"
+  ],
+  "wb02542": [
+   "test_n"
+  ],
+  "wb02546": [
+   "test_time_n"
+  ],
+  "wb01722": [
+   "test_n"
+  ],
+  "wb01732": [
+   "test_n"
+  ],
+  "wb01742": [
+   "test_n"
+  ],
+  "wb01741": [
+   "test_n"
+  ],
+  "wb01739": [
+   "test_time_n"
+  ],
+  "wb01783": [
+   "test_time_n"
+  ],
+  "wb01404": [
+   "test_time_n"
+  ],
+  "wb01415": [
+   "test_n"
+  ],
+  "wb01395": [
+   "test_n"
+  ],
+  "wb01410": [
+   "test_n"
+  ],
+  "wb01423": [
+   "test_n"
+  ],
+  "wb01429": [
+   "test_time_n"
+  ],
+  "wb02080": [
+   "test_time_n"
+  ],
+  "wb02079": [
+   "test_time_n"
+  ],
+  "wb02084": [
+   "test_n"
+  ],
+  "wb02085": [
+   "test_n"
+  ],
+  "wb02353": [
+   "test_time_n"
+  ],
+  "wb01896": [
+   "test_time_n"
+  ],
+  "wb05467": [
+   "test_p2"
+  ],
+  "wb01841": [
+   "test_time_n"
+  ],
+  "wb01743": [
+   "test_n"
+  ],
+  "wb05312": [
+   "test_p2"
+  ],
+  "wb05418": [
+   "test_p2"
+  ],
+  "wb05414": [
+   "test_p2"
+  ],
+  "wb01870": [
+   "test_n"
+  ],
+  "wb01756": [
+   "test_n"
+  ],
+  "wb01461": [
+   "test_time_n"
+  ],
+  "wb01462": [
+   "test_time_n"
+  ],
+  "wb01499": [
+   "test_n"
+  ],
+  "wb01468": [
+   "test_time_n"
+  ],
+  "wb01473": [
+   "test_time_n"
+  ],
+  "wb01481": [
+   "test_n"
+  ],
+  "wb01483": [
+   "test_n"
+  ],
+  "wb01485": [
+   "test_time_n"
+  ],
+  "wb01486": [
+   "test_time_n"
+  ],
+  "wb01488": [
+   "test_time_n"
+  ],
+  "wb01490": [
+   "test_n"
+  ],
+  "wb01496": [
+   "test_time_n"
+  ],
+  "wb01498": [
+   "test_n"
+  ],
+  "wb01500": [
+   "test_time_n"
+  ],
+  "wb01460": [
+   "test_n"
+  ],
+  "wb01518": [
+   "test_n"
+  ],
+  "wb01530": [
+   "test_n"
+  ],
+  "wb05434": [
+   "test_p2"
+  ],
+  "wb02629": [
+   "test_p2"
+  ],
+  "wb01947": [
+   "test_time_n"
+  ],
+  "wb01949": [
+   "test_n"
+  ],
+  "wb01599": [
+   "test_n"
+  ],
+  "wb01600": [
+   "test_time_n"
+  ],
+  "wb02091": [
+   "test_time_n"
+  ],
+  "wb02087": [
+   "test_n"
+  ],
+  "wb02140": [
+   "test_time_n"
+  ],
+  "wb05271": [
+   "test_p2"
+  ],
+  "wb02601": [
+   "test_time_n"
+  ],
+  "wb01431": [
+   "test_time_n"
+  ],
+  "wb05172": [
+   "test_p2"
+  ],
+  "wb05084": [
+   "test_p2"
+  ],
+  "wb04866": [
+   "test_p2"
+  ],
+  "wb04867": [
+   "test_p2"
+  ],
+  "wb04868": [
+   "test_p2"
+  ],
+  "wb04873": [
+   "test_p2"
+  ],
+  "wb04869": [
+   "test_p2"
+  ],
+  "wb04870": [
+   "test_p2"
+  ],
+  "wb04884": [
+   "test_p2"
+  ],
+  "wb04871": [
+   "test_p2"
+  ],
+  "wb02441": [
+   "test_time_n"
+  ],
+  "wb05322": [
+   "test_p2"
+  ],
+  "wb01444": [
+   "test_time_n"
+  ],
+  "wb02070": [
+   "test_time_n"
+  ],
+  "wb04929": [
+   "test_p2"
+  ],
+  "wb05384": [
+   "test_p2"
+  ],
+  "wb02411": [
+   "test_n"
+  ],
+  "wb02417": [
+   "test_n"
+  ],
+  "wb01837": [
+   "test_time_n"
+  ],
+  "wb05140": [
+   "test_p2"
+  ],
+  "wb01755": [
+   "test_time_n"
+  ],
+  "wb01971": [
+   "test_time_n"
+  ],
+  "wb05339": [
+   "test_p2"
+  ],
+  "wb01868": [
+   "test_n"
+  ],
+  "wb01750": [
+   "test_time_n"
+  ],
+  "wb01892": [
+   "test_n"
+  ],
+  "wb01893": [
+   "test_n"
+  ],
+  "wb05296": [
+   "test_p2"
+  ],
+  "wb01419": [
+   "test_n"
+  ],
+  "wb02018": [
+   "test_time_n"
+  ],
+  "wb02019": [
+   "test_time_n"
+  ],
+  "wb04938": [
+   "test_p2"
+  ],
+  "wb02029": [
+   "test_time_n"
+  ],
+  "wb02092": [
+   "test_time_n"
+  ],
+  "wb05023": [
+   "test_p2"
+  ],
+  "wb01976": [
+   "test_n"
+  ],
+  "wb05336": [
+   "test_p2"
+  ],
+  "wb05048": [
+   "test_p2"
+  ],
+  "wb05218": [
+   "test_p2"
+  ],
+  "wb03273": [
+   "test_p2"
+  ],
+  "wb01867": [
+   "test_time_n"
+  ],
+  "wb01155": [
+   "test_p2"
+  ],
+  "wb02620": [
+   "test_time_n"
+  ],
+  "wb02622": [
+   "test_time_n"
+  ]
+ },
+ "counts": {
+  "water_bodies": 129,
+  "by_reserved_role": {
+   "test_n": 43,
+   "test_time_n": 57,
+   "test_p2": 30
+  },
+  "by_locked_stratum": {
+   "dropped_m2": 31,
+   "known_tf25": 33,
+   "dropped_reserved": 54,
+   "dev_tf25": 11
+  },
+  "sites": 801,
+  "pairs": 1301
+ },
+ "written": "2026-12-08 07:58:06 EST",
+ "code_pin": "lite_r3dec_codepin_15.json",
+ "code_pin_sha256": "09b58614ffc8b42b9116a2761ae1517ef73f07c4026396fa3f901739fc9f1c86",
+ "seconds": 37
+}

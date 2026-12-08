@@ -13,8 +13,10 @@
             pairing choice, merge log, nearest-training-station distance report, same-watercourse flags,
             input sha256
     power   docs/preregistration/power_f_v1.json
-            A3 per cell (amendment §4.3): n(t, k), SE anchors from the M5-X X-U rows,
-            MDE = M(72) × SE × √(2,149 / n), confirmatory flag, and the √(3.78 / r(t)) sensitivity
+            A3 per cell (amendment §4.3): n(t, k), SE anchors from the M5-X X-U rows (four replaced by the
+            strongest non-TabPFN comparator's row, lead ruling of 2026-12-08, addendum_14; the stamped anchors and
+            the cells they would make confirmatory are recorded too), MDE = M(72) × SE × √(2,149 / n),
+            confirmatory flag, the reason of each descriptive cell, and the √(3.78 / r(t)) sensitivity
     codes   round3/g4/codes_tabulation.json
             per parameter × fraction × unit × method × qualification × remark: number of analyses. The input to
             the lead's G4 entry in `bioassess_f_codes.json`
@@ -47,9 +49,31 @@ EXPERIMENT = "bioassess_f/g4_materials"
 MERGE_LEVELS = ([("G1", "G2"), ("G3", "G4"), ("G5", "G6"), ("G7", "G8")],
                 [("G1", "G2", "G3", "G4"), ("G5", "G6", "G7", "G8")],
                 [tuple(f"G{i}" for i in range(1, 9))])
-# amendment §4.3: SE anchors = (CI high - CI low) / 3.92 of the realised M5-X X-U confirmatory rows
-ANCHOR_ROWS = {"ph": "4e68012cf38c", "cond": "938518145c42", "chloride": "9d8e98fa29b0", "no3n": "222a5f5f336c",
-               "nh4n": "5794448dd2b4", "po4p": "d7a178c7a610"}
+# amendment §4.3: SE anchors = (CI high - CI low) / 3.92 of the realised M5-X X-U confirmatory rows. The rows the
+# amendment names (kept for the record):
+ANCHOR_ROWS_STAMPED = {"ph": "4e68012cf38c", "cond": "938518145c42", "chloride": "9d8e98fa29b0",
+                       "no3n": "222a5f5f336c", "nh4n": "5794448dd2b4", "po4p": "d7a178c7a610"}
+# Lead ruling of 2026-12-08 (addendum_14): the TabPFN rev1 rule N-2 (row 646092e919b2) applies to the anchors. Four
+# stamped anchors are X-U confirmatory rows against a TabPFN ensemble, a comparison M5-F never makes. Each is replaced
+# by the X-U listed-comparator test row (`delta_r2_anomaly_listed_comparator`: the same candidate `ens_top2`, the same
+# look, the same CI method) of the strongest non-TabPFN comparator, chosen by the same stamped rule (the M5-X
+# per-target comparator: the highest development `r2_anomaly`, seed 0) from the same registered X-U development rows
+# (`dev_row`). Chloride and ammonium-N were already anchored on a non-TabPFN comparator and keep their rows.
+ANCHOR_REPLACEMENT = {
+    "ph": {"stamped": "4e68012cf38c", "stamped_comparator": "bens_rfg_gbm_tabpfn", "row": "71152318149e",
+           "comparator": "gbm_community", "dev_row": "280091f877ae"},
+    "cond": {"stamped": "938518145c42", "stamped_comparator": "bens_rfctx_tabpfn", "row": "8c476c403cdd",
+             "comparator": "rf_community_geography", "dev_row": "f4d10ce01ea7"},
+    "no3n": {"stamped": "222a5f5f336c", "stamped_comparator": "bens_rfctx_tabpfn", "row": "86ab684cf57b",
+             "comparator": "rf_community_context", "dev_row": "68f5eaf98e26"},
+    "po4p": {"stamped": "d7a178c7a610", "stamped_comparator": "bens_rfg_gbm_tabpfn", "row": "70dc458503fa",
+             "comparator": "gbm_community", "dev_row": "37cbabe253ae"},
+}
+ANCHOR_ROWS = {k: (ANCHOR_REPLACEMENT[k]["row"] if k in ANCHOR_REPLACEMENT else v)
+               for k, v in ANCHOR_ROWS_STAMPED.items()}
+ANCHOR_RULE = ("amendment §4.3 anchors with the lead's ruling of 2026-12-08 (addendum_14; TabPFN rev1 N-2, row "
+               "646092e919b2): an anchor measured against a TabPFN ensemble is replaced by the X-U listed-comparator "
+               "row of the strongest non-TabPFN comparator, by the same stamped rule from the same X-U development rows")
 M72 = 4.233
 N_ANCHOR = 2149
 SESOI = 0.02
@@ -104,12 +128,13 @@ def anchor_key(target: str) -> str | None:
     return None
 
 
-def anchors(rows: list[dict] | None = None) -> dict:
-    """SE anchor per analyte from the registered X-U rows. Targets without an X-U analogue take the largest."""
+def anchors(rows: list[dict] | None = None, anchor_rows: dict | None = None) -> dict:
+    """SE anchor per analyte from the registered X-U rows (default ``ANCHOR_ROWS``, the replacement anchors). Targets
+    without an X-U analogue take the largest."""
     rows = read_registry() if rows is None else rows
     by_id = {r.get("id"): r for r in rows}
     out = {}
-    for k, rid in ANCHOR_ROWS.items():
+    for k, rid in (ANCHOR_ROWS if anchor_rows is None else anchor_rows).items():
         r = by_id.get(rid)
         if r is None or r.get("ci_low") is None or r.get("ci_high") is None:
             raise SystemExit(f"anchor row {rid} ({k}) missing or without a CI")
@@ -132,8 +157,20 @@ def power_table(n_clusters: dict, n_ops: dict, se: dict) -> list[dict]:
             out.append({"track": track, "target": target, "metric": metric, "n_clusters": int(n),
                         "anchor": k or "largest of the six", "se_anchor": s, "mde_icc1": mde,
                         "confirmatory": bool(n >= F.MIN_TEST_CLUSTERS and mde <= SESOI),
-                        "rows_per_cluster": r, "mde_sensitivity": sens})
+                        "rows_per_cluster": r, "mde_sensitivity": sens,
+                        "descriptive_reason": descriptive_reason(int(n), mde)})
     return out
+
+
+def descriptive_reason(n: int, mde: float) -> str | None:
+    """The claim text's reason for a descriptive cell (lead ruling of 2026-12-08: every cell that is not confirmatory
+    says why). None for a confirmatory cell."""
+    why = []
+    if n < F.MIN_TEST_CLUSTERS:
+        why.append(f"{n} labelled test clusters, fewer than the stamped {F.MIN_TEST_CLUSTERS}")
+    if not mde <= SESOI:
+        why.append(f"a minimum detectable effect of {mde:.4f} at icc = 1, above the stamped {SESOI}")
+    return ("Descriptive by the G4 power rule (amendment §4.3): " + " and ".join(why) + ".") if why else None
 
 
 # ------------------------------------------------------------------------------------------------- stages
@@ -262,10 +299,15 @@ def cmd_power(a) -> int:
             ks = [k for k in sp["keys"] if t in k["targets"][src]]
             n_cl[(track, t)] = len({k["cluster"] for k in ks})
             n_op[(track, t)] = len(ks)
-    se = anchors()
+    reg = read_registry()
+    se = anchors(reg)
     rows = power_table(n_cl, n_op, se)
+    stamped = [r for r in power_table(n_cl, n_op, anchors(reg, ANCHOR_ROWS_STAMPED)) if r["confirmatory"]]
     doc = {"version": "v1", "written": time.strftime("%Y-%m-%d %H:%M:%S %Z"), "rule": "amendment §4.3 (A3 per cell)",
-           "M72": M72, "sesoi": SESOI, "se_anchors": se, "anchor_rows": ANCHOR_ROWS,
+           "M72": M72, "sesoi": SESOI, "se_anchors": se, "anchor_rows": ANCHOR_ROWS, "anchor_rule": ANCHOR_RULE,
+           "anchor_replacement": ANCHOR_REPLACEMENT, "anchor_rows_stamped": ANCHOR_ROWS_STAMPED,
+           "se_anchors_stamped": anchors(reg, ANCHOR_ROWS_STAMPED),
+           "confirmatory_cells_with_stamped_anchors": sorted({f"{r['track']} {r['target']}" for r in stamped}),
            "split_sha256": file_sha256(SPLIT_OUT), "codepin_sha256": sha, "cells": rows,
            "n_confirmatory_cells": int(sum(r["confirmatory"] for r in rows))}
     POWER_OUT.write_text(json.dumps(doc, indent=1, default=float))

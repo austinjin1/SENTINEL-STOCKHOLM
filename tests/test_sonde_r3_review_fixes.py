@@ -131,3 +131,17 @@ def test_f10_snapshot_gate_and_folds_row(tmp_path):
     assert m.check_folds_row({"sha256": "abc"}, registry_path=reg) == "r1"
     with pytest.raises(SystemExit, match="folds.json sha"):
         m.check_folds_row({"sha256": "abd"}, registry_path=reg)
+
+
+def test_cached_month_lookup_equals_pandas():                           # entry 16: speed only, identical values
+    h = _hxt()
+    r = np.random.default_rng(5)
+    hours = r.integers(0, T * 24, size=(50, 336))
+    old = (h.hx.d0 + pd.to_timedelta(np.clip(hours, 0, None).ravel() // 24, unit="D")).month.to_numpy().reshape(
+        hours.shape) - 1
+    new = HD._month_of_day(h.hx, int(hours.max()) // 24 + 1)[hours // 24]
+    assert np.array_equal(old, new)
+    for j in range(len(HX_VARS)):
+        m_, s_ = HD._clim_at(h.hx, np.zeros(50, np.int64), j, hours)
+        ref_m = h.hx.clim_mean[0, j][hours % 24, old]
+        assert np.array_equal(m_, ref_m)

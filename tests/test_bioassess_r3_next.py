@@ -24,39 +24,8 @@ def _script(name):
     return mod
 
 
-def test_unit_inputs_equal_the_v2_comparator_inputs_at_its_context(monkeypatch):
-    """At cap 6,000 the unit is exactly what fdev.fit_predict hands TabPFN v2 (same featurizer, rows and subsample)."""
-    import test_bioassess_f as T
-
-    from sentinel.models.bioassess import fdata as FD
-    from sentinel.models.bioassess import fdev as FV
-    from sentinel.models.bioassess import fnext as NX
-    from sentinel.models.bioassess import ftrack as F
-    from sentinel.models.bioassess import xdev as XD
-
-    D = T._toy()
-    TB = FV.TaxonBlocks(D)
-    te = F.test_ids(D.samples, "G1", "dev")
-    tr = D.samples.index.difference(te)
-    t = list(FD.PRIMARY["F-A"])[0]
-    seen = {}
-
-    def capture(kind, Xtr, y, Xte, seed, n_jobs, device="cuda"):
-        seen.update(kind=kind, Xtr=np.asarray(Xtr, np.float32), y=np.asarray(y), Xte=np.asarray(Xte, np.float32))
-        return np.zeros(len(Xte))
-
-    monkeypatch.setattr(XD, "_fit_learner", capture)
-    monkeypatch.setattr(FV.XD if hasattr(FV, "XD") else XD, "_fit_learner", capture, raising=False)
-    for v in NX.VARIANTS:
-        FV.fit_predict(f"tabpfn__{v}", t, D, TB, tr, te, seed=0, n_jobs=1, device="cpu")
-        u = NX.unit_inputs(v, t, D, TB, tr, te, cap=FV.TABPFN_MAX_ROWS, seed=0)
-        assert seen["kind"] == "tabpfn"
-        np.testing.assert_array_equal(u["Xtr"], seen["Xtr"])
-        np.testing.assert_array_equal(u["Xte"], seen["Xte"])
-        np.testing.assert_array_equal(u["ytr"], seen["y"])
-        assert u["parity"]["n_fit_rows"] == len(seen["y"])
-    small = NX.unit_inputs("nocoords", t, D, TB, tr, te, cap=50, seed=0)     # a binding context subsamples
-    assert small["parity"]["n_fit_rows"] == 50 < small["parity"]["n_labelled"]
+# addendum_13: the test that compared the (cancelled, unused) TabPFN-2.5 / 3.5 unit inputs with the TabPFN v2
+# comparator's inputs is removed: no TabPFN v2 comparator exists any more (lead ruling of 2026-12-08, row e84863dd805e).
 
 
 def test_context_rule_takes_the_largest_passing_grid_point_and_never_falls_back_silently():
@@ -78,23 +47,7 @@ def test_context_rule_takes_the_largest_passing_grid_point_and_never_falls_back_
                                            n_available=42617)["reason"]
 
 
-def test_release_feature_limit_replaces_the_v2_taxon_cap():
-    """Review B4: 2.5 / 3.5 units use the release's feature limit, not v2's 300-taxon cap."""
-    import test_bioassess_f as T
-
-    from sentinel.models.bioassess import fdata as FD
-    from sentinel.models.bioassess import fdev as FV
-    from sentinel.models.bioassess import fnext as NX
-    from sentinel.models.bioassess import ftrack as F
-
-    D = T._toy()
-    TB = FV.TaxonBlocks(D)
-    te = F.test_ids(D.samples, "G1", "dev")
-    tr = D.samples.index.difference(te)
-    t = list(FD.PRIMARY["F-A"])[0]
-    u = NX.unit_inputs("community", t, D, TB, tr, te, cap=6000, seed=0, release="2.5")
-    assert u["parity"]["blocks"]["max_taxa"] == {"invertebrate": NX.RELEASE_MAX_FEATURES["2.5"]}
-    assert FV.ML_SPECS["tabpfn__community"][1]["max_taxa"] == {"invertebrate": 300}      # v2 itself unchanged
+# addendum_13: the test of the release feature limit against the TabPFN v2 taxon cap is removed for the same reason.
 
 
 def test_names_and_paths_match_the_uk_runner(tmp_path):

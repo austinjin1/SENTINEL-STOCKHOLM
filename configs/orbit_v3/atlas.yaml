@@ -27,4 +27,4 @@ base:
         pretrain.aug.p_rgbn=0, pretrain.aug.p_band_drop=0, finetune.aug.p_rgbn=0, finetune.aug.p_band_drop=0]
   fit_scheme: base
   selection_registry_row: cd8afa764afb
-  candidate_sha256: cc2d1376c8599c0a471ce4ffb319a0b4de1a1fb80a87198e697002b409bac903
+  candidate_sha256: 3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745

@@ -83,13 +83,13 @@ Authority:
 - the target must be an encoder real (`:150-153`).
 
 The shared interface has disjoint encoder and decoder channels, so they are mapped as follows:
-- `x_reals` = statics (n_static + 3V) ‖ encoder channels (n_enc) ‖ decoder channels (n_dec) ‖ target.
+- `x_reals` = statics (n_static) ‖ encoder channels (n_enc) ‖ decoder channels (n_dec) ‖ target.
 - `static_reals` = the statics; `static_categoricals` = ["huc"], with the TFT's embedding size.
 - `time_varying_reals_decoder` = encoder channels ‖ decoder channels.
 - `time_varying_reals_encoder` = the same ‖ target.
 - So every channel is a known real in both periods, and is 0 where it does not exist:
-  - encoder-only channels (the 16 hourly hindcast channels and the day's non-per-variable daily inputs) are 0 over
-    the 72 decoder hours;
+  - encoder-only channels (the 23 hourly hindcast channels and all of the day's daily inputs) are 0 over the 72
+    decoder hours;
   - decoder-only channels (`fc_h`, the lead day's NWP fields and flags, `x_fdet`) are 0 over the 336 encoder hours.
 - The TFT receives the same zero padding in `x_cont`, but its variable selection drops the padded columns. Here they
   enter the LSTM as zeros, which add nothing to its gates.
@@ -119,9 +119,10 @@ over the decoder hours that have a finite target.
   output, as the library's validation step does.
 - A batch with no finite target gives 0.
 
-**Quantiles** (:meth:`PadronRNNED.own_quantiles`): the MAE point forecast at the 5 scored leads, on all 19 levels,
-as (B, 5, 1, 19). It is a point forecast, so its CRPS equals its absolute error: 2 × the mean pinball loss over the
-symmetric 19-level grid is exactly |y − ŷ| (tested).
+**Point only** (:meth:`PadronRNNED.own_point`, `point_only = True`; rulings 02 S2-2). The RNNED returns its MAE point
+forecast at the 5 scored leads, (B, 5, 1), and no quantiles. It enters the point metrics only (MAE and RMSE against
+the other arms' medians); CRPS, the interval metrics and the worst-case CRPS reference set are "not applicable" to
+it. The scorer refuses a CRPS comparison with a point-only file (`sonde_r3_cv.score_oof`).
 
 **Optimiser and learning rate: the library defaults for `RecurrentNetwork`**, which passes them on unchanged.
 - `BaseModel.__init__` (`models/base/_base_model.py:473-490`) sets optimizer "adam", learning_rate 1e-3 and
@@ -140,6 +141,11 @@ symmetric 19-level grid is exactly |y − ŷ| (tested).
   samples from the un-rescaled parameters (`_base_model.py:2454`).
 - A probabilistic RNNED would need a modified class. That is the lead's decision.
 
+**Targets (rulings 04 S4-2).** The TFT (P1 and P2) runs on water temperature only, the SOTA cell where Padrón is the
+mandatory published comparator. On specific conductance and dissolved oxygen it is "not compared, reason: cost; the
+published TFT is a stream-temperature method". The RNN-ED (P1 and P2) runs on all three targets. The CV driver refuses
+any other TFT target.
+
 **Deviations** (every one; the route file limits adaptation to the data interface). D-P5 and D-P6 were withdrawn on
 2026-12-08 (F2), and their numbers are not reused.
 - **D-P1 Resolution and horizon.** Hourly, not daily.
@@ -151,14 +157,12 @@ symmetric 19-level grid is exactly |y − ŷ| (tested).
   - Loss: the TFT's quantile loss is on those five lead hours. The RNNED's MAE is on all 72 decoder hours with a
     finite target.
 - **D-P2 Inputs.** The shared information set (amendment §2.8):
-  - Encoder hours carry the 16 hourly hindcast channels: 7 co-located variables (the target included), their
-    observed flags, and hour of day. Each hour also carries its day's daily inputs that are not per-variable
-    (gridMET lag-1 weather and the other stamped daily channels after the 3·V per-variable block).
-  - The stamped per-variable daily channels (anomaly, site level, observed flag of each of the V daily variables;
-    F-03 blanking kept) enter for day d only, as static covariates. Reason, measured in the GPU smoke run before any
-    fit: with all 3·V + 16 channels as time-varying inputs the TFT's per-variable GRNs over 336 hours ran out of
-    memory on the 11 GB cards at the paper's batch of 64. The hourly channels carry the 14-day history of the hourly
-    variables. The RNNED uses the same interface, so the two Padrón models see the same channels.
+  - Encoder hours carry the 23 hourly hindcast channels: 7 co-located variables (the target included), their
+    observed flags, hour-of-day sin/cos, the 5 hour × month anomalies, sin(solar elevation) and day length (F5).
+    Each hour also carries ALL of its day's daily inputs (x_dyn rows d − 13 … d, every channel, gridMET lag-1
+    included). No narrowing (rulings 02 S2-3; the day-d-statics narrowing of entry 10 is removed).
+  - Memory: TFT P1 takes the paper's batch of 64 in one pass; P2 accumulates two micro-batches of 32 (the largest
+    that fit 11 GB). Exact masked-mean accumulation and LayerNorm only, so the gradient equals one batch of 64's.
   - Decoder hours carry:
     - the 8 §5.3 hourly forcing channels from the GEFSv12 c00 product;
     - that lead day's NWP fields and availability flags;
@@ -166,7 +170,7 @@ symmetric 19-level grid is exactly |y − ŷ| (tested).
   - **Date index (F15).** The paper's DI is one sine of the week of year, shifted by one month (Sect. 2.3, Eq. 1).
     No DI is used here. Day-of-year sin/cos (decoder: `x_fdet`; encoder: among the daily inputs) and hour-of-day
     sin/cos take its place.
-  - Statics are the stamped static vector, day d's per-variable daily channels, and the HUC as a categorical:
+  - Statics are the stamped static vector and the HUC as a categorical:
     - TFT: a static categorical with the library's default embedding size;
     - RNNED: the same, as the class's `static_reals` and `static_categoricals`.
   - Glacier fraction and Swiss station coordinates have no counterpart.
@@ -176,17 +180,29 @@ symmetric 19-level grid is exactly |y − ŷ| (tested).
 - **D-P4 Outputs.**
   - TFT: 19 levels, 0.05…0.95, instead of 7 (route file: "quantile outputs mapped to 19 levels"). The output layer
     has 19 units. Quantiles are sorted at prediction (monotone rearrangement).
-  - RNNED: a point model, as in the paper. Its MAE point forecast is placed on all 19 levels, so its CRPS is its
-    absolute error.
-- **D-P7 Forcing.** GEFSv12 c00 (one member) instead of 51 ECMWF members, so no member pooling. Training uses the
+  - RNNED: a point model, as in the paper (MAE): point metrics only; CRPS and intervals not applicable (S2-2).
+- **D-P7 Stage 2 (rulings 03 S3-2, kept).** Every hourly arm gets the stage-2 GEFS fine-tune (amendment §3), so the
+  Padrón arms do too. Its length is the SAME PROPORTION of the arm's own stage-1 budget as the shared arms use
+  (entry-11 re-check N3): max 10 / 30 of 200 = 66.7 → 67 paper epochs, patience 3 / 4 of 60 = 45; lr / 3.
+  - The safeguard: the final checkpoint is the better of stage 1 (the paper's recipe) and stage 2, scored on the
+    arm's own early-stopping rows with the real GEFS forecasts (`train_hx.select_stage`). Only the comparator gets
+    this choice.
+  - Claim wording (S3-2): "Padrón et al. 2025 TFT / RNN-ED, trained with the paper's recipe, plus the stage-2 GEFS
+    fine-tune every arm receives when it improves the arm's early-stopping score."
+- **D-P7b Forcing.** GEFSv12 c00 (one member) instead of 51 ECMWF members, so no member pooling. Training uses the
   shared two-stage forcing schedule: perfect prog, then a fine-tune on archived forecasts at lr / 3.
-- **D-P8 Early stopping** on the shared 15 % early-stopping basin groups, not on 23 validation forecasts of 2021. P1
-  scores a fixed 5,000-row subsample each epoch (its epochs are 30 batches); P2 uses the shared 30,000.
+- **D-P8 Early stopping: ONE validation year, WY2023, on the paper's calendar** (rulings 04 S4-1; 02 S2-3). The paper
+  validated on 23 forecasts in one year (2021), issued every 15 days from 4 January to 30 November. Here, for both
+  points and both models: every row of the fold's early-stopping sites (the shared 15 % in-fold basin groups) issued
+  on the 23 calendar dates (4 January + 15 k, to 30 November) that fall in WY2023 (1 Oct 2022 … 30 Sep 2023); no
+  subsample. Deviation: the sites are held-out basin groups, not the training stations.
 - **D-P9 Seeds:** 3 final seeds, as for every comparator, not 10.
-- **D-P10 Configurations (tuning parity: 2).** P1 and P2 use the same architecture for each model.
-  - P1 = Table S2 with the paper's schedule.
-  - P2 = Table S2 with the shared schedule of the other network references. This answers an undertraining objection:
-    the paper's schedule draws ≤ 384,000 chains, below one pass over our rows.
+- **D-P10 Configurations (tuning parity: 2), both on the paper's recipe** (batch 64, 30 batches per epoch, ≤ 200
+  epochs, patience 60, fp32, the paper's validation calendar; rulings 02 S2-3; the shared schedule is withdrawn).
+  - P1 = Table S2's tuned values.
+  - P2 = Table S2's tuned values with capacity at the top of its search range: TFT hidden_size 128,
+    hidden_continuous_size 32, attention_head_size 4 (accepted by the lead after rulings 02); RNNED hidden_size 128,
+    rnn_layers 4 (the same rule). Chosen before any fit; the comparator-favouring choice for our larger hourly data.
   - Optimiser for both: Adam (weight decay 0), the library default.
   - Learning rate: the TFT uses Table S2's; the RNNED uses the library default, 1e-3, because the paper does not
     report it.
@@ -195,7 +211,7 @@ symmetric 19-level grid is exactly |y − ŷ| (tested).
   - The paper's dataset can hold one variable in both periods, e.g. air temperature, observed in the encoder and
     forecast in the decoder. Here the encoder and decoder channels are disjoint and zero-padded (variable mapping
     above).
-  - So the LSTM reads n_static + 3V + n_enc + n_dec + 1 reals plus the HUC embedding, not the 13 inputs implied by
+  - So the LSTM reads n_static + n_enc + n_dec + 1 reals plus the HUC embedding, not the 13 inputs implied by
     the paper's 60,900 parameters (13 is the only input count that gives ≈ 60,900). It has more parameters: each
     input adds 4 × 116 weights.
   - The target's own past enters in the `yh` standardisation (`yh_path`), as the class requires. The TFT sees the
@@ -232,10 +248,28 @@ TABLE_S2 = {
 }
 # RecurrentNetwork's optimiser defaults in 1.8.0 (BaseModel.__init__; checked against the class in the tests)
 RNN_LIBRARY_DEFAULTS = {"optimizer": "adam", "learning_rate": 1e-3, "weight_decay": 0.0}
-PAPER_SCHEDULE = {"batch": 64, "epoch_rows": 64 * 30, "max_epochs": 200, "patience": 60,
-                  "stage2_max_epochs": 67, "stage2_patience": 45,     # stage 2: max / 3, patience × 3/4 (as shared)
-                  "es_max_samples": 5000}                           # a small validation set, as the paper's (D-P8)
-SHARED_SCHEDULE: dict = {}                                               # the HXTrainConfig defaults
+# Stage-2 length (entry-11 re-check N3): the SAME PROPORTION of the arm's own stage-1 budget as the shared arms use.
+# Shared arms (amendment §3; HXTrainConfig defaults): stage 1 ≤ 30 epochs, patience 4; stage 2 ≤ 10 epochs, patience 3.
+# So max: 10 / 30 = 1/3 and patience: 3 / 4 = 0.75. The paper's stage 1: ≤ 200 epochs, patience 60, so stage 2:
+# max round(200 × 10 / 30) = round(66.7) = 67 epochs and patience round(60 × 3 / 4) = 45 (paper epochs of 30 batches).
+SHARED_STAGES = {"max_epochs": 30, "patience": 4, "stage2_max_epochs": 10, "stage2_patience": 3}
+PAPER_STAGE1 = {"max_epochs": 200, "patience": 60}
+PAPER_STAGE2 = {"stage2_max_epochs": round(PAPER_STAGE1["max_epochs"] * SHARED_STAGES["stage2_max_epochs"]
+                                           / SHARED_STAGES["max_epochs"]),
+                "stage2_patience": round(PAPER_STAGE1["patience"] * SHARED_STAGES["stage2_patience"]
+                                         / SHARED_STAGES["patience"])}
+PAPER_SCHEDULE = {"batch": 64, "epoch_rows": 64 * 30, **PAPER_STAGE1, **PAPER_STAGE2,     # 67 and 45 (D-P7)
+                  "es_issue_rule": "paper15_wy2023", "es_max_samples": None}  # one year, WY2023 (D-P8, S4-1)
+# Table S2's search space (supplement): hidden_size 32–128, hidden_continuous_size 8–32, lstm_layers 1–4,
+# attention_head_size 1–4; RNNED hidden_size 32–128, rnn_layers 1–4. P2 = the tuned values with capacity at the top
+# of that range (lead, after rulings 02); the paper's recipe for both points (S2-3).
+TOP_CAPACITY = {"tft": {"hidden_size": 128, "hidden_continuous_size": 32, "attention_head_size": 4},
+                "rnned": {"hidden_size": 128, "rnn_layers": 4}}
+# TFT: the largest micro-batch that fits an 11 GB card (lead, entry 15), measured in the entry-14 smoke at about
+# 1.1 GB per 16 rows (P1) and 1.25 GB per 8 rows (P2): P1 takes the full 64 in one pass, P2 two passes of 32. Exact
+# accumulation (`train_hx.accumulate`) makes the gradient identical either way. Inference batches are as large as fit.
+MICRO_BATCH = {"P1": None, "P2": 32}
+EVAL_BATCH = {"tft_P1": 256, "tft_P2": 128, "rnned": 1024}
 _COMMON = {"optimizer": "adam", "weight_decay": 0.0, "amp": False}
 
 
@@ -250,20 +284,21 @@ def _rnned_kw():
     return {k: r[k] for k in ("hidden_size", "rnn_layers", "dropout")}
 
 
+_TFT_TRAIN = {**PAPER_SCHEDULE, **_COMMON, "lr": TABLE_S2["tft"]["learning_rate"],
+              "clip": TABLE_S2["tft"]["gradient_clip_val"]}
+_RNN_TRAIN = {**PAPER_SCHEDULE, **_COMMON, "lr": RNN_LIBRARY_DEFAULTS["learning_rate"],
+              "clip": TABLE_S2["rnned"]["gradient_clip_val"]}
 CONFIGS = {
     "padron_tft": {
-        "P1": {"model": _tft_kw(), "train": {**PAPER_SCHEDULE, **_COMMON, "lr": TABLE_S2["tft"]["learning_rate"],
-                                             "clip": TABLE_S2["tft"]["gradient_clip_val"]}},
-        "P2": {"model": _tft_kw(), "train": {**SHARED_SCHEDULE, **_COMMON, "lr": TABLE_S2["tft"]["learning_rate"],
-                                             "clip": TABLE_S2["tft"]["gradient_clip_val"]}},
+        "P1": {"model": _tft_kw(), "train": {**_TFT_TRAIN, "micro_batch": MICRO_BATCH["P1"],
+                                             "eval_batch": EVAL_BATCH["tft_P1"]}},
+        "P2": {"model": {**_tft_kw(), **TOP_CAPACITY["tft"]},
+               "train": {**_TFT_TRAIN, "micro_batch": MICRO_BATCH["P2"], "eval_batch": EVAL_BATCH["tft_P2"]}},
     },
     "padron_rnned": {
-        "P1": {"model": _rnned_kw(),
-               "train": {**PAPER_SCHEDULE, **_COMMON, "lr": RNN_LIBRARY_DEFAULTS["learning_rate"],
-                         "clip": TABLE_S2["rnned"]["gradient_clip_val"]}},
-        "P2": {"model": _rnned_kw(),
-               "train": {**SHARED_SCHEDULE, **_COMMON, "lr": RNN_LIBRARY_DEFAULTS["learning_rate"],
-                         "clip": TABLE_S2["rnned"]["gradient_clip_val"]}},
+        "P1": {"model": _rnned_kw(), "train": {**_RNN_TRAIN, "eval_batch": EVAL_BATCH["rnned"]}},
+        "P2": {"model": {**_rnned_kw(), **TOP_CAPACITY["rnned"]},
+               "train": {**_RNN_TRAIN, "eval_batch": EVAL_BATCH["rnned"]}},
     },
 }
 
@@ -298,21 +333,20 @@ def embedding_size(n: int) -> int:
 
 
 def interface(bt: dict) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """(encoder (B, 336, 16 + n_dyn − 3V), decoder (B, 72, 8 + F2 + 4), statics (B, n_static + 3V), huc (B,)) from
-    a shared torch batch (V = ``bt["v_daily"]``, the number of daily variables). Encoder hour j of day ti − 13 + j // 24
-    carries that day's non-per-variable daily inputs (x_dyn rows ti − 13 … ti, aligned with the stamped 336-h window);
-    day ti's per-variable daily channels join the statics; decoder hour k (lead k + 1 h) carries lead day k // 24."""
+    """(encoder (B, 336, n_hourly + n_dyn), decoder (B, 72, N_FC_CH + F2 + 4), statics (B, n_static), huc (B,)) from a
+    shared torch batch. Encoder hour j of day ti − 13 + j // 24 carries ALL of that day's daily inputs (x_dyn rows
+    ti − 13 … ti, aligned with the stamped 336-h window; no narrowing: rulings 02 S2-3); decoder hour k (lead k + 1 h)
+    carries lead day k // 24."""
     xh, xd = bt["x_hourly"].float(), bt["x_dyn"].float()
     if xh.shape[1] != ENC_HOURS:
         raise ValueError(f"hourly hindcast has {xh.shape[1]} hours, expected {ENC_HOURS}")
-    v3 = 3 * int(bt["v_daily"])
-    days = torch.repeat_interleave(xd[:, -ENC_HOURS // 24:, v3:], 24, dim=1)
+    days = torch.repeat_interleave(xd[:, -ENC_HOURS // 24:], 24, dim=1)
     enc = torch.cat([xh, days], -1)
     lead_day = torch.arange(DEC_HOURS, device=xh.device) // 24
     nwp = bt["nwp_x"][0].float()[:, lead_day]
     fdet = bt["x_fdet"].float()[:, lead_day]
     dec = torch.cat([bt["fc_h"].float(), nwp, fdet], -1)
-    return enc, dec, torch.cat([bt["x_static"].float(), xd[:, -1, :v3]], -1), bt["huc"].long()
+    return enc, dec, bt["x_static"].float(), bt["huc"].long()
 
 
 class PadronTFT(nn.Module):
@@ -451,15 +485,19 @@ class PadronRNNED(nn.Module):
         err = self.net.loss.loss(out["prediction"], torch.where(ok, y, torch.zeros_like(y)))      # (B, 72)
         return torch.where(ok, err, torch.zeros_like(err)).sum() / ok.sum().clamp(min=1)
 
-    def own_quantiles(self, out: dict) -> torch.Tensor:
-        """(B, 5, 1, 19): the point forecast at the scored leads on every level (its CRPS is its absolute error)."""
-        p = out["prediction"][:, LEAD_STEPS]                                          # (B, 5, 1)
-        return p[..., None].expand(*p.shape, len(TAUS)).contiguous()
+    def own_loss_weight(self, bt: dict) -> torch.Tensor:
+        """The denominator of `own_loss`: the count of finite targets over the 72 decoder hours (entry 15)."""
+        return torch.isfinite(self.target_path(bt)[:, PATH_BEFORE:]).sum()
+
+    point_only = True                       # rulings 02 S2-2: MAE and RMSE only; CRPS and intervals not applicable
+
+    def own_point(self, out: dict) -> torch.Tensor:
+        """(B, 5, 1): the MAE point forecast at the scored leads (no quantiles, by design: rulings 02 S2-2)."""
+        return out["prediction"][:, LEAD_STEPS]
 
 
 def n_inputs(sample: dict) -> tuple[int, int, int]:
     """(n_enc, n_dec, n_static) of the shared interface for a numpy or torch batch."""
-    v3 = 3 * int(sample["v_daily"])
-    n_enc = sample["x_hourly"].shape[-1] + sample["x_dyn"].shape[-1] - v3
+    n_enc = sample["x_hourly"].shape[-1] + sample["x_dyn"].shape[-1]
     n_dec = sample["fc_h"].shape[-1] + sample["nwp_x"][0].shape[-1] + sample["x_fdet"].shape[-1]
-    return n_enc, n_dec, sample["x_static"].shape[-1] + v3
+    return n_enc, n_dec, sample["x_static"].shape[-1]

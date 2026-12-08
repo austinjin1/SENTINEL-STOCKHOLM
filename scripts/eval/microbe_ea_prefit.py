@@ -62,7 +62,8 @@ SEARCH_DIR = OUT / "search"
 CANDIDATE = REPO / "docs" / "preregistration" / "FREEZE_microbe_candidate.json"
 IDS = REPO / "docs" / "preregistration" / "microbe_ea_ids.json"
 N_JOBS = 4                     # host CPU rule of 2026-12-08 (thread cap 4); n_jobs does not change a fitted state
-STAGES = ("inputs", "core", "search", "warren")
+STAGES = ("inputs", "core", "search", "warren", "close")
+EA_FREEZE = REPO / "docs" / "preregistration" / "FREEZE_microbe_ea.json"
 
 
 def now() -> str:
@@ -172,6 +173,65 @@ def record_input(name: str, rel: str, extra: dict) -> None:
     atomic_json(INPUTS, rec)
 
 
+def refuse_if_closed(stage: str, fam: str | None) -> None:
+    """England review E6: no pre-fit call once the EA freeze or the closed record exists, or on a read-only manifest."""
+    from sentinel.models.microbe_ea.look import CLOSED_NAME
+
+    if EA_FREEZE.exists() or (OUT / CLOSED_NAME).exists():
+        raise SystemExit("the EA freeze or the closed England pre-fit record exists: the pre-fit is closed (E6)")
+    if fam and stage in ("core", "warren"):
+        mp = manifest_path(stage, fam)
+        if mp.exists() and not os.access(mp, os.W_OK):
+            raise SystemExit(f"{mp} is read-only: the pre-fit is closed (E6)")
+
+
+def stage_lock(stage: str, fam: str | None):
+    """One process per (stage, family) (E6); the kernel releases the flock when the process ends."""
+    import fcntl
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    fh = open(OUT / f".lock_{stage}_{fam or 'all'}", "a")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.close()
+        raise SystemExit(f"another England pre-fit process holds the {stage}:{fam} lock") from None
+    return fh
+
+
+def stage_close(a, pin) -> int:
+    """Close the England pre-fit (E6): every planned core and Warren unit present; states and manifests set to 0444;
+    ``EA_PREFIT_CLOSED.json`` written once (0444) with the manifest sha256s. The EA freeze pins it."""
+    from sentinel.models.microbe_ea.look import CLOSED_NAME
+
+    fp = fixed_plan()
+    wp = warren_plan(fp)
+    locks = [stage_lock(st, f) for st in ("core", "warren") for f in ("P", "G")]  # noqa: F841
+    mans, missing = {}, []
+    for stage, units in (("core", fp["core_units"]), ("warren", wp["units"])):
+        for fam in ("P", "G"):
+            man = load_manifest(stage, fam)
+            want = {unit_key(u) for u in units if u["family"] == fam}
+            missing += sorted(want - set(man["units"]))
+            mans[f"{stage}:{fam}"] = man
+    if missing:
+        raise SystemExit(f"{len(missing)} planned England units are missing, e.g. {missing[:3]}")
+    for key, man in mans.items():
+        for e in man["units"].values():
+            os.chmod(OUT / e["path"], 0o444)
+        os.chmod(manifest_path(*key.split(":")), 0o444)
+    rec = {"created": now(), "code_pin_row": pin["id"],
+           "manifests": {k: sha(manifest_path(*k.split(":"))) for k in mans},
+           "n_states": sum(len(m["units"]) for m in mans.values())}
+    f = OUT / CLOSED_NAME
+    fd = os.open(f, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(json.dumps(rec, indent=1))
+    os.chmod(f, 0o444)
+    print("closed", f, sha(f))
+    return 0
+
+
 def code_pin() -> dict:
     import microbe_ea_code_pin as CP
 
@@ -206,7 +266,13 @@ def stage_inputs(a, pin) -> int:
         record_input("neon_window_taxonomy", rel, {"n_windows": int(len(tax)), "n_events": int(len(ids)),
                                                     "tracks": tracks, "code_pin_row": pin["id"]})
         run.metric("n_windows", len(tax))
-    print(f"neon_window_taxonomy: {len(tax)} windows from {len(ids)} development events")
+        from sentinel.models.microbe_ea import rdp as R           # every NEON-dev 230-bp window with its reads
+        wm = R.window_mass(d, ids)                                # (the OOV share of ruling EA-1 needs all of them)
+        rel2 = "neon_windows230.parquet"
+        pd.DataFrame({"window": wm.index.astype(str), "mass": wm.to_numpy()}).to_parquet(OUT / rel2, index=False)
+        record_input("neon_windows230", rel2, {"n_windows": int(len(wm)), "n_events": int(len(ids)),
+                                               "tracks": tracks, "code_pin_row": pin["id"]})
+    print(f"neon_window_taxonomy: {len(tax)} windows; neon_windows230: {len(wm)} windows; {len(ids)} events")
     return 0
 
 
@@ -352,9 +418,13 @@ def main(argv=None) -> int:
         print(f"core units: P {sum(u['family'] == 'P' for u in units)}, G {sum(u['family'] == 'G' for u in units)}")
         print(f"searches if every added head is confirmatory: {len(PL.search_units(lst, PL.ADDED))}")
         return 0
-    if a.stage != "inputs" and not a.family:
+    if a.stage not in ("inputs", "close") and not a.family:
         ap.error("--family is required for this stage")
+    refuse_if_closed(a.stage, a.family)
     pin = code_pin()
+    if a.stage == "close":
+        return stage_close(a, pin)
+    lock = stage_lock(a.stage, a.family)  # noqa: F841 — held until the process ends (E6)
     if a.stage == "inputs":
         return stage_inputs(a, pin)
     if a.stage == "core":

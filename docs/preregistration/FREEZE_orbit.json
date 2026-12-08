@@ -1,5 +1,5 @@
 {
- "created": "2026-12-08T00:08:11",
+ "created": "2026-12-08T03:09:57",
  "status": "FROZEN",
  "split_sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
  "data_version": "dev_v5",
@@ -464,7 +464,7 @@
    "content_sha256": "cd241ac4a224d19c22238cc8645f50da8566f7e998447780e3676ac492c8c3e6"
   }
  },
- "scoring_code_sha256": "06e38458059672705443a96eb9a6e1d53c8efcfaa0afad154e88b71aa27ef32a",
+ "scoring_code_sha256": "82dc0acaddc97be8bb39c9051bb84ab9a3c92c676e76df29af5dff906c850e9b",
  "frozen_files": [
   "configs/events/orbit.yaml",
   "configs/orbit/satwq.yaml",
@@ -525,7 +525,7 @@
   "sentinel/models/sonde/__init__.py",
   "sentinel/models/sonde/guard.py"
  ],
- "authorised_by": "lead (M2 coordinator): FREEZE requested 2026-12-08 after the focused re-review orbit_v1_focused_rereview_20261208.md returned PASS WITH FIXES (R1 done by M2, R2 by the lead, R3 runbook); prepared by the M2 engineer from the candidate; the look is not run before the lead's go",
+ "authorised_by": "lead (M2 coordinator): FREEZE of candidate 3a7eab0b requested 2026-12-08 in lead rulings 04 (docs/preregistration/orbit_round3_lead_rulings_04.md, row f81c867a13b3), which settle the per-seed re-review's C-1 to C-4 by pre-look rulings O16-O19 and keep the candidate unchanged (O20, O21 apply), after the reviewer's verification of the O19 script (sha256 35448180876c\u2026, pin row 0fdd15efefb9) and the N-2 tests (orbit_v1_o19_verify_20261208.md, sha256 ef38277f4ba4\u2026); prepared by the M2 engineer from the candidate; supersedes FREEZE 1aa51a15 (commit c0606d7), revoked before any claim (orbit_round3_deviations_01.md D-1); the look runs only from the commit carrying this FREEZE (N-3) and not before the lead's go",
  "authorised": "2026-12-08",
- "candidate_sha256": "cc2d1376c8599c0a471ce4ffb319a0b4de1a1fb80a87198e697002b409bac903"
+ "candidate_sha256": "3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745"
 }

@@ -236,6 +236,14 @@ class TaxonBlocks:
 
 
 INDEX_COLS = ("richness", "ept_richness", "ept_share", "shannon")
+# F-A / F-T index regressions (protocol §8 item 5; comparator table §5 and its addendum_11 line): the national indices
+# delivered with the invertebrate operation (I2M2 7613 and its five component metrics 8054-8058, delivered as index
+# results; IBGN 1000, the "equivalent" index 5910 and the large-river index 6951 where delivered) and with the
+# attached diatom operation (IBD 5856, IPS 1022). Columns `didx_<code>` of the French design (`fdesign`).
+DELIVERED_CODES = {"invertebrate": ("7613", "8054", "8055", "8056", "8057", "8058", "1000", "5910", "6951"),
+                   "diatom": ("5856", "1022")}
+DELIVERED_COLS = tuple(f"didx_{c}" for m in ("invertebrate", "diatom") for c in DELIVERED_CODES[m])
+FRANCE_ONLY = ("idx_delivered_ols", "idx_delivered_ols_geo", "idx_delivered_rf", "idx_delivered_rf_geo")
 
 
 def pool_prevalence_fit(TB: "TaxonBlocks", m: str, ids, taxa):
@@ -426,20 +434,10 @@ ML_SPECS = {
     "gbm__community": ("gbm", {"nan_blocks": True}),
     "gbm__coords": ("gbm", {"numeric": F.FZ_INPUT_SETS["coords"], "nan_blocks": True}),
     "gbm__nocoords": ("gbm", {"numeric": F.FZ_INPUT_SETS["nocoords"], "nan_blocks": True}),
-    "tabpfn__community": ("tabpfn", {"max_taxa": {"invertebrate": 300}, "nan_blocks": True}),
-    "tabpfn__coords": ("tabpfn", {"numeric": F.FZ_INPUT_SETS["coords"], "max_taxa": {"invertebrate": 300},
-                                  "nan_blocks": True}),
-    "tabpfn__nocoords": ("tabpfn", {"numeric": F.FZ_INPUT_SETS["nocoords"], "max_taxa": {"invertebrate": 300},
-                                    "nan_blocks": True}),
     # fixed members of #8 ``ens_zs`` (lead ruling B2; comparator table §7): both assemblages, context without
     # coordinates, no count descriptors
     "b2_rf_zs": ("rf", {"modalities": FD.MODALITIES, "descriptors": False, "numeric": F.CONTEXT_COLS_NO_COORDS,
                         "tokens": True}),
-    # RETIRED as a member by the round-3 stamp ruling B1 (TabPFN v2 leaves the credited ensembles; Section 10 of its
-    # licence). Kept only so the stored 2026-11-11 predictions stay readable; never fitted again and never a member.
-    "b2_tabpfn_zs": ("tabpfn", {"modalities": FD.MODALITIES, "descriptors": False,
-                                "numeric": F.CONTEXT_COLS_NO_COORDS, "tokens": True, "max_taxa": dict(TABPFN_TAXA),
-                                "max_cols": TABPFN_MAX_COLS, "nan_blocks": True}),
     # Round-3 amendment §3.3 and stamp ruling B1. These train on every row, with no cap (A4).
     # `lgbm_full_tuned`: the strongest simple baseline (A5).
     "lgbm_full_tuned__community": ("lgbm_tuned", {"nan_blocks": True}),
@@ -456,7 +454,101 @@ ML_SPECS = {
     # on the same inputs as the retired member.
     "b2_lgbm_zs": ("lgbm_tuned", {"modalities": FD.MODALITIES, "descriptors": False,
                                   "numeric": F.CONTEXT_COLS_NO_COORDS, "tokens": True, "nan_blocks": True}),
+    # French tracks F-A / F-T (addendum_10). [community + context] = the closed context list of §9.1: day of year,
+    # coordinates, altitude with its flag, and the source and field-protocol one-hots and the diatom offset (French
+    # and UK rows train together, so the tokens are informative here, unlike the single-source UK design).
+    "rf__cctx": ("rf", {"numeric": F.CONTEXT_COLS, "tokens": True}),
+    "gbm__cctx": ("gbm", {"numeric": F.CONTEXT_COLS, "tokens": True, "nan_blocks": True}),
+    "lgbm_full_tuned__cctx": ("lgbm_tuned", {"numeric": F.CONTEXT_COLS, "tokens": True, "nan_blocks": True}),
+    "lgbm_full_tuned_2a__cctx": ("lgbm_tuned", {"modalities": FD.MODALITIES, "numeric": F.CONTEXT_COLS,
+                                                "tokens": True, "nan_blocks": True, "prevalence": True}),
+    # the fixed baseline members of #6 `ens_f` (comparator table §7; B1): both assemblages, the §9.1 context, no
+    # count descriptors; trained on the candidate's own pool for the track
+    "f_rf_member": ("rf", {"modalities": FD.MODALITIES, "descriptors": False, "numeric": F.CONTEXT_COLS,
+                           "tokens": True}),
+    "f_lgbm_member": ("lgbm_tuned", {"modalities": FD.MODALITIES, "descriptors": False, "numeric": F.CONTEXT_COLS,
+                                     "tokens": True, "nan_blocks": True}),
 }
+# Multi-output RF (Kocev et al. 2013; comparator table §4; addendum_11): one forest per fold on every target column
+# with >= 50 labelled training rows; [community] and [community + context] (F-A / F-T), and the F-Z input sets.
+MO_RF_SPECS = {
+    "mo_rf__community": {},
+    "mo_rf__cctx": {"numeric": F.CONTEXT_COLS, "tokens": True},
+    "mo_rf__coords": {"numeric": F.FZ_INPUT_SETS["coords"]},
+    "mo_rf__nocoords": {"numeric": F.FZ_INPUT_SETS["nocoords"]},
+}
+MO_RF_MIN_ROWS = 50
+# Comparator variants (protocol §8 "Comparator variants"; the protocol the lead accepted on 2026-12-08, recorded in the
+# comparator table before any French fit). A variant name is an item-6 spec name with single-change suffixes, in this
+# order: "+dia" (the diatom block, missing where no diatom sample), "+dionly" (diatom-only training rows too, their
+# invertebrate block missing; implies "+dia"), "+prev" (the pool-prevalence columns, built on the candidate's pool),
+# "+rd" (the 20 region descriptors, `fregion`), "+aux" (out-of-fold predictions of the §6.4 auxiliary targets by the
+# same learner and settings; RF and yaml LightGBM only: for `lgbm_full_tuned` it is "not compared: cost", allowed
+# because BioSet-MA takes auxiliary targets as outputs only), then at most one pool change: "@fr" (France-only pool,
+# F-A / F-T) or "@nrsa" (UK + NRSA pool, F-Z).
+VARIANT_FLAGS = ("+dia", "+dionly", "+prev", "+rd", "+aux")
+VARIANT_POOLS = ("@fr", "@nrsa")
+AUX_KINDS = ("rf", "gbm")                                   # learners that receive "+aux"
+
+
+def parse_variant(name: str) -> tuple[str, frozenset, str | None]:
+    """(base spec name, flags, pool: None | "fr" | "nrsa") of a variant name; the base must be an item-6 spec."""
+    pool, core = None, name
+    for p_ in VARIANT_POOLS:
+        if core.endswith(p_):
+            pool, core = p_[1:], core[: -len(p_)]
+    flags, base = [], core
+    for f in reversed(VARIANT_FLAGS):
+        if base.endswith(f):
+            flags.append(f)
+            base = base[: -len(f)]
+    if (base not in ML_SPECS and base not in MO_RF_SPECS) or base.startswith(("b2_", "f_")) or "_2a__" in base:
+        raise KeyError(f"{name}: not a variant of an item-6 learner")
+    if "".join(f for f in VARIANT_FLAGS if f in flags) + (f"@{pool}" if pool else "") != name[len(base):]:
+        raise KeyError(f"{name}: variant suffixes out of order")
+    if "+aux" in flags and (base in MO_RF_SPECS or ML_SPECS[base][0] not in AUX_KINDS):
+        raise KeyError(f"{name}: '+aux' is defined for RF and yaml LightGBM only")
+    if "+dionly" in flags:
+        if pool:
+            raise KeyError(f"{name}: '+dionly' with a pool change is not a defined variant")
+        flags.append("+dia")
+    return base, frozenset(flags), pool
+
+
+def is_variant(name: str) -> bool:
+    try:
+        return name not in ML_SPECS and name not in MO_RF_SPECS and bool(parse_variant(name))
+    except KeyError:
+        return False
+
+
+def spec_of(name: str) -> tuple[str, dict]:
+    """(learner kind, FFeaturizer kwargs) of a spec or variant name."""
+    if name in ML_SPECS:
+        return ML_SPECS[name][0], dict(ML_SPECS[name][1])
+    if name in MO_RF_SPECS:
+        return "mo_rf", dict(MO_RF_SPECS[name])
+    base, flags, _ = parse_variant(name)
+    kind, kw = ("mo_rf", dict(MO_RF_SPECS[base])) if base in MO_RF_SPECS else (ML_SPECS[base][0],
+                                                                                 dict(ML_SPECS[base][1]))
+    if "+dia" in flags:
+        kw["modalities"] = tuple(FD.MODALITIES)
+    if "+prev" in flags:
+        kw["prevalence"] = True
+    return kind, kw
+
+
+def variant_pool(name: str) -> str | None:
+    return parse_variant(name)[2] if is_variant(name) else None
+
+
+def all_rows(name: str) -> bool:
+    """Models that train on every labelled row of the pool (diatom-only rows included)."""
+    return name in MEMBERS_B2 + ALL_ROW_2A + MEMBERS_F or (is_variant(name) and "+dionly" in parse_variant(name)[1])
+
+
+def france_only(name: str) -> bool:
+    return name in FRANCE_ONLY or variant_pool(name) == "fr"
 # Round-3 amendment §3.1 (A4: no row cap the candidate does not share).
 # * RF and multi-output RF train on every labelled row; each tree draws a bootstrap of min(n, RF_MAX_SAMPLES) rows.
 # * LightGBM, MEMLM, WA-PLS2, kNN-MAT, bio.infer and the index regressions use every row.
@@ -484,19 +576,27 @@ MEMLM_LABEL = {True: "MEMLM (reimplemented)",
                False: f"MEMLM reduced-budget variant ({MEMLM_REDUCED} trees, not the published setting)"}
 SIMPLE = ("pool_mean", "month_clim", "rf_geography", "nearest_station")
 TRANSFER = ("wapls2", "knn_mat")
+# Assemblage variants of WA-PLS2 and kNN-MAT (comparator table §3, rulings §2.2): diatom-trained, and two-assemblage
+# (the two Hellinger blocks side by side, each transformed on its own). They train on the labelled invertebrate rows
+# that carry an attached diatom sample (invertebrate methods: no diatom-only rows, §8 parity table); a row to predict
+# without a diatom sample takes the invertebrate variant's prediction.
+TRANSFER_VARIANTS = {"wapls2_dia": ("wapls2", ("diatom",)), "wapls2_2a": ("wapls2", ("invertebrate", "diatom")),
+                     "knn_mat_dia": ("knn_mat", ("diatom",)), "knn_mat_2a": ("knn_mat", ("invertebrate", "diatom"))}
 INDEX_MODELS = ("idx_ols", "idx_ols_geo", "idx_rf", "idx_rf_geo")
 # UK design: only the ``nocoords`` ensembles (comparator table §9, line of 2026-11-11T00:00Z)
-ENSEMBLES = {"ens_rf_tabpfn__nocoords": ("rf__nocoords", "tabpfn__nocoords"),
-             "ens_rf_gbm_tabpfn__nocoords": ("rf__nocoords", "gbm__nocoords", "tabpfn__nocoords")}
+# The two UK baseline ensembles of the 2026-11-11T00:00Z line both contained TabPFN v2: cancelled with every TabPFN
+# role by the lead's ruling of 2026-12-08 (`docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208.md`, row e84863dd805e).
+ENSEMBLES: dict = {}
 MEMBERS_B2 = ("b2_rf_zs", "b2_lgbm_zs")              # stamp ruling B1 (was b2_tabpfn_zs)
-ALL_ROW_2A = ("lgbm_full_tuned_2a__coords", "lgbm_full_tuned_2a__nocoords")   # train on every row, as the candidate
+ALL_ROW_2A = ("lgbm_full_tuned_2a__coords", "lgbm_full_tuned_2a__nocoords",   # train on every row, as the candidate
+              "lgbm_full_tuned_2a__cctx")
+MEMBERS_F = ("f_rf_member", "f_lgbm_member")          # #6 `ens_f` baseline members (B1): the candidate's pool
 ENS_ZS = ("ma_zs",) + MEMBERS_B2                     # #8 = unweighted mean of these, per target
 LGBM_TUNED = ("lgbm_full_tuned__community", "lgbm_full_tuned__coords", "lgbm_full_tuned__nocoords",
               "lgbm_full_tuned_2a__coords", "lgbm_full_tuned_2a__nocoords")
 # reference set of the UK development design (comparator table §9, line of 2026-11-10): the comparator development
 # table of gate G5 for this design is complete when each of these has stored seed-0 predictions for every area
-UK_REFERENCES = SIMPLE + TRANSFER + INDEX_MODELS + ("tabpfn__community", "tabpfn__coords", "tabpfn__nocoords",
-                                                    "rf__nocoords", "gbm__nocoords")
+UK_REFERENCES = SIMPLE + TRANSFER + INDEX_MODELS + ("rf__nocoords", "gbm__nocoords")   # TabPFN removed (e84863dd805e)
 B2_POOL = "all"                 # members train on the rows of #7 (invertebrate and diatom-only rows)
 
 
@@ -589,27 +689,115 @@ def knn_distance_predict(Xtr: np.ndarray, y: np.ndarray, Xte: np.ndarray, k: int
 
 
 def parity_against_pool(model: str, parity: dict, n_rows_of_7: int, n_inv_rows_of_7: int,
-                        n_pool_of_7: int | None = None) -> None:
+                        n_pool_of_7: int, n_fr_inv_rows_of_7: int | None = None,
+                        n_inv_dia_rows_of_7: int | None = None) -> None:
     """Amendment §3.2 (review F6). The comparator's training rows against the candidate's pool for the same fold and
     target, and its column blocks against the declared rule. Raises on any difference other than the declared method
     limits:
     * every-row models (`MEMBERS_B2`, `ALL_ROW_2A`) use the rows of #7;
     * invertebrate-input models use the invertebrate rows of #7 (stamped design rule);
     * TabPFN keeps its context limit;
+    * the delivered-index regressions use the French invertebrate rows of #7 (declared method limit: the UK has no
+      such columns; ``n_fr_inv_rows_of_7`` is then required);
     * a `_2a` model must carry both assemblages and the pool-prevalence columns (FIC.3)."""
     n = int(parity.get("n_fit_rows", 0))
-    want = n_rows_of_7 if model in MEMBERS_B2 + ALL_ROW_2A else n_inv_rows_of_7
+    want = n_rows_of_7 if all_rows(model) else n_inv_rows_of_7
+    if france_only(model):
+        if n_fr_inv_rows_of_7 is None:
+            raise TypeError("parity of a France-only model needs n_fr_inv_rows_of_7")
+        want = int(n_fr_inv_rows_of_7)
+    if model in TRANSFER_VARIANTS:                            # declared variant rule: rows with a diatom sample
+        if n_inv_dia_rows_of_7 is None:
+            raise TypeError("parity of an assemblage variant needs n_inv_dia_rows_of_7")
+        want = int(n_inv_dia_rows_of_7)
     if model in ML_SPECS and ML_SPECS[model][0] == "tabpfn":
         want = min(want, TABPFN_MAX_ROWS)
     if n != want:
         raise AssertionError(f"parity: {model} trained on {n} rows; the candidate's pool gives {want}")
+    prev_variant = is_variant(model) and "+prev" in parse_variant(model)[1]
     if model in ALL_ROW_2A:
         b = parity.get("blocks") or {}
         if tuple(b.get("modalities") or ()) != tuple(FD.MODALITIES) or not b.get("prevalence"):
             raise AssertionError(f"parity: {model} lacks both assemblages or the pool-prevalence columns (FIC.3)")
-        if n_pool_of_7 is not None and parity.get("prevalence_pool_rows") != int(n_pool_of_7):   # re-check R1
+    if model in ALL_ROW_2A or prev_variant:
+        if parity.get("prevalence_pool_rows") != int(n_pool_of_7):   # re-check R1; always checked (addendum_09)
             raise AssertionError(f"parity: {model} pool prevalence built on {parity.get('prevalence_pool_rows')} "
                                  f"rows; the candidate's pool has {n_pool_of_7}")
+
+
+def mo_rf_fit_predict(Xtr: np.ndarray, Ytr: np.ndarray, Xte: np.ndarray, *, seed: int = 0, n_jobs: int = 5,
+                      info: dict | None = None) -> np.ndarray:
+    """Multi-output RF of the comparator table §4 (Kocev et al. 2013). ``Ytr``: [n, k] labels, NaN = missing.
+
+    * Each column is z-scored with its training rows' statistics; a missing label is 0 (the training mean) for the split
+      search only.
+    * yaml `rf` settings; each tree draws a bootstrap of min(n, 60,000) rows (amendment §3.1).
+    * Leaf value of a target = the mean of the **observed** z-scored labels of that target over the training rows of the
+      fit that fall in the leaf; where the leaf holds none, the tree's own leaf value. Prediction = mean over trees,
+      back-transformed."""
+    from sklearn.ensemble import RandomForestRegressor
+
+    Ytr = np.asarray(Ytr, float)
+    obs = np.isfinite(Ytr)
+    mu = np.array([Ytr[obs[:, j], j].mean() for j in range(Ytr.shape[1])])
+    sd = np.array([Ytr[obs[:, j], j].std() for j in range(Ytr.shape[1])])
+    sd = np.where(sd > 0, sd, 1.0)
+    Z = np.where(obs, (Ytr - mu) / sd, 0.0)
+    n = len(Xtr)
+    rf = RandomForestRegressor(n_estimators=300, min_samples_leaf=3, max_features=0.3, n_jobs=n_jobs,
+                               random_state=seed, max_samples=(RF_MAX_SAMPLES if n > RF_MAX_SAMPLES else None))
+    rf.fit(Xtr, Z)
+    out = np.zeros((len(Xte), Ytr.shape[1]))
+    lt, le = rf.apply(Xtr), rf.apply(Xte)
+    for t, est in enumerate(rf.estimators_):
+        nl = est.tree_.node_count
+        own = est.tree_.value[:, :, 0]
+        val = np.empty((nl, Ytr.shape[1]))
+        for j in range(Ytr.shape[1]):
+            s = np.bincount(lt[:, t], weights=Z[:, j] * obs[:, j], minlength=nl)
+            c = np.bincount(lt[:, t], weights=obs[:, j].astype(float), minlength=nl)
+            val[:, j] = np.where(c > 0, s / np.maximum(c, 1.0), own[:, j])
+        out += val[le[:, t]]
+    out /= len(rf.estimators_)
+    if info is not None:
+        info.update(n_fit_rows=int(n), max_samples=(RF_MAX_SAMPLES if n > RF_MAX_SAMPLES else None),
+                    n_targets=int(Ytr.shape[1]))
+    return out * sd + mu
+
+
+# §6.4 auxiliary targets (both windows where labels exist) and the F-T secondary means
+AUX_ANALYTES = ("log10_tp_mg_l", "log10_ss_mg_l", "do_sat_pct", "log10_do_mg_l", "log10_bod5_mg_l", "log10_no2n_mg_l",
+                "log10_ton_mg_l", "log10_nkj_mg_l", "temp_c", "log10_alk_mg_l")
+AUX_COLUMNS = tuple(f"{a}__{w}" for a in AUX_ANALYTES for w in ("pm30d", "p365")) + \
+    ("log10_cond25_us_cm__p365", "log10_chloride_mg_l__p365")
+AUX_MIN_ROWS = 50
+AUX_FOLDS = 5
+
+
+def aux_oof_features(base: str, D, TB: "TaxonBlocks", pool_ids, test_ids, *, seed: int = 0, n_jobs: int = 4,
+                     inner_groups: str = "region") -> pd.DataFrame:
+    """The "+aux" block (comparator table §4): predictions of each auxiliary target (`AUX_COLUMNS` with at least
+    AUX_MIN_ROWS labelled rows in the pool) by the same learner and settings (``base``). Training rows get out-of-fold
+    predictions from 5 folds grouped by station (seed 0); the rows to predict get the fit on all training rows. One
+    column per auxiliary target; rows = pool ∪ test rows. No label of a test row is read."""
+    S = D.samples
+    pool_ids, test_ids = pd.Index(pool_ids), pd.Index(test_ids)
+    cols = [c for c in AUX_COLUMNS if int(np.isfinite(D.Y.loc[pool_ids, c].to_numpy(float)).sum()) >= AUX_MIN_ROWS]
+    st = S.loc[pool_ids, "station"].astype(str)
+    u = np.array(sorted(set(st)))
+    perm = np.random.default_rng(seed).permutation(len(u))
+    fold_of = {u[j]: i % AUX_FOLDS for i, j in enumerate(perm)}
+    fold = st.map(fold_of).to_numpy()
+    out = pd.DataFrame(np.nan, index=pool_ids.append(test_ids), columns=cols)
+    for c in cols:
+        for k in range(AUX_FOLDS):
+            tr, te = pool_ids[fold != k], pool_ids[fold == k]
+            if len(te):
+                out.loc[te, c] = fit_predict(base, c, D, TB, tr, te, seed=seed, n_jobs=n_jobs, device="cpu",
+                                             inner_groups=inner_groups)
+        out.loc[test_ids, c] = fit_predict(base, c, D, TB, pool_ids, test_ids, seed=seed, n_jobs=n_jobs, device="cpu",
+                                           inner_groups=inner_groups)
+    return out
 
 
 def lgbm_settings() -> list[dict]:
@@ -688,6 +876,16 @@ def rf_fit_predict(Xtr: np.ndarray, y: np.ndarray, Xte: np.ndarray, *, seed: int
     return m.fit(Xtr, y).predict(Xte)
 
 
+def cost_probes_logged(registry_path=None) -> bool:
+    """Amendment §3.3: the measured MEMLM and MEMLMc cost goes to the lead before any candidate validation number. True
+    when both cost probes have logged their CPU-time rows (`scripts/eval/bioassess_r3_memlm_probe.py`,
+    `bioassess_r3_memlmc_probe.py`)."""
+    for exp in ("bioassess_f/memlm_probe", "bioassess_f/memlmc_probe"):
+        if not any(str(r.get("metric", "")).startswith("cpu_seconds") for r in F.gate_rows(exp, registry_path)):
+            return False
+    return True
+
+
 def rule_controls(baseline_members, preds: dict, dev_scores: dict, eligible) -> tuple[dict, dict]:
     """Matched controls of a C-ens candidate (amendment §3.4, stamp ruling B1), from stored predictions; no fit.
 
@@ -696,10 +894,8 @@ def rule_controls(baseline_members, preds: dict, dev_scores: dict, eligible) -> 
     * ``swap`` (`fxr_swap` / `fzr_swap`): those members plus the best single baseline that is not a member, chosen per
       target by the development selection score (mean of pooled R² and `r2_anomaly`, seed 0); ties go to the first
       name in sorted order.
-    * TabPFN comparators (v2, 2.5, 3.5) MAY be the swap partner (lead ruling F8 of 2026-12-08, addendum_05): barring
-      them could only weaken a matched control, and a control is comparator use. The baseline members themselves
-      are never TabPFN (B1: the credited ensembles contain no TabPFN). `b2_tabpfn_zs` is a retired member spec, not
-      a listed baseline, so it is never eligible.
+    * No TabPFN model is ever a member or the swap partner: the F8 role was cancelled with every TabPFN role by the
+      lead's ruling of 2026-12-08 (`LEAD_RULING_NO_TABPFN_20261208.md`, row e84863dd805e).
 
     ``preds``: name -> DataFrame (rows × targets). ``dev_scores``: name -> {target: score}. ``eligible``: the
     listed single baselines. Returns ({"noset": DataFrame, "swap": DataFrame}, {target: swap partner})."""
@@ -709,8 +905,8 @@ def rule_controls(baseline_members, preds: dict, dev_scores: dict, eligible) -> 
     missing = [m for m in members if m not in preds]
     if missing:
         raise KeyError(f"rule controls: no stored predictions for members {missing}")
-    pool = sorted(n for n in eligible if n not in members and not n.startswith(("ma_", "ens_", "fxr_", "fzr_",
-                                                                                   "b2_")))
+    pool = sorted(n for n in eligible if n not in members and "tabpfn" not in n      # F8 cancelled (e84863dd805e)
+                  and not n.startswith(("ma_", "ens_", "fxr_", "fzr_", "b2_")))
     targets = list(preds[members[0]].columns)
     noset = sum(preds[m][targets] for m in members) / len(members)
     swap, chosen = pd.DataFrame(index=noset.index), {}
@@ -730,8 +926,12 @@ def expected_fit_rows(name: str, D, train_ids, target: str) -> int:
     `fit_predict`: every labelled row; invertebrate-input methods use the rows with an invertebrate list (stamped
     design rule); TabPFN keeps its context limit (method limit)."""
     S, ids = D.samples, pd.Index(train_ids)
-    if name not in MEMBERS_B2 + ALL_ROW_2A:
+    if not all_rows(name):
         ids = ids[S.loc[ids, "has_inv"].to_numpy(bool)]
+    if france_only(name):                                     # delivered indices / "@fr" variants (§5, §8)
+        ids = ids[(S.loc[ids, "source"] == "fr").to_numpy()]
+    if name in TRANSFER_VARIANTS:                             # rows with an attached diatom sample (§3 variants)
+        ids = ids[S.loc[ids, "diatom_key"].notna().to_numpy()]
     n = int(np.isfinite(D.Y.loc[ids, target].to_numpy(float)).sum())
     if name in ML_SPECS and ML_SPECS[name][0] == "tabpfn":
         n = min(n, TABPFN_MAX_ROWS)
@@ -740,7 +940,8 @@ def expected_fit_rows(name: str, D, train_ids, target: str) -> int:
 
 def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_ids, test_ids, *, seed: int = 0,
                 n_jobs: int = 5, device: str = "cuda", info: dict | None = None,
-                inner_groups: str = "region") -> np.ndarray:
+                inner_groups: str = "region", region_desc: pd.DataFrame | None = None,
+                aux_feats: pd.DataFrame | None = None) -> np.ndarray:
     """Predictions of one comparator (or B2 member) for one target column. Fit on the labelled rows of
     ``train_ids`` only; the caller has passed ``train_ids`` through the fit guard of its design.
 
@@ -749,14 +950,18 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
     receives ``parity`` (amendment §3.2): the training-row count, the column blocks, the label id and the row cap."""
     from sentinel.models.bioassess import xdev as XD
 
+    if "tabpfn" in name.lower():                          # lead ruling e84863dd805e: no TabPFN anywhere
+        raise ValueError(f"{name}: TabPFN is not used in round 3, not even as a comparator")
     D = dev_or_design.D if hasattr(dev_or_design, "D") else dev_or_design
     train_ids, test_ids = pd.Index(train_ids), pd.Index(test_ids)
     if len(train_ids.intersection(test_ids)):
         raise AssertionError("train and test ids overlap")
     S = D.samples
     pool_ids = train_ids                                      # the fold's whole training pool, before any label filter
-    if name not in MEMBERS_B2 + ALL_ROW_2A:                   # invertebrate methods: rows with an invertebrate list
+    if not all_rows(name):                                    # invertebrate methods: rows with an invertebrate list
         train_ids = train_ids[S.loc[train_ids, "has_inv"].to_numpy(bool)]
+    if france_only(name):                                     # §5 / "@fr": France-only pool
+        train_ids = train_ids[(S.loc[train_ids, "source"] == "fr").to_numpy()]
     y_all = D.Y.loc[train_ids, target].to_numpy(float)
     ok = np.isfinite(y_all)
     lab, y = train_ids[ok], y_all[ok]
@@ -764,7 +969,7 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
         return np.full(len(test_ids), np.nan)
     s_lab, s_te = S.loc[lab], S.loc[test_ids]
     parity = {"label": target, "n_fit_rows": int(len(lab)), "row_cap": "none (amendment §3.1)",
-              "rows": "labelled rows with an invertebrate list" if name not in MEMBERS_B2 + ALL_ROW_2A
+              "rows": "labelled rows with an invertebrate list" if not all_rows(name)
               else "every labelled row (the rows of #7)", "blocks": {}}
     if info is not None:
         info["parity"] = parity
@@ -805,6 +1010,39 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
         if name.startswith("idx_ols"):
             return XD._fit_learner("ols", Xtr, y, Xte, seed, n_jobs)
         return rf_fit_predict(Xtr, y, Xte, seed=seed, n_jobs=n_jobs)
+    if name in FRANCE_ONLY:
+        cols = list(DELIVERED_COLS) + (list(ALT_GEO) if name.endswith("_geo") else [])
+        Atr, Ate = S.loc[lab, cols].to_numpy(float), S.loc[test_ids, cols].to_numpy(float)
+        med = np.nanmedian(np.where(np.isfinite(Atr), Atr, np.nan), axis=0) if len(Atr) else np.zeros(len(cols))
+        med = np.where(np.isfinite(med), med, 0.0)
+        k = len(DELIVERED_COLS)                               # one missing indicator per index (§5); geo: median only
+        Xtr = np.hstack([np.where(np.isfinite(Atr), Atr, med), (~np.isfinite(Atr[:, :k])).astype(float)])
+        Xte = np.hstack([np.where(np.isfinite(Ate), Ate, med), (~np.isfinite(Ate[:, :k])).astype(float)])
+        parity.update(blocks={"delivered_indices": list(DELIVERED_COLS), "geo": name.endswith("_geo")},
+                      rows="labelled French rows with an invertebrate list (method limit: France-only columns)")
+        if name.startswith("idx_delivered_ols"):
+            return XD._fit_learner("ols", Xtr, y, Xte, seed, n_jobs)
+        return rf_fit_predict(Xtr, y, Xte, seed=seed, n_jobs=n_jobs)
+    if name in TRANSFER_VARIANTS:
+        base, mods = TRANSFER_VARIANTS[name]
+        out = fit_predict(base, target, D, TB, pool_ids, test_ids, seed=seed, n_jobs=n_jobs, device=device)
+        dia = S.loc[lab, "diatom_key"].notna().to_numpy()
+        labd, yd = lab[dia], y[dia]
+        te_d = S.loc[test_ids, "diatom_key"].notna().to_numpy()
+        parity.update(n_fit_rows=int(len(labd)), blocks={"modalities": list(mods), "each_transformed_on_its_own": True},
+                      rows="labelled invertebrate rows with an attached diatom sample (assemblage variant)")
+        if len(labd) == 0 or not te_d.any():
+            return out
+        blocks = [FFeaturizer(modalities=(m,), descriptors=False).fit(TB, labd) for m in mods]
+        Htr = np.hstack([b.transform(TB, labd) for b in blocks])
+        Hte = np.hstack([b.transform(TB, test_ids[te_d]) for b in blocks])
+        if base == "wapls2":
+            from sentinel.models.bioassess.baselines import wapls_fit_predict
+
+            out[te_d] = wapls_fit_predict(Htr ** 2, yd, Hte ** 2, 2)
+        else:
+            out[te_d] = knn_distance_predict(Htr, yd, Hte, k=10)
+        return out
     if name in TRANSFER:
         fz = FFeaturizer(descriptors=False).fit(TB, lab)
         Htr, Hte = fz.transform(TB, lab), fz.transform(TB, test_ids)
@@ -823,13 +1061,14 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
                         label=MEMLM_LABEL[is_comparator], is_comparator_form=bool(is_comparator))
         return memlm_fit_predict(fz.transform(TB, lab), y, fz.transform(TB, test_ids), seed=seed,
                                  n_jobs=n_jobs, n_estimators=n_est, info=info)
-    if name in ML_SPECS:
-        kind, kw = ML_SPECS[name]
+    if name in ML_SPECS or (is_variant(name) and parse_variant(name)[0] in ML_SPECS):
+        kind, kw = spec_of(name)
         prev_ids = None
         if kw.get("prevalence"):                              # R1: the candidate's pool, as bioset_ma.MAFeaturizer
             from sentinel.models.bioassess import bioset_ma as MA
 
-            prev_ids = MA.usable_ids(S, pool_ids, kw.get("modalities", ("invertebrate",)))
+            cand = pool_ids[(S.loc[pool_ids, "source"] != "nrsa").to_numpy()]   # never NRSA rows
+            prev_ids = MA.usable_ids(S, cand, FD.MODALITIES)            # the candidate's whole pool (R1)
         fz = FFeaturizer(**kw).fit(TB, lab, prevalence_ids=prev_ids)
         if prev_ids is not None:
             parity["prevalence_pool_rows"] = int(len(prev_ids))
@@ -840,6 +1079,19 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
         if info is not None:
             info.update(fz.info_, n_fit_rows=int(len(pick)), n_labelled=int(len(lab)))
         Xtr, Xte = fz.transform(TB, lab[pick]), fz.transform(TB, test_ids)
+        if is_variant(name) and "+rd" in parse_variant(name)[1]:     # §8 item 9: the 20 region descriptors
+            if region_desc is None:
+                raise ValueError(f"{name}: the region descriptors of the rows are required")
+            Xtr = np.hstack([Xtr, region_desc.loc[lab[pick]].to_numpy(float)])
+            Xte = np.hstack([Xte, region_desc.loc[pd.Index(test_ids)].to_numpy(float)])
+            parity["blocks"]["region_descriptors"] = int(region_desc.shape[1])
+        if is_variant(name) and "+aux" in parse_variant(name)[1]:     # §8 parity: auxiliary out-of-fold features
+            if aux_feats is None:
+                raise ValueError(f"{name}: the auxiliary out-of-fold features of the rows are required")
+            A = aux_feats.drop(columns=[target], errors="ignore")        # never the target's own prediction
+            Xtr = np.hstack([Xtr, A.loc[lab[pick]].to_numpy(float)])
+            Xte = np.hstack([Xte, A.loc[pd.Index(test_ids)].to_numpy(float)])
+            parity["blocks"]["auxiliary_oof"] = list(A.columns)
         if kind == "rf":
             return rf_fit_predict(Xtr, y[pick], Xte, seed=seed, n_jobs=n_jobs)
         if kind == "lgbm_tuned":
@@ -850,7 +1102,11 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
 
 
 __all__ = ["UKDev", "TaxonBlocks", "FFeaturizer", "fit_predict", "fold_tag", "ML_SPECS", "SIMPLE", "TRANSFER",
-           "INDEX_MODELS", "ENSEMBLES", "MEMBERS_B2", "ALL_ROW_2A", "ENS_ZS", "LGBM_TUNED", "RF_MAX_SAMPLES",
+           "INDEX_MODELS", "ENSEMBLES", "MEMBERS_B2", "ALL_ROW_2A", "MEMBERS_F", "ENS_ZS", "cost_probes_logged",
+           "DELIVERED_CODES", "DELIVERED_COLS", "FRANCE_ONLY", "MO_RF_SPECS", "MO_RF_MIN_ROWS", "mo_rf_fit_predict",
+           "TRANSFER_VARIANTS", "VARIANT_FLAGS", "VARIANT_POOLS", "AUX_KINDS", "parse_variant", "is_variant", "spec_of",
+           "all_rows", "france_only", "variant_pool", "AUX_COLUMNS", "aux_oof_features",
+           "LGBM_TUNED", "RF_MAX_SAMPLES",
            "lgbm_settings", "lgbm_tuned_fit_predict", "rf_fit_predict", "rule_controls", "expected_fit_rows",
            "knn_distance_predict", "parity_against_pool", "pool_prevalence_fit", "pool_prevalence_columns",
            "UK_REFERENCES", "UKDEV_DIR", "INDEX_COLS", "TRACK",

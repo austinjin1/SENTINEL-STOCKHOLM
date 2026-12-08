@@ -29,7 +29,7 @@ R3 = ("__init__", "guard", "budget", "hamming", "embed", "gates", "residual", "n
 CODE = (
     *(f"sentinel/models/microbe_r3/{m}.py" for m in R3),
     "scripts/train/microbe_r3_gates.py", "scripts/train/microbe_r3_prep.py", "scripts/train/microbe_r3_dga.py",
-    "scripts/train/microbe_r3_code_pin.py",
+    "scripts/train/microbe_r3_code_pin.py", "scripts/train/microbe_r3_cost.py",
     "sentinel/models/microbe/prefit.py", "sentinel/models/microbe/baselines.py", "sentinel/models/microbe/features.py",
     "sentinel/models/microbe/design.py", "sentinel/models/microbe/dna.py", "sentinel/models/microbe/niche.py",
     "sentinel/models/microbe/splits.py", "sentinel/models/microbe/v4mr.py", "sentinel/models/microbe/archv2.py",
@@ -38,7 +38,13 @@ CODE = (
     "docs/preregistration/microbe_round3_deviations_03.md",
     "docs/preregistration/microbe_round3_deviations_03_lead_rulings.md",
     "docs/preregistration/microbe_round3_budget_lead_ruling_20261208.md",
-    "docs/preregistration/microbe_emp_exclusion.json",
+    "docs/preregistration/microbe_emp_exclusion.json", "docs/preregistration/microbe_round3_deviations_04.md",
+    # review F10: the tests and the synthetic simulator. R3-A reads the LODO domains from the split file itself
+    # (dga.lodo_domains), so prefit_look.py is not an R3-A module and the NEON fixes leave this pin alone.
+    "docs/preregistration/microbe_split.json", "tests/microbe_synth.py",
+    "tests/test_microbe_r3_guard.py", "tests/test_microbe_r3_budget.py", "tests/test_microbe_r3_hamming.py",
+    "tests/test_microbe_r3_gates.py", "tests/test_microbe_r3_residual.py", "tests/test_microbe_r3_dga.py",
+    "tests/test_microbe_r3_scripts.py", "tests/test_microbe_ea_design.py",
 )
 DATA = {"microbe_wq": ("processed/microbe_wq", ["*.parquet"]),
         "emp_freshwater": ("processed/emp_freshwater", ["samples.parquet", "tokens.parquet", "sequences.parquet"])}
@@ -90,8 +96,11 @@ def main(argv=None) -> int:
 
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin_r3a", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/r3a",
-                         extra={**e, "pre_review": True, "ruling": "P3-1; budget ruling 2026-12-08 (MB-1..MB-3)"},
-                         notes="M3 R3-A code-pin entry, registered before any R3-A compute and before its review.")
+                         extra={**e, "pre_review": True, "ruling": "P3-1; budget ruling 2026-12-08 (MB-1..MB-3)",
+                                "supersedes": "742af654ad9f (reviewed); 0aa0cc1c74a8 (intermediate, not sent)",
+                                "fixes": "R3-A code review FAIL of 2026-12-08 (F1-F16; N1-N3 in deviations 04); "
+                                         "England E9 in microbe_ea/design.py"},
+                         notes="M3 R3-A code-pin entry after the review fixes; before DG-A and before its re-check.")
         print("registered", row["id"])
     return 0
 

@@ -23,7 +23,7 @@ cd "$REPO" || exit 1
 echo "$(date -Is) $W start pid $$ recipe $RECIPE chunk_epochs $CHUNK codepin ${SHA:0:12} areas $AREAS" >> "$LOGDIR/loop.log"
 for i in $(seq 1 "$MAX_CHUNKS"); do
   echo "$(date -Is) $W pass $i start" >> "$LOGDIR/loop.log"
-  timeout $(( 115 * 60 )) "$PY" -B -m sentinel.core.gpu --name "m5_${RECIPE}_${W}" --min-free-mb 9000 -- \
+  timeout -k 120 $(( 115 * 60 )) "$PY" -B -m sentinel.core.gpu --name "m5_${RECIPE}_${W}" --min-free-mb 9000 -- \
     "$PY" -B "$S" ma --recipe "$RECIPE" --areas "$AREAS" --chunk-epochs "$CHUNK" --threads 4 --max-minutes 100 \
     --codepin-sha "$SHA" >> "$LOGDIR/$W.log" 2>&1
   rc=$?

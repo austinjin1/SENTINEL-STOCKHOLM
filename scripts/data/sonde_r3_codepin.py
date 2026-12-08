@@ -51,12 +51,14 @@ SHARED = ["sentinel/core/runlog.py", "sentinel/core/manifest.py", "sentinel/data
           "sentinel/models/sonde/chronos_ft.py"]
 DATA = {
     "sentinel_runs/sonde/v2_step1/pred_hf.npz": paths.RUNS_ROOT / "sonde" / "v2_step1" / "pred_hf.npz",
-    "sentinel_runs/sonde/v2_step1/gbm_boosters/ (size+mtime fingerprint)":
+    "sentinel_runs/sonde/v2_step1/gbm_boosters/ (content aggregate)":
         paths.RUNS_ROOT / "sonde" / "v2_step1" / "gbm_boosters",
-    "processed/forcings_daily/forcings_daily.parquet (gridMET; size+mtime)":
+    "processed/forcings_daily/forcings_daily.parquet (gridMET; sha256)":
         paths.PROCESSED / "forcings_daily" / "forcings_daily.parquet",
+    "sentinel_runs/sonde/round3/env/pip_freeze_after_pyfc.txt (sentinel_nh freeze record, R1)":
+        paths.RUNS_ROOT / "sonde" / "round3" / "env" / "pip_freeze_after_pyfc.txt",
     "processed/sites/sites.parquet (site registry)": paths.PROCESSED / "sites" / "sites.parquet",
-    "raw/usgs_dv/dv_series_catalog.parquet (F7 sensor identity; size+mtime)":
+    "raw/usgs_dv/dv_series_catalog.parquet (F7 sensor identity; sha256)":
         paths.RAW / "usgs_dv" / "dv_series_catalog.parquet",
     "processed/catchment/streamcat_sites.parquet (catchment statics)":
         paths.PROCESSED / "catchment" / "streamcat_sites.parquet",
@@ -67,6 +69,8 @@ DATA = {
     "sentinel_runs/sonde/round3/tier_manifests/ (D-10, train/val-role non-reserved files; aggregate)":
         paths.RUNS_ROOT / "sonde" / "round3" / "tier_manifests",
     "sentinel_runs/sonde/round3/folds.json": paths.RUNS_ROOT / "sonde" / "round3" / "folds.json",
+    "docs/plans/round3/M1_comparator_table.md (declared before any result; 0444)":
+        REPO / "docs" / "plans" / "round3" / "M1_comparator_table.md",
 }
 
 
@@ -93,7 +97,11 @@ def _sha_pkg(d: Path) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest() + f" ({len(lines)} files)"
 
 
-BIGDIRS = {"gbm_boosters"}                     # data directories pinned by a size + mtime fingerprint
+ENVS = {   # re-check R1: the environments a run imports from, pinned by the sha256 of their `pip freeze`
+    "conda env sentinel2 (the interpreter of every M1 run)": Path("/home/bcheng/miniconda3/envs/sentinel2/bin/python"),
+    "conda env sentinel_nh (neuralhydrology, pytorch_forecasting)":
+        Path("/home/bcheng/miniconda3/envs/sentinel_nh/bin/python"),
+}
 IMPORTED = ["sentinel.models.sonde_r3.hx_data", "sentinel.models.sonde_r3.nets_hx", "sentinel.models.sonde_r3.train_hx",
             "sentinel.models.sonde_r3.sensor_mask",
             "sentinel.models.sonde_r3.gbm_hourly", "sentinel.models.sonde_r3.padron", "sentinel.models.sonde_r3.chronos_h3",
@@ -107,7 +115,8 @@ IMPORTED = ["sentinel.models.sonde_r3.hx_data", "sentinel.models.sonde_r3.nets_h
             "sentinel.models.sonde.common", "sentinel.models.sonde.data", "sentinel.models.sonde.gbm",
             "sentinel.models.sonde.lstm", "sentinel.models.sonde.guard", "sentinel.models.sonde.runner",
             "sentinel.models.sonde.gpu_budget", "sentinel.core.registry", "sentinel.core.runlog", "sentinel.core.gpu",
-            "sentinel.core.manifest", "sentinel.data.reserved"]
+            "sentinel.core.manifest", "sentinel.data.reserved",
+            "sentinel.models.hydromet.physics"]       # imported at function level by add_derived_targets (R4b)
 DRIVERS = ["scripts/train/sonde_r3_cv.py", "scripts/train/sonde_r3_rnh_equiv.py", "scripts/train/sonde_v2_step1.py"]
 
 
@@ -172,7 +181,7 @@ def main() -> int:
     for k, p in DATA.items():
         if not p.exists():
             continue
-        kind = "bigdir" if p.name in BIGDIRS else ("dir" if p.is_dir() else "file")
+        kind = "dir" if p.is_dir() else "file"
         rec = G.pin_record(p, kind)
         verify[str(p)] = rec
         data[k] = rec.get("sha256") or rec.get("fingerprint") or f"size {rec['size']} mtime_ns {rec['mtime_ns']}"
@@ -182,6 +191,10 @@ def main() -> int:
     for k, d in EXTERNAL.items():
         if d.is_dir():
             verify[str(d)] = G.pin_record(d, "pkg")
+    for k, py in ENVS.items():                        # R1: the exact environments, verified by the guard
+        rec = G.pin_record(py, "env")
+        verify[str(py)] = rec
+        data[f"{k}: pip freeze sha256"] = rec["sha256"]
     lines = [f"# SENTINEL-Sonde (M1): round-3 code-pin entry {a.entry} (pre-review, P3-1)", "",
              f"Written {time.strftime('%Y-%m-%d %H:%M:%S %Z')} by `scripts/data/sonde_r3_codepin.py` (M1 workstream, "
              "AI-assisted). Registered with `extra.pre_review = true`; development runs check it through "

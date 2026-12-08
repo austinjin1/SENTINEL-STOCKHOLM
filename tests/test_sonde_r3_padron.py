@@ -3,6 +3,7 @@
 """Tests of the comparator re-implemented after Padrón et al. 2025 (CPU; synthetic batches; no real data)."""
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 
@@ -67,24 +68,26 @@ def test_table_s2_and_schedules_are_the_papers():
     assert t["P1"]["train"]["lr"] == 0.0033 and t["P1"]["train"]["clip"] == 0.204
     assert r["P1"]["model"] == {"hidden_size": 116, "rnn_layers": 1, "dropout": 0.276}
     assert r["P1"]["train"]["clip"] == 0.144
-    for arm in (t, r):
-        p1, p2 = arm["P1"]["train"], arm["P2"]["train"]
-        assert (p1["batch"], p1["epoch_rows"], p1["max_epochs"], p1["patience"]) == (64, 1920, 200, 60)
-        assert "batch" not in p2 and "max_epochs" not in p2                     # P2: the shared schedule
-        assert p1["optimizer"] == p2["optimizer"] == "adam" and not p1["amp"] and not p2["amp"]
-        assert arm["P1"]["model"] == arm["P2"]["model"]
+    for arm in (t, r):                                                   # R2: the paper's recipe for both points
+        for pk in ("P1", "P2"):
+            tr = arm[pk]["train"]
+            assert (tr["batch"], tr["epoch_rows"], tr["max_epochs"], tr["patience"]) == (64, 1920, 200, 60)
+            assert tr["es_issue_rule"] == "paper15_wy2023" and tr["es_max_samples"] is None   # S4-1
+            assert tr["optimizer"] == "adam" and not tr["amp"]
+    assert t["P2"]["model"] == {**t["P1"]["model"], "hidden_size": 128, "hidden_continuous_size": 32,
+                                "attention_head_size": 4}                # Table S2 top capacity
+    assert r["P2"]["model"] == {**r["P1"]["model"], "hidden_size": 128, "rnn_layers": 4}
+    assert t["P1"]["train"]["micro_batch"] is None and t["P2"]["train"]["micro_batch"] * 2 == 64   # largest fit
     assert len(P.TAUS) == 19 and P.TAUS[9] == 0.5
 
 
 def test_interface_alignment():
     b = _batch()
     enc, dec, st, huc = P.interface(_bt(b))
-    v3 = 3 * VD
-    assert enc.shape == (B, 336, NH + NDYN - v3) and dec.shape == (B, 72, N_FC_CH + F2 + 4)
-    assert st.shape == (B, NSTAT + v3)
+    assert enc.shape == (B, 336, NH + NDYN) and dec.shape == (B, 72, N_FC_CH + F2 + 4)      # no narrowing (R2)
+    assert st.shape == (B, NSTAT)
     for j in (0, 23, 24, 335):                                   # hour j of the window is day 365 − 14 + j // 24
-        assert torch.allclose(enc[:, j, NH:], torch.as_tensor(b["x_dyn"][:, 365 - 14 + j // 24, v3:]))
-    assert torch.allclose(st[:, NSTAT:], torch.as_tensor(b["x_dyn"][:, -1, :v3]))      # day d's per-variable block
+        assert torch.allclose(enc[:, j, NH:], torch.as_tensor(b["x_dyn"][:, 365 - 14 + j // 24]))   # every channel
     for k in (0, 23, 24, 71):                                    # decoder hour k (lead k + 1) is lead day k // 24
         assert torch.allclose(dec[:, k, N_FC_CH:N_FC_CH + F2], torch.as_tensor(b["nwp_x"][0][:, k // 24]))
 
@@ -270,8 +273,8 @@ def test_rnned_eval_is_causal_in_the_forcing():
     b0, b2 = _batch(seed=2), _batch(seed=2)
     b2["fc_h"][:, 6:] = b2["fc_h"][:, 6:] * 5 + 2                    # forcing after lead 6 h only
     with torch.no_grad():
-        q0, q2 = (m.own_quantiles(m(_bt(b))) for b in (b0, b2))
-    assert q0.shape == (B, 5, 1, 19)
+        q0, q2 = (m.own_point(m(_bt(b))) for b in (b0, b2))
+    assert q0.shape == (B, 5, 1)
     torch.testing.assert_close(q0[:, 0], q2[:, 0], atol=1e-6, rtol=0)   # lead 6 h ignores later hours
     assert not torch.allclose(q0[:, 1], q2[:, 1])
 
@@ -302,19 +305,13 @@ def test_rnned_own_loss_is_the_library_mae_and_backpropagates():
     assert torch.isfinite(l0) and float(l0) == 0.0
 
 
-def test_rnned_point_forecast_on_19_levels_has_crps_equal_to_its_absolute_error():
+def test_rnned_is_point_only():                                      # R3 / rulings 02 S2-2
     m = _rnned()
+    assert m.point_only is True and not hasattr(m, "own_quantiles")    # no quantiles to feed a CRPS by mistake
     bt = _bt(_batch(seed=8))
     with torch.no_grad():
         out = m(bt)
-    q = m.own_quantiles(out)
-    assert q.shape == (B, 5, 1, 19)
-    assert torch.equal(q, out["prediction"][:, LEAD_STEPS][..., None].expand(-1, -1, -1, 19))
-    y = torch.nan_to_num(bt["yh"])[..., None]                          # (B, 5, 1, 1)
-    taus = torch.tensor(P.TAUS)
-    d = y - q
-    crps = 2 * torch.maximum(taus * d, (taus - 1) * d).mean(-1)         # the scorer's CRPS (2 × mean pinball)
-    torch.testing.assert_close(crps, (y[..., 0] - q[..., 0]).abs())
+    assert torch.equal(m.own_point(out), out["prediction"][:, LEAD_STEPS])
 
 
 def test_rnned_needs_the_target_path():
@@ -346,6 +343,7 @@ class _Ten:
 class FakeHXT:
     ten = _Ten()
     path_before = P.PATH_BEFORE
+    dates = pd.date_range("2015-01-04", periods=40, freq="D")       # index 0 is on the paper's calendar
 
     def batch(self, si, ti, use="train"):
         return _batch(len(si), seed=int(si[0]) if len(si) else 0)
@@ -354,12 +352,110 @@ class FakeHXT:
 @pytest.mark.parametrize("arm", ["padron_tft", "padron_rnned"])
 def test_shared_loop_trains_and_predicts(tmp_path, arm):
     spec = P.CONFIGS[arm]["P1"]
-    train = dict(spec["train"], batch=4, epoch_rows=8, max_epochs=2, patience=2, es_max_samples=8)
+    train = dict(spec["train"], batch=4, epoch_rows=8, max_epochs=2, patience=2, eval_batch=4,
+                 micro_batch=2 if arm == "padron_tft" else None)      # micro-batches: the TFT only (L1)
     cfg = TR.HXTrainConfig(arm=arm, config="P1", targets=(2,), model_kw=spec["model"], **train)
     fit, es = (np.arange(16), np.zeros(16, np.int64)), (np.arange(16, 24), np.zeros(8, np.int64))
     r = TR.train(cfg, FakeHXT(), fit, es, tmp_path / arm, use="train", device="cpu", log=lambda m: None)
     assert r["status"] == "done" and r["epochs"] == 2 and np.isfinite(r["best"])
     p = TR.predict(cfg, FakeHXT(), tmp_path / arm, np.arange(3), np.zeros(3, np.int64), use="real", device="cpu")
-    assert p["qh"].shape == (3, 5, 1, 19) and np.isfinite(p["qh"]).all() and np.all(np.diff(p["qh"], axis=-1) >= 0)
+    if arm == "padron_rnned":                                           # point only (R3)
+        assert set(p) == {"point"} and p["point"].shape == (3, 5, 1) and np.isfinite(p["point"]).all()
+    else:
+        assert p["qh"].shape == (3, 5, 1, 19) and np.isfinite(p["qh"]).all()
+        assert np.all(np.diff(p["qh"], axis=-1) >= 0)
     with pytest.raises(ValueError):
         TR.build_model(TR.HXTrainConfig(arm=arm, config="P1", targets=(0, 1)), _batch(), NHUC)
+
+
+def test_paper_validation_calendar():                                   # R2: 23 issue dates per year
+    from sentinel.models.sonde_r3.train_hx import paper15
+    for year in (2019, 2020):                                           # a common and a leap year
+        d = pd.date_range(f"{year}-01-01", f"{year}-12-31", freq="D")
+        on = d[paper15(d)]
+        assert on.size == 23 and on[0] == pd.Timestamp(f"{year}-01-04") and on[-1] <= pd.Timestamp(f"{year}-11-30")
+        assert (np.diff(on.values).astype("timedelta64[D]").astype(int) == 15).all()
+
+
+def test_stage2_length_is_the_shared_proportion():                      # entry-11 re-check N3
+    hx = TR.HXTrainConfig(arm="sonde_hx", config="C1")
+    assert P.SHARED_STAGES == {"max_epochs": hx.max_epochs, "patience": hx.patience,
+                               "stage2_max_epochs": hx.stage2_max_epochs, "stage2_patience": hx.stage2_patience}
+    assert (P.PAPER_SCHEDULE["stage2_max_epochs"], P.PAPER_SCHEDULE["stage2_patience"]) == (67, 45)
+    assert abs(67 / 200 - 10 / 30) < 0.01 and 45 / 60 == 3 / 4
+
+
+def test_s3_2_keeps_the_better_stage(tmp_path, monkeypatch):             # rulings 03 S3-2 / re-check N3
+    spec = P.CONFIGS["padron_tft"]["P1"]
+    cfg = TR.HXTrainConfig(arm="padron_tft", config="P1", targets=(2,), model_kw=spec["model"],
+                           **dict(spec["train"], eval_batch=4, es_issue_rule="paper15"))   # FakeHXT dates: 2015
+    m = TR.build_model(cfg, _batch(), NHUC)
+    for st in ("stage1", "stage2"):
+        (tmp_path / st).mkdir()
+        torch.save(m.state_dict(), tmp_path / st / "best.pt")
+    es = (np.arange(8), np.arange(8, dtype=np.int64))                  # issue days 0-7: only day 0 is on the calendar
+    for losses, want in (([0.9, 0.7], "stage2"), ([0.6, 0.8], "stage1"), ([0.5, 0.5], "stage1")):
+        it = iter(losses)
+        monkeypatch.setattr(TR, "evaluate_loss", lambda *a, **k: next(it))
+        out = TR.select_stage(cfg, FakeHXT(), es, {"stage1": tmp_path / "stage1" / "best.pt",
+                                                   "stage2": tmp_path / "stage2" / "best.pt"}, device="cpu",
+                              log=lambda s: None)
+        assert out["chosen"] == want and out["use"] == "real" and out["n_es_rows"] == 1   # the paper's calendar rows
+
+
+def test_micro_batches_give_the_full_batch_gradient():                  # entry-11 re-check L1
+    spec = P.CONFIGS["padron_tft"]["P1"]
+    torch.manual_seed(0)
+    cfg_full = TR.HXTrainConfig(arm="padron_tft", config="P1", targets=(2,), model_kw=spec["model"],
+                                **dict(spec["train"], micro_batch=None))
+    m = TR.build_model(cfg_full, _batch(), NHUC).eval()                 # eval: no dropout, so gradients are exact
+    b = _batch(n=4, seed=9)
+    b["yh"][0, :, 2] = np.nan                                           # row 0: no target; row 1: one lead only
+    b["yh"][1, 1:, 2] = np.nan
+    scaler = torch.amp.GradScaler("cuda", enabled=False)
+
+    def grads(nps, cfg):
+        m.zero_grad(set_to_none=True)
+        TR.accumulate(m, nps, cfg, "cpu", scaler, False)
+        return [p.grad.clone() for p in m.parameters() if p.grad is not None]
+    full = grads([b], cfg_full)
+    halves = [{k: (v[:2] if isinstance(v, np.ndarray) and v.ndim and v.shape[0] == 4 else
+                   [x[:2] for x in v] if isinstance(v, list) else v) for k, v in b.items()},
+              {k: (v[2:] if isinstance(v, np.ndarray) and v.ndim and v.shape[0] == 4 else
+                   [x[2:] for x in v] if isinstance(v, list) else v) for k, v in b.items()}]
+    cfg_mb = TR.HXTrainConfig(arm="padron_tft", config="P1", targets=(2,), model_kw=spec["model"],
+                              **dict(spec["train"], micro_batch=2))
+    acc = grads(halves, cfg_mb)
+    assert len(full) == len(acc) and all(torch.allclose(a, f, atol=1e-6, rtol=1e-4) for a, f in zip(acc, full))
+
+
+def test_micro_batches_are_exact_for_an_own_loss_model():               # entry 15 (generalises L1 to every arm)
+    spec = P.CONFIGS["padron_rnned"]["P1"]
+    cfg = TR.HXTrainConfig(arm="padron_rnned", config="P1", targets=(2,), model_kw=spec["model"],
+                           **dict(spec["train"], micro_batch=2))
+    torch.manual_seed(0)
+    m = TR.build_model(cfg, _batch(), NHUC).eval()
+    b = _batch(n=4, seed=11)
+    b["yh_path"][0, P.PATH_BEFORE:] = np.nan                           # row 0: no target hour at all
+    b["yh_path"][1, P.PATH_BEFORE + 10:] = np.nan                     # row 1: 10 target hours only
+    scaler = torch.amp.GradScaler("cuda", enabled=False)
+
+    def grads(nps):
+        m.zero_grad(set_to_none=True)
+        TR.accumulate(m, nps, cfg, "cpu", scaler, False)
+        return [p.grad.clone() for p in m.parameters() if p.grad is not None]
+
+    def half(sl):
+        return {k: (v[sl] if isinstance(v, np.ndarray) and v.ndim and v.shape[0] == 4 else
+                    [x[sl] for x in v] if isinstance(v, list) else v) for k, v in b.items()}
+    full, acc = grads([b]), grads([half(slice(0, 2)), half(slice(2, 4))])
+    assert all(torch.allclose(a, f, atol=1e-6, rtol=1e-4) for a, f in zip(acc, full))
+
+
+def test_wy2023_validation_calendar():                                  # rulings 04 S4-1
+    from sentinel.models.sonde_r3.train_hx import ES_RULES
+    d = pd.date_range("2021-10-01", "2024-09-30", freq="D")           # WY2022 … WY2024
+    on = d[ES_RULES["paper15_wy2023"](d)]
+    assert on.size == 23 and on.min() >= pd.Timestamp("2022-10-01") and on.max() <= pd.Timestamp("2023-09-30")
+    assert (on[:5] == pd.to_datetime(["2022-10-01", "2022-10-16", "2022-10-31", "2022-11-15", "2022-11-30"])).all()
+    assert on[5] == pd.Timestamp("2023-01-04") and on[-1] == pd.Timestamp("2023-09-16")

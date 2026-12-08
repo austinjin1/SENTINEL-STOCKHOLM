@@ -36,6 +36,9 @@ Issue time is 00:00 LST after issue day d. Lead ℓ (h) targets hour index (d + 
 - **F5:**
   - The hourly hindcast also carries, per HX variable, the anomaly against its hour × month climatology (V24-blanked).
     It also carries sin(solar elevation) and day length.
+  - Declared (re-check R5f): discharge and gage have no hourly anomaly channel. They have no hourly reference
+    climatology, as for GBM-hourly (review F14). Their levels and observed flags are among the 16 stamped-recipe
+    channels.
   - The daily hindcast gains day length.
   - The decoder forcing gains day length (`N_FC_CH` = 9). A4 zeroes only `FC_NWP_CHANNELS` (F6).
 """
@@ -226,11 +229,22 @@ def load_hx_hourly(data, utc: dict, hourly_dir: Path) -> HXHourly:
                           "n_site_vars_with_window": {v: int((ref_end[:, j] >= 0).sum()) for j, v in enumerate(HX_VARS)}})
 
 
+def _month_of_day(hx: HXHourly, n_days: int) -> np.ndarray:
+    """Month index (0-11) of day k = 0 … n_days − 1 after hx.d0, cached on hx (a speed-only change in entry 16: the
+    values equal pandas' calendar months of d0 + k days, as before)."""
+    cache = getattr(hx, "_month_cache", None)
+    if cache is None or cache.size < n_days:
+        n = max(int(n_days), (hx.T + 400) if getattr(hx, "T", None) else int(n_days))
+        cache = (pd.DatetimeIndex(hx.d0 + pd.to_timedelta(np.arange(n), unit="D")).month.to_numpy() - 1).astype(np.int8)
+        hx._month_cache = cache
+    return cache
+
+
 def _clim_at(hx: HXHourly, si: np.ndarray, j: int, hour_idx: np.ndarray):
     """clim mean/sd (n, K) of variable j at absolute hour indices hour_idx (n, K) for sites si (n,)."""
     hod = hour_idx % 24
-    month = (hx.d0 + pd.to_timedelta(np.clip(hour_idx, 0, None).ravel() // 24, unit="D")).month.to_numpy().reshape(
-        hour_idx.shape) - 1
+    day = np.clip(hour_idx, 0, None) // 24
+    month = _month_of_day(hx, int(day.max()) + 1 if day.size else 1)[day]
     return hx.clim_mean[si[:, None], j, hod, month], hx.clim_sd[si[:, None], j, hod, month]
 
 
@@ -361,6 +375,22 @@ class HXTensors:
         return np.nan_to_num(f).astype(np.float32)
 
     # ------------------------------------------------------------------ targets
+    def hourly_targets_raw(self, si: np.ndarray, ti: np.ndarray) -> np.ndarray:
+        """(B, 5, V) model-space targets at the five leads: the value where the issue day passes the variable's issue
+        rule and the value and its reference climatology are finite (the label rule of `hourly_targets`), else NaN.
+        No standardisation, so no fold-derived floor or statistic (entry 18: fold-free Chronos-2 zero-shot)."""
+        hx, V = self.hx, len(HX_VARS)
+        tgt = (ti[:, None] + 1) * 24 + np.asarray(LEADS_H)[None, :] - 1
+        nh = hx.x.shape[1]
+        out = np.full((si.size, len(LEADS_H), V), np.nan, np.float32)
+        for j in range(V):
+            ok_issue = ti >= hx.issue_start[si, j]
+            m, s = _clim_at(hx, si, j, tgt)
+            yy = hx.x[si[:, None], np.clip(tgt, 0, nh - 1), j]
+            good = ok_issue[:, None] & np.isfinite(yy) & np.isfinite(m) & np.isfinite(s)
+            out[..., j] = np.where(good, yy, np.nan)
+        return out
+
     def hourly_targets(self, si: np.ndarray, ti: np.ndarray) -> dict:
         """Standardised hourly targets (B, 5, V), mask, climatology at the target hours and the diel anchor."""
         hx, V = self.hx, len(HX_VARS)

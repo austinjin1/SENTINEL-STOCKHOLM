@@ -123,12 +123,10 @@ def predict(fr: dict, look: str, design, folds, out: Path) -> list[str]:
             p[list(GEO_TARGETS)].to_parquet(out / f"{PREFIX}{nm}__seed{s}.parquet")
         mean[list(GEO_TARGETS)].to_parquet(out / f"{PREFIX}{nm}.parquet")
         seeds[nm] = sorted(frames)
-    # deviations 02: each GEO target's strongest simple baseline, from its pinned states (G manifests only, here)
-    from sentinel.models.microbe import prefit_extra as PX
-
+    # deviations 02 and 06: each GEO target's strongest simple baseline, from its pinned states (G manifests only)
     xmans = {k[len(PLK.EXTRA):]: v for k, v in PLK.load_extra_parts(
         fr, [q for q in PLK.required_extra_parts(fr) if q.startswith("G:")]).items()}
-    bm, bs, bseeds = PX.predict_baselines(fr, "G", "timeout", design, folds, mans, xmans)
+    bm, bs, bseeds = SR.predict_baselines(fr, "G", "timeout", design, folds, mans, xmans)
     bm.to_parquet(out / f"{PREFIX}ssb.parquet")
     for s, f in bs.items():
         f.to_parquet(out / f"{PREFIX}ssb__seed{s}.parquet")
@@ -212,15 +210,15 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
                 rec["vs"][role]["holm_both"] = bool(rej["site"].get(t) and rej["domain"].get(t)
                                                     and rec["vs"][role]["diff"] > 0)
     passed = {t: bool(rec["vs"]) and all(v.get("holm_both") for v in rec["vs"].values()) for t, rec in res.items()}
-    # deviations 02: M*_GEO against each target's strongest simple baseline (Holm across the 8 targets, both units)
+    # deviations 02/06: M*_GEO against each target's strongest simple baseline (Holm across the targets, both units)
     from sentinel.models.microbe import prefit_extra as PX
+    from sentinel.models.microbe import seed_rule as SR
 
     Bg = pd.read_parquet(d / f"{PREFIX}ssb.parquet") if (d / f"{PREFIX}ssb.parquet").is_file() else pd.DataFrame()
     recs = {t: (lab[t].to_numpy(float), P[mg["name"]][t], Bg[t].reindex(idx), dom, site) for t in res
-            if t in Bg.columns and t not in PX.DESCRIPTIVE}
+            if t in Bg.columns and t not in SR.DESCRIPTIVE}
     ssb = PX.ssb_compare(recs, N_BOOT)
     # ruling B4: every candidate seed against every seed of every comparator (both roles and the baseline)
-    from sentinel.models.microbe import seed_rule as SR
 
     meta = json.loads((d / IDS).read_text()) if (d / IDS).is_file() else {}
     sd, bsd = meta.get("seeds") or {}, meta.get("ssb_seeds") or {}
@@ -232,8 +230,10 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
     if mg["name"] in sd:
         cfr = {s: sf(mg["name"], s) for s in sd[mg["name"]]}
         for t, rec in res.items():
-            refs = {v["ref"]: {s: sf(v["ref"], s)[t] for s in sd.get(v["ref"], [])} for v in rec["vs"].values()}
-            if bsd.get(t) and t not in PX.DESCRIPTIVE:
+            # NEON delta review B-1: keyed by ROLE (tier-0, genus), as the seed-mean H-GEO test is, so each B4 Holm
+            # family holds every GEO target of its role, whichever model fills the role for a target
+            refs = {role: {s: sf(v["ref"], s)[t] for s in sd.get(v["ref"], [])} for role, v in rec["vs"].items()}
+            if bsd.get(t) and t not in SR.DESCRIPTIVE:
                 refs["strongest_simple_baseline"] = {s: sf("ssb", s)[t].reindex(idx) for s in bsd[t]}
             hyps[t] = (lab[t].to_numpy(float), dom, site, {s: f[t] for s, f in cfr.items()}, refs)
     b4 = SR.b4_check(hyps, N_BOOT)

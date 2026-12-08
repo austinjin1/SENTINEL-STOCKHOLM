@@ -45,6 +45,17 @@ def transform(values, head: str) -> pd.Series:
     raise ValueError(f"unknown transform {how!r}")
 
 
+def labelled(values, head: str | None = None) -> pd.Series:
+    """England re-check X-1: a cell is labelled only if it parses to a finite number, exactly as :func:`transform`
+    parses it. "NA", "<0.01" and other text are unlabelled. With ``head`` it is exactly the scorer's own test,
+    ``isfinite(transform(values, head))`` (re-check N-2: a literal "-inf" on a log10 head is floored, so labelled)."""
+    if head is not None:
+        v = transform(values, head)
+        return pd.Series(np.isfinite(v.to_numpy(float)), index=v.index)
+    v = pd.to_numeric(pd.Series(values), errors="coerce").astype(float)
+    return pd.Series(np.isfinite(v.to_numpy()), index=v.index)
+
+
 def read_labels(path) -> tuple[pd.DataFrame, dict]:
     """(table indexed by label id, report). Every cell stays text here; :func:`transform` parses it."""
     raw = pd.read_csv(path, dtype=str, keep_default_na=False)

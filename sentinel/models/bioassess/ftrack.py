@@ -388,15 +388,25 @@ def test_ids(S: pd.DataFrame, g: str, design: str = "dev") -> pd.Index:
 
 
 def training_ids(S: pd.DataFrame, track: str, g: str | None, design: str = "dev",
-                 buffer_km: float = BUFFER_KM) -> pd.Index:
+                 buffer_km: float = BUFFER_KM, extra: tuple = ()) -> pd.Index:
     """Training pool of (track, fold, design). F-Z: allowed UK rows only (no French row). F-A / F-T and the
     secondary tracks: French rows up to the design's end date outside fold ``g`` and farther than ``buffer_km``
-    from every scored station of ``g``, plus allowed UK rows. Locked rows are never returned."""
+    from every scored station of ``g``, plus allowed UK rows. Locked rows are never returned.
+
+    ``extra=("nrsa",)``: the F-Z comparators' "UK + NRSA" pool option (protocol §8 parity table, training rows), adding
+    the NRSA development-cycle rows marked ``nrsa_allowed``. The candidate's pool never uses it; any other track or
+    option is refused."""
     _check_split(S)
     if design not in DESIGNS:
         raise ValueError(design)
+    extra = tuple(extra)
+    if extra and (track != "F-Z" or set(extra) != {"nrsa"}):
+        raise ValueError(f"pool option {extra} is defined for F-Z only, as ('nrsa',)")
     uk_ok = S["source"].isin(["uk", "ukd"]).to_numpy() & S["uk_allowed"].fillna(False).to_numpy(bool)
     if track == "F-Z":
+        if extra:
+            na = S["nrsa_allowed"].fillna(False).to_numpy(bool) if "nrsa_allowed" in S else np.zeros(len(S), bool)
+            return S.index[uk_ok | ((S["source"] == "nrsa").to_numpy() & na)]
         return S.index[uk_ok]
     if g is None:
         raise ValueError("fold needed for tracks that train on French rows")
@@ -418,10 +428,11 @@ def training_ids(S: pd.DataFrame, track: str, g: str | None, design: str = "dev"
     return S.index[fr | uk_ok]
 
 
-def assert_fit_ids(ids, S: pd.DataFrame, track: str, g: str | None, design: str = "dev") -> None:
+def assert_fit_ids(ids, S: pd.DataFrame, track: str, g: str | None, design: str = "dev", extra: tuple = ()) -> None:
     """THE M5-F fit guard (§3): every id used to fit, scale, early-stop or calibrate must lie in the training pool of
-    (track, fold, design). Locked, buffer, pseudo-test, disallowed UK and frozen-test rows are all outside it."""
-    bad = pd.Index(ids).difference(training_ids(S, track, g, design))
+    (track, fold, design). Locked, buffer, pseudo-test, disallowed UK and frozen-test rows are all outside it.
+    ``extra``: the F-Z comparators' NRSA pool option (`training_ids`)."""
+    bad = pd.Index(ids).difference(training_ids(S, track, g, design, extra=extra))
     if len(bad):
         raise FitGuardError(f"refusing to fit on {len(bad)} rows outside the {track}/{g}/{design} training pool "
                             f"(e.g. {list(bad[:3])})")

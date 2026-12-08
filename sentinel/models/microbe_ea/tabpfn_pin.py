@@ -6,8 +6,9 @@ TabPFN v2 is the strongest simple baseline of two heads: ``tabpfn_clr`` for TON 
 This module pins three things, which :func:`verify` checks before any England prediction:
 - **The package:** ``tabpfn`` 2.2.1. It is the last 2.x release, under the Prior Labs Licence 1.1 (Apache-2.0 plus
   attribution).
-- **The checkpoint:** ``tabpfn-v2-regressor.ckpt`` in TabPFN's cache, 44,390,977 bytes. Its sha256 is pinned here
-  and in the EA code pin. It is passed to the regressor explicitly (``model_path``), so no other weights load.
+- **The checkpoint:** ``tabpfn-v2-regressor.ckpt`` in TabPFN's cache, 44,390,977 bytes. Its sha256 is pinned by
+  the ``CKPT_SHA256`` constant of this module, which is itself in the England code pin and in the driver's
+  ``FIT_MODULES`` (England re-check X-5). It is passed to the regressor explicitly (``model_path``), so no other weights load.
 - **The compatibility shim, vendored here** rather than imported from ``chemtox``. TabPFN 2.x imports the private
   helper ``sklearn.utils.validation._is_pandas_df``, which newer scikit-learn removed. The shim re-creates that one
   helper in-process, and is a no-op where scikit-learn still has it. Telemetry is off.

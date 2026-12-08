@@ -32,8 +32,13 @@ Exit codes: 0 done; 3 time limit reached (run again).
 * Every registry row carries ``extra.pre_review = true`` and the code-pin sha256.
 * `ma` fits #7 `ma_zs` and #10 `ma_zs_inv` only (lead ruling of 2026-12-08; addendum_06). It prints no inner-
   validation number, writes to ``pred_r3/`` and is never scored.
-* ``--candidates`` stays closed (stamp ruling B2: no candidate validation number before the TabPFN-2.5 / 3.5
-  comparators can run).
+* ``--candidates`` (addendum_10; lead ruling T-2 lifted B2's wait for the TabPFN-2.5 / 3.5 comparators, which are
+  cancelled) scores #7, #10 and #8 only:
+  - after the lead's G4 row;
+  - with every UK reference (G5, ``UK_REFERENCES_R3``; no TabPFN model, by the lead's ruling e84863dd805e) stored
+    for every area and every final F-Z target;
+  - with the MEMLM / MEMLMc cost rows logged (amendment §3.3).
+  It scores over the final F-Z targets of the split file (amendment §5).
 """
 from __future__ import annotations
 
@@ -75,10 +80,18 @@ def load_dev() -> FV.UKDev:
 
 PRED_R3 = OUT / "pred_r3"
 CLOSED_R3 = ("ma_", "ens_", "tabpfn", "b2_tabpfn", "memlm")    # B2 / P3-1: not fitted here in round 3; MEMLM: French
-NOT_TABLED_R3 = ("ma_", "ens_", "tabpfn__", "b2_tabpfn")        # B2: no candidate number. TabPFN-2.5 / 3.5
-# (tabpfn25__*, tabpfn35__*, fitted by bioassess_r3_tabpfn_next.py) are comparators and are tabled.
+NOT_TABLED_R3 = ("ma_", "ens_", "tabpfn", "b2_tabpfn")         # candidates only with --candidates; no TabPFN model is
+# ever tabled (lead ruling of 2026-12-08, row e84863dd805e: no TabPFN anywhere, not even as a comparator).
 EXPERIMENT_R3 = "bioassess_f/ukdev_r3"
 UK_MA_RECIPES = ("ma_zs", "ma_zs_inv")                         # #7 and its signature switch #10 (F-Z)
+# The optional ablation of #7 (amendment §5; dated entry of addendum_14): lineage off. Not a configuration and not in
+# the cap of 9. Its predictions are stored like #7's and never scored or tabled before the B2 gates ("ma_" is in
+# NOT_TABLED_R3 and it is not a UK candidate model).
+UK_MA_ABLATIONS = ("ma_zs_flat",)
+# G5 for the UK design (comparator table §9, 2026-11-10 line; amendment §3; B1): the stamped references without TabPFN
+# (cancelled with its two baseline ensembles, lead ruling e84863dd805e), the round-3 tuned GBMs and the B1 members.
+UK_REFERENCES_R3 = FV.UK_REFERENCES + ("lgbm_full_tuned__nocoords", "lgbm_full_tuned_2a__nocoords") + FV.MEMBERS_B2
+UK_CANDIDATE_MODELS = ("ma_zs", "ma_zs_noregion", "ma_zs_inv", "ma_zs_inv_noregion")
 
 
 def pred_file(model: str, area: str, seed: int = 0, root: Path | None = None) -> Path:
@@ -121,6 +134,9 @@ def stage_refs(a) -> int:
     import os
 
     sha = round3_guard(a)
+    from sentinel.models.bioassess import fledger as LG
+
+    led = LG.Process(f"ukdev refs {a.models}", threads=a.threads, codepin_sha256=sha)   # G10 ledger; start-up included
     dev = load_dev()
     TB = FV.TaxonBlocks(dev.D)
     areas = a.areas.split(",") if a.areas else dev.areas
@@ -133,7 +149,7 @@ def stage_refs(a) -> int:
     for model in models:
         done_units, t_model = 0, time.time()
         cfg = {"model": model, "seed": a.seed, "spec": repr(FV.ML_SPECS.get(model)), "targets": PRIMARY,
-               "rf_max_samples": FV.RF_MAX_SAMPLES, "tabpfn_max_rows": FV.TABPFN_MAX_ROWS, "threads": a.threads,
+               "rf_max_samples": FV.RF_MAX_SAMPLES, "threads": a.threads,
                **F.pre_review_extra(sha)}
         with TrainingRun("bioassess", f"{EXPERIMENT_R3}/{model}", config=cfg, data=DATA, plan_ref=PLAN,
                          iteration="dev", artifacts_dir=str(PRED_R3 / model)) as run:
@@ -186,6 +202,7 @@ def stage_refs(a) -> int:
                                                              default=str))
                 done_units += 1
                 log(f"{model} / {g}: {len(te)} rows, {time.time() - t0:.0f}s")
+                led.entry(f"{model} / {g}")                     # G10 ledger: stops the run at the limit
             run.metric("units_fitted", done_units)
             run.metric("seconds", time.time() - t_model)
             run.note("predictions stored; scores come from the 'table' stage")
@@ -203,10 +220,11 @@ def stage_ma(a) -> int:
     # still forbids any candidate validation number before the TabPFN-2.5 / 3.5 comparators can run, so:
     # * inner-validation losses are never printed or logged (the fit's own history stays inside the checkpoint);
     # * predictions go to pred_r3/ and are never scored ('table' keeps ma_* and ens_* out);
-    # * the UK design serves the F-Z configurations only: #7 ma_zs and its signature switch #10 ma_zs_inv.
+    # * the UK design serves the F-Z configurations only: #7 ma_zs and its signature switch #10 ma_zs_inv, plus the
+    #   optional ablation ma_zs_flat of #7 (addendum_14), which is not a configuration.
     sha = round3_guard(a)
-    if a.recipe not in UK_MA_RECIPES:
-        raise SystemExit(f"round 3, UK design: --recipe is one of {UK_MA_RECIPES}")
+    if a.recipe not in UK_MA_RECIPES + UK_MA_ABLATIONS:
+        raise SystemExit(f"round 3, UK design: --recipe is one of {UK_MA_RECIPES + UK_MA_ABLATIONS}")
     torch.set_num_threads(a.threads)
     device = "cuda" if torch.cuda.is_available() and not a.cpu else "cpu"
     dev = load_dev()
@@ -335,26 +353,59 @@ def _stored(model: str, areas, seed: int = 0):
     return pd.concat([pd.read_parquet(f) for f in fs])
 
 
+def fz_kill_rule(T: pd.DataFrame, targets) -> dict:
+    """Amendment §5: no C-single on F-Z if #7 is more than 0.02 below the best single UK-design comparator, on the
+    stamped selection component, on at least 2/3 of the final F-Z targets (⌈2n/3⌉). Singles only: no candidate, no
+    baseline ensemble, no matched control."""
+    single = T[~T["candidate"] & ~T["model"].isin(list(FV.ENSEMBLES)) & ~T["model"].isin(["fzr_noset", "fzr_swap"])]
+    best = single.groupby("target")["selection_component"].max()
+    m7 = T[T["model"] == "ma_zs"].set_index("target")["selection_component"]
+    below = [t for t in targets if m7.get(t, -np.inf) < best.get(t, -np.inf) - 0.02]
+    need = int(np.ceil(2 * len(targets) / 3))
+    return {"fires": len(below) >= need, "targets_below": below, "threshold": need,
+            "best_single": best.reindex(targets).to_dict(), "ma_zs": m7.reindex(targets).to_dict()}
+
+
 def stage_table(a) -> int:
     from sentinel.models.bioassess import evaluate as EV
 
     sha = round3_guard(a)
-    if a.candidates:
-        raise SystemExit("round 3: --candidates is closed (stamp ruling B2)")
+    targets = PRIMARY
+    if a.candidates:                                          # addendum_10: lead ruling T-2 lifted B2's TabPFN wait
+        F.assert_g4()                                         # §9.5: candidates are scored only after G4
+        from sentinel.models.bioassess import fdesign as FS
+
+        targets = FS.split_units()["final_targets"]["F-Z"]    # amendment §5: over the final F-Z targets (G4)
+    from sentinel.models.bioassess import fledger as LG
+
+    LG.Process("ukdev table", threads=a.threads, codepin_sha256=sha)       # G10 ledger (closed at exit)
     dev = load_dev()
     S, Y = dev.D.samples, dev.D.Y
     areas = dev.areas
     te = pd.Index(np.concatenate([dev.test_ids(g).to_numpy(object) for g in areas]))
     region = S.loc[te, "region"].astype(str).to_numpy()
-    fill = {g: {t: float(np.nanmean(Y.loc[dev.training_ids(g), t].to_numpy(float))) for t in PRIMARY} for g in areas}
+    fill = {g: {t: float(np.nanmean(Y.loc[dev.training_ids(g), t].to_numpy(float))) for t in targets} for g in areas}
     names = sorted(p.name for p in PRED_R3.iterdir() if p.is_dir()) if PRED_R3.is_dir() else []
+
+    def complete(m):                                          # every area stored, with every target column
+        fs = [pred_file(m, g, a.seed, PRED_R3) for g in areas]
+        return all(f.exists() for f in fs) and all(set(targets) <= set(pd.read_parquet(f).columns) for f in fs)
+
+    if a.candidates:                                          # G5: every reference stored first
+        missing = [m for m in UK_REFERENCES_R3 if not complete(m)]
+        if missing:
+            raise SystemExit(f"G5: candidates not scored; references without stored predictions: {missing}")
+        if not FV.cost_probes_logged():
+            raise SystemExit("amendment §3.3: the MEMLM / MEMLMc cost goes to the lead before any candidate number")
     preds = {}
     for m in names:
-        if m.startswith(NOT_TABLED_R3):                       # never scored here in round 3 (B2)
+        if m.startswith(NOT_TABLED_R3) and not (a.candidates and m in UK_CANDIDATE_MODELS):
             continue
         fs = [pred_file(m, g, a.seed, PRED_R3) for g in areas]
         if all(f.exists() for f in fs):
-            preds[m] = pd.concat([pd.read_parquet(f) for f in fs]).reindex(te)[PRIMARY]
+            P = pd.concat([pd.read_parquet(f) for f in fs]).reindex(te)
+            if set(targets) <= set(P.columns):
+                preds[m] = P[targets]
 
     def score(P, t):
         y = Y.loc[te, t].to_numpy(float)
@@ -365,17 +416,27 @@ def stage_table(a) -> int:
         sm.pop("r2_by_region", None)
         return {"n_missing_filled": int(miss.sum()), **sm}
 
+    for ens, mem in FV.ENSEMBLES.items():                    # UK reference set (2026-11-11T00:00Z): the baseline
+        if all(mm in preds for mm in mem):                    # ensembles on nocoords, means of stored predictions
+            preds[ens] = sum(preds[mm] for mm in mem) / len(mem)
+    candidates = set(UK_CANDIDATE_MODELS) | {"ens_zs", "ens_zs_noregion"}
+    if a.candidates:                                          # #8 = mean of #7 and the B1 members (B1, §9.4 (6))
+        for ens, head in (("ens_zs", "ma_zs"), ("ens_zs_noregion", "ma_zs_noregion")):
+            if head in preds and all(mm in preds for mm in FV.MEMBERS_B2):
+                preds[ens] = sum(preds[mm] for mm in (head,) + FV.MEMBERS_B2) / 3.0
     rows, dev_scores = [], {}
     for m, P in sorted(preds.items()):
-        for t in PRIMARY:
-            r = {"model": m, "target": t, "candidate": False, **score(P, t)}
+        for t in targets:
+            r = {"model": m, "target": t, "candidate": m in candidates, **score(P, t)}
             rows.append(r)
-            dev_scores.setdefault(m, {})[t] = (r["r2"] + r["r2_anomaly"]) / 2
+            if not r["candidate"]:
+                dev_scores.setdefault(m, {})[t] = (r["r2"] + r["r2_anomaly"]) / 2
     chosen = {}
     if all(m in preds for m in FV.MEMBERS_B2):                # matched controls of #8 (amendment §3.4, B1)
-        ctrl, chosen = FV.rule_controls(FV.MEMBERS_B2, preds, dev_scores, eligible=list(preds))
+        ctrl, chosen = FV.rule_controls(FV.MEMBERS_B2, preds, dev_scores,          # the best listed SINGLE
+                                        eligible=[m for m in preds if m not in candidates and m not in FV.ENSEMBLES])
         for k, P in (("fzr_noset", ctrl["noset"]), ("fzr_swap", ctrl["swap"])):
-            for t in PRIMARY:
+            for t in targets:
                 rows.append({"model": k, "target": t, "candidate": False, **score(P, t),
                              **({"swap_partner": chosen[t]} if k == "fzr_swap" else {})})
         log("fzr_swap partners (UK design selection score, development aid): " + json.dumps(chosen))
@@ -384,8 +445,12 @@ def stage_table(a) -> int:
         log("no complete model stored yet")
         return 0
     T["selection_component"] = (T["r2"] + T["r2_anomaly"]) / 2
-    T.to_csv(OUT / "ukdev_table_r3.csv", index=False)
-    piv = T.pivot(index="model", columns="target", values="selection_component")[PRIMARY]
+    T.to_csv(OUT / ("ukdev_table_r3_candidates.csv" if a.candidates else "ukdev_table_r3.csv"), index=False)
+    if a.candidates and "ma_zs" in preds:                    # amendment §5: the F-Z kill rule, on the UK design
+        kill = fz_kill_rule(T, targets)
+        (OUT / "fz_kill_rule.json").write_text(json.dumps(kill, indent=1, default=float))
+        log("F-Z kill rule (amendment §5): " + json.dumps(kill, default=float))
+    piv = T.pivot(index="model", columns="target", values="selection_component")[targets]
     piv["mean"] = piv.mean(axis=1)
     log("mean over targets of (pooled R2 + r2_anomaly) / 2, seed 0:\n" + piv.round(4).to_string())
     if a.log_registry:
@@ -394,10 +459,12 @@ def stage_table(a) -> int:
                 if np.isfinite(r[metric]):
                     log_result(workstream="bioassess", experiment=f"{EXPERIMENT_R3}/{r['model']}", model=r["model"],
                                metric=metric, value=float(r[metric]), split=SPLIT, n=int(r["n"]), target=r["target"],
-                               is_baseline=True, config={"model": r["model"], "seed": a.seed},
+                               is_baseline=not r["candidate"], config={"model": r["model"], "seed": a.seed},
                                data_manifests=DATA,
-                               notes="Round 3, UK development design, seed 0; comparators only (B2); point estimate "
-                                     "on the pooled pseudo-test rows. PRE-REVIEW (P3-1).",
+                               notes="Round 3, UK development design, seed 0; point estimate on the pooled "
+                                     "pseudo-test rows; " + ("candidates scored after G4 and G5 (addendum_10). "
+                                                             if a.candidates else "comparators only. ")
+                                     + "PRE-REVIEW (P3-1).",
                                extra={"n_missing_filled": r["n_missing_filled"], "rmse": r["rmse"],
                                       "spearman": r["spearman"], "r2_region_median": r["r2_region_median"],
                                       **({"swap_partner": r["swap_partner"]} if r.get("swap_partner") else {}),
@@ -419,9 +486,10 @@ if __name__ == "__main__":
     ap.add_argument("--time-only", type=int, default=0, help="timing run of E epochs on the first area given")
     ap.add_argument("--log-registry", action="store_true")
     ap.add_argument("--codepin-sha", default="", help="sha256 of the registered code-pin entry (round 3, P3-1)")
-    ap.add_argument("--recipe", default="ma_zs", help="ma stage: ma_zs (#7) or ma_zs_inv (#10)")
+    ap.add_argument("--recipe", default="ma_zs",
+                    help="ma stage: ma_zs (#7), ma_zs_inv (#10) or the ablation ma_zs_flat (addendum_14)")
     ap.add_argument("--candidates", action="store_true",
-                    help="also score #7 / #8 (only when every UK reference is stored; after the lead's G4 stamp)")
+                    help="also score #7, #10 and #8: after G4, with every UK reference stored and the cost rows logged")
     args = ap.parse_args()
     STAGES = {"design": stage_design, "refs": stage_refs, "ma": stage_ma, "table": stage_table}
     raise SystemExit(STAGES[args.stage](args))

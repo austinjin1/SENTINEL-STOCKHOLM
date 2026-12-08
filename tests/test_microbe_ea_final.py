@@ -107,6 +107,11 @@ def world(tmp_path, monkeypatch):
         comps[h] = comps[h] + ["ens_ridge_clr+xgb_clr"]
     base = paths.RUNS_ROOT / "microbe" / "ea_prefit"
     mans = {}
+    pin_id = "pinEA0000001"                              # E6: a sandbox code_pin_ea row over the current fit modules
+    files = {f: hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in FIN.FIT_MODULES}
+    paths.REGISTRY_PATH.write_text(json.dumps({"id": pin_id, "workstream": "M3-microbe",
+                                               "experiment": "microbe_round3/code_pin_ea", "metric": "n_files",
+                                               "extra": {"files": files}}) + "\n")
     for fam, heads in (("P", PL.P_HEADS), ("G", PL.G_HEADS)):
         names = [models[fam]["candidate"], *models[fam]["secondary"]] + [x for h in heads for x in comps[h]]
         need = []
@@ -114,25 +119,52 @@ def world(tmp_path, monkeypatch):
             need += [x for x in M.members(n) if x not in need]
         units = {"core": {}, "warren": {}}
         for x in need:
-            for s in ((0, 1) if M.stochastic(x) else (0,)):
+            for s in ((0, 1, 2) if M.stochastic(x) else (0,)):          # E5: the full seed set
                 kw = {"warren_heads": PL.warren_heads(fam, heads, [])} if x in M.WARREN else {}
                 st = M.fit_any(x, d, tr, targets=list(heads), seed=s, n_jobs=1, **kw)
                 stage = "warren" if x in M.WARREN else "core"
                 rel = f"{stage}/{fam}/{x}__seed{s}.pkl.gz"
                 units[stage][f"{fam}|{x}|seed{s}"] = {"path": rel, "sha256": store.save(st, base / rel, model=x, seed=s,
                                                                                           family=fam),
-                                                      "family": fam, "model": x, "seed": s}
+                                                      "family": fam, "model": x, "seed": s, "code_pin_row": pin_id}
         for stage, u in units.items():
             f = base / f"ea_prefit_manifest_{stage}_{fam}.json"
             f.write_text(json.dumps({"stage": stage, "family": fam, "units": u}))
             mans[f"{stage}:{fam}"] = {"path": f.name, "sha256": store.sha_file(f)}
+            os.chmod(f, 0o444)
+    closed = base / LK.CLOSED_NAME                          # E6: the closed England pre-fit record
+    closed.write_text(json.dumps({"manifests": {k: v["sha256"] for k, v in mans.items()}}))
+    os.chmod(closed, 0o444)
 
     conf = ["log_sc", "ph", "log_cl"]
     ids_rec = {"design": "A", "h4": "not_run", "groups_scored": 22, "confirmatory_determinands": conf,
-               "runs": list(eng), "runs_by_group": {g: sorted(grp.index[grp == g]) for g in letters}}
+               "runs": list(eng), "runs_by_group": {g: sorted(grp.index[grp == g]) for g in letters},
+               "ea_models": {"by_family": models}, "comparators": comps}                # E5
     ids = fdir / EA.IDS_NAME
     ids.write_text(json.dumps(ids_rec))
     os.chmod(ids, 0o444)
+    from sentinel.models.microbe_ea import counts as CN       # E7: test-sized thresholds; the pinned counts file
+
+    for k in ("MIN_N", "MIN_GROUPS", "MIN_PER_GROUP"):
+        monkeypatch.setattr(CN, k, 1)
+    per = {h: {g: int((grp == g).sum()) for g in letters} for h in [*PL.COLUMN_MAP, *PL.SENSITIVITY]}
+    cfile = fdir / CN.NAME
+    cfile.write_text(json.dumps({"counts": {"n_linked": len(eng), "n_runs": len(eng), "labelled_by_head_group": per}}))
+    os.chmod(cfile, 0o444)
+    # E4: every England prediction made before the claim, pinned
+    block = {"dir": "microbe/ea_prefit", "manifests": mans, "inputs": {}}
+    pnames = {}
+    for fam, heads in (("P", PL.P_HEADS), ("G", PL.G_HEADS)):
+        nm = [models[fam]["candidate"], *models[fam]["secondary"]]
+        for h in heads:
+            nm += [x for x in comps[h] if x not in nm]
+        pnames[fam] = nm
+    ddir = paths.DATA_ROOT / "processed" / "ea_biofilm"              # the England data the predictions pin (X-2)
+    ddir.mkdir(parents=True)
+    (ddir / "samples.parquet").write_bytes(b"synthetic stand-in")
+    oov = pd.DataFrame({"oov_read_share": np.linspace(0.0, 0.3, len(eng))}, index=pd.Index(sorted(map(str, eng))))
+    prec = LK.write_predictions(block, pnames, ea, list(eng), paths.RUNS_ROOT / "microbe" / "ea_predictions" / "v1",
+                                extra_frames={"oov_share": oov})            # as microbe_ea_predict.py writes it
 
     lab = pd.DataFrame(index=pd.Index([titles[r] for r in eng], name=""))
     rng = np.random.default_rng(0)
@@ -150,27 +182,27 @@ def world(tmp_path, monkeypatch):
     monkeypatch.setattr(EA, "LABEL_SIZE", lf.stat().st_size)
     monkeypatch.setattr(EA, "LABEL_MD5", hashlib.md5(lf.read_bytes()).hexdigest())
 
-    ddir = paths.DATA_ROOT / "processed" / "ea_biofilm"
-    ddir.mkdir(parents=True)
-    (ddir / "samples.parquet").write_bytes(b"synthetic stand-in")
     fr = {"created": "2026-12-08", "status": "FROZEN", "authorised_by": "lead (test)", "ids_sha256": EA.sha_file(ids),
           "scoring_code_sha256": EA.scoring_code_sha256(), "models": models, "comparators": comps,
           "looks": {"M3E/test": {}},
           "data_snapshots": {"ea_biofilm": {"rel_dir": "processed/ea_biofilm", "patterns": ["*.parquet"],
                                             "content_sha256": TL.content_pin("processed/ea_biofilm", ["*.parquet"])}},
-          "artifacts": {str(ids): EA.sha_file(ids)},
+          "artifacts": {str(ids): EA.sha_file(ids), str(cfile): EA.sha_file(cfile)},
+          "ea_predictions": {"dir": "microbe/ea_predictions/v1", "sha256": prec["sha256"]},
           "label_file": {"path": str(lf), "size": lf.stat().st_size, "md5": EA.LABEL_MD5, "sha256": EA.sha_file(lf)},
           "design": {"design": "A", "h4": "not_run", "groups_scored": 22, "confirmatory_determinands": conf,
                      "demoted_by_counts": [], "added_family": "run", "label_join": {"ea_field": "sample_title"},
                      "column_map": PL.COLUMN_MAP, "sensitivity": PL.SENSITIVITY},
-          "ea_prefit": {"dir": "microbe/ea_prefit", "manifests": mans, "inputs": {}}}
+          "ea_prefit": {"dir": "microbe/ea_prefit", "manifests": mans, "inputs": {}, "code_pin_row": pin_id,
+                        "closed": {"sha256": store.sha_file(closed)}}}
     (fdir / EA.FREEZE_NAME).write_text(json.dumps(fr))
-    return {"fdir": fdir, "fr": fr, "base": base, "eng": eng}
+    return {"fdir": fdir, "fr": fr, "base": base, "eng": eng, "cfile": cfile, "letters": letters}
 
 
 def _rows():
     p = paths.REGISTRY_PATH
-    return [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.is_file() else []
+    rows = [json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.is_file() else []
+    return [r for r in rows if r.get("experiment") != "microbe_round3/code_pin_ea"]
 
 
 def _rewrite_freeze(w, **over):
@@ -220,7 +252,7 @@ def test_a_failure_while_predicting_aborts_and_never_opens_the_labels(world, mon
         raise RuntimeError("synthetic prediction failure")
 
     opened = []
-    monkeypatch.setattr(LK, "predict", boom)
+    monkeypatch.setattr(EA, "seal_predictions", boom)
     monkeypatch.setattr(LB, "read_labels", lambda p: opened.append(p))
     with pytest.raises(RuntimeError):
         FIN.main([])
@@ -247,7 +279,15 @@ def test_a_changed_state_or_list_is_refused_before_the_claim(world):
 
 
 def test_fewer_than_two_confirmatory_heads_left_allows_no_comparative_claim(world):
-    _rewrite_freeze(world, design={**world["fr"]["design"], "demoted_by_counts": ["ph", "log_cl"]})
+    cf = world["cfile"]
+    rec = json.loads(cf.read_text())
+    for h in ("ph", "log_cl"):
+        rec["counts"]["labelled_by_head_group"][h] = {g: 0 for g in world["letters"]}
+    os.chmod(cf, 0o644)
+    cf.write_text(json.dumps(rec))
+    os.chmod(cf, 0o444)
+    _rewrite_freeze(world, design={**world["fr"]["design"], "demoted_by_counts": ["ph", "log_cl"]},
+                    artifacts={**world["fr"]["artifacts"], str(cf): EA.sha_file(cf)})
     assert FIN.main([]) == 0
     summ = [r for r in _rows() if r["metric"] == "h3_added_claims"][0]
     assert summ["extra"]["confirmatory_effective"] == ["log_sc"] and summ["extra"]["comparative_claims_allowed"] is False
@@ -262,7 +302,195 @@ def test_an_ids_file_without_22_groups_is_refused_before_the_claim(world):
     os.chmod(ids, 0o644)
     ids.write_text(json.dumps(rec))
     os.chmod(ids, 0o444)
-    _rewrite_freeze(world, ids_sha256=EA.sha_file(ids), artifacts={str(ids): EA.sha_file(ids)})
+    _rewrite_freeze(world, ids_sha256=EA.sha_file(ids), artifacts={**world["fr"]["artifacts"], str(ids): EA.sha_file(ids)})
     with pytest.raises(EA.ProtectedDataError, match="22 letter groups"):
         FIN.main([])
     assert not EA.look_dir("M3E/test").exists() and _rows() == []
+
+
+def test_e12_the_driver_refuses_without_python_I(world, monkeypatch):
+    """England review E12: the -I check is real (the other tests patch it out)."""
+    monkeypatch.setattr(FIN, "require_isolated", _load_driver().require_isolated)
+    with pytest.raises(SystemExit, match="python -I"):
+        FIN.main([])
+    assert _rows() == [] and not EA.look_dir("M3E/test").exists()
+
+
+def test_e11_an_interrupt_after_the_seal_is_recorded_and_closes_the_look(world, monkeypatch):
+    """England review E11 (failing before the fix): a KeyboardInterrupt in scoring left the look sealed, unscored and
+    unrecorded."""
+    def boom(fr, look):
+        raise KeyboardInterrupt("synthetic interrupt after the seal")
+
+    monkeypatch.setattr(FIN, "score", boom)
+    with pytest.raises(KeyboardInterrupt):
+        FIN.main([])
+    metrics = [r["metric"] for r in _rows()]
+    assert metrics == ["look_claimed", "predictions_sealed", "look_not_scored"]
+    assert (EA.look_dir("M3E/test") / "SCORED.json").is_file()
+
+
+def test_e5_a_freeze_list_short_of_the_ids_record_is_refused(world):
+    """England review E5 (failing before the fix): only non-empty lists were checked."""
+    comps = {**world["fr"]["comparators"], "ph": ["global_mean", "ridge_doy"]}      # warren_xgb_exact dropped
+    _rewrite_freeze(world, comparators=comps)
+    with pytest.raises(EA.ProtectedDataError, match="E5"):
+        FIN.main([])
+    assert _rows() == []
+
+
+def test_e5_e6_a_missing_seed_or_a_foreign_code_pin_is_refused(world):
+    """England review E5/E6 (failing before the fix): one seed of a stochastic model is missing; then a unit records
+    a code pin whose fit modules differ."""
+    base = world["base"]
+    mp = base / "ea_prefit_manifest_core_P.json"
+    man = json.loads(mp.read_text())
+    k = next(k for k, e in man["units"].items() if e["model"] == "xgb_v4clr" and e["seed"] == 2)
+    gone = man["units"].pop(k)
+    os.chmod(mp, 0o644)
+    mp.write_text(json.dumps(man))
+    os.chmod(mp, 0o444)
+    closed = base / LK.CLOSED_NAME
+    pins = {**world["fr"]["ea_prefit"]["manifests"], "core:P": {"path": mp.name, "sha256": store.sha_file(mp)}}
+    os.chmod(closed, 0o644)
+    closed.write_text(json.dumps({"manifests": {kk: v["sha256"] for kk, v in pins.items()}}))
+    os.chmod(closed, 0o444)
+    _rewrite_freeze(world, ea_prefit={**world["fr"]["ea_prefit"], "manifests": pins,
+                                      "closed": {"sha256": store.sha_file(closed)}})
+    with pytest.raises(EA.ProtectedDataError, match="seeds"):
+        FIN.main([])
+    man["units"][k] = {**gone, "code_pin_row": "foreignpin01"}
+    os.chmod(mp, 0o644)
+    mp.write_text(json.dumps(man))
+    os.chmod(mp, 0o444)
+    pins["core:P"] = {"path": mp.name, "sha256": store.sha_file(mp)}
+    os.chmod(closed, 0o644)
+    closed.write_text(json.dumps({"manifests": {kk: v["sha256"] for kk, v in pins.items()}}))
+    os.chmod(closed, 0o444)
+    _rewrite_freeze(world, ea_prefit={**world["fr"]["ea_prefit"], "manifests": pins,
+                                      "closed": {"sha256": store.sha_file(closed)}})
+    with pytest.raises(EA.ProtectedDataError, match="E6"):
+        FIN.main([])
+    assert _rows() == [] and not EA.look_dir("M3E/test").exists()
+
+
+def test_e7_a_freeze_whose_decisions_differ_from_the_counts_is_refused(world):
+    """England review E7 (failing before the fix): the §4.5 decisions were taken on trust from the freeze."""
+    _rewrite_freeze(world, design={**world["fr"]["design"], "demoted_by_counts": ["ph"]})
+    with pytest.raises(EA.ProtectedDataError, match="recomputed from the counts"):
+        FIN.main([])
+    assert _rows() == []
+
+
+def test_e4_predictions_are_made_before_the_claim_and_verified(world, monkeypatch):
+    """England review E4 (failing before the fix): every comparator was first predicted inside the claim. Now the look
+    predicts nothing; a changed pinned prediction is refused before the claim."""
+    from sentinel.models.microbe_ea import models as MM
+
+    monkeypatch.setattr(MM, "predict_any", lambda *a, **k: (_ for _ in ()).throw(AssertionError("predicted in the look")))
+    d = paths.RUNS_ROOT / "microbe" / "ea_predictions" / "v1"
+    f = next(d.glob("P__xgb_v4clr_150__seed1.parquet"))
+    raw = f.read_bytes()
+    os.chmod(f, 0o644)
+    f.write_bytes(raw + b"\0")
+    with pytest.raises(LK.PinError, match="E4"):
+        FIN.main([])
+    assert _rows() == []
+    f.write_bytes(raw)
+    os.chmod(f, 0o444)
+    assert FIN.main([]) == 0                              # nothing is predicted inside the claim
+
+
+def test_x1_a_cell_counts_as_labelled_only_if_it_parses_to_a_finite_number():
+    """England re-check X-1 (failing before the fix): the count-only script counted any non-empty text, so "NA" or a
+    censored "<0.01" kept a head confirmatory that the scorer would see as missing."""
+    from sentinel.models.microbe_ea import counts as CN
+
+    linked = pd.DataFrame({"tn": ["1.2", "NA", "<0.01", " ", "inf", "3", "0.5", None]},
+                          index=[f"r{i}" for i in range(8)])
+    group = {f"r{i}": ("A" if i < 4 else "B") for i in range(8)}
+    lab, nonnum = CN.count_cells(linked, {"log_no3": "tn"}, group)
+    assert lab == {"log_no3": {"A": 1, "B": 2}}                   # 1.2 | 3, 0.5
+    assert nonnum == {"log_no3": {"A": 2, "B": 1}}                # NA, <0.01 | inf
+    labelled = CN.decisions({"n_linked": 10, "labelled_by_head_group": {"log_tp": {g: 12 for g in "ABCDEFGHIJ"}}},
+                            10, ["log_tp"])
+    assert labelled["demoted_by_counts"] == ["log_tp"]            # 120 < 500 labelled: demoted
+
+
+def test_n2_labelled_is_the_scorers_own_test_per_head():
+    """England re-check N-2: with the head, labelled is isfinite(transform(cell, head)); a literal "-inf" on a log10
+    head is floored by the scorer, so it is labelled there, and every other cell agrees."""
+    cells = ["1.2", "NA", "<0.01", "", "inf", "-inf", "0", "-3", "1e5", " 7 "]
+    for head in ("log_no3", "do", "ph"):
+        want = np.isfinite(LB.transform(cells, head).to_numpy(float))
+        assert (LB.labelled(cells, head).to_numpy() == want).all()
+    assert LB.labelled(["-inf"], "log_no3").iloc[0] and not LB.labelled(["-inf"]).iloc[0]
+
+
+def test_x2_the_predictions_are_tied_to_the_frozen_inputs_and_data(world):
+    """England re-check X-2 (failing before the fix): the prediction manifest was not compared with the freeze's
+    pre-fit inputs, and recorded no England data pin."""
+    fr = json.loads((world["fdir"] / EA.FREEZE_NAME).read_text())
+    LK.verify_predictions(fr)
+    other = {**fr, "ea_prefit": {**fr["ea_prefit"], "inputs": {"neon_window_taxonomy": {"path": "t", "sha256": "0" * 64}}}}
+    with pytest.raises(LK.PinError, match="inputs"):
+        LK.verify_predictions(other)
+    f = paths.DATA_ROOT / "processed" / "ea_biofilm" / "samples.parquet"
+    f.write_bytes(b"another England table")
+    with pytest.raises(LK.PinError, match="England data"):
+        LK.verify_predictions(fr)
+
+
+def test_x3_the_england_units_are_tied_to_microbe_geo(world):
+    """England re-check X-3 (failing before the fix): microbe_geo.py supplies family G's training targets and the GEO
+    transforms, but a unit's code-pin row was not checked for it."""
+    geo = "sentinel/data/microbe_geo.py"
+    files = {f: hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in {*FIN.FIT_MODULES, geo}}
+    with paths.REGISTRY_PATH.open("a") as fh:
+        fh.write(json.dumps({"id": "pinEAgeo0001", "workstream": "M3-microbe", "experiment": "microbe_round3/code_pin_ea",
+                             "metric": "n_files", "extra": {"files": dict(files, **{geo: "0" * 64})}}) + "\n")
+    fr = {"ea_prefit": {"code_pin_row": world["fr"]["ea_prefit"]["code_pin_row"]}}
+    with pytest.raises(EA.ProtectedDataError, match="microbe_geo"):
+        FIN.check_code_ties(fr, {"core:G": {"units": {"u1": {"code_pin_row": "pinEAgeo0001"}}}})
+
+
+def test_x4_the_report_summarises_the_oov_share(world):
+    """England re-check X-4 (failing before the fix): the sealed per-sample OOV share was never summarised."""
+    assert FIN.main([]) == 0
+    res = json.loads((EA.look_dir("M3E/test") / "RESULTS.json").read_text())
+    o = res["facts"]["oov_share"]
+    assert o["n"] == len(world["eng"]) and len(o["quartiles"]) == 3 and o["min"] <= o["quartiles"][1] <= o["max"]
+    summ = [r for r in _rows() if r["metric"] == "h3_added_claims"]
+    assert summ and summ[0]["extra"]["oov_share"]["quartiles"] == o["quartiles"]
+
+
+def test_n3_a_freeze_pinning_ea_biofilm_otherwise_is_refused(world):
+    """England re-check N-3: the freeze-spec check of X-2 had no test (removing it left the file green)."""
+    fr = json.loads((world["fdir"] / EA.FREEZE_NAME).read_text())
+    snap = fr["data_snapshots"]["ea_biofilm"]
+    other = {**fr, "data_snapshots": {"ea_biofilm": {**snap, "patterns": ["samples.parquet"]}}}
+    with pytest.raises(LK.PinError, match="must pin ea_biofilm"):
+        LK.verify_predictions(other)
+
+
+def test_dev06_every_row_and_the_results_carry_the_n3_label_text(world):
+    """Ruling rev1 N-3 (deviations 06): every label text says the comparisons are against the published methods and
+    the stamped baselines, and that TabPFN was excluded by project decision."""
+    assert FIN.main([]) == 0
+    assert FIN.LABEL_TEXT.startswith("Comparisons are against the published methods for this task")
+    res = json.loads((EA.look_dir("M3E/test") / "RESULTS.json").read_text())
+    assert res["label_text"] == FIN.LABEL_TEXT
+    rows = [r for r in _rows() if (r.get("extra") or {}).get("statement") == FIN.STATEMENT]    # the scoring rows
+    assert len(rows) >= 5 and all(r["extra"].get("label_text") == FIN.LABEL_TEXT for r in rows)
+    assert "descriptive_tabpfn" not in json.dumps(res)          # no head is demoted because of TabPFN
+
+
+def test_dev06_a_freeze_listing_tabpfn_is_refused(world):
+    """No TabPFN in any look (deviations 05/06): a TabPFN comparator in the freeze's lists is refused before the
+    claim."""
+    fr = json.loads((world["fdir"] / EA.FREEZE_NAME).read_text())
+    ids = json.loads((world["fdir"] / EA.IDS_NAME).read_text())
+    h = next(iter(fr["comparators"]))
+    fr["comparators"][h] = fr["comparators"][h] + ["tabpfn_clr"]
+    with pytest.raises(EA.ProtectedDataError, match="TabPFN"):
+        FIN.check_lists_against_ids(fr, ids)

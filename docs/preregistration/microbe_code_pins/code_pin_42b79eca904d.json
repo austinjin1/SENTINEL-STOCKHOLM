@@ -1,0 +1,83 @@
+{
+ "note": "copy of the registry row, written by scripts/eval/microbe_pin_record.py for the lead's stamp",
+ "registry_row": {
+  "artifacts": [],
+  "ci_high": null,
+  "ci_low": null,
+  "ci_method": null,
+  "code": {
+   "argv": [
+    "scripts/eval/microbe_code_pin.py",
+    "--register"
+   ],
+   "git_branch": "v2-rebuild",
+   "git_commit": "c0606d743554dd0a37f06641170ba3ce3d854e90",
+   "git_dirty": true,
+   "package_hash": "b10af7ba16c26a92",
+   "script": "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/scripts/eval/microbe_code_pin.py",
+   "script_sha256": "495fa9a02a169aad02b4c907672cca19c3b98277644c5afac9ec7fa080f1cc8b"
+  },
+  "config": null,
+  "config_hash": null,
+  "data_manifests": [],
+  "experiment": "microbe_round3/code_pin",
+  "extra": {
+   "data_content_sha256": {
+    "microbe_wq": "c43a6855488b629c4a2175689e8620699cd181259937aee622379acc3cb4e266",
+    "microbe_wq_geo_dev": "b0c8e11ffce6eeb1a6ca035827a241def4058466636a7ffc188e361f7c6e2f5e"
+   },
+   "files": {
+    "configs/microbe/common.yaml": "d04bb996f76d68214991c780dc69374b8888dbcb000d0b5a7ecd4486c10ff1e0",
+    "docs/preregistration/microbe_round3_deviations_01.md": "96ce586bf2197a87bbdb70ba6e214e66cfe650c6985b8246fb2cdde04b3a5c49",
+    "docs/preregistration/microbe_round3_deviations_02.md": "092df867655d036907abc1da6f28d91a4554c24da21f498aa31210c79936aa1c",
+    "docs/preregistration/microbe_split.json": "aaeb05305afd8df9a1cc677f974d443b5417b1acdbd95ef1160368dd120626f8",
+    "scripts/data/download_ea_biofilm.py": "726116213846b7f7c116f00deea6db37191c625425dd41cf08b2672a472accc2",
+    "scripts/eval/microbe_code_pin.py": "495fa9a02a169aad02b4c907672cca19c3b98277644c5afac9ec7fa080f1cc8b",
+    "scripts/eval/microbe_final.py": "7a049f8390133514753efee6eb92256e4761f3eff1d1ba72ad95cddc6d41483d",
+    "scripts/eval/microbe_freeze_candidate_v2.py": "72b521aadc870166821edf8c65a64bf20b8f2d080b5d65d24a7bc0d25cc42228",
+    "scripts/eval/microbe_prefit.py": "b8fa675efc4c83bed0f81df1021815159c5a82c91dd2be2808740ab376118d61",
+    "scripts/eval/microbe_prefit_close.py": "32d215bb1f764bd96074e6f9196fb9a522e71a2ec31487eb605dfb625e65add6",
+    "scripts/eval/microbe_prefit_extra.py": "589fab1f2200b871092d1231e0da907f4d5b125416a5d07b56870dc87f5cae00",
+    "sentinel/data/microbe_geo.py": "4140ac21951879c0d5f6fc84bb98d0190a9266e06c911e88996a94456719bea3",
+    "sentinel/data/microbe_wq.py": "9a9f7bcff5aa9d75ef6bb7d2586c4f69186bce48308b9606631368ffd3303f1f",
+    "sentinel/models/microbe/archv2.py": "a92bbf5529795592ca36f54a2520a2d089f72e1c89c53fce87edf9ce649893ce",
+    "sentinel/models/microbe/baselines.py": "8279d7d0b7fe8588662fa7036512c6c8233bf0230a573b75f919f5ec1820da04",
+    "sentinel/models/microbe/design.py": "3902fa796b69f7bc8ce526c5f90d2288f782820e6d302161cead8c2fdf768109",
+    "sentinel/models/microbe/dna.py": "291da5121adf71ed060bf1b19e2430bac2ce95e296e6b08a1e40a070f9aa0d98",
+    "sentinel/models/microbe/evaluate.py": "701a97127823c5ddf50acdded952fda013d2959890258d961eb3f02b3613c295",
+    "sentinel/models/microbe/features.py": "22200785ccdc9103c3570b5423f88dcd41537280ae8de479f09ea825f1741365",
+    "sentinel/models/microbe/geo_look.py": "bbc6d29fd8a9656fb609580652a126389bae964c53308772fb64186ae5143808",
+    "sentinel/models/microbe/niche.py": "32d01a52205836827f3ba645c115ac284fca25596c1c66bed31084e650a0f07c",
+    "sentinel/models/microbe/prefit.py": "7f04e426745cfc4fd67d3dbb585c099a1db7399fc6ab10a905c307c71eded340",
+    "sentinel/models/microbe/prefit_extra.py": "1e1d3e168f227a04728a75f9011488b1ff468ab37c9ff8fe44307c2861369efd",
+    "sentinel/models/microbe/prefit_look.py": "6722acb737041e389de86f8d3dc46a64a011b8e9f5bdf877553a53be5224e0f2",
+    "sentinel/models/microbe/seed_rule.py": "146c1f67cccfaa90e744ab424911ff6bc7204b64fbe7d338e99ba3935097e33a",
+    "sentinel/models/microbe/splits.py": "4ffa0ee9c10d4bbf219a6a00f72a829215c1baee8934c1e027df46fe58bc7ec7",
+    "sentinel/models/microbe/stamp.py": "505343e35abf54d25a241af8d9fe15931c8d63493ce76b58fd1c95bcdd62bd61",
+    "sentinel/models/microbe/testlook.py": "a8def2a45a314b1095d6fda44cce2df9f945ca90c1b40e6d1c172f840205c5c8",
+    "sentinel/models/microbe/v4mr.py": "3638553f6ef813880286066999498120144ff6bf8b643a9c5fbcbae519777891",
+    "sentinel/models/microbe/wa.py": "77ebca08614f344e61751f71281bc038b881df2d83770eef3119e1a3ac1dd59c"
+   },
+   "missing": [],
+   "pre_review": true,
+   "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1"
+  },
+  "host": "comet",
+  "id": "42b79eca904d",
+  "is_baseline": false,
+  "metric": "n_files",
+  "model": "code_pin",
+  "n": null,
+  "notes": "M3 round-3 code-pin entry, registered before the first pre-fit (P3-1 step 1).",
+  "python": "3.11.17",
+  "split": "neon_dev/prefit",
+  "supersedes": null,
+  "target": null,
+  "timestamp": "2026-12-08T06:06:53+00:00",
+  "value": 30.0,
+  "workstream": "M3-microbe"
+ },
+ "reviews": {
+  "docs/preregistration/reviews/microbe_neon_delta_review_20261208.md": "d0ca0d07b8f26f2f5f1823f4d0adbea24b9cd879eb0768a17abad17b73a99be6"
+ }
+}

@@ -7,22 +7,24 @@
 **DO NOT RUN without the lead-written** ``docs/preregistration/FREEZE_microbe_ea.json`` (status FROZEN,
 authorised_by). It reads the downloaded label file, so it runs only under ``python -I``:
 
-    python -I -B scripts/eval/microbe_ea_final.py [--min-free-mb 8000] [--gpu-wait]
+    python -I -B scripts/eval/microbe_ea_final.py
 
-**Order** (the guard's driver obligations, ``sentinel/models/microbe/testlook_ea.py``):
-1. ``load_freeze`` (code hash, ids freeze, design facts, label pin);
-2. ``verify_data_pins``, then ``verify_artifacts``;
-3. every England state, manifest and input hashed against the freeze (``microbe_ea.look.verify_pinned``), and the
-   freeze's lists checked (:func:`check_freeze`);
-4. a GPU lock (``sentinel/core/gpu.py``) when a TabPFN state is pinned; all of this happens before the claim, so a
-   failure never burns the look;
-5. ``claim``, then the predictions of every pinned model on every frozen England run, then ``seal_predictions``
-   (access closes here). ``BaseException`` before the seal → ``abort``;
-6. ``label_file``, read once, before any scoring row;
-7. scoring rows, then ``mark_scored``.
+**Order** (the guard's driver obligations, ``sentinel/models/microbe/testlook_ea.py``; England review E4–E7):
+1. ``load_freeze``: code hash, ids freeze, design facts, label pin.
+2. ``verify_data_pins``, ``verify_artifacts``.
+3. Before the claim, so a failure never burns the look:
+   - the freeze's lists, checked against the stamped rules and against the ids file's record (E5);
+   - the §4.5 decisions, recomputed from the pinned counts (E7);
+   - every England state, its seed set and its fit-to-claim code tie, and the closed pre-fit record (E5, E6);
+   - the frozen runs;
+   - the pinned England predictions, made before the claim by ``scripts/eval/microbe_ea_predict.py`` (E4).
+4. ``claim``. The pinned predictions are copied in, each re-hashed, then ``seal_predictions`` (access closes
+   here). ``BaseException`` → ``abort``.
+5. ``label_file``, read once, before any scoring row.
+6. Scoring rows, then ``mark_scored``. After the seal, ``BaseException`` is recorded as ``look_not_scored`` (E11).
 
-**Nothing is fitted inside the claim.** Option 2 of 2026-12-07 applies: every state was fitted on NEON by
-``scripts/eval/microbe_ea_prefit.py``.
+**Nothing is fitted or predicted inside the claim.** TabPFN's in-context fit ran with every other prediction in the
+pre-claim step, from the pinned package and checkpoint (E3, E4).
 
 **Rows (deviations 03 §2.4).** Every scoring row has:
 - workstream ``M3-microbe``, experiment ``M3E/test``, a split beginning ``M3E/test/``;
@@ -66,6 +68,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from sentinel.models.microbe import testlook_ea as EA  # noqa: E402
 
 LOOK = "M3E/test"
+LABEL_TEXT = ("Comparisons are against the published methods for this task and the stamped baselines; TabPFN, a "
+              "general-purpose tabular model not used for this task, was excluded by project decision.")
+# ruling NO_TABPFN rev1 N-3 (row 646092e919b2), verbatim: carried by every row and by RESULTS.json (deviations 06)
 STATEMENT = ("H3 tests whether the NEON ceiling is portable to a second national network; it adds no development "
              "rows and cannot move the development ceiling.")
 SPLIT = {"added": "M3E/test/added", "secondary": "M3E/test/added_secondary", "ton": "M3E/test/ton",
@@ -74,6 +79,18 @@ DATA_MANIFESTS = ["microbe_wq", "ea_biofilm"]
 CI_METHOD = "letter-group cluster bootstrap B=2000 (22 groups)"
 MAX_MODELS = 5                                     # dev02 §4.3 (B8): at most 5 SENTINEL models in the EA list
 N_BOOT = 2000                                      # M3E §4: B = 2,000 for every interval of the look
+
+
+def install_signal_abort() -> None:
+    """SIGTERM and SIGHUP raise ``SystemExit``, so a signal runs the abort path before the seal and the
+    ``look_not_scored`` record after it (England review E11; NEON review R8). Never run the look under ``timeout``."""
+    import signal
+
+    def _raise(signum, frame):
+        raise SystemExit(f"signal {signum} received during the England look")
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, _raise)
 
 
 def require_isolated() -> None:
@@ -143,56 +160,145 @@ def check_freeze(fr: dict) -> dict:
     return names
 
 
+def check_lists_against_ids(fr: dict, ids: dict) -> None:
+    """England review E5: the freeze's SENTINEL lists equal those recorded at the ids freeze (from
+    ``plan.lists(NEON FREEZE)``), and its comparator lists contain them."""
+    bad = []
+    rec = (ids.get("ea_models") or {}).get("by_family") or {}
+    for fam in ("P", "G"):
+        want, got = rec.get(fam) or {}, fr["models"].get(fam) or {}
+        if got.get("candidate") != want.get("candidate") or list(got.get("secondary", [])) != list(
+                want.get("secondary", [])):
+            bad.append(f"models.{fam} differs from the ids freeze record")
+    for h, c in (ids.get("comparators") or {}).items():
+        lack = sorted(set(c) - set(fr["comparators"].get(h, [])))
+        if lack:
+            bad.append(f"comparators[{h}] lacks {lack}, recorded at the ids freeze")
+    if not rec or not ids.get("comparators"):
+        bad.append("the ids file records no model or comparator lists")
+    from sentinel.models.microbe_ea import plan as PL
+
+    named = [fr["models"][f].get("candidate") for f in ("P", "G")] + [
+        x for f in ("P", "G") for x in fr["models"][f].get("secondary", [])] + [
+        x for c in (fr.get("comparators") or {}).values() for x in c]
+    tab = sorted({x for x in named if x and PL.is_tabpfn(x)})
+    if tab:                                  # no TabPFN in any look (rev1; deviations 06)
+        bad.append(f"TabPFN models are listed {tab} (no TabPFN anywhere; rev1, deviations 06)")
+    if bad:
+        raise EA.ProtectedDataError(f"EA freeze lists refused (E5): {bad}")
+
+
+FIT_MODULES = tuple(f"sentinel/models/microbe_ea/{m}.py" for m in ("models", "warren", "plan", "design", "rdp",
+                                                                   "store")) + tuple(        # no tabpfn_pin (dev06)
+    f"sentinel/models/microbe/{m}.py" for m in ("prefit", "baselines", "features", "v4mr", "niche", "wa", "dna",
+                                               "design", "archv2")) + (
+    "sentinel/data/microbe_geo.py",     # England re-check X-3: family G's training targets and the GEO transforms
+)
+
+
+def check_code_ties(fr: dict, mans: dict) -> list:
+    """England review E6: the FREEZE names a ``microbe_round3/code_pin_ea`` row; that row and every unit's row hash
+    the fit and transform modules to the current files."""
+    import hashlib
+
+    from sentinel.core import paths
+
+    rows = {}
+    reg = paths.REGISTRY_PATH
+    if Path(reg).is_file():
+        with open(reg) as fh:
+            for line in fh:
+                if "microbe_round3/code_pin_ea" in line:
+                    r = json.loads(line)
+                    if r.get("experiment") == "microbe_round3/code_pin_ea" and r.get("workstream") == "M3-microbe":
+                        rows[r["id"]] = r
+    named = (fr.get("ea_prefit") or {}).get("code_pin_row")
+    used = {e.get("code_pin_row") for man in mans.values() for e in man["units"].values()}
+    root = Path(__file__).resolve().parents[2]
+    cur = {f: hashlib.sha256((root / f).read_bytes()).hexdigest() for f in FIT_MODULES}
+    bad = [] if named in rows else [f"the FREEZE must name a registered code_pin_ea row (got {named!r})"]
+    for rid in sorted({named, *used} - {None}):
+        files = ((rows.get(rid) or {}).get("extra") or {}).get("files") or {}
+        diff = [f for f in FIT_MODULES if files.get(f) != cur[f]]
+        if rid not in rows or diff:
+            bad.append(f"code pin {rid}: {'missing' if rid not in rows else f'modules differ: {diff}'}")
+    if None in used:
+        bad.append("a unit records no code_pin_row")
+    if bad:
+        raise EA.ProtectedDataError(f"fit-to-claim code ties refused (E6): {bad[:5]}")
+    return sorted({named, *used} - {None})
+
+
 def check_states(fr: dict, names: dict) -> dict:
-    """Every predicted model has pinned states in its family; every state hashes to its pin."""
+    """Every predicted model has pinned states in its family, with the seed set (0, 1, 2) or (0,) of
+    ``models.stochastic`` (E5); every state hashes to its pin; the code ties hold (E6); the pre-fit is closed."""
     from sentinel.models.microbe_ea import look as LK
     from sentinel.models.microbe_ea import models as M
 
     counts = LK.verify_pinned(fr["ea_prefit"])
+    LK.closed_record(fr["ea_prefit"])
     mans = LK.load_manifests(fr["ea_prefit"])
-    missing = [f"{fam}:{x}" for fam, nm in names.items() for n in nm for x in M.members(n)
-               if not LK.units_of(mans, fam, x)]
-    if missing:
-        raise EA.ProtectedDataError(f"no pinned England state for {missing}")
-    return {"counts": counts, "mans": mans}
+    bad = []
+    for fam, nm in names.items():
+        for x in sorted({x for n in nm for x in M.members(n)}):
+            seeds = sorted(int(e["seed"]) for e in LK.units_of(mans, fam, x))
+            want = [0, 1, 2] if M.stochastic(x) else [0]
+            if seeds != want:
+                bad.append(f"{fam}:{x} seeds {seeds}, need {want}")
+    if bad:
+        raise EA.ProtectedDataError(f"pinned England states refused (E5): {bad[:6]}")
+    pins = check_code_ties(fr, mans)
+    return {"counts": counts, "mans": mans, "code_pins": pins}
 
 
 # ------------------------------------------------------------------------------------------------ inside the claim
-def check_ids_and_design(fr: dict) -> tuple[list, object]:
-    """Before the claim: the frozen runs, each in exactly one of the 22 letter groups, and every one of them in the
-    label-free England design built from the pinned stream outputs. Returns (runs, design)."""
-    from sentinel.models.microbe_ea import look as LK
-
+def check_ids(fr: dict) -> list:
+    """Before the claim: the frozen runs, each in exactly one of the 22 letter groups."""
     ids = EA.load_ids(fr)
     runs = sorted(map(str, ids.get("runs") or []))
     by = ids.get("runs_by_group") or {}
     grouped = sorted(str(r) for v in by.values() for r in v)
     if not runs or grouped != runs or len(set(runs)) != len(runs) or len(by) != 22:
         raise EA.ProtectedDataError("the ids file must list each frozen run once, in exactly one of 22 letter groups")
-    design = LK.ea_design(fr["ea_prefit"])
-    absent = sorted(set(runs) - set(map(str, design.samples.index)))
-    if absent:
-        raise EA.ProtectedDataError(f"{len(absent)} frozen runs are absent from the England design, e.g. {absent[:3]}")
-    return runs, design
+    return runs
 
 
-def predict_and_seal(fr: dict, look: str, names: dict, mans: dict, device: str, runs: list, design) -> dict:
+def check_predictions(fr: dict, names: dict, runs: list) -> tuple:
+    """Before the claim (E4): the pinned England predictions exist, hash to their manifest, were made from the freeze's
+    state manifests, cover every model with the seed sets of ``models.stochastic`` (E5), and cover exactly the
+    frozen runs."""
     from sentinel.models.microbe_ea import look as LK
+    from sentinel.models.microbe_ea import models as M
 
-    block = fr["ea_prefit"]
+    d, meta = LK.verify_predictions(fr)
+    bad = []
+    if meta.get("runs") != sorted(map(str, runs)):
+        bad.append("the predicted runs differ from the frozen runs")
+    for fam, nm in names.items():
+        for n in nm:
+            want = sorted({s for x in M.members(n) for s in ((0, 1, 2) if M.stochastic(x) else (0,))})
+            if sorted((meta.get("seeds", {}).get(fam) or {}).get(n, [])) != want:
+                bad.append(f"{fam}:{n} predicted seeds differ from {want}")
+    if bad:
+        raise EA.ProtectedDataError(f"England predictions refused (E4/E5): {bad[:6]}")
+    return d, meta
+
+
+def predict_and_seal(fr: dict, look: str, pdir: Path, meta: dict) -> dict:
+    """Inside the claim: copy the pinned England predictions (made before the claim, E4) into the predictions folder,
+    re-check every hash, then seal. Nothing is fitted or predicted here."""
+    import shutil
+
+    from sentinel.models.microbe_ea import look as LK
+    from sentinel.models.microbe_ea import store
+
+    man = json.loads((pdir / LK.PRED_MANIFEST).read_text())
     out = EA.pred_dir(look)
     out.mkdir(parents=True, exist_ok=True)
-    seeds: dict = {}
-    for fam in ("P", "G"):
-        res = LK.predict(block, fam, names[fam], design, runs, mans=mans, device=device)
-        seeds[fam] = {}
-        for nm, (mean, per) in res.items():
-            mean.to_parquet(out / f"{fam}__{nm}.parquet")
-            for s, f in per.items():
-                f.to_parquet(out / f"{fam}__{nm}__seed{s}.parquet")
-            seeds[fam][nm] = sorted(int(s) for s in per)
-    meta = {"runs": runs, "names": names, "seeds": seeds, "device": device}
-    (out / "predicted.json").write_text(json.dumps(meta, indent=1))
+    for name, h in sorted(man["files"].items()):
+        shutil.copyfile(pdir / name, out / name)
+        if store.sha_file(out / name) != h:
+            raise EA.ProtectedDataError(f"{name} changed while it was copied into the look")
     return EA.seal_predictions(look, fr)
 
 
@@ -282,7 +388,8 @@ def log_rows(fr: dict, look: str, res: dict, err: dict, facts: dict) -> list:
     from sentinel.core.registry import log_result
 
     ids = []
-    base = {"freeze_sha256": fr["_sha256"], "ids_sha256": fr["ids_sha256"], "statement": STATEMENT}
+    base = {"freeze_sha256": fr["_sha256"], "ids_sha256": fr["ids_sha256"], "statement": STATEMENT,
+            "label_text": LABEL_TEXT}
 
     def row(model, metric, value, split, *, target=None, ci=None, n=None, extra=None):
         r = log_result(workstream=EA.WORKSTREAM, experiment=look, model=model, metric=metric, value=float(value),
@@ -332,6 +439,21 @@ def log_rows(fr: dict, look: str, res: dict, err: dict, facts: dict) -> list:
     return ids
 
 
+def oov_summary(d: Path, runs) -> dict:
+    """England re-check X-4 (ruling EA-1): the distribution of the per-sample OOV read share over the look's runs,
+    from the sealed ``oov_share.parquet`` (computed before the claim). Descriptive."""
+    f = Path(d) / "oov_share.parquet"
+    if not f.is_file():
+        return {"status": "not sealed"}
+    v = pd.read_parquet(f).iloc[:, 0].reindex(pd.Index(list(runs))).astype(float)
+    v = v[np.isfinite(v.to_numpy())]
+    if not len(v):
+        return {"status": "no finite share", "n": 0}
+    q = v.quantile([0.25, 0.5, 0.75])
+    return {"n": int(len(v)), "min": float(v.min()), "quartiles": [float(x) for x in q], "max": float(v.max()),
+            "mean": float(v.mean()), "column": "oov_read_share (230-bp windows outside the NEON-dev vocabulary)"}
+
+
 def score(fr: dict, look: str) -> dict:
     from sentinel.models.microbe_ea import labels as LB
     from sentinel.models.microbe_ea import look as LK
@@ -351,9 +473,11 @@ def score(fr: dict, look: str) -> dict:
     pred, seeds = load_sealed(d, meta)
     res, err = score_parts(fr, Y, groups, pred, seeds, n_lab)
     facts = {"label_read": read_rep, "label_link": link_rep, "n_runs": len(runs),
-             "n_groups": int(groups.nunique()), "device": meta.get("device")}
+             "n_groups": int(groups.nunique()), "device": meta.get("device"),
+             "oov_share": oov_summary(d, runs)}                  # X-4: in RESULTS.json and the summary row
     row_ids = log_rows(fr, look, res, err, facts)
-    out = {"facts": facts, "results": res, "errors": err, "row_ids": row_ids, "statement": STATEMENT}
+    out = {"facts": facts, "results": res, "errors": err, "row_ids": row_ids, "statement": STATEMENT,
+           "label_text": LABEL_TEXT}
     (EA.look_dir(look) / "RESULTS.json").write_text(json.dumps(clean(out), indent=1))
     return {"rows": len(row_ids), "errors": sorted(err), "results_file": str(EA.look_dir(look) / "RESULTS.json")}
 
@@ -375,8 +499,6 @@ def main(argv=None) -> int:
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--look", default=LOOK, choices=EA.LOOKS)
-    ap.add_argument("--min-free-mb", type=int, default=8000, help="GPU memory needed for the TabPFN comparators")
-    ap.add_argument("--gpu-wait", action="store_true", help="wait for a GPU instead of refusing (before the claim)")
     a = ap.parse_args(argv)
     require_isolated()
     fr = EA.load_freeze()                 # lead-written; code hash, ids freeze, design facts and label pin checked
@@ -385,28 +507,27 @@ def main(argv=None) -> int:
     if a.look not in fr["looks"]:
         raise EA.ProtectedDataError(f"the freeze has no block for {a.look}")
     names = check_freeze(fr)
+    check_lists_against_ids(fr, EA.load_ids(fr))
+    from sentinel.models.microbe_ea import counts as CN       # E7: the §4.5 decisions recomputed from the counts
+
+    CN.check_against(fr, EA.load_ids(fr), Path(EA.FREEZE_DIR) / CN.NAME)
     st = check_states(fr, names)
-    runs, design = check_ids_and_design(fr)
-    device = "cpu"
-    from sentinel.models.microbe_ea import look as LK
-
-    if LK.needs_gpu(st["mans"]):
-        from sentinel.core import gpu
-
-        gpu.acquire_gpu("M3E/test look", wait=a.gpu_wait, min_free_mb=a.min_free_mb)
-        device = "cuda"
-    cfg = {"look": a.look, "freeze_sha256": fr["_sha256"], "states": st["counts"], "device": device}
+    runs = check_ids(fr)
+    pdir, pmeta = check_predictions(fr, names, runs)          # E4: every prediction made before the claim
+    cfg = {"look": a.look, "freeze_sha256": fr["_sha256"], "states": st["counts"],
+           "predictions": str(pdir), "device_of_predictions": pmeta.get("device")}
     with TrainingRun("M3-microbe", f"{a.look}:look", config=cfg, data=DATA_MANIFESTS, iteration="round3",
                      plan_ref="microbe_ea_protocol.md §5; deviations 02 §5.5", artifacts_dir=str(EA.look_dir(a.look))) as run:
+        install_signal_abort()            # E11 / NEON R8: SIGTERM and SIGHUP raise SystemExit
         EA.claim(a.look, fr)
         try:
-            predict_and_seal(fr, a.look, names, st["mans"], device, runs, design)
+            predict_and_seal(fr, a.look, pdir, pmeta)
         except BaseException:          # incl. KeyboardInterrupt / SystemExit: the claim is closed, never left open
             EA.abort(a.look, traceback.format_exc())
             raise
         try:
             summary = score(fr, a.look)
-        except Exception:              # nothing scorable: record it, close the look, and stop (no rescore exists)
+        except BaseException:          # E11: incl. KeyboardInterrupt/SystemExit/SIGTERM; no rescore exists
             score_failed(fr, a.look, traceback.format_exc())
             raise
         EA.mark_scored(a.look, summary)

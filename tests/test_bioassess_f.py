@@ -16,7 +16,8 @@ import pandas as pd
 import pytest
 
 REPO = Path(__file__).resolve().parents[1]
-F_MODULES = ("ftrack.py", "fdata.py", "bioset_ma.py", "pfn_hybrid.py", "fevents.py")
+F_MODULES = ("ftrack.py", "fdata.py", "bioset_ma.py", "pfn_hybrid.py", "fevents.py",
+             "fdev.py", "ffrance.py", "flabels.py", "fdesign.py")      # addendum_10: the French design path too
 LEVELS = ("phylum", "class", "order", "family", "genus", "name")
 
 

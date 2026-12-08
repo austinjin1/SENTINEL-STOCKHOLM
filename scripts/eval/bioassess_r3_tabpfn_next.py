@@ -52,11 +52,15 @@ def log(*a):
 
 
 def guard(a) -> str:
+    from sentinel.models.bioassess import fledger as LG
+
     F.assert_stamped()
     F.assert_round3_stamped()
     if not a.codepin_sha:
         raise SystemExit("--codepin-sha is required (rulings part 3, P3-1)")
     F.assert_codepin(a.codepin_sha)
+    # G10 ledger: this process, start-up and the tabpfn_r3 worker (a waited child) included; closed at exit
+    LG.Process(f"tabpfn_next {a.cmd} {a.release}", threads=4, codepin_sha256=a.codepin_sha)
     return a.codepin_sha
 
 

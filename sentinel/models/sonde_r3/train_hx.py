@@ -18,6 +18,9 @@ The recipe is shared by SONDE-HX, R-NH-hourly and LSTM-hourly (tuning parity: sa
   weight decay 0), fp32, learning rate, gradient clip and schedule (P1 = the paper's, P2 = the shared one). The TFT
   uses the shared pinball loss; the RNNED is PyTorch Forecasting's `RecurrentNetwork` with its own MAE loss
   (`own_loss`, review F2).
+- **Batch loading (rulings 05 S5-2):** every arm builds its batches in background threads (`loader_threads`, default
+  2), in order, with the row permutation drawn in the main thread; the batches, losses and parameters are bitwise those
+  of synchronous loading (tested).
 - **Time:** a process checkpoints after every epoch (`last.pt` = model + optimiser + scaler + epoch + history) and
   returns ``"budget"`` when the next epoch would pass ``max_minutes``; the same call resumes.
 """
@@ -26,10 +29,14 @@ from __future__ import annotations
 
 import json
 import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from itertools import islice
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 
 from sentinel.models.sonde_v2.nets import CMALHead, pinball
@@ -62,6 +69,10 @@ class HXTrainConfig:
     daily_weight: float = 0.25
     model_kw: dict = field(default_factory=dict)
     task_weights: tuple | None = None                       # per HX_VARS index (§3.1(6)); None = 1
+    es_issue_rule: str | None = None                        # "paper15": Padrón et al.'s validation calendar (R2)
+    micro_batch: int | None = None                          # gradient accumulation over micro-batches (memory only)
+    eval_batch: int = 512                                   # rows per forward pass in early stopping and prediction
+    loader_threads: int = 2                                 # background batch building (S5-2); 0 = synchronous
     optimizer: str = "adamw"                                # "adamw" | "adam" (Padrón arms: the library default)
     amp: bool = True                                        # fp16 autocast (Padrón arms: fp32, the library default)
 
@@ -114,18 +125,60 @@ def _weights(cfg: HXTrainConfig, dev) -> torch.Tensor:
                          for t in cfg.targets], device=dev)
 
 
-def loss_fn(model, out: dict, bt: dict, cfg: HXTrainConfig) -> torch.Tensor:
-    y = bt["yh"]                                                             # (B, 5, V)
+def term_dens(model, bt: dict, cfg: HXTrainConfig) -> list[float]:
+    """The denominators of the masked means that make up an arm's loss, from the batch alone (no forward pass), in
+    the order of `loss_terms`: an own loss → its count of finite targets (`own_loss_weight`); a CMAL head → the count
+    of finite targets; the shared pinball → Σ over finite targets of their weights, plus the count of finite daily
+    targets when the model has daily heads (SONDE-HX)."""
+    y = bt["yh"]
+    if hasattr(model, "own_loss"):
+        return [float(model.own_loss_weight(bt))]
+    if getattr(model, "head_kind", None) == "cmal":
+        return [float(torch.isfinite(y).sum())]
+    w = _weights(cfg, y.device)[None, None, :].expand_as(y)
+    dens = [float((torch.isfinite(y) * w).sum())]
+    if getattr(model, "daily", None) is not None and cfg.daily_weight > 0:
+        dens.append(float(torch.isfinite(bt["yd"]).sum()))
+    return dens
+
+
+def loss_terms(model, out: dict, bt: dict, cfg: HXTrainConfig) -> list[tuple[torch.Tensor, float]]:
+    """[(masked-mean loss term, coefficient)], in the order of `term_dens`; the loss is Σ coefficient × term."""
+    y = bt["yh"]
     if hasattr(model, "own_loss"):                   # a reference run from published code keeps its own loss
-        return model.own_loss(out, bt)
+        return [(model.own_loss(out, bt), 1.0)]
     if "qh_par" in out:
-        loss = CMALHead.nll(out["qh_par"], y)
-    else:
-        w = _weights(cfg, y.device)[None, None, :].expand_as(y)
-        loss = pinball(out["qh"], y, weights=w)
+        return [(CMALHead.nll(out["qh_par"], y), 1.0)]
+    w = _weights(cfg, y.device)[None, None, :].expand_as(y)
+    terms = [(pinball(out["qh"], y, weights=w), 1.0)]
     if "qd" in out and cfg.daily_weight > 0:
-        loss = loss + cfg.daily_weight * pinball(out["qd"], bt["yd"])
-    return loss
+        terms.append((pinball(out["qd"], bt["yd"]), cfg.daily_weight))
+    return terms
+
+
+def loss_fn(model, out: dict, bt: dict, cfg: HXTrainConfig) -> torch.Tensor:
+    return sum(c * term for term, c in loss_terms(model, out, bt, cfg))
+
+
+def prefetch(fn, jobs, threads: int, depth: int | None = None):
+    """Yield ``fn(job)`` for each job IN ORDER, building up to ``depth`` results ahead in ``threads`` background
+    threads (rulings 05 S5-2). ``jobs`` is consumed in the calling thread, so any random draw it makes (the epoch's
+    row permutation) happens in the same order as without prefetching. ``threads = 0`` is synchronous. The functions
+    passed here build numpy batches only: no random draw and no model call happens in a background thread."""
+    if threads <= 0:
+        for j in jobs:
+            yield fn(j)
+        return
+    depth = depth or 2 * threads
+    it = iter(jobs)
+    with ThreadPoolExecutor(max_workers=threads) as ex:
+        q = deque(ex.submit(fn, j) for j in islice(it, depth))
+        while q:
+            fut = q.popleft()
+            nxt = next(it, None)
+            if nxt is not None:
+                q.append(ex.submit(fn, nxt))
+            yield fut.result()
 
 
 def _batches(n: int, bs: int, rng: np.random.Generator, limit: int | None):
@@ -136,17 +189,96 @@ def _batches(n: int, bs: int, rng: np.random.Generator, limit: int | None):
         yield idx[a:a + bs]
 
 
-def evaluate_loss(model, hxt, si, ti, cfg, use, dev, bs: int = 512) -> float:
+def paper15(dates) -> np.ndarray:
+    """Padrón et al. 2025's validation calendar (R2, rulings 02 S2-3): forecasts issued every 15 days from 4 January
+    to 30 November of each year (23 per year), as their 2021 validation set. Boolean mask over issue dates."""
+    d = pd.DatetimeIndex(dates)
+    start = pd.to_datetime(pd.DataFrame({"year": d.year, "month": 1, "day": 4}))
+    off = (d - pd.DatetimeIndex(start)).days.to_numpy()
+    end = pd.DatetimeIndex(pd.to_datetime(pd.DataFrame({"year": d.year, "month": 11, "day": 30})))
+    return (off >= 0) & (off % 15 == 0) & (d <= end)
+
+
+WY2023 = (pd.Timestamp("2022-10-01"), pd.Timestamp("2023-09-30"))
+
+
+def paper15_wy2023(dates) -> np.ndarray:
+    """Rulings 04 S4-1 (the Padrón arms): ONE validation year, WY2023, on the paper's calendar, i.e. the 23 issue dates
+    4 Jan + 15 k (to 30 Nov) that fall in 1 Oct 2022 … 30 Sep 2023 (5 in Oct-Nov 2022, 18 in Jan-Sep 2023). The
+    paper validated on one year (23 forecasts in 2021)."""
+    d = pd.DatetimeIndex(dates)
+    return paper15(d) & (d >= WY2023[0]) & (d <= WY2023[1])
+
+
+ES_RULES = {"paper15": paper15, "paper15_wy2023": paper15_wy2023}
+
+
+def evaluate_loss(model, hxt, si, ti, cfg, use, dev, bs: int | None = None) -> float:
+    bs = bs or cfg.eval_batch
     model.eval()
-    tot, n = 0.0, 0
+    num, den, coef = None, None, None
     with torch.no_grad(), torch.autocast(device_type="cuda", dtype=torch.float16,
                                          enabled=cfg.amp and str(dev).startswith("cuda")):
-        for a in range(0, si.size, bs):
-            bt = to_torch(hxt.batch(si[a:a + bs], ti[a:a + bs], use), dev, cfg.targets)
-            tot += float(loss_fn(model, model(bt), bt, cfg)) * min(bs, si.size - a)
-            n += min(bs, si.size - a)
+        chunks = prefetch(lambda a: hxt.batch(si[a:a + bs], ti[a:a + bs], use), range(0, si.size, bs),
+                          cfg.loader_threads)
+        for b in chunks:
+            bt = to_torch(b, dev, cfg.targets)
+            terms, dens = loss_terms(model, model(bt), bt, cfg), term_dens(model, bt, cfg)
+            if num is None:
+                num, den, coef = [0.0] * len(terms), [0.0] * len(terms), [c for _, c in terms]
+            for k, ((t, _), d) in enumerate(zip(terms, dens)):
+                num[k] += float(t) * d
+                den[k] += d
     model.train()
-    return tot / max(n, 1)
+    # every arm: Σ_k coefficient_k × (exact masked mean of term k over all rows), whatever the inference batch
+    return float(sum(c * (nk / dk if dk > 0 else 0.0) for nk, dk, c in zip(num or [], den or [], coef or [])))
+
+
+def es_rows(cfg: HXTrainConfig, hxt, es: tuple) -> tuple[np.ndarray, np.ndarray]:
+    """The early-stopping rows an arm uses: the paper's calendar (Padrón, R2), or a seeded cap, or all."""
+    esi, eti = es
+    if cfg.es_issue_rule is not None:                  # a calendar rule (Padrón: S4-1): all rows on it, no cap
+        if cfg.es_issue_rule not in ES_RULES:
+            raise ValueError(cfg.es_issue_rule)
+        keep = ES_RULES[cfg.es_issue_rule](hxt.dates[eti])
+        return esi[keep], eti[keep]
+    if cfg.es_max_samples is not None and esi.size > cfg.es_max_samples:
+        sel = np.random.default_rng(cfg.seed).choice(esi.size, cfg.es_max_samples, replace=False)
+        return esi[sel], eti[sel]
+    return esi, eti
+
+
+def accumulate(model, nps: list, cfg: HXTrainConfig, device, scaler, amp: bool) -> torch.Tensor:
+    """Forward and backward over the micro-batches ``nps`` (numpy batch dicts) of one optimiser step, for every arm.
+    Term k of micro-batch i is weighted by den_k,i / Σ_i den_k,i (`term_dens`), so the summed gradient equals that of
+    the full batch's loss Σ_k coef_k × (masked mean of term k) (entry-11 L1, generalised in entry 15). Returns the
+    step's loss (detached)."""
+    bts = [to_torch(b, device, cfg.targets) for b in nps]
+    dens = [term_dens(model, bt, cfg) for bt in bts]
+    tot = [sum(d[k] for d in dens) for k in range(len(dens[0]))]
+    loss = torch.zeros((), device=device)
+    for bt, d in zip(bts, dens):
+        with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
+            terms = loss_terms(model, model(bt), bt, cfg)
+            li = sum(c * t * (dk / tk if tk > 0 else 0.0) for (t, c), dk, tk in zip(terms, d, tot))
+        scaler.scale(li).backward()
+        loss = loss + li.detach()
+    return loss
+
+
+def select_stage(cfg: HXTrainConfig, hxt, es: tuple, ckpts: dict, *, use: str = "real", device: str = "cuda",
+                 log=print) -> dict:
+    """Rulings 03 S3-2 (the Padrón arms only): score each stage's best checkpoint on the arm's OWN early-stopping rows
+    with the real GEFS forecasts (``use="real"``) and keep the better (lower loss; stage 1 on a tie)."""
+    esi, eti = es_rows(cfg, hxt, es)
+    model = build_model(cfg, hxt.batch(esi[:2], eti[:2], use), hxt.ten.st.n_huc).to(device)
+    losses = {}
+    for name, path in ckpts.items():
+        model.load_state_dict(torch.load(path, map_location=device))
+        losses[name] = float(evaluate_loss(model, hxt, esi, eti, cfg, use, device))
+    chosen = min(losses, key=lambda k: (losses[k], list(ckpts).index(k)))
+    log(f"[S3-2] early-stopping loss on {use}: {losses} -> {chosen}")
+    return {"losses": losses, "chosen": chosen, "path": str(ckpts[chosen]), "n_es_rows": int(esi.size), "use": use}
 
 
 def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: str, device: str = "cuda",
@@ -157,10 +289,7 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
     torch.manual_seed(cfg.seed + 1000 * stage)
     rng = np.random.default_rng(cfg.seed + 1000 * stage)
     fsi, fti = fit
-    esi, eti = es
-    if esi.size > cfg.es_max_samples:
-        sel = np.random.default_rng(cfg.seed).choice(esi.size, cfg.es_max_samples, replace=False)
-        esi, eti = esi[sel], eti[sel]
+    esi, eti = es_rows(cfg, hxt, es)
     model = build_model(cfg, hxt.batch(fsi[:2], fti[:2], use), hxt.ten.st.n_huc).to(device)
     lr = cfg.lr / (cfg.stage2_lr_div if stage == 2 else 1.0)
     opt = (torch.optim.Adam if cfg.optimizer == "adam" else torch.optim.AdamW)(model.parameters(), lr=lr,
@@ -187,12 +316,12 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
         te = time.time()
         model.train()
         tot, n = 0.0, 0
-        for idx in _batches(fsi.size, cfg.batch, rng, cfg.epoch_rows):
-            bt = to_torch(hxt.batch(fsi[idx], fti[idx], use), device, cfg.targets)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=amp):
-                loss = loss_fn(model, model(bt), bt, cfg)
+        def build(idx):
+            mb = cfg.micro_batch or idx.size
+            return idx, [hxt.batch(fsi[idx[c:c + mb]], fti[idx[c:c + mb]], use) for c in range(0, idx.size, mb)]
+        for idx, nps in prefetch(build, _batches(fsi.size, cfg.batch, rng, cfg.epoch_rows), cfg.loader_threads):
             opt.zero_grad(set_to_none=True)
-            scaler.scale(loss).backward()
+            loss = accumulate(model, nps, cfg, device, scaler, amp)
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.clip)
             scaler.step(opt)
@@ -220,16 +349,24 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
 
 
 def predict(cfg: HXTrainConfig, hxt, ckpt: Path, si: np.ndarray, ti: np.ndarray, *, use: str, device: str = "cuda",
-            bs: int = 512) -> dict:
-    """Standardised quantiles: qh (n, 5, V, 19); qd (n, 7, 9, 19) when the model has daily heads."""
+            bs: int | None = None) -> dict:
+    """Standardised quantiles: qh (n, 5, V, 19); qd (n, 7, 9, 19) when the model has daily heads. A point-only model
+    (`model.point_only`, the Padrón RNNED: rulings 02 S2-2) returns ``point`` (n, 5, V) and no quantiles."""
+    bs = bs or cfg.eval_batch
     model = build_model(cfg, hxt.batch(si[:2], ti[:2], use), hxt.ten.st.n_huc).to(device)
     model.load_state_dict(torch.load(ckpt / "best.pt", map_location=device))
     model.eval()
-    qh, qd = [], []
+    qh, qd, pt = [], [], []
+    point_only = bool(getattr(model, "point_only", False))
     with torch.no_grad():
-        for a in range(0, si.size, bs):
-            bt = to_torch(hxt.batch(si[a:a + bs], ti[a:a + bs], use), device, cfg.targets)
+        chunks = prefetch(lambda a: hxt.batch(si[a:a + bs], ti[a:a + bs], use), range(0, si.size, bs),
+                          cfg.loader_threads)
+        for b in chunks:
+            bt = to_torch(b, device, cfg.targets)
             out = model(bt)
+            if point_only:
+                pt.append(model.own_point(out).float().cpu().numpy())
+                continue
             if hasattr(model, "own_quantiles"):      # (n, 5, V, 19) from the reference's own output
                 q = model.own_quantiles(out)
             else:
@@ -237,6 +374,8 @@ def predict(cfg: HXTrainConfig, hxt, ckpt: Path, si: np.ndarray, ti: np.ndarray,
             qh.append(q.float().cpu().numpy())
             if "qd" in out:
                 qd.append(out["qd"].float().cpu().numpy())
+    if point_only:
+        return {"point": np.concatenate(pt) if pt else np.zeros((0, 5, len(cfg.targets)), np.float32)}
     res = {"qh": np.concatenate(qh) if qh else np.zeros((0, 5, len(cfg.targets), 19), np.float32)}
     if qd:
         res["qd"] = np.concatenate(qd)

@@ -1,6 +1,73 @@
-# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 05:15Z; round 3)
+# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 21:40Z; round 3)
 
-## Status at 2026-12-08 05:35Z (newest first; log E48–E52)
+## Status at 2026-12-08 21:40Z (newest first; log E63)
+
+- **DG-A running** (part a 16/57 after job 5). D4-3 checkpoint 15.02 (row `7675c6a3c520`); re-projection 11.33
+  (row `3b8f2df8e915`). Score part a by hand when 57/57; part b after all 19 domains.
+- **No TabPFN, rev1** (row `646092e919b2`): the safeguard is withdrawn and no target is demoted.
+  - Replacement baselines (row `7288aa7bf8bf`): log_doc and log_no3 → `xgb_v4clr_context`.
+  - Deviations 06 is PROPOSED (needs the stamp).
+  - The England code is done; the next England pin goes to the reviewer once its tests pass.
+- **NEON rev1 plan** (deviations 06 §3): WAITS for the lead's ruling.
+  - Move the look's descriptive list to `seed_rule.py` (`("log_tn",)`), with `prefit_extra.py` untouched.
+  - Regenerate the candidate without TabPFN in PARITY.
+  - Supersede and re-fit the 114 P `xgb_v4clr_context` extra units with targets [log_doc, log_no3, log_chla].
+  - Add Y-verify's N-1 (a GEO test for rehearse_writers) and N-6 (a note on the B-4 bound's headroom near zero).
+- **NEON pins PASS** (Y-1 verify): records for the lead's stamp are under `docs/preregistration/microbe_code_pins/`
+  (42b79eca904d, cdd7cd0b6970, fdc37cc47896).
+- I-08 counts-only: only after the next England pin's PASS and the lead's approval.
+
+## Status at 2026-12-08 13:00Z (log E62)
+
+- **DG-A RUNNING** since 12:49:10Z in its own slot (`sentinel_runs/microbe/round3/r3a_dga_slot.sh`, status
+  `r3a_dga.status`, log `r3a_dga.log`; launch record row `6c62309f7d6c`).
+  - The D4-3 checkpoint runs after the first job and stops the slot above 30. If it stops, report to the lead.
+  - Score each part by hand once complete: `python -B scripts/train/microbe_r3_dga.py --part a --score --review
+    docs/preregistration/reviews/microbe_r3a_recheck_review_20261208.md`. Part b is scored only when all 19
+    domains are complete.
+- **Third slot:** the G:timeout pre-fit chain (`prefit_g_now.sh`; load guard 60/80). The extras are all done;
+  queue2 was stopped. The P chains continue.
+- **NEON pin `fdc37cc47896`** (B-1..B-5 + Y-1) goes to the NEON reviewer. **England pin `962f5f4cc605`** is under
+  re-check: do NOT edit England files until its verdict.
+- **Then: no-TabPFN England change** (deviations 05, PROPOSED, needs the stamp).
+  - `plan.lists` drops a TabPFN strongest simple baseline and marks its head descriptive: log_doc and log_no3 (the
+    registered head).
+  - `_fittable` excludes `M.TABPFN`; `microbe_ea_predict` drops `tabpfn_pin.verify`; `tabpfn_pin` leaves
+    `FIT_MODULES`; the scorer adds the safeguard sentence.
+  - Then a new England pin.
+- I-08 counts-only: only after the England PASS AND the lead's explicit approval.
+
+## Status at 2026-12-08 07:15Z (log E59)
+
+**Lead order (07:00Z):** 1. R3-A fixes F1–F16 + DG-A re-sizing report; 2. NEON B-1..B-5 (review
+`microbe_neon_delta_review_20261208.md`, PASS WITH FIXES; the cache bug is EXCLUDED on the NEON side; do NOT edit
+features.py/baselines.py before the look); 3. England X-1..X-4 (re-check `microbe_ea_fixes_recheck_20261208.md`;
+X-1 before the counts-only script runs). Each set under its own pin, then a static re-check by the same reviewer.
+
+**R3-A (done, log E59):** fixes F1–F16 with tests (64 passed); every new test fails on the old pin (record
+`sentinel_runs/microbe/r3a/review_fixes/failbefore_742af654ad9f.log`; F1: 8 of 54 outputs differ on the old code).
+Deviations 04 (`docs/preregistration/microbe_round3_deviations_04.md`: N1–N3, F12, F1/F2/F9/F15 notes) is
+PROPOSED and must be stamped before DG-A. **New R3-A code pin `1d912b75f92b`** (an intermediate `0aa0cc1c74a8` was never sent; R3-A no
+longer imports `prefit_look.py`). Prep v2 ran (row `5da4d464a01e`, outputs byte-identical to v1; v1 superseded,
+`prep/SUPERSEDED_v1.txt`). E9 is in `microbe_ea/design.py`, so the
+England pin `7fd106a8af3b` is stale for that file; the next England pin (X-1..X-4) covers it.
+**DG-A must NOT run** until: the re-check PASSes naming `1d912b75f92b`, deviations 04 is stamped, and the lead has
+ruled on the DG-A size (DG-3). The cost measurement (`scripts/train/microbe_r3_cost.py`, label-free) runs in the
+third slot (`r3a_cost_now.sh`), which then restarts `prefit_extra_now.sh` (extra P:timeout is 190/190).
+
+**DG-A cost (log E60, row `f1c380bec5eb`):** 11.4 job-hours at 21 epochs per g_θ fit, 36.2 at 200; options sent
+to the lead (DG-3). **NEON B-1..B-5 (log E60):** done with failing-before tests
+(`sentinel_runs/microbe/round3/neon_bfix_failbefore_42b79eca904d.log`). **NEON pin `cdd7cd0b6970`** (26 tests
+passed) goes to the same reviewer for a static re-check. The extra-slot chain restarted 07:51Z (P:reserve extra).
+**Lead rulings D4-1..D4-5 (row `31f52418ff46`):** deviations 04 stamped; DG-A option A (200 epochs; checkpoint after
+the first job, stop above 30); DG-A gets a 4th CPU slot (nice 10, 4 threads, load < 60, pause > 80) and starts only
+after a PASS re-check of `1d912b75f92b` (commissioned). Launcher READY, NOT STARTED:
+`cd sentinel_runs/microbe/round3 && setsid nohup ./r3a_dga_slot.sh docs/preregistration/reviews/<PASS review>.md &`
+(checkpoint script `scripts/eval/microbe_r3_reproject.py`; score each part by hand when complete).
+**England X-1..X-4 + E9 done (log E61): England pin `962f5f4cc605`** (105 tests passed) goes to the reviewer for a
+static re-check. The count-only script has NOT run (it needs the lead's approval reference).
+
+## Status at 2026-12-08 05:35Z (log E48–E52)
 
 **The lead's order of 2026-12-08:**
 1. **NEON B4:** the per-seed predictions are sealed and the seed rule runs in both scorers (`seed_rule.py`), with the
@@ -17,6 +84,13 @@
 Deviations 02 is stamped (`e38bb0cf8347`). The 13-baseline pre-fit may run, in a third slot while the 5-min load is
 below 60 (`prefit_extra_now.sh`; it stops above 80).
 
+**England code pin `7fd106a8af3b` (log E58): E1–E8 and E10–E13 are done and tested (29 + 17 passed). They wait
+for the reviewer's static re-check. E9 is next, after the R3-A review.**
+**England fixes, status (2026-12-08 06:30Z).** Written: E1, E2, E3, E5, E6, E7, E8, E10, E11 and E12, plus E4
+(`microbe_ea_predict.py`, `look.write_predictions`/`verify_predictions`; the look copies the pinned predictions
+and seals them). E13 is logged (E57). E9 waits for the R3-A review. The England code-pin entry comes after the
+tests pass. The NEON code pin is now `42b79eca904d`: the stream script gained per-run stats for E10
+(`21f4218a…` → `72611621…`); no fit module changed.
 **England fixes E1–E13: the work plan.** Sources: review `docs/preregistration/reviews/microbe_ea_driver_review_20261208.md` and rulings `microbe_ea_lead_rulings_20261208.md`. Each fix gets a failing-before test; all go under a NEW England code-pin row, then the same reviewer re-checks them. Two files are frozen while the R3-A review runs (pin `742af654ad9f`): `microbe_ea/design.py` and `rdp.py`. So **E9 waits** for that review.
 
 | Fix | What to do | Where |

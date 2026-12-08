@@ -87,10 +87,10 @@ def test_featurizer_rules(dev):
     TB = FV.TaxonBlocks(dev.D)
     g = dev.areas[0]
     tr, te = dev.training_ids(g)[:20000], dev.test_ids(g)[:50]
-    kind, kw = FV.ML_SPECS["b2_tabpfn_zs"]
+    kind, kw = FV.ML_SPECS["b2_lgbm_zs"]
     fz = FV.FFeaturizer(**kw).fit(TB, tr)
     X = fz.transform(TB, te)
-    assert X.shape[0] == len(te) and X.shape[1] <= FV.TABPFN_MAX_COLS == 500
+    assert X.shape[0] == len(te) and kind == "lgbm_tuned"
     assert fz.transform(TB, tr[:30]).shape[1] == X.shape[1]
     kind, kw = FV.ML_SPECS["rf__nocoords"]
     fr = FV.FFeaturizer(**kw).fit(TB, tr)
@@ -203,18 +203,17 @@ def test_round3_rf_below_the_sample_size_is_the_yaml_rf_exactly():
                                XD._fit_learner("rf", X, y, Xt, 3, 2), atol=0)
 
 
-def test_round3_b1_members_and_no_row_cap_except_tabpfn():
-    import re
-
+def test_round3_b1_members_and_no_tabpfn_anywhere():
+    """B1, and the lead's ruling of 2026-12-08 (row e84863dd805e): no TabPFN model anywhere, not even as a comparator.
+    No spec, reference, ensemble or member names TabPFN, and a TabPFN name is refused at fit time."""
     from sentinel.models.bioassess import fdev as FV
 
     assert FV.MEMBERS_B2 == ("b2_rf_zs", "b2_lgbm_zs") and FV.ML_SPECS["b2_lgbm_zs"][0] == "lgbm_tuned"
-    assert all(FV.ML_SPECS[m][0] != "tabpfn" for m in FV.MEMBERS_B2)       # B1: no TabPFN in a credited ensemble
+    assert not [m for m in FV.ML_SPECS if "tabpfn" in m or FV.ML_SPECS[m][0] == "tabpfn"]
+    assert not [m for m in FV.UK_REFERENCES if "tabpfn" in m] and FV.ENSEMBLES == {}
     assert all("modalities" in FV.ML_SPECS[m][1] for m in FV.ALL_ROW_2A)    # FIC.3: the GBM that sees S1
-    src = (ROOT / "sentinel/models/bioassess/fdev.py").read_text()
-    body = src[src.index("def fit_predict("):]
-    calls = re.findall(r"stratified_subsample\(([^)]*)\)", body)
-    assert calls and all("TABPFN_MAX_ROWS" in c for c in calls), calls      # A4: only TabPFN keeps a context cap
+    with pytest.raises(ValueError, match="TabPFN"):
+        FV.fit_predict("tabpfn__nocoords", "ph__pm30d", None, None, [], [])
 
 
 def test_round3_rule_controls_noset_and_swap():
@@ -231,15 +230,12 @@ def test_round3_rule_controls_noset_and_swap():
     scores = {"wapls2": {"t1": 0.30, "t2": 0.10}, "knn_mat": {"t1": 0.20, "t2": 0.40},
               "tabpfn__nocoords": {"t1": 0.99, "t2": 0.99}, "ma_zs": {"t1": 1.0, "t2": 1.0}}
     out, chosen = FV.rule_controls(FV.MEMBERS_B2, P, scores, eligible=list(P))
-    assert chosen == {"t1": "tabpfn__nocoords", "t2": "tabpfn__nocoords"}   # F8 (addendum_05): TabPFN may be the partner
-    out, chosen = FV.rule_controls(FV.MEMBERS_B2, P, scores, eligible=[n for n in P if not n.startswith("tabpfn")])
-    assert chosen == {"t1": "wapls2", "t2": "knn_mat"}                 # never a BioSet-MA model
+    assert chosen == {"t1": "wapls2", "t2": "knn_mat"}                 # never TabPFN (e84863dd805e), never BioSet-MA
     np.testing.assert_allclose(out["noset"]["t1"], 2.0)
     np.testing.assert_allclose(out["swap"]["t1"], (1 + 3 + 5) / 3)
     np.testing.assert_allclose(out["swap"]["t2"], (10 + 30 + 70) / 3)
     scores["knn_mat"]["t1"] = 0.30                                     # tie: the first name in sorted order
-    no_pfn = [n for n in P if not n.startswith("tabpfn")]
-    assert FV.rule_controls(FV.MEMBERS_B2, P, scores, eligible=no_pfn)[1]["t1"] == "knn_mat"
+    assert FV.rule_controls(FV.MEMBERS_B2, P, scores, eligible=list(P))[1]["t1"] == "knn_mat"
     with pytest.raises(ValueError):
         FV.rule_controls(("ma_zs", "b2_rf_zs"), P, scores, eligible=list(P))
     with pytest.raises(KeyError):
@@ -299,21 +295,24 @@ def test_2a_carries_prevalence_and_pool_parity_refuses_otherwise():
     from sentinel.models.bioassess import fdev as FV
 
     assert all(FV.ML_SPECS[m][1].get("prevalence") for m in FV.ALL_ROW_2A)
-    ok = {"n_fit_rows": 50, "blocks": {"modalities": ["invertebrate", "diatom"], "prevalence": True}}
-    FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", ok, 50, 40)
+    ok = {"n_fit_rows": 50, "prevalence_pool_rows": 70,
+          "blocks": {"modalities": ["invertebrate", "diatom"], "prevalence": True}}
+    FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", ok, 50, 40, 70)
     with pytest.raises(AssertionError, match="pool-prevalence"):
         FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", {**ok, "blocks": {"modalities": ["invertebrate",
-                                                                                                "diatom"]}}, 50, 40)
+                                                                                                "diatom"]}}, 50, 40, 70)
     with pytest.raises(AssertionError, match="candidate"):
-        FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", ok, 51, 40)
-    FV.parity_against_pool("rf__nocoords", {"n_fit_rows": 40}, 50, 40)          # invertebrate rows of #7
+        FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", ok, 51, 40, 70)
+    with pytest.raises(TypeError):                                              # addendum_09: pool size required
+        FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", ok, 50, 40)
+    FV.parity_against_pool("rf__nocoords", {"n_fit_rows": 40}, 50, 40, 70)      # invertebrate rows of #7
     with pytest.raises(ValueError):
         FV.rule_controls(("b2_rf_zs", "b2_tabpfn_zs"), {}, {}, eligible=[])     # F7: never a TabPFN member
 
 
-def test_f8_tabpfn_may_be_the_swap_partner_but_never_a_member():
-    """Lead ruling F8 of 2026-12-08 (addendum_05): v2, 2.5 and 3.5 are eligible swap partners; the baseline members of
-    a matched control, like the credited ensembles (B1), contain no TabPFN; the retired b2_tabpfn_zs is never eligible."""
+def test_no_tabpfn_swap_partner_and_never_a_member():
+    """The F8 role is cancelled (lead ruling of 2026-12-08, row e84863dd805e): no TabPFN model is ever the swap
+    partner, and none is ever a member of a matched control or a credited ensemble."""
     import numpy as np
     import pandas as pd
     import pytest
@@ -325,12 +324,12 @@ def test_f8_tabpfn_may_be_the_swap_partner_but_never_a_member():
          (("b2_rf_zs", 1.0), ("b2_lgbm_zs", 3.0), ("tabpfn35__coords", 8.0), ("b2_tabpfn_zs", 9.0), ("wapls2", 2.0))}
     S = {"tabpfn35__coords": {"t": 0.5}, "b2_tabpfn_zs": {"t": 0.9}, "wapls2": {"t": 0.1}}
     out, chosen = FV.rule_controls(FV.MEMBERS_B2, P, S, eligible=list(P))
-    assert chosen == {"t": "tabpfn35__coords"}                         # b2_tabpfn_zs (0.9) is not eligible
-    np.testing.assert_allclose(out["swap"]["t"], (1 + 3 + 8) / 3)
+    assert chosen == {"t": "wapls2"}
+    np.testing.assert_allclose(out["swap"]["t"], (1 + 3 + 2) / 3)
     for bad in (("b2_rf_zs", "tabpfn35__coords"), ("b2_rf_zs", "b2_tabpfn_zs")):
         with pytest.raises(ValueError):
             FV.rule_controls(bad, P, S, eligible=list(P))
-    assert not any("tabpfn" in m for m in FV.MEMBERS_B2 + FV.ENS_ZS)  # credited ensembles: no TabPFN (B1)
+    assert not any("tabpfn" in m for m in FV.MEMBERS_B2 + FV.ENS_ZS)
 
 
 def test_round3_uk_ma_stage_fits_f_z_configs_only_and_is_never_scored():
@@ -362,8 +361,14 @@ def test_r5_table_refuses_candidates(monkeypatch):
     spec.loader.exec_module(R)
     monkeypatch.setattr(R, "round3_guard", lambda a: "f" * 64)
     monkeypatch.setattr(R, "load_dev", lambda: (_ for _ in ()).throw(AssertionError("read before refusing")))
-    with pytest.raises(SystemExit):
-        R.stage_table(types.SimpleNamespace(candidates=True, seed=0, log_registry=False, codepin_sha="f" * 64))
+    from sentinel.models.bioassess import ftrack as F
+
+    monkeypatch.setattr(F, "assert_g4", lambda *a, **k: (_ for _ in ()).throw(F.StampError("no G4 row")))
+    with pytest.raises((SystemExit, F.StampError)):          # refused before any prediction is read (G4 first)
+        R.stage_table(types.SimpleNamespace(candidates=True, seed=0, log_registry=False, codepin_sha="f" * 64,
+                                            threads=1))
+    assert set(R.UK_REFERENCES_R3) >= {"b2_lgbm_zs", "lgbm_full_tuned_2a__nocoords"}
+    assert not [m for m in R.UK_REFERENCES_R3 if "tabpfn" in m]          # lead ruling e84863dd805e
 
 
 # ------------------------------------------------------------------------------------------------ addendum_07
@@ -407,7 +412,7 @@ def test_r1_2a_prevalence_is_built_on_the_candidate_pool_not_the_labelled_rows(m
         assert seen["keys"][m] == want, m                                # the candidate's whole pool, every row
     assert info["parity"]["prevalence_pool_rows"] == len(pool) > info["parity"]["n_fit_rows"]
     FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", info["parity"], info["parity"]["n_fit_rows"],
-                           0, n_pool_of_7=len(pool))
+                           0, len(pool))
 
 
 def test_r2_knn_ties_pick_the_lowest_training_indices():
@@ -417,10 +422,139 @@ def test_r2_knn_ties_pick_the_lowest_training_indices():
 
     from sentinel.models.bioassess import fdev as FV
 
-    X = np.ones((12, 4))
-    y = np.arange(12, dtype=float)
-    q = np.ones((3, 4)) + 1e-3                                       # equal non-zero distance to every row
+    X = np.ones((600, 4))                                            # re-check of 07: 600 tied rows (12 were not
+    y = np.arange(600, dtype=float)                                  # enough to catch threaded, argpartition or
+    q = np.ones((3, 4)) + 1e-3                                       # unstable-sort searches)
     np.testing.assert_allclose(FV.knn_distance_predict(X, y, q, k=10), np.mean(y[:10]))
     src = (ROOT / "sentinel/models/bioassess/fdev.py").read_text()
     body = src[src.index("def fit_predict("):]
     assert "KNeighborsRegressor" not in body and "knn_distance_predict(Htr, y, Hte, k=10)" in body
+    import ast                                                       # addendum_09: the code itself (docstring
+                                                                     # excluded) uses no scikit-learn search and
+    fn = next(n for n in ast.parse(src).body                         # no argpartition, only a stable argsort
+              if isinstance(n, ast.FunctionDef) and n.name == "knn_distance_predict")
+    used = {getattr(n, "id", None) or getattr(n, "attr", None) for n in ast.walk(fn)
+            if isinstance(n, (ast.Name, ast.Attribute))}
+    assert not {u for u in used if u and ("KNeighbors" in u or "NearestNeighbors" in u or u == "argpartition")}
+    stable = [c for c in ast.walk(fn) if isinstance(c, ast.Call) and getattr(c.func, "attr", "") == "argsort"
+              and any(k.arg == "kind" and getattr(k.value, "value", None) == "stable" for k in c.keywords)]
+    assert stable
+
+
+def test_r1_negative_pool_size_mismatch_is_refused():
+    """Re-check of 07, R1: with the pool-size parity check disabled this test fails (a `_2a` whose prevalence pool
+    is not the candidate's pool must be refused)."""
+    import pytest
+
+    from sentinel.models.bioassess import fdev as FV
+
+    par = {"n_fit_rows": 50, "prevalence_pool_rows": 120,
+           "blocks": {"modalities": ["invertebrate", "diatom"], "prevalence": True}}
+    FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", par, 50, 40, n_pool_of_7=120)
+    for wrong in (119, 121, 50):
+        with pytest.raises(AssertionError, match="pool prevalence built on"):
+            FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", par, 50, 40, n_pool_of_7=wrong)
+    with pytest.raises(AssertionError):
+        FV.parity_against_pool("lgbm_full_tuned_2a__nocoords", {**par, "prevalence_pool_rows": None}, 50, 40,
+                               n_pool_of_7=120)
+
+
+# ------------------------------------------------------------------------------------------------ addendum_10
+def test_a10_uk_candidates_need_g4_every_reference_and_the_cost_rows(monkeypatch, tmp_path):
+    """Addendum_10: `table --candidates` scores #7 / #8 only after G4, with every UK reference stored for every area
+    and final F-Z target (G5) and the MEMLM / MEMLMc cost rows logged; #8 is the unweighted mean of #7 and the B1
+    members, and its rows are marked as candidates."""
+    import importlib.util
+    import json
+    import types
+
+    import pandas as pd
+    import pytest
+    import test_bioassess_f as T
+
+    from sentinel.models.bioassess import fdev as FV
+    from sentinel.models.bioassess import fledger as LG
+    from sentinel.models.bioassess import ftrack as F
+
+    spec = importlib.util.spec_from_file_location("ukrun_a10", ROOT / "scripts/eval/bioassess_f_ukdev.py")
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    monkeypatch.setattr(R, "round3_guard", lambda a: "f" * 64)
+    monkeypatch.setattr(R, "PRED_R3", tmp_path / "pred_r3")
+    monkeypatch.setattr(R, "OUT", tmp_path)
+    monkeypatch.setattr(LG, "Process", lambda *a, **k: None)
+    split = tmp_path / "split.json"
+    split.write_text(json.dumps({"pairing": "same SANDRE station", "units": ["G1", "G2", "G3", "G4", "G5", "G6",
+                                                                             "G7", "G8"], "n_region_units": 8,
+                                 "final_targets": {"F-A": ["ph"], "F-T": ["ph"], "F-Z": ["ph", "log10_cond"]}}))
+    from sentinel.core import paths
+
+    monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(F, "SPLIT_FILE", "split.json")
+    D = T._toy()
+    S = D.samples
+    uk = S.index[(S["source"] == "uk").to_numpy()]
+
+    class Dev:
+        areas = ["ukR0", "ukR1"]
+
+        def __init__(self):
+            self.D = D
+
+        def test_ids(self, g):
+            return uk[(S.loc[uk, "region"] == g).to_numpy()][:6]
+
+        def training_ids(self, g):
+            return uk[(S.loc[uk, "region"] != g).to_numpy()]
+
+    monkeypatch.setattr(R, "load_dev", lambda: Dev())
+    ns = types.SimpleNamespace(candidates=True, seed=0, log_registry=False, codepin_sha="f" * 64, threads=1)
+    monkeypatch.setattr(F, "assert_g4", lambda *a, **k: (_ for _ in ()).throw(F.StampError("no G4 row")))
+    with pytest.raises(F.StampError):
+        R.stage_table(ns)
+    monkeypatch.setattr(F, "assert_g4", lambda *a, **k: {"ok": True})
+    with pytest.raises(SystemExit, match="G5"):
+        R.stage_table(ns)
+    cols = ["ph__pm30d", "log10_cond25_us_cm__pm30d"]
+    for m in R.UK_REFERENCES_R3:
+        for g in Dev.areas:
+            pd.DataFrame({c: 0.0 for c in cols[:1]}, index=Dev().test_ids(g)).to_parquet(R.pred_file(m, g, 0, R.PRED_R3))
+    with pytest.raises(SystemExit, match="G5"):              # a final F-Z target column is missing
+        R.stage_table(ns)
+    for m in R.UK_REFERENCES_R3:
+        for g in Dev.areas:
+            pd.DataFrame({c: 0.0 for c in cols}, index=Dev().test_ids(g)).to_parquet(R.pred_file(m, g, 0, R.PRED_R3))
+    monkeypatch.setattr(FV, "cost_probes_logged", lambda *a, **k: False)
+    with pytest.raises(SystemExit, match="3.3"):
+        R.stage_table(ns)
+    monkeypatch.setattr(FV, "cost_probes_logged", lambda *a, **k: True)
+    for g in Dev.areas:
+        pd.DataFrame({c: 3.0 for c in cols}, index=Dev().test_ids(g)).to_parquet(R.pred_file("ma_zs", g, 0, R.PRED_R3))
+    assert R.stage_table(ns) == 0
+    Tb = pd.read_csv(tmp_path / "ukdev_table_r3_candidates.csv")
+    assert set(Tb["target"]) == set(cols)
+    assert set(Tb.loc[Tb["candidate"], "model"]) == {"ma_zs", "ens_zs"}
+    assert {"fzr_noset", "fzr_swap"} <= set(Tb.loc[~Tb["candidate"], "model"])
+    # the UK baseline ensembles (2026-11-11T00:00Z) are formed from stored members and are NOT candidates
+    assert set(FV.ENSEMBLES) <= set(Tb.loc[~Tb["candidate"], "model"])
+    kill = json.loads((tmp_path / "fz_kill_rule.json").read_text())
+    assert kill["threshold"] == 2 and isinstance(kill["fires"], bool)
+
+
+def test_a13_fz_kill_rule_counts_targets_against_single_comparators():
+    import importlib.util
+
+    import pandas as pd
+
+    spec = importlib.util.spec_from_file_location("ukrun_kill", ROOT / "scripts/eval/bioassess_f_ukdev.py")
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    tg = ["a", "b", "c"]
+    rows = []
+    for t, (m7, rf, ens) in zip(tg, [(0.30, 0.33, 0.90), (0.30, 0.31, 0.90), (0.30, 0.40, 0.90)]):
+        rows += [{"model": "ma_zs", "target": t, "candidate": True, "selection_component": m7},
+                 {"model": "rf__nocoords", "target": t, "candidate": False, "selection_component": rf},
+                 {"model": "ens_zs", "target": t, "candidate": True, "selection_component": ens},
+                 {"model": "fzr_swap", "target": t, "candidate": False, "selection_component": ens}]
+    k = R.fz_kill_rule(pd.DataFrame(rows), tg)
+    assert k["targets_below"] == ["a", "c"] and k["threshold"] == 2 and k["fires"]   # ensembles/controls ignored

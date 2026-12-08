@@ -5,6 +5,7 @@ file tree. No live project state is read."""
 
 import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
@@ -82,7 +83,8 @@ def test_non_lead_row_ignored(tree):
 
 def test_codefreeze_passes_and_unlisted_file_refused(tree):
     repo, reg, code = tree
-    cf = {"written_by": "lead", "code_sha256": {"sentinel/models/sonde_r3/nets_hx.py": _sha(code)}}
+    verify, _ = _dep(repo)
+    cf = {"written_by": "lead", "code_sha256": {"sentinel/models/sonde_r3/nets_hx.py": _sha(code)}, "verify": verify}
     with open(reg, "a") as fh:
         fh.write(json.dumps(_row("bbbbbbbbbbbb", G.METRIC_CODEFREEZE, cf, ts="2026-12-08T00:00:00+00:00")) + "\n")
     out = G.require_round3("t", registry_path=reg, repo=repo)
@@ -188,3 +190,58 @@ def test_development_gate_checks_dependencies_and_data(tree, tmp_path):   # revi
     (ddir / "c.txt").write_text("2")
     with pytest.raises(G.Round3GuardError, match="differ"):
         G.require_development("t", registry_path=reg, repo=repo)
+
+
+def test_final_stage_verifies_the_dependency_map(tree):             # re-check R4a
+    repo, reg, code = tree
+    verify, dep = _dep(repo)
+    with open(reg, "a") as fh:                                        # the stamp names a code-pin entry with the map
+        fh.write(json.dumps(_pin_row("cdcdcdcdcdcd", {"sentinel/models/sonde_r3/nets_hx.py": _sha(code)},
+                                     verify=verify)) + "\n")
+        cf = {"written_by": "lead", "code_sha256": {"sentinel/models/sonde_r3/nets_hx.py": _sha(code)},
+              "codepin_row": "cdcdcdcdcdcd"}
+        fh.write(json.dumps(_row("cfcfcfcfcfcf", G.METRIC_CODEFREEZE, cf, ts="2026-12-08T02:00:00+00:00")) + "\n")
+    assert G.require_round3("t", registry_path=reg, repo=repo)["verify"] == verify
+    dep.write_text("y = 3\n")
+    with pytest.raises(G.Round3GuardError, match="differ"):
+        G.require_round3("t", registry_path=reg, repo=repo)
+
+
+def test_final_stage_needs_a_map(tree):                             # re-check R4a
+    repo, reg, code = tree
+    cf = {"written_by": "lead", "code_sha256": {"sentinel/models/sonde_r3/nets_hx.py": _sha(code)}}
+    with open(reg, "a") as fh:
+        fh.write(json.dumps(_row("cececececece", G.METRIC_CODEFREEZE, cf, ts="2026-12-08T03:00:00+00:00")) + "\n")
+    with pytest.raises(G.Round3GuardError, match="no dependency/data verification map"):
+        G.require_round3("t", registry_path=reg, repo=repo)
+
+
+def test_environment_pin(tmp_path):                                  # re-check R1: an env's pip freeze
+    import sys
+    rec = G.pin_record(Path(sys.executable), "env")
+    assert rec["kind"] == "env" and len(rec["sha256"]) == 64
+    assert G.verify_pins({sys.executable: rec}) == {}
+    assert G.verify_pins({sys.executable: {"kind": "env", "sha256": "0" * 64}}) == {sys.executable: "env differs"}
+
+
+def test_environment_pin_ignores_the_projects_own_commit(monkeypatch):   # entry-11 re-check N2
+    import sys
+    base = ("numpy==2.2.6\n-e git+https://github.com/x/SENTINEL-STOCKHOLM.git@c0606d74#egg=sentinel\n"
+            "-e git+https://github.com/y/other.git@abc#egg=other\ntorch==2.7.1+cu118\n")
+    monkeypatch.setattr(G, "env_freeze", lambda py: base)
+    rec = G.pin_record(Path(sys.executable), "env")
+    monkeypatch.setattr(G, "env_freeze", lambda py: base.replace("c0606d74", "ffffffff"))   # a new commit
+    assert G.verify_pins({sys.executable: rec}) == {}
+    monkeypatch.setattr(G, "env_freeze", lambda py: base.replace("numpy==2.2.6", "numpy==2.3.0"))
+    assert G.verify_pins({sys.executable: rec}) == {sys.executable: "env differs"}        # third-party lines count
+    monkeypatch.setattr(G, "env_freeze", lambda py: base.replace("other.git@abc", "other.git@abd"))
+    assert G.verify_pins({sys.executable: rec}) == {sys.executable: "env differs"}        # so do other editables
+
+
+def test_freeze_filter_drops_only_the_projects_own_line():             # entry-12 re-check A1
+    text = ("-e git+https://github.com/x/SENTINEL-STOCKHOLM.git@c0606d74#egg=sentinel\n"
+            "-e git+https://github.com/z/sentinelhub-py.git@abc#egg=sentinelhub\n"
+            "sentinelsat==1.2.1\nnumpy==2.2.6\n")
+    out = G.freeze_for_pin(text)
+    assert "#egg=sentinel\n" not in out and "#egg=sentinelhub" in out and "sentinelsat==1.2.1" in out
+    assert G.freeze_for_pin(text.replace("@abc#", "@abd#")) != out          # another editable install still counts

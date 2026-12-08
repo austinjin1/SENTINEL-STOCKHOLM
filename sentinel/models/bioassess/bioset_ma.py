@@ -79,6 +79,14 @@ RECIPES = {
     "ma_zs": {"region_context": True, "context_cols": CONTEXT_COLS_NO_COORDS},
     "ma_zs_inv": {"region_context": True, "context_cols": CONTEXT_COLS_NO_COORDS, "modalities": ("invertebrate",)},
 }
+# Optional ablations. They are not configurations: never in the cap of 9 (`ftrack.CONFIGS`), never a candidate, and
+# each is added by a dated entry stamped before it produces any number. `ma_zs_flat` (amendment §5; dated entry of
+# addendum_14, lead instruction of 2026-12-08): #7 `ma_zs` with the lineage embeddings off, so a taxon token carries
+# its name embedding only (a name below `min_name_count` takes the shared unknown-name embedding). Everything else is
+# #7's recipe.
+ABLATIONS = {
+    "ma_zs_flat": {"region_context": True, "context_cols": CONTEXT_COLS_NO_COORDS, "lineage": False},
+}
 FA_PRIMARY_PM30D = ("ph__pm30d", "log10_cond25_us_cm__pm30d", "log10_chloride_mg_l__pm30d", "log10_no3n_mg_l__pm30d",
                     "log10_nh4n_mg_l__pm30d", "log10_po4p_mg_l__pm30d")
 
@@ -102,7 +110,7 @@ def select_columns(cfg: dict, columns, primary=None) -> list:
 
 def recipe(name: str, **over) -> dict:
     cfg = copy.deepcopy(DEFAULTS)
-    cfg.update(copy.deepcopy(RECIPES[name]))
+    cfg.update(copy.deepcopy(RECIPES[name] if name in RECIPES else ABLATIONS[name]))
     cfg.update(over)
     cfg["name"] = name
     return cfg
@@ -544,8 +552,11 @@ def build_ma(cfg: dict, vocab_sizes: dict, n_ctx: int, n_src: int, n_proto: dict
             super().__init__()
             self.name = nn.Embedding(vocab_sizes["name"], d, padding_idx=PAD)
             nn.init.normal_(self.name.weight, 0.0, 1.0)
+            # `lineage` False: the `ma_zs_flat` ablation (no lineage embedding at all). Recipes never set the key,
+            # so every configuration builds exactly the modules it built before.
+            self.use_lineage = bool(cfg.get("lineage", True))
             self.lineage = nn.ModuleDict({lv: nn.Embedding(vocab_sizes[lv], d, padding_idx=PAD)
-                                          for lv in LEVELS[:-1]})
+                                          for lv in LEVELS[:-1]} if self.use_lineage else {})
             for e in self.lineage.values():
                 nn.init.normal_(e.weight, 0.0, float(cfg["lineage_std"]))
             with torch.no_grad():
@@ -557,8 +568,9 @@ def build_ma(cfg: dict, vocab_sizes: dict, n_ctx: int, n_src: int, n_proto: dict
 
         def forward(self, lev, feat, m: int):
             h = self.name(lev[..., NAME])
-            for j, lv in enumerate(LEVELS[:-1]):
-                h = h + self.lineage[lv](lev[..., j])
+            if self.use_lineage:
+                for j, lv in enumerate(LEVELS[:-1]):
+                    h = h + self.lineage[lv](lev[..., j])
             return h + self.feat(feat) + self.modality[m]
 
     class SAB(nn.Module):

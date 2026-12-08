@@ -8,9 +8,11 @@
 - Sample descriptors are off for every model, because depth and platform differ (M3E §3).
 - A +context model keeps only its day-of-year columns, because England has no coordinates (dev02 §4.3; amendment
   §4.1).
-- A NEON label (unit, genus, family, order) that is absent from England contributes a zero count. An England window
-  absent from NEON contributes nothing. :func:`vm_features` is the absent-tolerant form of
-  ``prefit._vm_features``; the genus-CLR tables already reindex with zeros.
+- A NEON label (unit, genus, family, order) that is absent from England contributes a zero count.
+- An England read whose window is absent from the NEON vocabulary (OOV) gets no column of its own. Its reads go
+  where the frozen NEON featurisation sends every read outside the kept vocabulary: the "other" column of each CLR
+  table, or "unassigned" for genus. This is lead ruling EA-1 (England review E8). :func:`vm_features` is the
+  absent-tolerant form of ``prefit._vm_features``; the genus-CLR tables already reindex with zeros.
 
 **Models fitted by** :func:`fit_any`, beyond the ``prefit`` states (``global_mean``, ridge, forest and XGB
 genus/V4-CLR tables, V4-MR blocks):
@@ -304,15 +306,16 @@ def tabpfn_features(st: TabPFNState, design, ids) -> np.ndarray:
 
 
 def predict_tabpfn(st: TabPFNState, design, ids, device: str = "cuda") -> pd.DataFrame:
-    from sentinel.models.chemtox.tabpfn_model import load_tabpfn
+    """TabPFN's in-context fit and prediction, from the pinned package, checkpoint and shim (England review E3)."""
+    from sentinel.models.microbe_ea import tabpfn_pin
 
     p = dict(B.DEFAULTS)
-    TabPFNRegressor, _ = load_tabpfn()
+    TabPFNRegressor, ckpt = tabpfn_pin.load()
     Xte = tabpfn_features(st, design, ids).astype(np.float32)
     out = pd.DataFrame(np.nan, index=pd.Index(np.asarray(ids), name="sample_id"), columns=list(st.train))
     for t, (X, y) in st.train.items():
         m = TabPFNRegressor(n_estimators=int(p["tabpfn"]["n_estimators"]), random_state=st.seed, device=device,
-                            ignore_pretraining_limits=True)
+                            ignore_pretraining_limits=True, model_path=ckpt)
         m.fit(X, y)
         out[t] = np.concatenate([m.predict(Xte[s:s + 2000]) for s in range(0, len(Xte), 2000)])
     return out
@@ -336,8 +339,8 @@ def fit_any(name: str, design, train_ids, *, targets, seed: int = 0, n_jobs: int
         return fit_simple(name, design, train_ids, targets=targets, seed=seed, n_jobs=n_jobs)
     if name == "wa_pls":
         return fit_wapls(design, train_ids, targets=targets)
-    if name in TABPFN:
-        return fit_tabpfn(name, design, train_ids, targets=targets, seed=seed)
+    if name in TABPFN:                   # no TabPFN anywhere (deviations 05/06)
+        raise ValueError(f"{name}: TabPFN is used nowhere in round 3 (deviations 05/06)")
     if name in PREFIT_NAMES:
         return PF.fit_state(name, design, train_ids, targets=targets, seed=seed, n_jobs=n_jobs, params=OFF)
     raise ValueError(f"{name}: no England form")
@@ -360,8 +363,8 @@ def predict_any(st, design, ids, *, device: str = "cpu") -> pd.DataFrame:
         return predict_simple(st, design, ids)
     if isinstance(st, WAPLSState):
         return predict_wapls(st, design, ids)
-    if isinstance(st, TabPFNState):
-        return predict_tabpfn(st, design, ids, device=device)
+    if isinstance(st, TabPFNState):      # no TabPFN anywhere (deviations 05/06)
+        raise ValueError(f"{st.name}: TabPFN is used nowhere in round 3 (deviations 05/06)")
     if isinstance(st, WR.WarrenState):
         return WR.predict_state(st, design, ids)
     raise TypeError(f"unknown state type {type(st).__name__}")

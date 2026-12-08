@@ -178,6 +178,7 @@ def predict_cells(cells: dict, df, pix, *, ckpts, fitted, comparators, blend_wit
         sub = df[sel].reset_index(drop=True)
         psub = {k: v[sel] for k, v in pix.items()}
         (w, mu, sg), emb = EO.satwq_mixture_embedding(ckpts, sub, psub, device)
+        seed_mix = seed_mixtures(w, mu, sg, len(ckpts))      # each frozen network's own mixture (R-5)
         Ximg, Xctx = F.image_features(sub, psub), B.location_season_matrix(sub)
         out = {"row_id": sub.row_id.to_numpy(), "block": sub.block.to_numpy(), "waterbody": sub.waterbody.to_numpy(),
                "dist_train_km": nearest_distance_km(sub.lat, sub.lon, dev_train.lat, dev_train.lon),
@@ -200,8 +201,17 @@ def predict_cells(cells: dict, df, pix, *, ckpts, fitted, comparators, blend_wit
                     out[f"q|{t}|mdn_b[{mdn}]|{q:g}"] = mq[:, k]
             med = mixture_quantiles(w[:, j], mu[:, j], sg[:, j], (0.5,))[:, 0]
             out[f"pred|{t}|{SATWQ}_mixture_median"] = med
-            out[f"pred|{t}|{SATWQ}"] = (0.5 * med + 0.5 * baseline_predict(blend_with, t, fitted, sub, Ximg, Xctx)
-                                        if blend_with else med)
+            blend = baseline_predict(blend_with, t, fitted, sub, Ximg, Xctx) if blend_with else None
+            out[f"pred|{t}|{SATWQ}"] = 0.5 * med + 0.5 * blend if blend_with else med
+            # R-5 / protocol §1 H1 / §15.1(iii): each frozen single network, combined with the frozen blend exactly as
+            # the reported model is (no blend in this freeze). Sealed under the "seed|" prefix, which the
+            # confirmatory "pred|" scoring never reads, so the ensemble statistics stay as stamped.
+            for s_, (ws_, mus_, sgs_) in enumerate(seed_mix):
+                qs_s = mixture_quantiles(ws_[:, j], mus_[:, j], sgs_[:, j], INTERVAL_QS)
+                for k, q in enumerate(INTERVAL_QS):
+                    out[f"seed|{t}|{s_}|q{q:g}"] = qs_s[:, k]
+                med_s = qs_s[:, INTERVAL_QS.index(0.5)]
+                out[f"seed|{t}|{s_}|pred"] = 0.5 * med_s + 0.5 * blend if blend_with else med_s
             for fam, c in comparators.get(t, {}).items():
                 out[f"pred|{t}|{fam}[{c['model']}]"] = baseline_predict(c["model"], t, fitted, sub, Ximg, Xctx)
             if t in ("chla", "tss"):
@@ -233,11 +243,85 @@ def predict_cells(cells: dict, df, pix, *, ckpts, fitted, comparators, blend_wit
         summary[cell_name] = int(len(sub))
         log(f"[predict] {cell_name}: {len(sub)} rows")
     (pred_dir / "cells.json").write_text(json.dumps(summary, indent=1))
+    (pred_dir / "seeds.json").write_text(json.dumps({"checkpoints": [str(c) for c in ckpts], "n_seeds": len(ckpts),
+                                                     "blend_with": blend_with, "rule": PER_SEED_RULE}, indent=1))
     (pred_dir / "cells_skipped.json").write_text(json.dumps(skipped, indent=1))
     (pred_dir / "events_status.json").write_text(json.dumps(ev_status, indent=1))
     if skipped:
         log(f"[predict] declared skips (empty cells): {sorted(skipped)}")
     return summary
+
+
+PER_SEED_RULE = ("R-5 (orbit_arch_v2_lead_rulings.md) / protocol §1 H1 / RESEARCH_PLAN §15.1(iii): each frozen single "
+                 "network, combined with the frozen blend exactly as the reported model, must beat each claim "
+                 "comparator (point estimate) in every confirmatory cell; all_seeds_better per cell")
+
+
+def seed_mixtures(w, mu, sg, n_seeds: int) -> list:
+    """Split the equal-weight seed-ensemble mixture of ``events.orbit.satwq_mixture_embedding`` (components
+    concatenated network by network, K per network) back into the n_seeds networks' own mixtures [N, T, K] each."""
+    w, mu, sg = (np.asarray(a) for a in (w, mu, sg))
+    if n_seeds < 1 or w.shape[-1] % n_seeds:
+        raise ValueError(f"{w.shape[-1]} mixture components cannot be split over {n_seeds} networks")
+    k = w.shape[-1] // n_seeds
+    return [(w[..., s * k:(s + 1) * k], mu[..., s * k:(s + 1) * k], sg[..., s * k:(s + 1) * k]) for s in range(n_seeds)]
+
+
+def score_seeds(pred_dir: Path, *, label: str) -> tuple[pd.DataFrame, list]:
+    """Per-seed rule on the sealed files: in every cell, target (≥ the label floor) and stratum ``all``, each frozen
+    network's point estimate MdSA(seed) − MdSA(comparator) on exactly the rows of the confirmatory paired comparison
+    (claim-common rows on which the comparator is finite). Returns (table, declared skips). No bootstrap."""
+    rows, skips = [], []
+    cells = json.loads((pred_dir / "cells.json").read_text())
+    sf = pred_dir / "seeds.json"
+    if not sf.is_file():
+        return pd.DataFrame(rows), [{"kind": "per_seed_not_sealed", "cell": "all_cells",
+                                     "reason": "no seeds.json beside the sealed predictions"}]
+    seeds = json.loads(sf.read_text())
+    for cell_name in cells:
+        P = pd.read_parquet(pred_dir / f"cell_{cell_name}.parquet")
+        for t in D.TARGETS:
+            y = P[f"y|{t}"].to_numpy(float)
+            if np.isfinite(y).sum() < LABEL_FLOOR:
+                continue                                  # declared once by score_sealed (target_below_label_floor)
+            preds = {(label if m == SATWQ else m): P[c].to_numpy(float) for c in P.columns
+                     if c.startswith(f"pred|{t}|") for m in [c.split("|", 2)[2]]}
+            claim = _claim_models(preds, label)
+            common = np.isfinite(y)
+            for c in claim:
+                common &= np.isfinite(preds[c])
+            for comp in [c for c in claim if c not in (label, f"{SATWQ}_mixture_median")]:
+                m = common & np.isfinite(preds[comp])
+                for s in range(int(seeds["n_seeds"])):
+                    col = f"seed|{t}|{s}|pred"
+                    base = {"cell": cell_name, "target": t, "stratum": "all", "comparator": comp, "seed": s,
+                            "checkpoint": Path(seeds["checkpoints"][s]).parent.name}
+                    if col not in P:
+                        skips.append({**base, "kind": "per_seed_not_sealed", "reason": f"column {col} not sealed"})
+                        continue
+                    ps = P[col].to_numpy(float)
+                    ms = m & np.isfinite(ps)
+                    if int(ms.sum()) < E.MIN_COMMON_ROWS:
+                        skips.append({**base, "kind": "seed_below_floor", "n_rows": int(ms.sum()),
+                                      "reason": f"fewer than {E.MIN_COMMON_ROWS} common rows"})
+                        continue
+                    a = E.mdsa_log10(ps[ms] - y[ms])
+                    b = E.mdsa_log10(preds[comp][ms] - y[ms])
+                    rows.append({**base, "n": int(ms.sum()), "n_confirmatory_rows": int(m.sum()),
+                                 "mdsa_seed": a, "mdsa_comparator": b, "diff": a - b, "better": bool(a - b < 0)})
+    return pd.DataFrame(rows), skips
+
+
+def seed_summary(seed_tab: pd.DataFrame) -> pd.DataFrame:
+    """all_seeds_better per (cell, target, comparator): every sealed network beats the comparator (point estimate)
+    and at least 3 networks were scored (protocol §1 H1)."""
+    if seed_tab is None or not len(seed_tab):
+        return pd.DataFrame(columns=["cell", "target", "comparator", "n_seeds", "n_seeds_better", "all_seeds_better"])
+    g = seed_tab.groupby(["cell", "target", "comparator"])
+    out = g.agg(n_seeds=("seed", "nunique"), n_seeds_better=("better", "sum")).reset_index()
+    out["n_seeds_better"] = out.n_seeds_better.astype(int)
+    out["all_seeds_better"] = (out.n_seeds_better == out.n_seeds) & (out.n_seeds >= 3)
+    return out
 
 
 def _claim_models(preds: dict, label: str) -> list:
@@ -526,7 +610,8 @@ def _registrable(kw: dict) -> str | None:
 
 def plan_registration(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
                       ev_status: dict | None = None, skipped: dict | None = None, stratum_skips: list | None = None,
-                      n_boot: int = E.N_BOOT) -> tuple[list[dict], list[dict]]:
+                      n_boot: int = E.N_BOOT, seed_table: pd.DataFrame | None = None,
+                      seed_skips: list | None = None) -> tuple[list[dict], list[dict]]:
     """Every row of one scoring run and every declared skip, built without writing or printing anything.
 
     A metric whose value — or, for a metric that carries one, whose CI — is not finite becomes a declared skip with
@@ -539,6 +624,8 @@ def plan_registration(res, pr, ev, evp, *, experiment: str, label: str, note: st
     common = dict(workstream=PL.WORKSTREAM, experiment=experiment, data_manifests=[f"orbit_{version}"], extra=extra)
     planned: list[dict] = []
     skips = skip_records(res, pr, ev_status, skipped, label=label, stratum_skips=stratum_skips)
+    for sk in seed_skips or []:                      # per-seed rule (R-5): declared, never silent
+        skips.append({k: v for k, v in sk.items()})
     B = int(n_boot)
 
     def add(*, ci_by_design: bool = False, skip_kind: str = "ci_undefined", skip: dict | None = None, **kw):
@@ -624,6 +711,22 @@ def plan_registration(res, pr, ev, evp, *, experiment: str, label: str, note: st
                 skip={"kind": "event_comparison_undefined", "comparator": p.comparator, "reason": why},
                 ci_method=f"paired {p.unit} cluster bootstrap (B={B})",
                 **{**common, "extra": {**extra, "p_value": getattr(p, f"{met}_p")}}, notes=f"{note}; event track §12")
+    st_ = seed_table if seed_table is not None else pd.DataFrame()
+    for r in st_.itertuples():                        # R-5: each frozen network vs each claim comparator (no CI)
+        add(model=f"{label}:seed{r.seed}", metric=f"mdsa_diff_vs_{r.comparator}", value=float(r.diff),
+            split=f"{r.cell}:{r.stratum}", n=int(r.n), target=r.target, is_baseline=False,
+            skip={"kind": "seed_metric_undefined", "reason": "the per-seed difference is not finite"},
+            notes=f"{note}; per-seed rule (R-5, protocol §1 H1, §15.1(iii)): point estimate, no CI",
+            **{**common, "extra": {**extra, "checkpoint": r.checkpoint, "mdsa_seed": float(r.mdsa_seed),
+                                   "mdsa_comparator": float(r.mdsa_comparator),
+                                   "n_confirmatory_rows": int(r.n_confirmatory_rows), "per_seed_rule": PER_SEED_RULE}})
+    for r in seed_summary(st_).itertuples():
+        add(model=f"{label}:seeds", metric=f"n_seeds_better_vs_{r.comparator}", value=float(r.n_seeds_better),
+            split=f"{r.cell}:all", n=int(r.n_seeds), target=r.target, is_baseline=False,
+            notes=f"{note}; per-seed rule (R-5): number of frozen networks whose point estimate beats this claim "
+                  "comparator; all_seeds_better in extra",
+            **{**common, "extra": {**extra, "all_seeds_better": bool(r.all_seeds_better), "n_seeds": int(r.n_seeds),
+                                   "per_seed_rule": PER_SEED_RULE}})
     for kw in planned:                     # CIs that passed the check are plain floats in the registry
         for k in ("ci_low", "ci_high"):
             if kw.get(k) is not None:
@@ -676,11 +779,12 @@ def write_registration(planned: list[dict], log_result=None) -> int:
 
 def register(res, pr, ev, evp, *, experiment: str, label: str, note: str, version: str, extra: dict,
              ev_status: dict | None = None, skipped: dict | None = None, stratum_skips: list | None = None,
-             n_boot: int = E.N_BOOT, log_result=None):
+             n_boot: int = E.N_BOOT, log_result=None, seed_table: pd.DataFrame | None = None,
+             seed_skips: list | None = None):
     """Plan, validate, then write every row of one scoring run (B-02, B-1, F-8)."""
     planned, _ = plan_registration(res, pr, ev, evp, experiment=experiment, label=label, note=note, version=version,
                                    extra=extra, ev_status=ev_status, skipped=skipped, stratum_skips=stratum_skips,
-                                   n_boot=n_boot)
+                                   n_boot=n_boot, seed_table=seed_table, seed_skips=seed_skips)
     validate_planned(planned)
     return write_registration(planned, log_result)
 
@@ -917,6 +1021,7 @@ def main() -> int:
     sealed = TL.check_sealed(a.look, root=root)
     res, pr, ev, evp, ev_status, stratum_skips = score_sealed(sealed, n_boot=a.n_boot, events_art=events_art,
                                                               label=label, conformal=conformal)
+    seed_tab, seed_sk = score_seeds(sealed, label=label)          # R-5 per-seed rule, from the sealed files only
     note = ("TEST (single look after freeze)" if not a.dry_run_dev else
             "dry run of orbit_test.py on the val cell (development, not a claim)")
     extra = {"look": a.look, "freeze_sha256": freeze["_sha256"], "dry_run": bool(a.dry_run_dev),
@@ -928,10 +1033,12 @@ def main() -> int:
     # B-1: the complete set is planned and validated BEFORE any CSV is written or any number is printed
     planned, skips = plan_registration(res, pr, ev, evp, experiment=experiment, label=label, note=note,
                                        version=version, extra=extra, ev_status=ev_status, skipped=skipped_cells,
-                                       stratum_skips=stratum_skips, n_boot=a.n_boot)
+                                       stratum_skips=stratum_skips, n_boot=a.n_boot, seed_table=seed_tab,
+                                       seed_skips=seed_sk)
     validate_planned(planned)
     out = paths.ensure(look_dir / "scores")
-    for name, tab in (("metrics", res), ("paired", pr), ("event_metrics", ev), ("event_paired", evp)):
+    for name, tab in (("metrics", res), ("paired", pr), ("event_metrics", ev), ("event_paired", evp),
+                      ("per_seed", seed_tab), ("per_seed_summary", seed_summary(seed_tab))):
         tab.to_csv(out / f"{name}.csv", index=False)
     (out / "skips.json").write_text(json.dumps(skips, indent=1, default=str))
     pd.set_option("display.width", 250)
@@ -941,6 +1048,9 @@ def main() -> int:
         print(pr[pr.stratum == "all"].round(3).to_string(index=False))
     if len(ev) and "event" in ev:
         print(ev[(ev.event == "E4a") & (ev.unit == "waterbody")].round(3).to_string(index=False))
+    ss = seed_summary(seed_tab)
+    if len(ss):
+        print(ss.to_string(index=False))
     print(f"event track status: {ev_status}; declared skips: {len(skips)}")
     if not a.dry_run_dev or a.register:
         lock = TL.acquire_scoring_lock(a.look, root=root)      # F-9: one scorer at a time

@@ -142,3 +142,25 @@ lead may mark them in RESULTS.md as "not yet registered". This backlog adds no n
 >   - an hourly-tier expansion pull for 1,458 train/val-role sites, ≤ 2023-09-30, started 2026-12-07;
 >   - the separate environment `sentinel_nh` (NeuralHydrology 1.13.0) built.
 > - **No round-3 result exists.**
+
+## B-10. Step 1 of architecture round v2: NEGATIVE for the round-2 daily model (completed 2026-12-08; lead rulings 02, S2-5)
+
+- **Result.** SONDE-HF C1 against GBM-NWP Q19 on the stamped step-1 fold (held-out train-role sites, issue ≥ 2015-10-01,
+  perfect-prog product, horizons 3, 5 and 7 d). Median per-site CRPS skill:
+
+  | Variable | Mean over horizons | 95 % site bootstrap | Registry row | Sites |
+  |---|---|---|---|---|
+  | Temperature | −0.099 | [−0.115, −0.078] | `16a556cb6488` | 204 |
+  | DO | −0.109 | [−0.139, −0.081] | `e970812bf0fb` | 63 |
+
+  - The per-horizon values are −0.097 / −0.100 / −0.102 for temperature and −0.117 / −0.112 / −0.097 for DO.
+  - The bootstrap reading rule `191e2c57…` gives "comfortably outside" the threshold for both variables, with
+    0 resamples ≥ 0.01. Copy: `sentinel_runs/sonde/round3/step1/bootstrap_step1_statistic_20261208.json`,
+    sha256 `7b30ed8c…`.
+- **Decision (stamped V06 rule):** DO NOT BUILD PhiDA-Lite or Chronos-2-NWP. That consequence is superseded by
+  amendment §10. The daily CV stops (§9).
+- **Deviation D-S1** (row `928a878c9405`, accepted):
+  - the GBM forecasts only climatology-usable rows: 177,667 unscored rows became NaN, row `2a99e0d8e58a`;
+  - it changed no scored row (0 rows without a forecast at every variable × horizon).
+- **Wording:** "negative result for the round-2 daily model". The daily SONDE-HF does not beat the tuned GBM-NWP at
+  1–7 d, by about 10 %.

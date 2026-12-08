@@ -1,0 +1,943 @@
+{
+ "status": "CANDIDATE",
+ "candidate": true,
+ "look": "lite_tf25",
+ "created": "2026-12-08 09:16:19 EST",
+ "entry": "lite_round3_amendment.md (entry 23), stamp row fd1847aa7d3f; lead ruling of 2026-12-08: TF25 spent in project Round 3, descriptively; no cell is confirmatory (\u00a723.2), no label is claimed",
+ "rulings": {
+  "no_tabpfn": "row e84863dd805e: S10 and X8 removed from the look; Secchi carries the sentence",
+  "f5_exclusion": "every TF25 water body holding a Test-N, test_time_n or test_p2 row is excluded",
+  "threads": "6 for the predict process (refits' original configuration; lead approval 2026-12-08)",
+  "rehearsal": "approved; predict and score rehearsed on val_p2 on this pin"
+ },
+ "selection_entry23_s23_9": {
+  "fixed_comparators": {
+   "secchi": [
+    "P3b_densenet_parity_lr1e-4"
+   ],
+   "turbidity": [
+    "P3a_densenet_lr3e-4",
+    "S8_gbm_parity_mt"
+   ],
+   "tss": [
+    "P3b_densenet_parity_lr1e-4"
+   ]
+  },
+  "per_seed": {
+   "r3dec_cf": {
+    "secchi": {
+     "per_seed": [
+      34.469722827896156,
+      35.06238559905079,
+      34.721291317419656
+     ],
+     "rows": [
+      "a5ccf0cf25e7",
+      "0b6103b4e0b1",
+      "5836f9a42465"
+     ],
+     "mean": 34.7511332481222,
+     "range": 0.592662771154636
+    },
+    "turbidity": {
+     "per_seed": [
+      83.18493107192992,
+      86.57737650734131,
+      81.06915123840339
+     ],
+     "rows": [
+      "8d03d377b138",
+      "27b776e1e7ed",
+      "7ac8bc8e34c5"
+     ],
+     "mean": 83.6104862725582,
+     "range": 5.50822526893792
+    },
+    "tss": {
+     "per_seed": [
+      94.82113142755328,
+      89.75029617235226,
+      93.53498710518686
+     ],
+     "rows": [
+      "f8fede40b0e7",
+      "773928d2bba9",
+      "ad0945503c77"
+     ],
+     "mean": 92.7021382350308,
+     "range": 5.070835255201018
+    }
+   },
+   "r3dec_cf_mt": {
+    "secchi": {
+     "per_seed": [
+      34.41811547374374,
+      33.67209958051684,
+      34.440707516980254
+     ],
+     "rows": [
+      "8f2251c7d545",
+      "6361755666d9",
+      "7e626182e2f8"
+     ],
+     "mean": 34.17697419041361,
+     "range": 0.7686079364634111
+    },
+    "turbidity": {
+     "per_seed": [
+      85.59870118533898,
+      83.52791501954147,
+      92.10579529486861
+     ],
+     "rows": [
+      "3da8d7959896",
+      "db3a92d317fe",
+      "bb347069f5b0"
+     ],
+     "mean": 87.07747049991637,
+     "range": 8.577880275327146
+    },
+    "tss": {
+     "per_seed": [
+      86.7780478384844,
+      87.3019914216391,
+      87.51401776167269
+     ],
+     "rows": [
+      "198598153eee",
+      "4d60c93fae0b",
+      "82f4775ee796"
+     ],
+     "mean": 87.19801900726539,
+     "range": 0.7359699231882928
+    }
+   }
+  },
+  "fence": {
+   "r3dec_cf": {
+    "secchi": {
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 36.09227738881351,
+      "row": "3e3ae4cdd305",
+      "arm_better": true
+     }
+    },
+    "turbidity": {
+     "S8_gbm_parity_mt": {
+      "value": 84.33339574578187,
+      "row": "93e3c739c1d4",
+      "arm_better": true
+     },
+     "P3a_densenet_lr3e-4": {
+      "value": 87.45108232103782,
+      "row": "1ceb961a4c60",
+      "arm_better": true
+     }
+    },
+    "tss": {
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 78.06421275590263,
+      "row": "afbf6a22414f",
+      "arm_better": false
+     }
+    },
+    "passes_on": [
+     "secchi",
+     "turbidity"
+    ]
+   },
+   "r3dec_cf_mt": {
+    "secchi": {
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 36.09227738881351,
+      "row": "3e3ae4cdd305",
+      "arm_better": true
+     }
+    },
+    "turbidity": {
+     "S8_gbm_parity_mt": {
+      "value": 84.33339574578187,
+      "row": "93e3c739c1d4",
+      "arm_better": false
+     },
+     "P3a_densenet_lr3e-4": {
+      "value": 87.45108232103782,
+      "row": "1ceb961a4c60",
+      "arm_better": true
+     }
+    },
+    "tss": {
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 78.06421275590263,
+      "row": "afbf6a22414f",
+      "arm_better": false
+     }
+    },
+    "passes_on": [
+     "secchi"
+    ]
+   }
+  },
+  "rule_S": {
+   "r3dec_cf": {
+    "S_per_seed_mean": 0.7978923972130351,
+    "S_per_seed": [
+     0.8015223984818499,
+     0.7993069391982995,
+     0.7928478539589561
+    ],
+    "S_seed_range": 0.008674544522893846
+   },
+   "r3dec_cf_mt": {
+    "S_per_seed_mean": 0.7861659389729247,
+    "S_per_seed": [
+     0.7821284941307383,
+     0.7723673502547043,
+     0.8040019725333313
+    ],
+    "S_seed_range": 0.03163462227862701
+   }
+  },
+  "rgbn_denominators": {
+   "secchi": 46.74011210811986,
+   "turbidity": 112.29312666240854,
+   "tss": 102.3646791472335
+  },
+  "passing_fence": [
+   "r3dec_cf",
+   "r3dec_cf_mt"
+  ],
+  "counted_arms": [
+   "r3dec_cf",
+   "r3dec_cf_mt"
+  ],
+  "delta_S": 0.011726458240110316,
+  "tie_tolerance_larger_seed_range": 0.03163462227862701,
+  "tie": true,
+  "selected": "r3dec_cf",
+  "carrier": "r3dec_cf INT8 seed 0 (scope image, mixed precision; DS-09)",
+  "reason": "tie within the larger seed range -> the smaller pipeline"
+ },
+ "selection_with_stamped_fixed_incl_S10_for_the_record": {
+  "fixed_comparators": {
+   "secchi": [
+    "P3b_densenet_parity_lr1e-4",
+    "S10_tabpfn"
+   ],
+   "turbidity": [
+    "P3a_densenet_lr3e-4",
+    "S8_gbm_parity_mt"
+   ],
+   "tss": [
+    "P3b_densenet_parity_lr1e-4",
+    "S10_tabpfn"
+   ]
+  },
+  "per_seed": {
+   "r3dec_cf": {
+    "secchi": {
+     "per_seed": [
+      34.469722827896156,
+      35.06238559905079,
+      34.721291317419656
+     ],
+     "rows": [
+      "a5ccf0cf25e7",
+      "0b6103b4e0b1",
+      "5836f9a42465"
+     ],
+     "mean": 34.7511332481222,
+     "range": 0.592662771154636
+    },
+    "turbidity": {
+     "per_seed": [
+      83.18493107192992,
+      86.57737650734131,
+      81.06915123840339
+     ],
+     "rows": [
+      "8d03d377b138",
+      "27b776e1e7ed",
+      "7ac8bc8e34c5"
+     ],
+     "mean": 83.6104862725582,
+     "range": 5.50822526893792
+    },
+    "tss": {
+     "per_seed": [
+      94.82113142755328,
+      89.75029617235226,
+      93.53498710518686
+     ],
+     "rows": [
+      "f8fede40b0e7",
+      "773928d2bba9",
+      "ad0945503c77"
+     ],
+     "mean": 92.7021382350308,
+     "range": 5.070835255201018
+    }
+   },
+   "r3dec_cf_mt": {
+    "secchi": {
+     "per_seed": [
+      34.41811547374374,
+      33.67209958051684,
+      34.440707516980254
+     ],
+     "rows": [
+      "8f2251c7d545",
+      "6361755666d9",
+      "7e626182e2f8"
+     ],
+     "mean": 34.17697419041361,
+     "range": 0.7686079364634111
+    },
+    "turbidity": {
+     "per_seed": [
+      85.59870118533898,
+      83.52791501954147,
+      92.10579529486861
+     ],
+     "rows": [
+      "3da8d7959896",
+      "db3a92d317fe",
+      "bb347069f5b0"
+     ],
+     "mean": 87.07747049991637,
+     "range": 8.577880275327146
+    },
+    "tss": {
+     "per_seed": [
+      86.7780478384844,
+      87.3019914216391,
+      87.51401776167269
+     ],
+     "rows": [
+      "198598153eee",
+      "4d60c93fae0b",
+      "82f4775ee796"
+     ],
+     "mean": 87.19801900726539,
+     "range": 0.7359699231882928
+    }
+   }
+  },
+  "fence": {
+   "r3dec_cf": {
+    "secchi": {
+     "S10_tabpfn": {
+      "value": 34.64628616393946,
+      "row": "0675c6c5e811",
+      "arm_better": false
+     },
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 36.09227738881351,
+      "row": "3e3ae4cdd305",
+      "arm_better": true
+     }
+    },
+    "turbidity": {
+     "S8_gbm_parity_mt": {
+      "value": 84.33339574578187,
+      "row": "93e3c739c1d4",
+      "arm_better": true
+     },
+     "P3a_densenet_lr3e-4": {
+      "value": 87.45108232103782,
+      "row": "1ceb961a4c60",
+      "arm_better": true
+     }
+    },
+    "tss": {
+     "S10_tabpfn": {
+      "value": 89.52775189644366,
+      "row": "5db544bd7f98",
+      "arm_better": false
+     },
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 78.06421275590263,
+      "row": "afbf6a22414f",
+      "arm_better": false
+     }
+    },
+    "passes_on": [
+     "turbidity"
+    ]
+   },
+   "r3dec_cf_mt": {
+    "secchi": {
+     "S10_tabpfn": {
+      "value": 34.64628616393946,
+      "row": "0675c6c5e811",
+      "arm_better": true
+     },
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 36.09227738881351,
+      "row": "3e3ae4cdd305",
+      "arm_better": true
+     }
+    },
+    "turbidity": {
+     "S8_gbm_parity_mt": {
+      "value": 84.33339574578187,
+      "row": "93e3c739c1d4",
+      "arm_better": false
+     },
+     "P3a_densenet_lr3e-4": {
+      "value": 87.45108232103782,
+      "row": "1ceb961a4c60",
+      "arm_better": true
+     }
+    },
+    "tss": {
+     "S10_tabpfn": {
+      "value": 89.52775189644366,
+      "row": "5db544bd7f98",
+      "arm_better": true
+     },
+     "P3b_densenet_parity_lr1e-4": {
+      "value": 78.06421275590263,
+      "row": "afbf6a22414f",
+      "arm_better": false
+     }
+    },
+    "passes_on": [
+     "secchi"
+    ]
+   }
+  },
+  "rule_S": {
+   "r3dec_cf": {
+    "S_per_seed_mean": 0.7978923972130351,
+    "S_per_seed": [
+     0.8015223984818499,
+     0.7993069391982995,
+     0.7928478539589561
+    ],
+    "S_seed_range": 0.008674544522893846
+   },
+   "r3dec_cf_mt": {
+    "S_per_seed_mean": 0.7861659389729247,
+    "S_per_seed": [
+     0.7821284941307383,
+     0.7723673502547043,
+     0.8040019725333313
+    ],
+    "S_seed_range": 0.03163462227862701
+   }
+  },
+  "rgbn_denominators": {
+   "secchi": 46.74011210811986,
+   "turbidity": 112.29312666240854,
+   "tss": 102.3646791472335
+  },
+  "passing_fence": [
+   "r3dec_cf",
+   "r3dec_cf_mt"
+  ],
+  "counted_arms": [
+   "r3dec_cf",
+   "r3dec_cf_mt"
+  ],
+  "delta_S": 0.011726458240110316,
+  "tie_tolerance_larger_seed_range": 0.03163462227862701,
+  "tie": true,
+  "selected": "r3dec_cf",
+  "carrier": "r3dec_cf INT8 seed 0 (scope image, mixed precision; DS-09)",
+  "reason": "tie within the larger seed range -> the smaller pipeline"
+ },
+ "arms_counted": [
+  "r3dec_cf",
+  "r3dec_cf_mt"
+ ],
+ "carrier": {
+  "name": "r3dec_cf_int8_seed0",
+  "of": "r3dec_cf",
+  "scope": "image (mixed precision)",
+  "descriptive_twin": "r3dec_cf_int8graph_seed0 (scope graph)",
+  "row": "49b1225c9eff",
+  "parity_pass": {
+   "c1": true,
+   "c2": true,
+   "c3": true,
+   "all": true
+  },
+  "budgets": {
+   "params": 1535920,
+   "params_le_3M": true,
+   "int8_plus_anchor_mb": 2.810645,
+   "int8_le_4MB": true,
+   "pipeline_latency_ms": 65.4953510966152,
+   "latency_le_100ms": true
+  }
+ },
+ "ablations": [
+  "S6_anchor",
+  "S8nested_anchor",
+  "anchor_lite (slot 7; seeds 0-2 and ensemble)"
+ ],
+ "attribution_control": "S11_gbm_stacked",
+ "comparators": {
+  "tabular_group": "S1-S9, every P1 form, P2a, P2b",
+  "densenets": [
+   "P3a_densenet_lr1e-4",
+   "P3a_densenet_lr3e-4",
+   "P3b_densenet_parity_lr1e-4",
+   "P3b_densenet_parity_lr3e-4"
+  ],
+  "fixed_s23_7a_without_S10": {
+   "secchi": [
+    "P3b_densenet_parity_lr1e-4"
+   ],
+   "turbidity": [
+    "P3a_densenet_lr3e-4",
+    "S8_gbm_parity_mt"
+   ],
+   "tss": [
+    "P3b_densenet_parity_lr1e-4"
+   ]
+  },
+  "removed": [
+   "S10_tabpfn",
+   "X8 (contains S10)"
+  ],
+  "holm_family": "carrier_fixed: carrier against the fixed comparators across targets (4 tests)",
+  "ensemble": "reported against the fixed comparators, NOT credited (X8 cannot be formed)",
+  "first_in_class_route": "every applicable baseline compared descriptively (moot: L1)"
+ },
+ "sentences": {
+  "secchi": "TabPFN, the strongest comparator on development for this target, was not compared at test by the project's decision not to use TabPFN."
+ },
+ "strata": {
+  "primary": "test_tf25",
+  "descriptive": [
+   "dev_tf25",
+   "known_tf25",
+   "spent4_tf25"
+  ]
+ },
+ "f5_exclusion": {
+  "file": "docs/preregistration/lite_tf25_reserved_exclusion.json",
+  "sha256": "bfec5eae18da5a0626004faaf6a1f5621acb79fba2ed561d7e22fbaf73c9ef60",
+  "counts": {
+   "water_bodies": 129,
+   "by_reserved_role": {
+    "test_n": 43,
+    "test_time_n": 57,
+    "test_p2": 30
+   },
+   "by_locked_stratum": {
+    "dropped_m2": 31,
+    "known_tf25": 33,
+    "dropped_reserved": 54,
+    "dev_tf25": 11
+   },
+   "sites": 801,
+   "pairs": 1301
+  },
+  "n_tf25_water_bodies": 1189
+ },
+ "keys_counts": {
+  "dev_tf25": {
+   "chips": 246,
+   "water_bodies": 110,
+   "keyed_secchi": {
+    "chips": 232,
+    "water_bodies": 100
+   },
+   "keyed_secchi_lake_population": {
+    "chips": 221,
+    "water_bodies": 97
+   },
+   "keyed_turbidity": {
+    "chips": 6,
+    "water_bodies": 6
+   },
+   "keyed_turb_ntru": {
+    "chips": 2,
+    "water_bodies": 2
+   },
+   "keyed_turb_fnu": {
+    "chips": 4,
+    "water_bodies": 2
+   },
+   "keyed_tss": {
+    "chips": 6,
+    "water_bodies": 6
+   },
+   "keyed_ssc": {
+    "chips": 6,
+    "water_bodies": 4
+   },
+   "keyed_chla": {
+    "chips": 13,
+    "water_bodies": 10
+   },
+   "keyed_chla_lake_population": {
+    "chips": 13,
+    "water_bodies": 10
+   }
+  },
+  "known_tf25": {
+   "chips": 783,
+   "water_bodies": 338,
+   "keyed_secchi": {
+    "chips": 647,
+    "water_bodies": 294
+   },
+   "keyed_secchi_lake_population": {
+    "chips": 557,
+    "water_bodies": 284
+   },
+   "keyed_turbidity": {
+    "chips": 87,
+    "water_bodies": 31
+   },
+   "keyed_turb_ntru": {
+    "chips": 18,
+    "water_bodies": 7
+   },
+   "keyed_turb_fnu": {
+    "chips": 16,
+    "water_bodies": 12
+   },
+   "keyed_tss": {
+    "chips": 58,
+    "water_bodies": 28
+   },
+   "keyed_ssc": {
+    "chips": 30,
+    "water_bodies": 17
+   },
+   "keyed_chla": {
+    "chips": 70,
+    "water_bodies": 44
+   },
+   "keyed_chla_lake_population": {
+    "chips": 53,
+    "water_bodies": 36
+   }
+  },
+  "spent4_tf25": {
+   "chips": 170,
+   "water_bodies": 93,
+   "keyed_secchi": {
+    "chips": 163,
+    "water_bodies": 90
+   },
+   "keyed_secchi_lake_population": {
+    "chips": 161,
+    "water_bodies": 89
+   },
+   "keyed_turbidity": {
+    "chips": 0,
+    "water_bodies": 0
+   },
+   "keyed_turb_ntru": {
+    "chips": 0,
+    "water_bodies": 0
+   },
+   "keyed_turb_fnu": {
+    "chips": 0,
+    "water_bodies": 0
+   },
+   "keyed_tss": {
+    "chips": 7,
+    "water_bodies": 3
+   },
+   "keyed_ssc": {
+    "chips": 0,
+    "water_bodies": 0
+   },
+   "keyed_chla": {
+    "chips": 10,
+    "water_bodies": 7
+   },
+   "keyed_chla_lake_population": {
+    "chips": 10,
+    "water_bodies": 7
+   }
+  },
+  "test_tf25": {
+   "chips": 354,
+   "water_bodies": 270,
+   "keyed_secchi": {
+    "chips": 255,
+    "water_bodies": 195
+   },
+   "keyed_secchi_lake_population": {
+    "chips": 212,
+    "water_bodies": 169
+   },
+   "keyed_turbidity": {
+    "chips": 79,
+    "water_bodies": 57
+   },
+   "keyed_turb_ntru": {
+    "chips": 6,
+    "water_bodies": 4
+   },
+   "keyed_turb_fnu": {
+    "chips": 1,
+    "water_bodies": 1
+   },
+   "keyed_tss": {
+    "chips": 73,
+    "water_bodies": 55
+   },
+   "keyed_ssc": {
+    "chips": 10,
+    "water_bodies": 10
+   },
+   "keyed_chla": {
+    "chips": 43,
+    "water_bodies": 35
+   },
+   "keyed_chla_lake_population": {
+    "chips": 33,
+    "water_bodies": 25
+   }
+  }
+ },
+ "precheck": {
+  "rows": 1553,
+  "items": 1046,
+  "chips": 1553,
+  "shards": [
+   "shard-00000.npz"
+  ],
+  "layers": [
+   "R",
+   "G",
+   "B",
+   "NIR"
+  ]
+ },
+ "populations": "as validation (harness.score_block): Secchi and chl-a lake/reservoir, turbidity and TSS all classes (frozen primary); FNU and SSC all classes, MdSA of their alias. The lock's counts and planning MDE (4.465) were over every class, so they are optimistic for the Secchi lake population; every report quotes the scored n and n_groups (F13).",
+ "turb_ntru": "labelled, never scored (as on validation)",
+ "statistics": {
+  "a2": "tf25_stats.a2_compare, B = 10,000 in every stratum",
+  "row_weighted": "lite.evaluate.compare_one_sided on the alias target, B = 10,000, registered as its own row",
+  "scores": "score_primary / score on the alias, B = 2,000",
+  "seed": 0,
+  "every_seed": "registered per arm, fixed comparator and target (DS-10)",
+  "n2": "\u2265 10 chips; paired: \u2265 5 water bodies"
+ },
+ "labels": {
+  "loader": "sentinel.data.wqp_v2.load_wqp_v2 (targets mode), after the seal only",
+  "rules": "sentinel/models/litev2/tf25_labels.py",
+  "label_free_checks_row": "279c4dd149d1"
+ },
+ "rehearsal_rows": {
+  "tf25_label_free_checks": "279c4dd149d1",
+  "tf25_rehearsal_predict": "871b9af32daf",
+  "tf25_rehearsal_score": "499349942266"
+ },
+ "environment": {
+  "python": "3.11.17",
+  "host": "comet",
+  "packages": {
+   "torch": "2.7.1+cu118",
+   "numpy": "2.2.6",
+   "pandas": "2.3.3",
+   "lightgbm": "4.7.0",
+   "scikit-learn": "1.9.1",
+   "xgboost": "3.2.0",
+   "onnxruntime": "1.31.0",
+   "scipy": "1.17.1",
+   "pyarrow": "26.0.0",
+   "onnx": "1.23.2"
+  },
+  "torch_cuda": "11.8",
+  "cudnn": 90100,
+  "cuda_visible_devices": "9",
+  "gpu_name": "NVIDIA GeForce RTX 2080 Ti",
+  "gpu_uuid": "67e946d6-ccef-cd22-a8a1-14193690650b",
+  "driver": "470.256.02"
+ },
+ "determinism_row": "6557dacf50df",
+ "code_pin": "lite_r3dec_codepin_18.json",
+ "code_pin_sha256": "412e7a5d0f68dd6fc5587621993cc688e412ab236a37b1b8650c1af9bb0df4b2",
+ "code_sha256": "005c0eb7391f1fb749a92d4816df2679ad228219ecbcb6956207d43377f2eb98",
+ "files_sha256": {
+  "sentinel/__init__.py": "c56348c43d5fc13068b63471b47901b374fbff7db2ae6c4051f9ae65555d7071",
+  "sentinel/core/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/core/gpu.py": "2a10c92c2c19f720849b022f9a86cfb897f73e98dddfbf24a301ee12d84fa1de",
+  "sentinel/core/paths.py": "9bbe6f726dfdd9d3879331de3b976c5780bb0bb27814fb48fd9171b8a6de20f3",
+  "sentinel/core/registry.py": "8e1f1733a546b30189335403e3acfc61c9637301195c94f06dd17582a73605f7",
+  "sentinel/core/runlog.py": "e31ef200946e35b5919691f1352c811eefdf35ad0a4232ec94280f69af087720",
+  "sentinel/data/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/data/chips.py": "8a4b714b46caf2ed86bbaa4bbf54930460eb5a0f1d8f3aeb5889adaa4d7433b0",
+  "sentinel/data/matchups.py": "e8d7ec66a29d2b7df075b1b2c83f26366edc05ea9d47f6e3686192dd23682810",
+  "sentinel/data/reserved.py": "2ff9a4bf2e62d65db1f9a34198efd9b06b6b8e9ae25982d7928ae37a63eee1ae",
+  "sentinel/data/sonde_splits.py": "73634db89768b6f75f07eac01d885714986d24809c61b41bc7bfdfb8df5c83a9",
+  "sentinel/data/sources/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/data/sources/stac.py": "e4aeac6fde7c5c0df605fca44c25d7958590adfa3a69cbecf3c9da1e83cfcc9d",
+  "sentinel/data/wqp_harmonize.py": "8b4d341f5b408cca37d8301027f7ecc23c65db4604c087be051142a77251c975",
+  "sentinel/data/wqp_v2.py": "c370ac4663868051c6fa1b05396f067b7e5f928a200156a13fcbaea00daf00f9",
+  "sentinel/eval/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/eval/bootstrap.py": "024404c6f2def9efbef19fa42715acf9b5209efd114e11755c43929eb6948e68",
+  "sentinel/eval/metrics.py": "02882bad06cedbec6dbac9c6f4b2c49920a0eb6d64bab8a0bddf4ba6fd1dd89d",
+  "sentinel/eval/splits.py": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95",
+  "sentinel/models/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/models/lite/__init__.py": "89b5264f004e6cf28be684e17dfe0c1eb21a959fff269830edbad4e8abe7d0eb",
+  "sentinel/models/lite/baselines.py": "063c1c2496c3f45ae2a8831725db90e1b333eedc17906cdc709467b03406d98c",
+  "sentinel/models/lite/data.py": "e2ff87a9c25e528dcc9a79dd638f01f2f5b7f3f8392fc855bb1f6be91cf9836a",
+  "sentinel/models/lite/evaluate.py": "be2c1f5471e95665900640fdf8742c4b5b0cc2fdd4d984a6f8404848ac425382",
+  "sentinel/models/lite/export.py": "c9f4c1d3ff4d99c67751aeba59bb4769064bb2efb18916b4b6006d4d203b4fe5",
+  "sentinel/models/lite/features.py": "827a3290a61718ba0c33c79103d4dc6a74b1adc48e3baccd97b98772ed550b8e",
+  "sentinel/models/lite/guard.py": "d77d2d31cc6d483aa5d6cda98034b102ea438880e9e66b710b6d3bdb31a7f78e",
+  "sentinel/models/lite/losses.py": "8ec8799b8dafd6fd3b8ceb23cbe467aaeacc853b8e43037245366234ff18ebdb",
+  "sentinel/models/lite/model.py": "cd8d08533cb7c84d5ebc0446e01a6d6f53c8a4d43c861a673aa84ae60203f1fe",
+  "sentinel/models/lite/national.py": "fa8d24f72a6f0dc40efcb3601cfabcf3bf316860d91cba09b37cb47c50637410",
+  "sentinel/models/lite/national2.py": "660e9e980ebfcab338f7e29f386945434ebee48f71450e1579e4490eaee988e2",
+  "sentinel/models/lite/runner.py": "9a19cea69c6435b4c141048296996f8d9ed0d1d2e55c0743da98ed3dd5f360bf",
+  "sentinel/models/lite/splits.py": "d2d7b2f03b1e2631930dc3fc4647f1f4e2e15ae1dae8ef62a7f92fb2ccb3fd81",
+  "sentinel/models/litev2/__init__.py": "a7e7e80a2ec40163754165685044510cead5c72f90d0e7b036e2d2e09f103c61",
+  "sentinel/models/litev2/anchor_export.py": "c8b6bac34075d6a2d1a2f277ba6776fb77bd94c2ec6526ecb5d0c77c721dc64a",
+  "sentinel/models/litev2/anchor_store.py": "116b309811cb0305464fddc3143629790fcc3431e075983f12b3d27358498f85",
+  "sentinel/models/litev2/export.py": "d80727ff2003c33963423dca598ec16dd9a4af29127ea0052f01a7c1909dc858",
+  "sentinel/models/litev2/fit.py": "ee10037da9ed7726784b1d3f98c854a47a52611a2193d269ce566fd73ca4efc6",
+  "sentinel/models/litev2/harness.py": "ea982c47598f130b8d5731e24293177440f75cee1a4b2917cdfbd3c901922347",
+  "sentinel/models/litev2/labels2b.py": "84dff71338f2fa1b49f70ced39c13fab75f8bdb434643f0fa61a0c0e2b96ee9c",
+  "sentinel/models/litev2/launch.py": "d1f6733fd632b9c803a0490d507ff4d5171cf58bcf24e6e052d42b5bde10d123",
+  "sentinel/models/litev2/nets.py": "32a652d8d2da37fcf96c6a975dee97630f6c910d0b409bdf3391220b5151f32b",
+  "sentinel/models/litev2/p2.py": "173f57b2b295b047cc0fa9c849b793671b7e0224dda2387eb55d880f55deff8c",
+  "sentinel/models/litev2/p2_index.py": "3326c0d97ab48d4978ae4ab24794cf157284d0402a6d583da3773cebe14611cb",
+  "sentinel/models/litev2/r3dec.py": "dc6f24138f0f0bdaacfa63458adb7d13685194436549ffd9ba37e3eb3a278972",
+  "sentinel/models/litev2/rows.py": "e274e78864bcb9026c4bc85ec86b694ceecdfbc62343956c6261d6d1dadf1569",
+  "sentinel/models/litev2/stamp.py": "0ecf0f3cb54496ce8c80ed7555c3d6bea86218b073492ba5745566a10093f0fb",
+  "sentinel/models/litev2/tabular.py": "df60570dfdbb7e4ede905a3f351919b787301749a48ec2c77594a8bc32c119fb",
+  "sentinel/models/litev2/tests_mask.py": "d035a5c165519664b467076cb6da8340e2bc47ee4dff1d6f70abb8eec173205b",
+  "sentinel/models/litev2/tf25.py": "994b253a0857b1a67b876b2f33e0503b657645950f79934f755402cbc207c3bd",
+  "sentinel/models/litev2/tf25_labels.py": "87e9a773ac19a68f7352d78b79adeaf9dcaacf56555676f9b01e939370bc937a",
+  "sentinel/models/litev2/tf25_look.py": "cc2fd2c0323bab0a74ecbfe26f2d03dd4d6c08d84dadcfb3a85b0d5e933c5b50",
+  "sentinel/models/litev2/tf25_precheck.py": "8a9c3c60682ac1943073f682dcd309f6fe323554df29e2a82fe14d9ca848a9fd",
+  "sentinel/models/litev2/tf25_stats.py": "f4fd26bf8c51f4184d173fdd61966a4aa631242d211c8548050d7d9d5119ae2a",
+  "sentinel/models/litev2/wqp_rule.py": "147a867b054c3abf9cc007763fc5df659f1f14b98d1a8fbae020d9764ed3c319",
+  "sentinel/models/orbit/__init__.py": "94dece41f71b0853817f5c8ba9ea90efc458f60fc829591eb3171c700f61173a",
+  "sentinel/models/orbit/wqp_surface.py": "0e3ccc1c2e9e9009743a6022972c56042980911d8512a2c43bb908799da6d328",
+  "sentinel/models/sonde/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
+  "sentinel/models/sonde/guard.py": "d6d794f648bb56fd7692d397b155673d7885086452fec982ca9c913b8023bc02",
+  "scripts/eval/lite_tf25_look.py": "75da74b26504cb17b295fd2338c852c96a754c5ad24abdf8e62108b93c09c846",
+  "scripts/train/litev2_train.py": "76ab8ffe6a8094e6f53672a1196cb4199c719427ea01bce7c5c2cd2081f6920e",
+  "scripts/train/litev2_comparators.py": "48199024d507becb96b3a2f8fea28568c55af4a20a0c2fba0f94741839b45acc",
+  "scripts/train/lite_r3dec_train.py": "0c192018806e749dfd0659de88a0bea28d4412c785a15de9f86aff6245322fcc",
+  "scripts/data/lite_tf25_reserved_exclusion.py": "e0c79c5010f76c3089969e5fc1b78fbda7fa6f4e8326905f820768c91cb1c958",
+  "tests/test_lite_tf25_look.py": "09978c83ec9779d1566d5f7896cceb290df53976dfff6df0595ecf693ec700c5",
+  "tests/test_lite_tf25_look_flow.py": "b5bfa4a4376f211ed41cfb4cd635d1b318887932ce9a065b936832808ab7b349",
+  "tests/test_lite_tf25_labels.py": "52dd51e0bef68c450eb62957ba5335003bf73915ae3156a58256c4f076842b15",
+  "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/lite_tf25_lock.json": "94e7c04cd4b631d1f69809ec1d087718613939285cf2e945e7b57f3aa601beb1",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_tf25/pairs_locked.parquet": "aed1ff47a03b82a4aa1ed8fab0dddbaf812e2203a3a98eadd847a652cec1345f",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_tf25/eligibility.parquet": "72fa5174f431ecd8cbe5cf94a46f50e74b4531502fb0942005106cae926d0a41",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_tf25/naip_scene_stats.parquet": "16a7542d1f2f6192e6286db791fa44d8480c378f7b65fdc9b00da14192a619de",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_chips/lite_tf25/index.parquet": "2d2e4b16c8eb32c02f59a3c74909bcae8fae2e2080743867a7b032f66c83ccc1",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_chips/lite_tf25/layers.json": "3bb27e32296cd0b64294889395af8cc161d5400c142081cf05563735a4f876b2",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_chips/lite_tf25/shards/shard-00000.npz": "9bde3fe4efc09222d81dc1e276092ffec41a7db448093ddb6d83e6f11ae508b1",
+  "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/lite_tf25_reserved_exclusion.json": "bfec5eae18da5a0626004faaf6a1f5621acb79fba2ed561d7e22fbaf73c9ef60",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/lite_labels/labels_national2b.parquet": "2969c729dc96dc9f796deb2c8a108f9e5e8d400ec987d9662a24c400917227e4",
+  "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/lite_split_national2b.json": "03f0114a8683aa8fcc0d2b49901dc580c376ec3fdcdd2a8f41d1ee2242395663",
+  "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/lite_p2_lock.json": "f3d4c63ebe503ac1774959bfcf943b45bc140883fe5b30933ee03f0cacca52be",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchors/anchor_model.pkl": "63ef5fe56107fad85cfdb6285934e388c2d3a95d1d396c4f57a581b5aca52921",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchors/anchors_train.parquet": "bee010d17dd92a68854f7b692a49797152816db49f954f5e384d678095e420c4",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchors/anchors_national_val.parquet": "989c776cfb710e330748d9b846c423444dd8272fa95b11be381b1e94f73bdf9a",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchors/anchors_val_p2.parquet": "2a5deaf506503a7f5ec522f789cbe14f411f7bf6e4e818056d95ec7528ca4983",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/anchors_train.parquet": "daf2cf4308568b0c60fa1da83169c53b576b45efaf3fcb3353e84c6d49bdb1f3",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/anchors_national_val.parquet": "80f48251aa00187d5e4cd8887cbc0d3328c5cd5978181a4ca78b0f9997976679",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/anchors_val_p2.parquet": "a6fed7e948e7ef0ad66a8f62e97dd0a38e1f81f7901a0688ccbcaf62baadc6ef",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/anchors_sha256.json": "fda0c149b4b4c47e0f5e4673f12e8800f10a740c1bf5ce5fcb8fb0bd69df3626",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_context_free/model_seed0.pt": "2b487c93c61d26450047be9101201f767d1d53118868abff05626716c6a86486",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_context_free/model_seed1.pt": "9219b3af8526146db4b5e51c7965a9869233aee4494fdfb603a9e804700fd8b0",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_context_free/model_seed2.pt": "a34b53ba1e6e0ad6feb2f239adcc1ae580e9eb4faaa797368b416bbb99709c65",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/model_seed0.pt": "7d572c2251efab3a5dbbd06f9af8e0ebd05cc0264c5cba1a04e2e68355ef0aef",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/model_seed1.pt": "6dd98153e44c174c15cab6ad0dcbee3fef07922ca1c417cb4f1709bdbfff265e",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_cf_mt/model_seed2.pt": "74e63dc593ae528a7e54a1dd75fd41c704c3847433f90afc11d3d9756c8debdc",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite/model_seed0.pt": "9ccaf6a498bf52c5847cac2745d8fc5229e623aabf247ae17976bd56f9a6c1f7",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite/model_seed1.pt": "0d4037f33c7b82c6288d55be4a4c1dcbdcc0f1df2155909d8e1dff966847a22e",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_anchor_lite/model_seed2.pt": "81caf78069ec0d31d255bd0cc43494945ddc1ca371066c07b5eeeed34a7c118b",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr1e-4/model_seed0.pt": "b3264426009a79c41516403b1d951c8b8a6de9d074bd488e85beba871721f139",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr1e-4/model_seed1.pt": "5e5fdc9b4242d3734e8e91d0a1e08153ae0102ea0d17d68df92e2cbac198794b",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr1e-4/model_seed2.pt": "d2ee4a6c433a45442c9d1aa8a0ea4033bf6146f2ccda80402341ddb5c2131729",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr3e-4/model_seed0.pt": "8099a8dbb6dd6a0fae6b7786b44c8e3180b078b12a16941c18cc3cfcdeb74bc1",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr3e-4/model_seed1.pt": "7011ba8a2429edbac3da0b57cb720e34b9118dc076184b500d7d9f2cb6da659c",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3a_densenet_lr3e-4/model_seed2.pt": "062c18cb0c7b2e7ffcae58af6773eb488cdefc9254b46addc522207bb5c8ac5f",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4/model_seed0.pt": "693b3873be8c0457fe36056ee1622b4791ec10442be845d49b55722f2c71d169",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4/model_seed1.pt": "08184b379ea17f68ce4c94dca1a489e06bb6ef10230eddd5009b1d3571571626",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr1e-4/model_seed2.pt": "a3c3c8c6f80031428883986d696edcff8c0b421b5286b0e65a1f253059ccbb60",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4/model_seed0.pt": "9b058df7257179b2a250d9f06daaedaf939257b63cb956e4b6e98c266c7695ce",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4/model_seed1.pt": "963435ab7f0fd1b72a0c6ba25ceb213047b650b85708ed0e672e58c4d66d1726",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_P3b_densenet_parity_lr3e-4/model_seed2.pt": "64ac880f9afed896641610ec6ab2bfae1f711dc5dd904a95cb623717c185a9b0",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/model_seed0.pt": "e7c861461fbba3a952c100806912fe5a7f832c742bf77478809164561bce9110",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/model_seed1.pt": "eb35160903f147d4a5f3ff758e1b84913994e546cf79ae656174369580638f9e",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/model_seed2.pt": "32add9736fae7dc8e2536a51f3f84d01ee60c76d562161b6de9b0f0159f9c81f",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_train_seed0.parquet": "eb228bd74af63059611f33be01ff4c484747b2e8c1b7b0202852823db3fd0f03",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_train_seed1.parquet": "99e5f3a57a1aa56beeacd9d11787557603c4335b8841ce46c1eaf962d51d318e",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_train_seed2.parquet": "0554883e8abb48d887acc7cf6923bfa4559c08c3921a4a17e50f82e0bed13c1d",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_national_val_seed0.parquet": "c5f95b0659b6d148d26d9c01832f55d35bc2989193a3ee0568a39596f2f08e41",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_national_val_seed1.parquet": "63fef1f1ffd752e08ec583a9a259f8fb27aae9921b87f7b093151d5146ec65ca",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_national_val_seed2.parquet": "cb14b59f6cb0c98e35c31429122c4d95619ac887553d6ff3c982a655e44a8ca3",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_val_p2_seed0.parquet": "14dec7a8454b4345df611d9d65e0f4ea804f1dd91743dd5944620722984fd47d",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_val_p2_seed1.parquet": "2d23f77cfb872a2cb408784599f568df86508696fe5ed73c7911ca5f60352c94",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_embeddings/natstudent_mnv4s_raw_crop256_kd03_national2b_20261111-130652/emb_val_p2_seed2.parquet": "14b61d3d060fba417821604d13a8ec62c72a57bcbb298f20135de155dbe46fda",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_carrier/anchor_s6.bin": "2b009b931035374a6c8635f6711536d1e93eeecd49e4311ae3b1d6b5879ab8b6",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_carrier/r3dec_cf_seed0_fp32.onnx": "0c5e5b1df93fbaf7bab99fd971389c4d3be55aa280cf53f05690b455e097bb82",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_carrier/r3dec_cf_seed0_int8_image.onnx": "719d2669abc2b665da0ff4cb391abbfda781e6c64f34ec9a0932fcc7a68aefd2",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_carrier/r3dec_cf_seed0_int8_graph.onnx": "e5aabf08f0d05989867bffbd5df3bf4b61712b8a727d4ada6b1f3eb4c934980c",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/r3dec_carrier/carrier_report.json": "f3094c4f7f7bfc740ccd0aa23496249fd50e4f0dcbad3f1a704b2db60527a471",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_features/train_11beada59e3a.parquet": "547d0b1de48657de744a20b406088fce97dc2609f579f6d1b0e14e8439748652",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_features/teacher_means_train_11beada59e3a.parquet": "9b4f9cedbaee87abaecf4dfcfc6d1d2928f1aa97160e16c7bc16615851d8ee7b",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_features/national_val_9f30acaef17f.parquet": "3807e656f6435d25deb3968d9a23fb140c9218e84ad55e214cd0f6349a4c2681",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/lite/litev2_features/val_p2_da8166b8dbc2.parquet": "24aa0b96b3bf95cae1f504bd07d8d36f0f6dc858a86069fa83337d7ba2c27d6b",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=acdom440/data.parquet": "cbe56557c1502da86b621f0e4c4330b8827a6d5d154f57c2b7271ef3808ff729",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=anatoxin_a/data.parquet": "ef210928710e4ada60e4dd59e8cac35f0e4dcc6df0464bd7dfefac791d0b80a1",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=chla/data.parquet": "10298ab2f92cd14ba47a31739c8ccc594ab9d9a8d55480cbc15e9e3c76e496e5",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=chla_corrected/data.parquet": "9417648b9d266ce92999fb001f16cfeb9565c3ec382aff386ac19fc29e6a4c2b",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=chla_uncorrected/data.parquet": "b24a63e32295395f505e01a4c239736d6efe17003d9352b6d910df3801944d6e",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=chloride/data.parquet": "af4e290648283ba50fc7fe1392527c4b70a551307f27bf897f0a757ff789ec53",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=cylindrospermopsin/data.parquet": "72ac5cf01f757733233bccda759d2d86a26efa8159880f362135d58106f46514",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=do/data.parquet": "c1c6adf7cbaa0b115b8b7b96313e784429b9fb6677e0e729cba782ae5d9bd77f",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=do_pctsat/data.parquet": "3837b19f60ad1274d850e23684acf098128115b7e8a4f23d66cf32e425984666",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=doc/data.parquet": "8299ce478f19bfd2a181dab5c177df2549d3f9fc9752666a4de1627bf97a40ae",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=ecoli/data.parquet": "4537175da36f1f5852abe703eb92696bb76a7fdbcdb8e54e41ca658f585a36f8",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=ecoli_qpcr/data.parquet": "f57c1908dabf759cc0ec3e0896911e7f0ea819907cb511c5213520cfb23742b0",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=enterococcus/data.parquet": "0967b9adda5e15a9c0f8160bf48c467bb002ebeb7256504ea873d29b91003c3c",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=enterococcus_qpcr/data.parquet": "ce37b8508ed99316e6610b45b1455417d5acb2863b2d11eabb985bdbb23cf2d5",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=fecal_coliform/data.parquet": "6f0a720ad5c2fc38a719a92d06221fa2ba2556db63d6628976cafe7fb30feeaa",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystin_la/data.parquet": "29cca10b2fed119a479a340d721f141a1367b99f452acbc6421110a48461c37a",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystin_lr/data.parquet": "aabbb5148921fd5734618a43fe868a1f37086320b7f1c771566dfa40a54a19e3",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystin_other_congener/data.parquet": "71904db42768b259f6720f6f8d6a9649296ef2f329f8d74cd4305820efd3c68f",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystin_rr/data.parquet": "b8bd4506a155c1baf87e3951d573c63b65d7ef7ad52cbc0528ba17694042a50b",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystin_yr/data.parquet": "ec2d9fcd12ea3dfc88f24ab39a0fd889f353c738c5d4425e03ebaeeef8a42f1c",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystins/data.parquet": "52a85719df78ba295195525b0d493b8a87b5fd759bf1c005fde9ec4deaede277",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=microcystins_dissolved/data.parquet": "d76e2fd4e3f9c188932aacd9a953dbc67ea9e4546993b81439feee083df613e0",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=nh3/data.parquet": "c0ad2c9bae89b3cd40e15d0604260e890e6ce89bcfb6d9b69bc4deec86e32fbe",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=no2/data.parquet": "9693201c2d91746de1c2bfbdcaeb667b7e1a3e6f2a5dba6988320b2e116028fc",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=no3/data.parquet": "940dff670352ae3b00f16d942c7cd5d27684491b316c2353718136fdc09c2186",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=no3no2/data.parquet": "4752f9f7f14456bc8eec88de159132b36eaae9ede655032ea3214ab78f512c9d",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=orthop/data.parquet": "fcf66fe5aeb93d2b26d513522ad2ceb79d1566493dd71987ef60bc8a14903b1a",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=ph/data.parquet": "88177b4e2072cb6082dab2abd3b3996cab7537409ad55814c72bfe1a15b1963a",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=pheophytin/data.parquet": "63281521307854d9f9cc21d054e5da6ec1323bb69f75f52ce8af85a5d7431a95",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=phycocyanin/data.parquet": "1d2d2d6d96b803e51dba88ba5d14f04f65c1a61574072183c1232057b95e617e",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=saxitoxin/data.parquet": "e1da603e68af92166b5c92429286139e08dc5899a7adf8c65a56583a85bef681",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=secchi/data.parquet": "26eeec00f1dca68ccf3397d4c52bbce050473f8ccfbfb4ce796cc8198b8662dd",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=spcond/data.parquet": "b6f72897cd7f4475e03c0c75324ad9c7d96853ae0f411762c535e6a1a0f5d29f",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=ssc/data.parquet": "606521170462cf35cd68e35c0e6befff2e02da9622f7584c249406a8dd2624eb",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=sulfate/data.parquet": "02f3848a15f7d73c41285f95f1f1ca4761caff8b53ab4d1b8798b4e65f3ade76",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tdn/data.parquet": "db4f041ff540679cdf47d1d006c8f8320457091c073368f46808ae9b3286fef8",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tdp/data.parquet": "4282fc1515bf354619fb12f7b58e272ef4be2da4c33aaac14acb82895985fd45",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=temp/data.parquet": "7549885a5b99befb48d7806850463c39f9a9405fa1f2e3eb7d189fca133ddcd4",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tkn/data.parquet": "f21ac9c4ed86630978bd9b0bf835b995a8b41619f563802698d9b2ed50567109",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tn/data.parquet": "e3c7d0595552c455344bd43bef75c4cda14d49bb6f673d77a367b36257426146",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=toc/data.parquet": "69d276a7fac1446a3664510254f4684360f8a82ed9c5e194ddba62f30dbd7212",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tp/data.parquet": "996271c6ba6247ce22f9cb643383c4ebeae5299a06467a0a030dcd5254707384",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=transparency_tube/data.parquet": "f1fee8fbc3a278e0c8eafa392a989759ba698d7bcb3d5dfb1803cc22f9c2bd59",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=tss/data.parquet": "98a6effa6f248667fb64ed72c7320ffad87d1a9484e9ce8bf9d2f1a885b51d0b",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=turbidity_fnu/data.parquet": "22e840524b8eaecf5077f67400b25d30586c34d63b435a3ef1cc8849808ed543",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=turbidity_ntru/data.parquet": "2c854730e253f29e0827349e469097a13ee70bca7357a1a26325d2646c1e20a1",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/variable=turbidity_ntu/data.parquet": "b3ed6f90b02f2c6c0393ab45adaa1abdc73d40bbb946b05b843a2d7759738c0f",
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/wqp_discrete/_stations.parquet": "f13dc5ed134e659b649a48823a91f351a7d6429b5d6e61b75cbdafa6270aceb0"
+ },
+ "n_files": 176,
+ "single_run_command": "nohup setsid: SENTINEL_GPUS=9 python -m sentinel.core.gpu --name lite_tf25_look --min-free-mb 9000 -- python -B scripts/eval/lite_tf25_look.py predict; then nice -n 10 python -B scripts/eval/lite_tf25_look.py score (PYTHONPYCACHEPREFIX set)"
+}

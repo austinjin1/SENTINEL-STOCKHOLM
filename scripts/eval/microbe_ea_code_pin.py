@@ -29,11 +29,14 @@ sys.path.insert(0, str(REPO))
 from sentinel.core import paths  # noqa: E402
 
 EXPERIMENT = "microbe_round3/code_pin_ea"
-EA_MODULES = ("__init__", "design", "models", "plan", "store", "look", "warren", "rdp", "scoring", "labels", "power")
+EA_MODULES = ("__init__", "design", "models", "plan", "store", "look", "warren", "rdp", "scoring", "labels", "power",
+              "tabpfn_pin", "counts")
 CODE = (
     *(f"sentinel/models/microbe_ea/{m}.py" for m in EA_MODULES),
     "scripts/eval/microbe_ea_prefit.py", "scripts/eval/microbe_ea_rdp.py", "scripts/eval/microbe_ea_ids.py",
-    "scripts/eval/microbe_ea_final.py", "scripts/eval/microbe_ea_code_pin.py",
+    "scripts/eval/microbe_ea_final.py", "scripts/eval/microbe_ea_code_pin.py", "scripts/eval/microbe_ea_predict.py",
+    "scripts/data/microbe_ea_label_download.py", "scripts/data/microbe_ea_counts_only.py",
+    "scripts/data/microbe_ea_150_loss.py", "docs/preregistration/microbe_ea_lead_rulings_20261208.md",
     "sentinel/models/microbe/prefit.py", "sentinel/models/microbe/baselines.py", "sentinel/models/microbe/features.py",
     "sentinel/models/microbe/v4mr.py", "sentinel/models/microbe/archv2.py", "sentinel/models/microbe/niche.py",
     "sentinel/models/microbe/wa.py", "sentinel/models/microbe/dna.py", "sentinel/models/microbe/design.py",
@@ -42,6 +45,22 @@ CODE = (
     "docs/preregistration/microbe_ea_protocol.md", "docs/preregistration/microbe_arch_v2_deviations_02.md",
     "docs/preregistration/microbe_arch_v2_deviations_03.md", "docs/preregistration/microbe_round3_amendment.md",
     "docs/preregistration/microbe_round3_route.md",
+    # the England tests and the synthetic simulator (as the NEON and R3-A pins do); the stream's own test (N-5)
+    "tests/test_ea_biofilm.py", "docs/preregistration/microbe_round3_deviations_05.md",
+    "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208.md", "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md",
+    "docs/preregistration/microbe_round3_deviations_06.md",
+    "tests/test_microbe_ea_150_loss.py",
+    "tests/test_microbe_ea_design.py",
+    "tests/test_microbe_ea_final.py",
+    "tests/test_microbe_ea_labels.py",
+    "tests/test_microbe_ea_models.py",
+    "tests/test_microbe_ea_plan.py",
+    "tests/test_microbe_ea_power.py",
+    "tests/test_microbe_ea_rdp.py",
+    "tests/test_microbe_ea_scoring.py",
+    "tests/test_microbe_ea_testlook.py",
+    "tests/test_microbe_ea_warren.py",
+    "tests/microbe_synth.py",
 )
 DATA = {"microbe_wq": ("processed/microbe_wq", ["*.parquet"]),
         "microbe_wq_geo_dev": ("processed/microbe_wq_geo", ["dev_targets.parquet", "ids.json"])}
@@ -105,8 +124,12 @@ def main(argv=None) -> int:
 
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin_ea", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/ea_prefit",
-                         extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1"},
-                         notes="M3 England code-pin entry, registered before the first England fit (P3-1).")
+                         extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
+                                "fixes": "no TabPFN anywhere (deviations 05, row 59f169e2047d; ruling rev1, row "
+                                         "646092e919b2; deviations 06: replacement baselines, N-3 label text); "
+                                         "re-check N-2, N-3, N-5; earlier X-1..X-4, X-5, E9",
+                                "supersedes": "962f5f4cc605; 7fd106a8af3b"},
+                         notes="M3 England code-pin entry: no TabPFN (deviations 05/06) and N-2/N-3/N-5 (pre-review).")
         print("registered", row["id"])
     return 0
 

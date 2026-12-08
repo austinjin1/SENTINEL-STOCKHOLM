@@ -16,8 +16,14 @@
 **Targets.** The anchor's development-LODO out-of-fold residuals on the family's targets, standardised per target on
 the training rows. The loss is a masked MSE.
 
-**VD.** In each epoch, for each training sample, every window of a random 30 % of clusters is removed before
-pooling, and π is renormalised. The draw seed is the training seed.
+**VD.**
+- In each epoch, for each training sample, every window of a removed cluster is dropped before pooling, and π is
+  renormalised.
+- Each (sample, cluster) is removed independently with probability 0.30. This reading is declared in round-3
+  deviations 04 (R3-A review F12).
+- The draw is a counter-based hash of (training seed, epoch, sample row, cluster). It can therefore be evaluated
+  only for the clusters present in a batch, and it gives exactly the same mask as a draw over every cluster. That
+  equality is the speed-up of review F2, proved in ``tests/test_microbe_r3_residual.py``.
 
 **s ∈ {0, 0.25, 0.5, 1}.** Chosen by 5-fold inner CV grouped by domain on the training rows. The criterion is the
 mean pooled Spearman over the family's targets of anchor + s · r, under the VD draw of the same seed. A tie goes to
@@ -125,22 +131,48 @@ class _Net:
         return self.mod(torch.as_tensor(phi_rows, device=self.device))
 
 
-def _pool(net: _Net, bags: Bags, rows: np.ndarray, keep_clusters: np.ndarray | None, rng=None):
-    """Σ_k π_k g(φ_k) for ``rows``; with VD, each row drops the windows of a random 30 % of clusters, renormalised."""
+_GOLD = np.uint64(0x9E3779B97F4A7C15)
+_M1, _M2 = np.uint64(0xBF58476D1CE4E5B9), np.uint64(0x94D049BB133111EB)
+_C_ROW, _C_CL = np.uint64(0xD6E8FEB86659FD93), np.uint64(0xA0761D6478BD642F)
+EVAL_EPOCH = 1_000_000                                   # the fixed "epoch" of the s-selection criterion's VD draw
+
+
+def _mix(x: np.ndarray) -> np.ndarray:
+    """splitmix64 finaliser (uint64 arithmetic wraps by design)."""
+    with np.errstate(over="ignore"):
+        z = x + _GOLD
+        z = (z ^ (z >> np.uint64(30))) * _M1
+        z = (z ^ (z >> np.uint64(27))) * _M2
+        return z ^ (z >> np.uint64(31))
+
+
+def vd_keep(seed: int, epoch: int, rows: np.ndarray, clusters: np.ndarray) -> np.ndarray:
+    """[len(rows) x len(clusters)] keep-mask: cluster c of sample row r survives epoch e of seed s with
+    probability 0.70, independently, from a hash of (s, e, r, c). The value for a pair does not depend on which
+    other rows or clusters are drawn."""
+    with np.errstate(over="ignore"):
+        key = _mix(np.uint64(int(seed) & 0xFFFFFFFF) * np.uint64(1_000_003) + np.uint64(int(epoch) & 0xFFFFFFFF))
+        r = np.asarray(rows, np.int64).astype(np.uint64)[:, None] * _C_ROW
+        c = np.asarray(clusters, np.int64).astype(np.uint64)[None, :] * _C_CL
+        h = _mix(key ^ r ^ _mix(c))
+    u = (h >> np.uint64(11)).astype(np.float64) * (1.0 / (1 << 53))
+    return (u >= VD_RATE).astype(np.float64)
+
+
+def _pool(net: _Net, bags: Bags, rows: np.ndarray, vd: tuple | None):
+    """Σ_k π_k g(φ_k) for ``rows``. With ``vd = (seed, epoch)``, each row drops the windows of its removed
+    clusters, renormalised. The mask is evaluated only for the clusters present in the batch."""
     torch = _torch()
     sub = bags.pi[rows]
     cols = np.unique(sub.indices)
     P = sub[:, cols].toarray()
-    if keep_clusters is not None:
-        P = P * keep_clusters[:, bags.cluster[cols]]
+    if vd is not None:
+        ucl, inv = np.unique(bags.cluster[cols], return_inverse=True)
+        P = P * vd_keep(vd[0], vd[1], rows, ucl)[:, inv]
         s = P.sum(1, keepdims=True)
         P = np.divide(P, s, out=np.zeros_like(P), where=s > 0)
     G = net.window_out(bags.phi[cols], cols)
     return torch.as_tensor(P, dtype=torch.float32, device=net.device) @ G
-
-
-def _vd_mask(n_rows: int, n_clusters: int, rng) -> np.ndarray:
-    return (rng.random((n_rows, n_clusters)) >= VD_RATE).astype(np.float64)
 
 
 @dataclass
@@ -175,11 +207,10 @@ def fit_g(bags: Bags, samples: pd.DataFrame, train_ids, resid: pd.DataFrame, *, 
     rng = np.random.default_rng(seed)
     fr, vr = bags.rows(fit_ids), bags.rows(val_ids)
     yf, yv = ystd(fit_ids), ystd(val_ids)
-    n_cl = int(bags.cluster.max()) + 1 if len(bags.cluster) else 1
     best, best_state, wait = np.inf, None, 0
 
-    def loss_on(rows, y, keep):
-        out = _pool(net, bags, rows, keep)
+    def loss_on(rows, y, vdk):
+        out = _pool(net, bags, rows, vdk)
         yt = torch.as_tensor(np.nan_to_num(y), dtype=torch.float32, device=device)
         m = torch.as_tensor(np.isfinite(y), dtype=torch.float32, device=device)
         return ((out - yt) ** 2 * m).sum() / m.sum().clamp(min=1.0)
@@ -188,9 +219,8 @@ def fit_g(bags: Bags, samples: pd.DataFrame, train_ids, resid: pd.DataFrame, *, 
         order = rng.permutation(len(fr))
         for b in range(0, len(order), BATCH):
             idx = order[b:b + BATCH]
-            keep = _vd_mask(len(idx), n_cl, rng) if vd else None
             opt.zero_grad()
-            loss = loss_on(fr[idx], yf[idx], keep)
+            loss = loss_on(fr[idx], yf[idx], (seed, epoch) if vd else None)
             loss.backward()
             opt.step()
         with torch.no_grad():
@@ -212,12 +242,9 @@ def residual(f: Fitted, bags: Bags, ids, *, vd_seed: int | None = None) -> pd.Da
     """r(x)/s in label units (unstandardised), optionally under a VD draw (the s-selection criterion)."""
     torch = _torch()
     rows = bags.rows(ids)
-    keep = None
-    if vd_seed is not None:
-        n_cl = int(bags.cluster.max()) + 1 if len(bags.cluster) else 1
-        keep = _vd_mask(len(rows), n_cl, np.random.default_rng(vd_seed))
+    vdk = None if vd_seed is None else (vd_seed, EVAL_EPOCH)
     with torch.no_grad():
-        out = _pool(f.net, bags, rows, keep).cpu().numpy() if len(rows) else np.zeros((0, len(f.targets)))
+        out = _pool(f.net, bags, rows, vdk).cpu().numpy() if len(rows) else np.zeros((0, len(f.targets)))
     return pd.DataFrame(out * f.sd + f.mu, index=pd.Index(np.asarray(ids), name="sample_id"), columns=f.targets)
 
 

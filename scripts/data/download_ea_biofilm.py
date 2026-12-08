@@ -22,6 +22,7 @@ import datetime as dt
 import gzip
 import hashlib
 import io
+import json
 import shutil
 import subprocess
 import sys
@@ -115,6 +116,8 @@ def main(argv=None):
     part_dir = out / "_parts"
     part_dir.mkdir(parents=True, exist_ok=True)
     done = {p.stem for p in part_dir.glob("*.parquet")}
+    stats_dir = out / "_stats"                        # England review E10 / ruling EA-3: per-run stats kept across passes
+    stats_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     for k, r in enumerate(runs.itertuples(index=False)):
         run = r.run_accession
@@ -135,6 +138,7 @@ def main(argv=None):
         pd.DataFrame({"run": run, "window": [w.decode() for w in keep.index], "count": keep.to_numpy()}).to_parquet(
             part_dir / f"{run}.parquet", compression="zstd", index=False)
         rows.append({"run": run, **st, "retained_reads": int(keep.sum()), "n_windows": int(len(keep))})
+        (stats_dir / f"{run}.json").write_text(json.dumps(rows[-1]))
         if k % 50 == 0:
             used = sum(p.stat().st_size for p in out.rglob("*") if p.is_file()) / 1e9
             free = shutil.disk_usage(out).free / 1e9
@@ -155,6 +159,9 @@ def main(argv=None):
         df.to_parquet(out / f"{name}.parquet", compression="zstd", index=False)
     if len(st):
         st.to_parquet(out / "run_stats_this_pass.parquet", index=False)
+    every = [json.loads(p.read_text()) for p in sorted(stats_dir.glob("*.json"))]
+    if every:                                         # all passes: reads, core, pass (EE <= 1, no N), retained (>= 2)
+        pd.DataFrame(every).to_parquet(out / "run_stats.parquet", index=False)
     stats = {"retrieved": dt.date.today().isoformat(), "project": PROJECT, "n_runs": int(len(runs)),
              "n_samples_ge_1000": int((smp["n_reads"] >= 1000).sum()), "n_sequences": int(len(seqs)),
              "n_tokens": int(len(tok)), "window_bp": WIN, "ee_max": EE_MAX, "min_count": MIN_COUNT}

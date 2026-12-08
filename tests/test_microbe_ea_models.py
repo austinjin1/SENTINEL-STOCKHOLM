@@ -106,13 +106,15 @@ def test_descriptors_are_off_in_every_prefit_form(synth):
         M.fit_any("context_ridge", d, tr, targets=TARGETS)
 
 
-def test_tabpfn_state_keeps_the_capped_training_matrix(synth, monkeypatch):
+def test_dev06_tabpfn_is_refused_everywhere(synth):
+    """No TabPFN anywhere (deviations 05/06; failing before the change): fit_any and predict_any refuse every TabPFN
+    model, so no England path can fit or run it. It replaces the TabPFN state and pin tests (England review E3)."""
     d, tr, _ = synth
-    monkeypatch.setitem(PF.B.DEFAULTS["tabpfn"], "max_train_rows", 20)
     for name in M.TABPFN:
-        st = M.fit_tabpfn(name, d, tr, targets=TARGETS, seed=0)
-        assert all(X.shape[0] == 20 and len(y) == 20 for X, y in st.train.values())
-        assert M.tabpfn_features(st, d, tr[:3]).shape[1] == next(iter(st.train.values()))[0].shape[1]
+        with pytest.raises(ValueError, match="TabPFN"):
+            M.fit_any(name, d, tr, targets=TARGETS)
+        with pytest.raises(ValueError, match="TabPFN"):
+            M.predict_any(M.TabPFNState(name, {"clr": None}, 0, train={}), d, tr[:3])
 
 
 def test_combine_averages_members_and_aligns_seeds():
@@ -126,3 +128,5 @@ def test_combine_averages_members_and_aligns_seeds():
     assert m1["ph"].tolist() == [4.0, 4.0] and sorted(p1) == [0, 1, 2]
     with pytest.raises(KeyError):
         M.combine("ens_ridge_x+missing", frames)
+
+

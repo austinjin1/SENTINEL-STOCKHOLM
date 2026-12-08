@@ -237,6 +237,7 @@ def test_targets_are_the_network_labels(world):
     fe = G.HourlyFeatures(world.hxt, world.extra)
     si = np.r_[world.rows[0][0], 0, 0]
     ti = np.r_[world.rows[0][1], 700, T - 1]                 # issue before the window rule; target past the axis
+    world.hxt.set_scale_floor(world.rows[0])                  # F1: the network labels use the floored scale
     ht = world.hxt.hourly_targets(si[:-1], ti[:-1])
     for v in PRIMARY:
         j = HX_VARS.index(v)
@@ -245,7 +246,8 @@ def test_targets_are_the_network_labels(world):
             assert not ok[-2] and not ok[-1] and np.isfinite(cm[-1])
             yh = ht["yh"][:, k, j]
             assert np.array_equal(ok[:-1], np.isfinite(yh)) and ok.sum() > 1000
-            np.testing.assert_allclose((a / np.maximum(cs, 1e-6))[:-1][ok[:-1]], yh[ok[:-1]], rtol=1e-5, atol=1e-5)
+            sd = np.maximum(cs, world.hxt.sd_floor[j])
+            np.testing.assert_allclose((a / sd)[:-1][ok[:-1]], yh[ok[:-1]], rtol=1e-5, atol=1e-5)
             np.testing.assert_allclose(cm[:-1][ok[:-1]], ht["yh_cm"][ok[:-1], k, j], rtol=1e-6)
 
 

@@ -11,8 +11,14 @@
 in_lake, waterbody), so v1's ``fit_and_inner`` applies unchanged.
 
 **Store.** Every acquisition read is in one array set (``acq.parquet``): rows, history members and view-A sources.
-- ρ = π·Rrs, with λ the SRF centroid (:mod:`.srf`).
-- side inputs: asinh(π·std / 0.01) and cv.
+- ρ is the AquaCorr window median **as stored**, with λ the SRF centroid (:mod:`.srf`). The ``rrs_*`` columns are on
+  the reflectance (ρ) scale, not Rrs (sr⁻¹). On the 22,389 dev rows with a view-A join, the median ratio of AquaCorr
+  to Sen2Cor ρ is 0.69 (B02), 0.85 (B03) and 0.81 (B04); π·value would give 2.2–2.7. Amendment §2.3's "ρ = π·Rrs"
+  assumed the columns held Rrs; its intent, one ρ scale for both views, needs no factor (reported to the lead
+  2026-12-08). The MDN_B comparators take Rrs = ρ / π.
+- **Fill-value guard:** a band with |ρ| > :data:`RHO_MAX` (2.0) is missing. One S2A SWIR2 median is 9.97e36, and no
+  other value exceeds 1.92. Without the guard, asinh(ρ / 0.01) overflows in float32 and the loss becomes NaN.
+- side inputs: asinh(std / 0.01) and cv (clipped to [0, 10]), zero for a missing band.
 - window pixels, geometry, sensor and date.
 
 **Cells** (:func:`cells`; §2.3 items 6–7):
@@ -51,6 +57,7 @@ TARGETS = ("chla", "secchi", "tss", "turbidity")
 SELECT = ("chla", "secchi")
 N_SLOTS = V.N_SLOTS
 H_SLOTS = V.H_NEAR + V.H_FAR
+RHO_MAX = 2.0                 # fill-value guard on the view-A / member reflectance (see the module docstring)
 P_VIEW_DROP = 0.3
 P_SET_DROP = 0.3
 LANDSAT = ("L5", "L7", "L8", "L9")
@@ -119,10 +126,10 @@ def make_store(acq: pd.DataFrame, table: dict, voc: dict | None = None) -> Store
     med = np.stack([acq[f"med_{k}"].to_numpy(float) for k in range(N_SLOTS)], 1)
     std = np.stack([acq[f"std_{k}"].to_numpy(float) for k in range(N_SLOTS)], 1)
     cv = np.stack([acq[f"cv_{k}"].to_numpy(float) for k in range(N_SLOTS)], 1)
-    ok = np.isfinite(nm) & np.isfinite(med)
-    rho = np.where(ok, np.pi * med, np.nan).astype(np.float32)
-    side = np.stack([np.arcsinh(np.pi * np.nan_to_num(std) / V1.REFL_SCALE),
-                     np.clip(np.nan_to_num(cv), 0.0, 10.0)], -1).astype(np.float32)
+    ok = np.isfinite(nm) & np.isfinite(med) & (np.abs(np.nan_to_num(med, nan=np.inf)) <= RHO_MAX)
+    rho = np.where(ok, med, np.nan).astype(np.float32)          # the stored values are ρ (module docstring)
+    side = np.stack([np.where(ok, np.arcsinh(np.clip(np.nan_to_num(std), -1e6, 1e6) / V1.REFL_SCALE), 0.0),
+                     np.where(ok, np.clip(np.nan_to_num(cv), 0.0, 10.0), 0.0)], -1).astype(np.float32)
     lam = SRF.view_a_lambda(acq.sensor.to_numpy(), np.where(ok, nm, np.nan), table)
     geo = np.concatenate([np.stack([np.cos(np.radians(acq.sza.to_numpy(float))),
                                     np.cos(np.radians(acq.vza.to_numpy(float))),

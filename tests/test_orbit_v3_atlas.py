@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -114,7 +115,7 @@ def test_assemble(tab):
     assert (tab.a_idx[:10] >= 0).all() and (tab.a_idx[10:nd] < 0).all() and (tab.a_idx[nd:] >= 0).all()
     assert (tab.h_idx >= 0).sum() > 0 and tab.h_idx.shape[1] == AD.H_SLOTS
     rho = tab.store.refl[np.isfinite(tab.store.refl)]
-    assert rho.max() < 0.1                                   # π·Rrs with Rrs <= 0.02
+    assert rho.max() <= 0.02                                 # the stored values, no π factor
     cl = AD.cells(tab)
     assert not (cl["inner"] & (tab.df.kind == "aq").to_numpy()).any()
 
@@ -246,7 +247,9 @@ def test_atlas_config_refuses_unfilled_base_and_drift(tmp_path):
     assert real["v1"]["ssl"]["enabled"] and real["v1"]["finetune"]["aug"]["p_rgbn"] == 0
     assert real["base"]["selection_registry_row"] == "cd8afa764afb"
     wrong = tmp_path / "wrong.yaml"
-    wrong.write_text(cfg_file.read_text().replace("candidate_sha256: cc2d", "candidate_sha256: 0c2d"))
+    txt = cfg_file.read_text()
+    bound = re.search(r"candidate_sha256: ([0-9a-f]{64})", txt).group(1)   # whichever candidate the config names
+    wrong.write_text(txt.replace(bound, ("1" if bound[0] == "0" else "0") + bound[1:]))
     with pytest.raises(ArmError):                               # R-02: bound to the candidate on disk
         AT.resolve(wrong, variant="main")
     smoke = AT.resolve(cfg_file, variant="a_b", smoke=True, smoke_base=Path("configs/orbit/satwq.yaml"))
@@ -255,3 +258,33 @@ def test_atlas_config_refuses_unfilled_base_and_drift(tmp_path):
     drift.write_text(cfg_file.read_text().replace("p_view_drop: 0.3", "p_view_drop: 0.2"))
     with pytest.raises(AT.AtlasConfigError):
         AT.resolve(drift, variant="main", smoke=True, smoke_base=Path("configs/orbit/satwq.yaml"))
+
+
+def test_vectorised_nanpercentile_equals_numpy():
+    rng = np.random.default_rng(3)
+    a = rng.random((200, 32, 7)).astype(np.float32)
+    a[rng.random(a.shape) < 0.5] = np.nan
+    a[:5] = np.nan                                              # all-NaN rows
+    a[5:10, 1:] = np.nan                                        # one finite member
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        ref = np.nanpercentile(a.astype(np.float64), [10, 25, 50, 75, 90], axis=1)
+    got = PC.nanpercentile_axis1(a, (10, 25, 50, 75, 90))
+    assert np.allclose(np.nan_to_num(got, nan=-9), np.nan_to_num(ref, nan=-9), atol=1e-6)
+
+
+def test_fill_values_are_missing_bands(table):
+    dev, pix, v6 = _synthetic(table)
+    acq = v6["acq"].copy()
+    acq.loc[0, "med_0"] = 9.97e36                               # the S2A SWIR2 fill value of dev_v6a
+    acq.loc[1, "med_1"] = -3.0
+    st = AD.make_store(acq, table)
+    assert np.isnan(st.refl[0, 0]) and np.isnan(st.refl[1, 1]) and np.all(st.side[0, 0] == 0)
+    assert np.isfinite(st.refl[2][np.isfinite(acq.loc[2, [f"nm_{k}" for k in range(AD.N_SLOTS)]].to_numpy(float))]).all()
+    m = A.SatWQAtlas(4)
+    ds = AD.AtlasSet(AD.assemble(dev, pix, {**v6, "acq": acq}, table), np.arange(20), np.zeros((20, 4), np.float32))
+    xb, _, _ = ds.batch(np.arange(20), "cpu", train=False, aug={})
+    logw, mu, sg = m(**xb)
+    assert torch.isfinite(mu).all() and torch.isfinite(sg).all()

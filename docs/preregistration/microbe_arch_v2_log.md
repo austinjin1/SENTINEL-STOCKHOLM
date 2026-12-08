@@ -1657,3 +1657,366 @@ experiment `microbe_arch_v2_cv`, split `neon_dev/lodo_cv`. No gate outcome is st
 - **Not run:** G-A1/G-A2 and DG-A; they wait for the R3-A review.
 - **If the review changes the prep code,** the prep re-runs into a new versioned directory, and this output is
   superseded with the reason.
+
+### E57 — England fixes, first batch: E1, E2, E3, E8, E11, E12, E13 (logged 2026-12-08T06:10Z; not yet pinned)
+
+- **E1** (`microbe_ea/scoring.py`). The every-seed rule as stamped:
+  - a cluster Δρ test per (candidate seed, comparator seed);
+  - Holm per (comparator, seed pair) over the confirmatory heads, or over the (model × comparator) family for TON;
+  - Δρ > 0 and CI > 0 in every pair.
+
+  `seeds_all_above` (point estimates) is no longer used for the rule. The failing-before test
+  `test_e1_a_seed_whose_ci_includes_zero_blocks_the_claim_even_above_by_point` is a case where every seed is above
+  the comparator by point estimate, but one seed's CI includes 0.
+- **E2** (`microbe_ea/plan.py`). Every GEO head gets all four genus-CLR models, so both learners and the stronger of
+  tuned and untuned are always present. This is a tightening, to be declared in the EA freeze. Primary heads keep
+  their frozen RF and XGB roles. Test: `test_e2_every_geo_head_gets_both_genus_clr_learners`.
+- **E3.**
+  - New module `microbe_ea/tabpfn_pin.py`. It pins `tabpfn` 2.2.1 and the checkpoint `tabpfn-v2-regressor.ckpt`,
+    44,390,977 bytes, sha256 `2ab5a07d5c41dfe6db9aa7ae106fc6de898326c2765be66505a07e2868c10736`. It also holds the
+    vendored compatibility shim.
+  - `models.predict_tabpfn` now loads through it and passes the checkpoint as `model_path`; nothing is imported from
+    `chemtox`.
+  - Test: `test_e3_tabpfn_is_pinned_and_the_vendored_shim_is_used`.
+- **E8** (ruling EA-1). The `models.py` docstring now says OOV reads are pooled into "other" or "unassigned", as the
+  frozen featurisation does.
+- **E11** (`microbe_ea_final.py`). After the seal, `BaseException` is caught and recorded (`look_not_scored`).
+  SIGTERM and SIGHUP raise `SystemExit` from the claim on. Test: `test_e11_…`.
+- **E12.** Test `test_e12_the_driver_refuses_without_python_I`.
+- **E13.** The pin change of `scripts/data/download_ea_biofilm.py` (`4c4e3135…` → `21f4218a…`) is the 65-GB
+  disk-floor guard of the lead's 12-07 ruling (log E48). The England review read the diff (E13: benign).
+- **Still open:**
+  - E4 (pre-claim prediction of every comparator, sealed);
+  - E5 (lists tied to the ids file; seed sets);
+  - E6 (code tie, lock, closed state);
+  - E7 (label download and I-08 scripts);
+  - E10 (per-sample 150-bp loss; the stream keeps per-run stats);
+  - E9, after the R3-A review (`design.py` is under pin `742af654ad9f`).
+
+  After these, a new England code pin goes to the same reviewer.
+
+### E58 — England fixes, second batch: E4, E5, E6, E7, E10; NEON code pin re-registered (logged 2026-12-08)
+
+- **E4 (predictions before the claim).**
+  - `microbe_ea/look.py`: `write_predictions` and `verify_predictions`.
+  - New script `scripts/eval/microbe_ea_predict.py`. It predicts every model of every family, TabPFN included (GPU
+    through `core/gpu.py`, pinned package and checkpoint), on every frozen run. Each mean and per-seed frame and
+    `predicted.json` is written once (0444), with a manifest of sha256s tied to the state manifests. It also writes
+    the per-sample OOV share (ruling EA-1).
+  - `microbe_ea_final.py`:
+    - before the claim, `check_predictions` verifies the pinned manifest, every file, the runs and the seed sets;
+    - inside the claim it copies, re-hashes and seals, and predicts nothing;
+    - the GPU options are gone.
+  - Test `test_e4_predictions_are_made_before_the_claim_and_verified`: a changed prediction is refused before the
+    claim, and the look runs with `predict_any` disabled.
+- **E5.**
+  - `check_lists_against_ids`: the candidates must equal the ids file's record, and the comparators must contain it.
+  - `check_states`: seed sets per `models.stochastic`.
+  - Tests: `test_e5_a_freeze_list_short_of_the_ids_record_is_refused`,
+    `test_e5_e6_a_missing_seed_or_a_foreign_code_pin_is_refused`.
+- **E6.**
+  - `check_code_ties`: the FREEZE names a `code_pin_ea` row, and that row and every unit's row hash the fit modules
+    to the current files.
+  - `look.closed_record`: `EA_PREFIT_CLOSED.json`, 0444, pinned.
+  - `microbe_ea_prefit.py`: an flock per stage and family; refusal after the EA freeze or after closure;
+    `--stage close`.
+- **E7.**
+  - New `scripts/data/microbe_ea_label_download.py`: after the ids freeze, once, `-I`; it checks bytes only (size,
+    md5), computes the sha256, sets 0444 and writes the `label_pinned` row.
+  - New `scripts/data/microbe_ea_counts_only.py`: the I-08 count-only run, `-I`, once, with the lead's approval
+    reference. It writes counts, the §4.5 decisions and the units from the Zenodo description (E16) into
+    `docs/preregistration/microbe_ea_counts.json` (0444), plus the `counts_only` row (counts only).
+  - New `microbe_ea/counts.py`: the decisions. The driver recomputes them from the pinned counts.
+  - Test `test_e7_a_freeze_whose_decisions_differ_from_the_counts_is_refused`.
+- **E10.**
+  - `scripts/data/download_ea_biofilm.py` now keeps per-run stats across passes (`_stats/<run>.json` →
+    `run_stats.parquet`). sha256 `21f4218a…` → `726116213846b7f7c116f00deea6db37191c625425dd41cf08b2672a472accc2`.
+  - NEON code pin re-registered: **`42b79eca904d`** (only the stream script changed; no fit module).
+  - New `scripts/data/microbe_ea_150_loss.py`: the per-run loss (pass − retained) / pass, label-free; it flags a
+    median above 5 % for the lead. Test: `test_microbe_ea_150_loss.py`.
+- **OOV share.** The inputs stage now also pins every NEON-dev 230-bp window (`neon_windows230.parquet`), so the share
+  counts windows whose NEON reads are all unassigned.
+- **Tests of the second batch.** The driver, 150-bp loss, plan and scoring test files: **29 passed** (nice 15). The
+  models file had already passed with E3 (17). The first run failed one test, a test-setup error: the 22-group test
+  had dropped the counts pin, so the refusal came at E7, still before the claim. The test was corrected.
+- **England code-pin row `7fd106a8af3b`** (`microbe_round3/code_pin_ea`, `extra.pre_review` = true). It covers
+  `tabpfn_pin.py`, `counts.py`, `microbe_ea_predict.py`, the label-download, counts-only and 150-bp-loss scripts,
+  and the England rulings of 2026-12-08. For the reviewer's static re-check of E1–E8 and E10–E13.
+- **E9** (`design.py:46`, ruling EA-2) waits for the R3-A review, because `design.py` is under the R3-A pin
+  `742af654ad9f`.
+
+### E59 — R3-A code review FAIL: fixes F1–F16, deviations 04, England E9; R3-A code pin `1d912b75f92b` (logged 2026-12-08T07:25Z)
+
+**Authority.** Review `docs/preregistration/reviews/microbe_r3a_code_review_20261208.md` (FAIL); the lead's
+instruction of 2026-12-08: each fix gets a test that fails on pin `742af654ad9f`; a new R3-A pin; the same reviewer
+re-checks it; DG-A re-sized with the measured cost and reported before any DG-A compute. The lead's later order:
+R3-A first, then NEON B-1 to B-5, then England X-1 to X-4.
+
+**Fixes** (files: `microbe_r3/dga.py`, `residual.py`, `budget.py`; scripts `microbe_r3_dga.py`, `_prep.py`,
+`_gates.py`, `_code_pin.py`, new `_cost.py`; `microbe_ea/design.py`):
+- **F1.** `dga.use_design` clears every id-keyed NEON feature cache (`_V4_CACHE`, `_SE_CACHE`, `_GC_CACHE`,
+  `_UT_CACHE`, v4mr's four) when the design object changes or the V4 cache holds another design's entry, and holds
+  the current design. Every DG-A fit and prediction goes through it. `features.py` and `baselines.py` are untouched.
+  Part (b) builds no reassigned design. Test: nine units back to back through the public `run_unit`, every anchor
+  and V4-XGB-nn output against a cold recomputation from the captured states. **On the old code: 8 of 54 outputs
+  differ.**
+- **F2.** VD mask = a counter hash of (seed, epoch, sample row, cluster), evaluated for the batch's clusters only;
+  a test proves it equals the full draw. A unit is a preparation step (pickled once with its sha256) plus three
+  seed steps written once; a job never starts a step that the slowest so far could not finish. Test: a resumed unit
+  equals an uninterrupted one. The measured projection goes to the lead before any DG-A compute
+  (`scripts/train/microbe_r3_cost.py`, label-free, random targets).
+- **F3.** `require_review`: an exact `## Verdict: **PASS**` line, a file `microbe_r3a_*review*.md` in the reviews
+  folder, naming the current code-pin row; five refusal cases tested.
+- **F4.** `budget.Charge`: a start row in `r3a/budget_ledger.jsonl`, SIGTERM/SIGHUP → SystemExit, the end row in
+  `finally`; an open start row is charged at wall × threads / 6, capped at the job's timeout. All R3-A scripts run
+  inside it.
+- **F5, F13.** `aggregate_a` (exactly the 9 pairs, mean ≥ 0.02) and `aggregate_b` (mean ≥ −0.01) with boundary
+  fixtures; a fixed target set, and a non-finite pooled value refuses.
+- **F6.** Spies on `fit_g` and `select_s` (no held-out row, no held-out target value), the training bags (no removed
+  cluster), the NN targets (reduced-vocabulary windows) and the seed pairing.
+- **F7.** The gates script checks the code pin, has no print-only mode (the one computation is the logged one) and
+  waits for the EA-3 loss row (`microbe_round3/ea_stream_qc`, `ea_150bp_loss_median`; above 5 % it waits for the
+  lead). `design.unit_overlap`'s docstring now says 230 bp and descriptive; G-A1 is the 150-bp view.
+- **F8.** The gate (a) row adds the anchor-only Spearman per pair, R3-A minus the anchor, and the share of units
+  with s = 0.
+- **F9.** The DG-A manifest and every unit carry the tie (code-pin row, prep record sha256, review sha256, the stamps
+  of deviations 03 and 04); resume and score refuse on any difference; outputs are created exclusively and set to
+  0444; a second score row is refused. Part (b) uses the pre-fit's M\* states only if their training rows equal
+  DG-A's by order hash and count.
+- **F10.** The pin now lists the R3-A tests, `tests/microbe_synth.py`, the split file and the cost script. DG-A
+  no longer imports `prefit_look.py`: `dga.lodo_domains` reads the stamped split file and `dga.ids_order_hash` is
+  the pre-fit's training hash, both tested equal to `prefit_look`'s. The NEON fixes (B-3 to B-5 edit
+  `prefit_look.py`) therefore leave the R3-A pin alone.
+- **F11.** `--max-hours` ≤ 1.9. **F12.** Declared in deviations 04 (Bernoulli 0.30 per sample and cluster).
+- **F14.** `budget.ledger` no longer shadows its `line` argument; the result names its line.
+- **F15.** The prep is versioned (`prep/v2/`), locked, created exclusively, 0444, and its record's sha256 is
+  registered (`microbe_round3/r3a_prep`); `load_prep` refuses an unregistered record. v1 is superseded
+  (`prep/SUPERSEDED_v1.txt`; v1 files set to 0444).
+- **F16.** The score row carries the DG-A ledger lines.
+- **N1, N2, N3** are disclosed in `docs/preregistration/microbe_round3_deviations_04.md` (proposed; it must be
+  stamped before DG-A runs, and the driver refuses without that stamp).
+- **England E9 (ruling EA-2).** `neon_window_taxonomy` counts "unassigned" as a category in the window majority.
+  Test `test_e9_unassigned_counts_as_a_category_in_the_window_majority` (old code: `'GenusMinor' is None` fails).
+  The England pin `7fd106a8af3b` no longer matches `microbe_ea/design.py`; the next England pin (with X-1 to X-4)
+  covers it. No England job is running or queued.
+
+**Tests.** New code: all eight R3-A test files, 64 passed (nice 15). Old code (git HEAD holds the 31 files of
+`742af654ad9f` byte for byte): every new test fails; record
+`sentinel_runs/microbe/r3a/review_fixes/failbefore_742af654ad9f.log`. Behavioural failures: F1 (8 of 54), F7 (the
+gates run past a missing pin and accept `--log`), E9; the others fail on the missing function or argument.
+
+**R3-A code-pin row `1d912b75f92b`** (`microbe_round3/code_pin_r3a`, `pre_review` = true; supersedes `742af654ad9f`).
+- An intermediate row, `0aa0cc1c74a8`, was registered first and never sent. Prep v2 ran under it: row `5da4d464a01e`,
+  outputs byte-identical to v1.
+- The two rows differ only in the code-pin script, the cost script, the DG-A driver, `dga.py` (the two helpers) and
+  the scripts test, plus `prefit_look.py` → `microbe_split.json`. The prep code is identical.
+- The first cost run (under `0aa0cc1c74a8`) failed after its first domain on a field name (`bags.wins`). The ledger
+  charged it (1,205 CPU-s, 0.056 job-hours, `failed: AttributeError`), and it re-runs under `1d912b75f92b`.
+
+The NEON pin `42b79eca904d` still matches every one of its 30 files.
+
+### E60 — R3-A DG-A cost measured (DG-3); NEON delta-review fixes B-1 to B-5 (logged 2026-12-08T07:50Z)
+
+**DG-A cost** (row `f1c380bec5eb`, `scripts/train/microbe_r3_cost.py` under R3-A pin `1d912b75f92b`; label-free:
+random targets, real windows, φ, clusters and bags; 4 threads, nice 10, under the host's load of about 35):
+- g_θ, per epoch with VD: 2.5 CPU-s (1.7 s wall) for the final fit at full size (D15: 1,183 training events,
+  54,986 windows); 2.1 CPU-s for an s-selection fit. The reviewer's 4.6 CPU-s was with the old full-width mask.
+- Per batch of 64: building the pooled matrix with its VD mask 0.10 CPU-s (about 27,000 windows and 25,000
+  clusters), forward 0.02, backward 0.02–0.03. A GPU would speed up only the third that is not the build.
+- Anchors: one inner fold (ridge + XGB seed 0) 332 CPU-s; outer anchor (ridge + XGB 0–2) 798 CPU-s; predictions
+  with featurisation 111 CPU-s; NN reassignment 26 CPU-s (4,324 OOV windows, median distance 10).
+- Projection, with the largest domain's costs for all 76 units: 11.4 six-thread job-hours at 21 epochs per g_θ fit
+  (the minimum: patience 20) and 36.2 at 200 (the maximum); 0.139 job-hours per extra epoch on average. With the
+  median domain: 10.6–33.0. The cap of 35 is crossed only if g_θ fits average about 175 of their 200 epochs.
+- Ledger: the failed first run 0.056 and this run 0.122 job-hours, both on the R3-A line.
+
+**NEON fixes** (review `microbe_neon_delta_review_20261208.md`, PASS WITH FIXES; lead order: after R3-A):
+- **B-1.** `geo_look.py`: GEO's B4 comparators are keyed by role (tier-0, genus), as the seed-mean H-GEO test is.
+  Test `test_b1_geo_b4_holm_families_are_keyed_by_role`. Pinned code: `{('gref',), ('gref', 'gt0')}`, i.e. a
+  target whose tier-0 model differs fell into a family of its own.
+- **B-2.** One P writer, `seed_rule.write_p` (seed means, seeds, the baselines' seed mean and seeds), called by
+  `microbe_final.predict_and_seal`. Before the claim, `prefit_look.rehearse_writers` runs it, and `geo_look.predict`
+  when H-GEO is frozen, on development folds (each domain's own development rows) into a temporary folder. It then
+  checks every written frame against the rehearsal's predictions of the same states, combined by `seed_rule.combine`
+  (1e-9). `check_before_claim` calls it. Test `test_b2_…`: it passes, and fails when one seed's frame is altered or
+  the baseline seeds are not written.
+- **B-3.** `wa.py` joins `FIT_MODULES`; `prefit_extra.py` is checked (`EXTRA_FIT_MODULES`) for the FREEZE's row
+  and every row an extra unit records.
+  - Why not for every unit: 117 main units were fitted under rows `22a0c568f5a6` and `9366f8852a47`, which predate
+    `prefit_extra.py`, so a literal addition would refuse them. They never import it.
+  - `wa.py` is identical in every row; `prefit_extra.py` is identical in the rows of all 190 extra units.
+  - Test `test_b3_…`.
+- **B-4.** The development-OOF bound, per value: 1e-5 + 128 float32 ulps of the reference (`prefit_look.oof_gap`).
+  - The rehearsal reports the largest gap in ulps and as a share of the bound.
+  - The reviewer's largest gap (8.3e-6 at about 2.1, 35 ulps) is 20 % of this bound.
+  - Evidence across all 19 domains comes from the closure's rehearsal, which records these fields.
+  - Test `test_b4_…`: 1e-5 + 64 ulps passes and 1e-5 + 256 ulps is refused. The pinned code refuses the first.
+- **B-5.** `prefit_look.reset_feature_caches` (every id-keyed featuriser cache; the fit modules are untouched) runs
+  between families in `rehearse`, around the writers' exercise, before `check_before_claim` returns, in
+  `predict_and_seal` before the holdout design is loaded, and before the GEO family. Test `test_b5_…`.
+- **Pins.** `download_ea_biofilm.py` leaves the NEON pin (it is already in the England pin). The NEON tests and
+  `tests/microbe_synth.py` join it.
+- **Fails-before.** Record: `sentinel_runs/microbe/round3/neon_bfix_failbefore_42b79eca904d.log`. Every B test
+  fails on the pinned files: B-1, B-3, B-4 and B-5 on behaviour; B-2 on the missing function.
+- **Tests:** `test_microbe_prefit_look.py`, `test_microbe_prefit_extra.py` and `test_microbe_ssb_scoring.py` give
+  26 passed (nice 15).
+- **NEON code-pin row `cdd7cd0b6970`** (`pre_review`; supersedes `42b79eca904d`).
+  - Changed: `microbe_final.py`, `geo_look.py`, `prefit_look.py`, `seed_rule.py` and the pin script.
+  - Removed: `download_ea_biofilm.py`. Added: the three NEON test files and `microbe_synth.py`.
+  - Data pins unchanged. No fit module changed, so every pinned state keeps its R2 tie.
+- The edits stopped the extra-slot chain at its 07:43Z start (pin mismatch). It restarted at 07:51Z under
+  `cdd7cd0b6970`: P:timeout extra is done (190/190) and P:reserve has started.
+- R3-A pin `1d912b75f92b` still matches all of its 43 files.
+
+### E61 — lead rulings D4-1 to D4-5 (row `31f52418ff46`); DG-A launcher prepared; England re-check fixes X-1 to X-4 (logged 2026-12-08T08:10Z)
+
+**Rulings (`microbe_round3_deviations_04_lead_rulings.md`).** Deviations 04 is stamped, and gate (a) stays as
+stamped.
+- **D4-3.** DG-A runs with g_θ up to 200 epochs. After its first job the R3-A line is re-projected, and DG-A stops
+  for the lead above 30.
+- **D4-4.** One CPU slot for DG-A, beyond M3's three: nice 10, 4 threads, starting while the load is below 60 and
+  pausing above 80. It starts only after a PASS re-check of `1d912b75f92b`. Part (b) waits for all 19 domains.
+- **D4-5.** B-3 and B-4 are accepted, subject to the NEON re-check of `cdd7cd0b6970`.
+
+**Prepared, not started.**
+- `sentinel_runs/microbe/round3/r3a_dga_slot.sh <review>` runs part a, then part b, with that load guard. A paused
+  job is stopped by SIGTERM and charged; its unit resumes at the next seed step.
+- After the first job it runs `scripts/eval/microbe_r3_reproject.py`. That script is a ledger-only report outside
+  the R3-A pin: it logs `microbe_round3/r3a_reproject` and exits 3 above 30, which stops the slot.
+- It runs no score. M3 scores each part by hand once its units are complete.
+
+**England fixes** (re-check `microbe_ea_fixes_recheck_20261208.md`):
+- **X-1.** `labels.labelled`: a cell is labelled only if it parses to a finite number, exactly as `labels.transform`
+  parses it. `counts.count_cells` counts labelled cells and, beside them, the non-empty non-numeric ones.
+  - The count-only script and `counts.decisions` now use `labelled_by_head_group`; the record also holds
+    `non_numeric_by_head_group`.
+  - The count-only script has not run.
+- **X-2.** The prediction manifest records the `ea_biofilm` content pin (`look.EA_DATA` = `processed/ea_biofilm`,
+  `*.parquet`) and its spec. `verify_predictions` refuses:
+  - inputs other than the freeze's `ea_prefit.inputs`;
+  - a freeze that pins `ea_biofilm` otherwise;
+  - England data that differ from the pin.
+- **X-3.** `sentinel/data/microbe_geo.py` is in the England `FIT_MODULES`. No England unit exists yet.
+- **X-4.** `oov_summary`: the sealed per-sample OOV share's n, min, quartiles, max and mean go into `RESULTS.json`
+  and the summary row.
+- **X-5** (info). The TabPFN checkpoint wording is corrected.
+- **E9** is in `design.py` (log E59).
+- The England tests are now in the England pin.
+- **Tests.** `test_microbe_ea_final.py`: 15 passed (11 earlier + X-1 to X-4). The other ten England test files: 90
+  passed.
+- **Fails-before.** On the files of `7fd106a8af3b`, every X test fails (record
+  `sentinel_runs/microbe/round3/ea_xfix_failbefore_7fd106a8af3b.log`). X-2 and X-3 fail on behaviour; X-1 on the
+  missing function. X-4 stops earlier on the old code, on X-1's renamed counts key, and the old scorer has no OOV
+  summary at all.
+- **England code-pin row `962f5f4cc605`** (`pre_review`; supersedes `7fd106a8af3b`).
+  - Changed: `counts_only`, the pin script, the driver, `counts`, `design` (E9), `labels`, `look` and `tabpfn_pin`.
+  - Added: the eleven England test files and `microbe_synth.py`.
+  - Data pins unchanged.
+- The R3-A pin `1d912b75f92b` and the NEON pin `cdd7cd0b6970` still match all of their files.
+
+### E62 — DG-A started; G pre-fit in the third slot; Y-1 and NEON pin `fdc37cc47896`; disclosure; no TabPFN (logged 2026-12-08T12:58Z)
+
+**DG-A: go** (R3-A re-check PASS for `1d912b75f92b`).
+- Before the launch, row **`6c62309f7d6c`** (`microbe_round3/r3a_dga_launch`) recorded, from
+  `scripts/eval/microbe_r3_launch_record.py`:
+  - `r3a_dga_slot.sh` `a881b90e157c…`;
+  - `scripts/eval/microbe_r3_reproject.py` `52f41c482fed…`;
+  - the PASS review copy `microbe_r3a_recheck_review_20261208.md` `249af2838887…`.
+
+  Neither script is in the R3-A pin (lead instruction R7).
+- The slot started at 12:49:10Z, with part a job 1 (load 28). The ledger holds its start row.
+- After the first completed job it runs the D4-3 checkpoint, and stops above 30.
+- Part b runs domain by domain as the anchor states exist. It is scored only after all 19 domains.
+
+**Third slot.** The deviations-02 baselines finished at 10:04:32Z: extra P:timeout 190, P:reserve 190, G:timeout 152.
+- `prefit_queue2.sh` was stopped, because it would only have started a duplicate G chain later.
+- The G:timeout pre-fit chain runs now through `prefit_g_now.sh`: it starts below a load of 60 and stops a job above
+  80. It started at 12:50:34Z; G:timeout had 4 units.
+- The P chains are unchanged. P:timeout has 194 units, with M\* states for D01–D15; P:reserve has 207.
+
+**Y-1** (blocks the NEON FREEZE). `prefit_look.rehearse_writers` now compares every written frame with the stamped B-4
+bound, through `oof_gap`, instead of 1e-9.
+- Why: float32 member predictions are averaged in float32 by the writer, but in float64 from a rehearsal table that
+  also holds float64 units. The two differ by up to half a float32 ulp, so 1e-9 refused correct writers.
+- Test `test_y1_the_writers_are_compared_with_the_stamped_b4_bound`:
+  - float32 members, an ensemble, a float64 table;
+  - the writers pass, and a 1e-3 shift is still refused.
+  - On the `cdd7cd0b6970` code it fails: "2 written frames differ" (the ensemble's seed mean and seed 0).
+- `prefit_extra.py` is not edited. prefit_look tests: 14 passed.
+- **NEON code-pin row `fdc37cc47896`** (12:52:20Z). Against `cdd7cd0b6970` it changes only `prefit_look.py`, its test
+  and the pin script.
+
+**Disclosure.** 49 main-lane units (P:timeout 24, P:reserve 25) record pin `42b79eca904d` but were written after
+my first NEON edit at 07:25:48Z.
+- Their jobs had checked the pin at their start. No fit module changed (the edit was `geo_look.py`, B-1), so their
+  fit code is identical to the pinned one.
+- The same holds for units written after 12:51Z by jobs that started under `cdd7cd0b6970`. Only `prefit_look.py`
+  changed, and it is not a fit module.
+- Every unit's R2 tie is unaffected.
+
+**No TabPFN anywhere** (user decision; `docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208.md`, row `e84863dd805e`).
+- NEON: `log_doc` and `log_no3` stay descriptive. Their strongest simple baselines are `tabpfn_v4clr` and
+  `tabpfn_clr`.
+- England: TabPFN enters H3 only as a head's frozen strongest simple baseline (`plan.lists`). The heads affected are
+  `log_doc` and **`log_no3`, the registered head (TON)**. Both become descriptive, with the safeguard sentence.
+- The England code change goes into the next England pin, after the re-check of `962f5f4cc605` (no edit to its
+  files during that re-check). It is disclosed in deviations 05.
+
+### E63 — DG-A checkpoint; no-TabPFN ruling rev1 (deviations 06); England pin with the replacement baselines (logged 2026-12-08T21:30Z)
+
+**DG-A checkpoint (D4-3).**
+- After job 1 (12:49–14:19Z, 8 seed steps) the R3-A line was projected at **15.02** six-thread job-hours (row
+  `7675c6a3c520`). That is under 30, so DG-A continued.
+- At 21:07Z a re-projection gave **11.33** (row `3b8f2df8e915`):
+  - spent so far 3.24, with one open job counted at its timeout;
+  - 5 DG-A jobs ended, 2.55 job-hours for 56 seed steps, i.e. 0.046 per step;
+  - 172 steps left.
+- Part a: 16 of 57 units complete after job 5. Job 6 started at 20:21Z.
+
+**Ruling rev1** (`LEAD_RULING_NO_TABPFN_20261208_rev1.md`, row `646092e919b2`). No TabPFN anywhere; the safeguard is
+withdrawn; no target loses label eligibility because of TabPFN.
+- The replacement baselines: row **`7288aa7bf8bf`** (`scripts/eval/microbe_ssb_no_tabpfn.py`), the stamped rule
+  without the TabPFN parity entries.
+  - `log_doc`: `tabpfn_v4clr` (0.4041) → `xgb_v4clr_context` (0.3976, row `586c2a675664`).
+  - `log_no3`: `tabpfn_clr` (0.2637) → `xgb_v4clr_context` (0.2625, row `03fbcb8e02a0`).
+  - The other 14 targets are unchanged.
+- **Deviations 06**, proposed, records the replacement, England's label eligibility, the NEON plan and the N-3
+  label text.
+
+**England code** (the next England pin; deviations 05 stamped `59f169e2047d`, 962f5f4cc605 re-check PASS):
+- `plan.lists` refuses a TabPFN baseline: the freeze must carry its replacement. No head is demoted.
+- TabPFN is not fittable (`plan._fittable`). `models.fit_any` and `predict_any` refuse it. The prediction step
+  refuses TabPFN names and no longer touches the TabPFN pin or a GPU.
+- `tabpfn_pin` leaves the driver's `FIT_MODULES`. The freeze's lists refuse TabPFN.
+- Every row and `RESULTS.json` carry the rev1 N-3 label text (`LABEL_TEXT`).
+- Re-check items:
+  - N-2: `labels.labelled(values, head)` is the scorer's own `isfinite(transform())`.
+  - N-3: a test that the freeze's `ea_biofilm` spec is checked.
+  - N-5: `tests/test_ea_biofilm.py` pinned.
+- N-4 noted: the England read stream is not re-run once predictions exist.
+- N-1 waits for the next `design.py` change. That file is in R3-A pin `1d912b75f92b`, which DG-A is running on.
+- The TabPFN model tests (E3) are replaced by a refusal test.
+
+**NEON** (proposed in deviations 06 §3, for the lead's ruling).
+- `xgb_v4clr_context` has a pre-fit path, so `log_doc` and `log_no3` can become label-eligible.
+- Extra units are keyed by model, so the 114 P units of `xgb_v4clr_context`, which hold `log_chla`, must be
+  superseded and re-fitted with the three targets.
+- The look's descriptive list moves to `seed_rule.py`; `prefit_extra.py` stays untouched.
+- Waiting for: the ruling, and the Y-1 verify of `fdc37cc47896`. No NEON file is edited meanwhile.
+- **England tests.** Every England test file plus `test_ea_biofilm.py`: 110 passed. The first run failed one new test,
+  a test-scope error: it checked the claim's bookkeeping rows too. The test now checks the scoring rows, i.e. every
+  row that carries the statement.
+- **Fails-before** (record `sentinel_runs/microbe/round3/ea_dev06_failbefore_962f5f4cc605.log`), on the files of
+  `962f5f4cc605`:
+  - five new tests fail: the plan, models and freeze-list tests on behaviour; N-2 and the label text on the missing
+    argument or constant;
+  - N-3 passes there, because the check it tests already existed (X-2); with that check removed, it fails.
+- **England code-pin row `889ac6dba6e1`** (`pre_review`; supersedes `962f5f4cc605`). Changed: the driver, ids,
+  predict, `counts`, `labels`, `models`, `plan`, three test files and the pin script. Added: deviations 05 and 06,
+  both TabPFN rulings and `test_ea_biofilm.py`. Data pins unchanged.
+- **NEON pin records for the lead's stamp** (`scripts/eval/microbe_pin_record.py`; each a 0444 copy of the registry
+  row with its review), in `docs/preregistration/microbe_code_pins/`:
+  - `code_pin_42b79eca904d.json` (with the delta review);
+  - `code_pin_cdd7cd0b6970.json` (with the B-fix re-check);
+  - `code_pin_fdc37cc47896.json` (with the Y-1 verify, PASS).
+- R3-A pin `1d912b75f92b` and NEON pin `fdc37cc47896` still match all their files.

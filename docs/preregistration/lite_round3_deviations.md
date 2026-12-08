@@ -140,3 +140,309 @@ Both were corrected, with the correction named in the file, before any record ci
 pin 06 at 00:38:16 and the evaluation had not begun. The S10 rerun started at 00:41:44 and verified pin 08.
 
 **Rule adopted.** Every patch-then-register command is chained with `&&` behind a changed-file check.
+
+## D23-8. The WaterMAE parity control also uses the 98 parity features; entry 23 §23.5 names only the 16 components
+
+*Appended 2026-12-08 01:04 EST (`date`: Tue 08 Dec 2026 01:04:32 AM EST).*
+
+**What the amendment says.** §23.5, Controls: "A GBM on 16 principal components of the self-supervised embedding
+(parity control)."
+
+**What ran.**
+- `stage_eval` of `scripts/train/lite_r3dec_wmae.py` calls `tabular.fit_predict_stacked`. The evaluation verified
+  pin 08.
+- That function fits the S6 parity model set on the 98 parity features **plus** 16 principal components of the
+  pooled self-supervised embedding. This is the S11 recipe, with the SSL encoder in place of the supervised one.
+- The rows say so in `extra.role`: national validation `6b92e236fa1c`, `414d30f7fd96`, `5dfdae12b77b`;
+  `val_p2` `67118480ff6e`.
+
+**Effect.**
+- No GBM was fitted on the 16 components alone.
+- The control as run answers "do the SSL features add to the parity GBM?". The comparison rows are S6
+  (`8f2aa0c7c3db`, `a7896aa6f085`, `8af3c28b802e`) and S11 (`d5cf37cc98b6`, `cc3209992dd3`, `1257bd49c7a6`).
+- It does not answer "do the SSL features alone carry the signal?".
+- The arm failed gate 2 (rows `a74ee48d9633`, `9767b279c3d8`, `1a2dbc8c1ca6`; decision `fed27a7e7f1d`), so the
+  control has no gain to attribute.
+- Nothing is rerun without the lead's word.
+
+## D23-9. Disclosure (not a deviation): WaterMAE pretraining finished in chunk 1, and chunk 2 trained no step
+
+- **The schedule.** `sentinel/models/litev2/wmae.py` has been pinned since entry 02. It sets a 20,000-step cap,
+  batch 64, a cosine schedule to the cap, and a 1.45 h time cap per chunk.
+- **Chunk 1** verified pin 04 and ran from 00:00 to 00:22 EST on 2026-12-08. It reached step 20,000 in 21.4 min
+  (`pretrain_chunk1.json`), about 39 passes over 32,468 chips. Gate 1 passed with ratio 0.271 (row `94e9a2150403`).
+- **Chunk 2** ran from 00:22 to 00:23 EST. It found the cap already reached and trained nothing. It re-measured the
+  same weights and wrote `wmae_student.pt`.
+- **Chunk 2's row** `1647817c5eaa` repeats chunk 1's ratio. It is not a second training measurement.
+- **GPU time.** Pretraining used about 0.36 GPU-h. The amendment allowed at most 2 × 1.5 h.
+- **What this limits.** The gate-2 result holds for this 20,000-step pretraining only. A longer pretraining was not
+  tested.
+
+## D23-10. The consistency check of the parity control failed: the CPU refit of the 98-feature version missed its GPU-embedding rows in 4 of 7 cells
+
+*Appended 2026-12-08 01:24 EST (`date`: Tue 08 Dec 2026 01:24:22 AM EST).*
+
+**What happened.**
+- `scripts/train/lite_r3dec_wmae_pc16.py` (pin 10) ran on the CPU from 01:16 to 01:22 EST, per the lead's message of
+  2026-12-08 (CPU, nice 10, 4 threads).
+  - It recomputed the self-supervised embedding on the CPU.
+  - It registered the stamped §23.5 form (a GBM on the 16 components only).
+- As a consistency check (its docstring: "not a gate"), it refitted the 98-feature version on the CPU embedding. It
+  compared the result with the registered rows, which were computed on the GPU embedding, at tolerance 0.01.
+- Row `f3285e63178b`: **failed, max |diff| 2.086, 4 of 7 cells.**
+  - **Identical:** Secchi, TSS and SSC on national validation.
+  - **Different:**
+    - turbidity −1.716 and FNU −2.087 on national validation, and FNU −0.839 on `val_p2`, all from the pooled
+      turbidity model;
+    - chl-a balanced accuracy, +0.014.
+
+**Most likely cause: the CPU and GPU embeddings are not bit-identical.**
+- Float32 convolution arithmetic differs between the devices.
+- The GBM itself reproduces exactly at a fixed thread count; the L3 refit showed this, including the pooled turbidity
+  model of S6 (`0eea1273dd82`).
+- The pooled-turbidity and chl-a models seem to split on components whose values moved. The Secchi, TSS and SSC
+  models do not.
+- **This cause is not verified.** The GPU embedding was not saved, and no GPU was used.
+
+**Effect.**
+- **Different embeddings.** The stamped-form rows use the CPU embedding:
+  - national validation: `a4c130e33020`, `9a795160f617`, `f54dd362cc00`, `e438bb45c7a5`, `3ecce7bbcfdd`,
+    `4540505c0fb7`;
+  - `val_p2`: `55b4b445bf36`.
+
+  The 98-feature rows of D23-8 use the GPU embedding.
+- **Like-for-like comparison.** The CPU-embedding scores of the 98-feature version are in the `extra` of
+  `f3285e63178b`.
+- **The conclusion holds.** With the 16 components alone, Secchi is 60.664 (`a4c130e33020`), against 37.426 for the
+  98-feature version on the same CPU embedding.
+- **Nothing was changed or rerun** (§23.13: recorded and reported).
+- **No other result depends on this path.** WaterMAE's network rows and gate 2 do not use the CPU embedding.
+
+## D23-11. D23-10 follow-up: cause confirmed, and the look device declared (lead message of 2026-12-08, step 1)
+
+*Appended 2026-12-08 01:50 EST (`date`: Tue 08 Dec 2026 01:50:14 AM EST).*
+
+**What ran.** `scripts/train/lite_r3dec_determinism.py` (pin 11, row `180d30d8d5aa`), on both validation blocks, through
+the frozen evaluation code paths (FP32, batch 64), with every network of the TF25 look's prediction pass:
+- `r3dec_cf` and `r3dec_cf_mt`, seeds 0–2;
+- slot 7 `anchor_lite`, seeds 0–2;
+- the four DenseNet runs, seeds 0–2;
+- the S11 leader embeddings, seeds 0–2, on the training rows and both blocks;
+- for the diagnosis, the WaterMAE embedding.
+
+GPU runs A (01:34–01:41 EST) and B (01:41–01:47 EST) ran in separate processes on GPU 9, in the default mode. A CPU run
+ran alongside them (nice 10, 4 threads). The comparison is row `6557dacf50df` (`sentinel_runs/lite/r3dec_determinism/compare.json`).
+
+**Results.**
+- **GPU inference is deterministic on GPU 9:** 54 of 54 arrays are bit-identical between runs A and B (max |Δ| 0.0).
+- **It reproduces the registered validation predictions bit for bit:** every saved prediction and embedding file
+  behind the registered validation rows matches run A (max |Δ| 0.0).
+- **D23-10 cause confirmed: device arithmetic in the embedding.**
+  - The WaterMAE embedding differs between CPU and GPU by up to 1.6e-5.
+  - Refitted on the GPU embedding, the 98-feature parity control reproduces its registered rows exactly (0.0).
+  - Refitted on the CPU embedding, it reproduces the D23-10 CPU refit exactly (0.0).
+  - The GBM is deterministic in both cases; small embedding differences change splits in the pooled-turbidity and
+    chl-a models.
+- **Effect on the look variant: negligible, and not on the look's device.**
+  - CPU against GPU, the arms' predictions differ by at most 3.1e-6 log10, and their scores by at most 0.0003.
+  - The look runs on GPU 9, where none of this applies.
+
+**Declared for the look:**
+- **Inference:** GPU 9 (NVIDIA GeForce RTX 2080 Ti, compute capability 7.5, driver 470.256.02), in the frozen
+  evaluation path's default mode. That is FP32 (`amp` off), batch 64, `eval()`, cuDNN heuristics with `benchmark`
+  off, and torch seed 0. No deterministic-algorithm flag is needed, and inference is not moved to CPU.
+- **Libraries:** python 3.11.17, torch 2.7.1+cu118 (CUDA 11.8, cuDNN 90100), numpy 2.2.6, pandas 2.3.3,
+  lightgbm 4.7.0, scikit-learn 1.9.1, tabpfn 2.2.1.
+- **Every GBM refit in the look** (S1–S9, S11, the S8 nested anchor) and the S10 refit use the **original thread
+  configuration (6)**, as L3 did. This needs the lead's exception for the look (asked in the FREEZE candidate).
+  Everything else uses 4 threads.
+
+## D23-12. Record (not a deviation): the lead's approvals for the TF25 look path, 2026-12-08
+
+*Appended 2026-12-08 02:23 EST (`date`: Tue 08 Dec 2026 02:23:55 AM EST).*
+
+- **Six threads for the look's refits: approved.** This is the original configuration, the same rule as L3, and it
+  covers the GBM and TabPFN refits and the S8 nested anchor.
+  - The FREEZE candidate (`db74acc32f1a`) lists it as "requested".
+  - The pinned `freeze` subcommand copies the candidate and adds the `--review` text. The approval is recorded in the
+    FREEZE through that text, so no pin-13 file is edited.
+- **Rehearsal on `val_p2`: approved** on GPU 9, on three conditions:
+  - it reads no TF25 file;
+  - it writes nothing into the look's namespace: it writes `sentinel_runs/lite/tf25_look_rehearsal/` and the
+    registry experiment `lite_r3dec/tf25_rehearsal`, never `tf25_look/` or `lite_r3dec/tf25_test*`;
+  - it is registered as a rehearsal record.
+
+  It started at 02:23:38 EST under pin 13. A bug it reveals is fixed under a new pin, and the lead is told, so the
+  reviewer sees the final code.
+- **The look-path review is commissioned** on pin 13 (`d84cafc80c90`) and the FREEZE candidate (`db74acc32f1a`).
+  No pin-13 file is edited during the review, except for a rehearsal fix as above.
+- **Next, in order, after a PASS:** the FREEZE, then the commit and push, then the lead's authorisation row. The push
+  is currently blocked on the user's GitHub token.
+
+## D23-13. The TF25 look-path review FAILED (pin 13); fixes under new pins; F5 exclusion by the lead's ruling; no TabPFN
+
+*Appended 2026-12-08 08:08 EST (`date`: Tue 08 Dec 2026 08:08:24 AM EST).*
+
+**The review.** `docs/preregistration/reviews/lite_tf25_look_review_20261208.md` gives FAIL on pin 13
+(`d84cafc80c90`) and candidate `db74acc32f1a`.
+- Critical: F1, the scorer raised `KeyError: 'turb_fnu'` after the seal.
+- High: F2–F5 and F9.
+- No look was used.
+- The pin-13 candidate is kept read-only as `FREEZE_lite_tf25_candidate_pin13_failed_review.json` (sha256
+  `dd8ad782…`, unchanged). A new candidate is written only after the fixes are rehearsed.
+
+**F5 — the lead's ruling, applied.** Every TF25 water body that holds a Test-N, `test_time_n` or `test_p2` row is
+excluded from every scored population.
+- **How:** in `tf25_look.look_rows`, from a new list, `lite_tf25_reserved_exclusion.json` (sha256 `bfec5eae…`, row
+  `8d00597f6318`). The stamped `tf25.py` and the lock are not edited.
+- **The list is built keys and roles only** by `scripts/data/lite_tf25_reserved_exclusion.py`. It recomputes the
+  `build_plan` grouping, and the partition of the TF25 sites into water bodies matches the lock exactly.
+  - The first run (pin 14) compared water-body labels, not partitions. It stopped with "180 TF25 sites map to
+    another water body", wrote nothing, and registered no row.
+  - Labels follow input order, so the second run (pin 15) compares the partition.
+- **Counts, label-free (row `8d00597f6318`):**
+  - 129 of the 1,189 TF25 water bodies hold a reserved row: 43 `test_n`, 57 `test_time_n`, 30 `test_p2`. One water
+    body holds two of these roles.
+  - 85 of them were already dropped: 54 `dropped_reserved` and 31 `dropped_m2`.
+  - **44 were scored and are now excluded:** 33 `known_tf25` and 11 `dev_tf25`. The primary stratum `test_tf25` held
+    none by construction.
+  - The reviewer's "110 of 189" counts something else: national-2b's `test_time_n` water bodies (national grouping)
+    that also hold train or val chips. The counts above are TF25 water bodies (TF25 grouping).
+  - The chip-level effect on each stratum is recorded with the new candidate.
+
+**No TabPFN (row `e84863dd805e`).**
+- S10 and X8 (which contains S10) are removed from the look.
+- The fixed comparators become: Secchi P3b-1e-4; turbidity S8 and P3a-3e-4; TSS P3b-1e-4. The carrier's Holm family
+  is therefore 4 tests, not 6.
+- With these comparators the §23.9 selection is unchanged: both arms pass the fence, rule S ties, and `r3dec_cf` is
+  selected.
+- Secchi's report carries the ruling's sentence.
+- The ensemble is credited against nothing, because X8 cannot be formed.
+
+**Intermediate pins.**
+- Pins 14 and 15 were registered only so that the keys-only exclusion script ran under a pin that lists it. Neither
+  is for review.
+- The final pin follows the tests and the rehearsals.
+
+## D23-14. The label-free checks found censored results carrying a value; the value is cleared to the frozen convention (needs the lead's ruling)
+
+*Appended 2026-12-08 08:27 EST (`date`: Tue 08 Dec 2026 08:27:04 AM EST).*
+
+**What happened.**
+- `labelfree` on pin 16 (`5fe0c9289141`), 08:23 EST, halted on the guard of `tf25_labels`: "38 censored window
+  result(s) carry a value". Secchi 15, TSS 17, chl-a 6.
+- The check runs the look's own label function on a presence-only frame of the TF25 window rows: keys, metadata and
+  value presence; no value leaves Arrow.
+- This is the halt review F3 warned of. Had the frozen pin-13 look run, it would have fired after the seal.
+- No label value was read.
+
+**Fix (pin 17, row `bafcfcaf7f56`).** `tf25_labels` sets the value of a censored window result to NaN, then runs the
+unchanged frozen chain.
+- **Why this is the frozen convention.** `matchups.wqp_surface_samples` says "censored values stay NaN with detection
+  limits", and computes a sample's `censored` flag as `value is NaN and n_censored > 0`. `lite.data.harmonise`
+  documents that every censored result of national-2b had a NaN value. With the value cleared, TF25 rows reach the
+  frozen functions in national-2b's input convention.
+- **Effect.**
+  - Such a value never enters a sample median and never becomes a label.
+  - A sample with only censored results is censored, and harmonise drops it.
+  - A sample that mixes a censored and a measured result keeps the measured median, exactly as national-2b's
+    aggregation did with the NaN.
+- **The alternative, not chosen:** drop such samples whole. That departs from the frozen aggregation for mixed
+  samples.
+- **Report and tests.** The label report counts the cleared values per target. `tests/test_lite_tf25_labels.py` now
+  tests the clearing and the mixed sample in place of the halt; the new test fails on pin 13.
+
+**Re-check.** `labelfree` on pin 17 passes, row `fc080bf90b8a`.
+- No guard fires: partition routing, sample-key uniqueness, the depth guard and the invariants all pass.
+- Chips with a present label, before `load_wqp_v2`'s duplicate merge (a superset), over the four strata: Secchi
+  1,284, turbidity 163, FNU 18, TSS 118, SSC 46, chl-a 120, NTRU 26.
+
+**Status.** This is a change in the label path, so it needs the lead's ruling and the focused re-review. Pin 16 is
+superseded by pin 17; nothing but the halted check ran under it.
+
+## D23-15. The rehearsal-closure check (F8) found five lazily loaded modules; pin 18; the pin-17 rehearsal kept under a new name
+
+*Appended 2026-12-08 08:52 EST (`date`: Tue 08 Dec 2026 08:52:02 AM EST).*
+
+**What happened.**
+- The rehearsal on pin 17 passed:
+  - predict: row `cbe63c83438c`. The required cells were 59 of 59 with max |diff| 0.0; S8 nested was exact; the
+    validation identity after the "claim" held; `r3dec_cf` seed 0 matched its saved predictions bit for bit.
+  - score: row `c69f9be89421`. 92 rows were planned, validated and written to JSONL, with 0 declared skips.
+- `candidate` then refused, because the rehearsal had loaded five `sentinel` modules that the code closure did not
+  hold:
+  - `sentinel/data/sonde_splits.py`;
+  - `sentinel/models/lite/guard.py`;
+  - `sentinel/models/lite/splits.py`;
+  - `sentinel/models/sonde/__init__.py`;
+  - `sentinel/models/sonde/guard.py`.
+
+  These are the row loaders' reserved-site guards, imported inside functions. This is review F8, caught by its own
+  check.
+
+**Fix.**
+- The five modules are imported explicitly before the closure is hashed (`RUNTIME_MODULES`).
+- Pin 18 (`0156350ad2d7`), labelfree `279c4dd149d1` (passes, same counts), and a new rehearsal on pin 18.
+
+**Housekeeping.**
+- The pin-17 rehearsal directory was moved to `sentinel_runs/lite/tf25_look_rehearsal_v2_pin17/`, so that the pin-18
+  rehearsal writes a fresh namespace. The artefact paths in rows `cbe63c83438c` and `c69f9be89421` therefore point
+  to the old name.
+- Pins 16 and 17 are superseded by pin 18. Nothing labelled ran under them.
+
+### D23-13 addendum: chip-level effect of the F5 exclusion (keys only)
+
+*Appended 2026-12-08 09:16 EST (`date`: Tue 08 Dec 2026 09:16:40 AM EST).*
+
+These are the registered `keys_counts` of the pin-13 candidate (`db74acc32f1a`) against the new candidate
+(`891a5ad8e849`). They are eligible chips, before any label.
+
+| Stratum | Chips | Water bodies | Secchi-keyed chips |
+|---|---|---|---|
+| `test_tf25` (primary) | 354 → 354 | 270 → 270 | 255 → 255 |
+| `dev_tf25` | 274 → 246 | 121 → 110 | 256 → 232 |
+| `known_tf25` | 985 → 783 | 371 → 338 | 746 → 647 |
+| `spent4_tf25` | 170 → 170 | 93 → 93 | 163 → 163 |
+
+**For F13.** The Secchi primary population is lake/reservoir. In `test_tf25` it holds 212 Secchi-keyed chips in 169
+water bodies (new candidate, `keyed_secchi_lake_population`), not 195. Every report quotes the scored n.
+
+### D23-14 addendum: accepted by the lead
+
+*Appended 2026-12-08 16:03 EST (`date`: Tue 08 Dec 2026 04:03:34 PM EST).*
+
+- **Ruling (2026-12-08).** The lead accepted the clearing: a censored result that carries a value is cleared to NaN,
+  the frozen convention, so a detection limit never becomes a label.
+- **The count goes in the look report.** The scored run writes it, per target, to `label_report.json`, under
+  `censored_window_results_value_cleared`. That file is anchored (sha256 in `SCORED.json` and in every scoring
+  row's `extra`).
+- **Registration after the look.** A post-look script reads the anchored file and registers the count as its own
+  row, so the write-up quotes a registry row. It changes no pin-18 file and re-scores nothing.
+- **During the re-review.** The re-review of pin 18 (`0156350ad2d7`) and candidate `891a5ad8e849` is commissioned,
+  and no pin-18 file or candidate is edited while it runs.
+- **Before the freeze.** The chmod list (`docs/plans/round3/M7_tf25_chmod_list_20261208.md`) runs after the PASS
+  and before `freeze`.
+
+## D23-16. Planned: the Secchi sentence becomes ruling N-3's text (no-TabPFN ruling rev1, row 646092e919b2)
+
+*Appended 2026-12-08 16:09 EST (`date`: Tue 08 Dec 2026 04:09:21 PM EST).*
+
+**Where the withdrawn sentence lives.** It is in pinned code: `tf25_look.TABPFN_SENTENCE` in pin 18 (`0156350ad2d7`).
+It flows into three places:
+- `results.json`;
+- the `extra.sentence` of every Secchi scoring and comparison row (`lite_tf25_look.py`, `compute_results` and
+  `plan_rows`);
+- the FREEZE candidate's `sentences` field (`891a5ad8e849`).
+
+A change in the post-look report text alone would leave the withdrawn sentence in registered rows and in the FREEZE.
+
+**Plan.**
+- **During the re-review of pin 18:** no edit, as ordered.
+- **Right after the verdict:** the one constant becomes N-3's text, verbatim: "Comparisons are against the published
+  methods for this task and the stamped baselines; TabPFN, a general-purpose tabular model not used for this task,
+  was excluded by project decision." Secchi only, as the ruling's M7 line says.
+  - The change is made under pin 19.
+  - A test asserts the exact text. It fails on pin 18.
+- **Then:** the tests, `labelfree` and both rehearsals run again on pin 19, because the candidate requires them on
+  its own pin. A new candidate follows, and the reviewer checks the one-line diff.
+- **Folded in:** if the re-review asks for fixes, they go into the same pin.

@@ -4,7 +4,6 @@
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from sentinel.models.microbe_r3 import residual as RS
 
@@ -69,3 +68,31 @@ def test_s_is_chosen_from_the_grid_with_ties_to_the_smaller_value():
     assert out["s"] in RS.S_GRID and out["s"] > 0
     flat = RS.select_s(bags, S, ids, resid * 0.0, anchor, y * 0.0 + 1.0, seed=0, vd=False)
     assert flat["s"] == 0.0                               # no signal: every s scores alike → the smallest s
+
+
+def test_f2_the_vd_mask_over_present_clusters_equals_the_full_draw():
+    """R3-A review F2: evaluating the mask only for the clusters present in a batch leaves the math unchanged."""
+    rows = np.array([3, 7, 11])
+    present = np.array([2, 17, 250, 499])
+    full = RS.vd_keep(5, 9, rows, np.arange(500))
+    np.testing.assert_array_equal(full[:, present], RS.vd_keep(5, 9, rows, present))
+    np.testing.assert_array_equal(RS.vd_keep(5, 9, rows[::-1], present), RS.vd_keep(5, 9, rows, present)[::-1])
+    S, bags, resid = _world()
+    net = RS._Net(2, bags.phi.shape[0], False, 0, "cpu")
+    r = bags.rows(S.index[:10])
+    got = RS._pool(net, bags, r, (1, 4)).detach().numpy()
+    sub = bags.pi[r]
+    cols = np.unique(sub.indices)
+    P = sub[:, cols].toarray() * RS.vd_keep(1, 4, r, np.arange(bags.cluster.max() + 1))[:, bags.cluster[cols]]
+    P = P / P.sum(1, keepdims=True)
+    import torch
+
+    want = (torch.as_tensor(P, dtype=torch.float32) @ net.window_out(bags.phi[cols], cols)).detach().numpy()
+    np.testing.assert_allclose(got, want, rtol=1e-6, atol=1e-7)
+
+
+def test_f12_vd_removes_each_cluster_independently_at_rate_030():
+    m = RS.vd_keep(0, 0, np.arange(200), np.arange(5000))
+    assert abs((1 - m.mean()) - RS.VD_RATE) < 0.005
+    assert not np.array_equal(m, RS.vd_keep(0, 1, np.arange(200), np.arange(5000)))      # a new draw each epoch
+    assert not np.array_equal(m, RS.vd_keep(1, 0, np.arange(200), np.arange(5000)))      # and each seed

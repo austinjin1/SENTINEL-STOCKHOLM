@@ -41,12 +41,29 @@ MODULES = ["sentinel.models.litev2.r3dec", "sentinel.models.litev2.tf25", "senti
            "sentinel.models.litev2.checks", "sentinel.models.lite.runner", "sentinel.models.lite.distill",
            "sentinel.models.lite.evaluate", "sentinel.models.lite.data", "sentinel.models.lite.features",
            "sentinel.models.orbit.split", "sentinel.data.naip", "sentinel.data.chips", "sentinel.data.reserved",
-           "sentinel.core.registry", "sentinel.core.runlog", "sentinel.core.gpu"]
-EXTRA_MODULE_FILES = ["sentinel/models/litev2/wmae.py"]            # added when present (WaterMAE, pin 02+)
+           "sentinel.core.registry", "sentinel.core.runlog", "sentinel.core.gpu",
+           # the TF25 look's run-time modules (re-review R4): the pin lists every file a look run uses
+           "sentinel.data.sonde_splits", "sentinel.models.lite.export", "sentinel.models.lite.guard",
+           "sentinel.models.lite.splits", "sentinel.models.sonde", "sentinel.models.sonde.guard",
+           "sentinel.models.litev2.tf25_look", "sentinel.models.litev2.tf25_stats",
+           "sentinel.models.litev2.tf25_labels", "sentinel.models.litev2.tf25_precheck", "sentinel.data.wqp_v2"]
+EXTRA_MODULE_FILES = ["sentinel/models/litev2/wmae.py",            # added when present (WaterMAE, pin 02+)
+                      "sentinel/models/litev2/tf25_look.py", "sentinel/models/litev2/tf25_stats.py",
+                      "sentinel/models/litev2/tf25_labels.py", "sentinel/data/wqp_v2.py",
+                      "sentinel/models/litev2/export.py", "sentinel/models/litev2/anchor_export.py",  # look pin 13
+                      "sentinel/models/litev2/tf25_precheck.py"]                         # review fixes (pin 15+)
 SCRIPTS = ["scripts/train/lite_r3dec_train.py", "scripts/train/lite_r3dec_codepin.py",
            "scripts/data/build_lite_tf25.py", "scripts/train/lite_r3dec_wmae.py", "scripts/data/build_lite_wmae.py",
            "scripts/train/lite_r3dec_refit_check.py", "scripts/train/litev2_comparators.py",   # pin 05
-           "scripts/train/lite_r3dec_s10_check.py"]                                            # pin 06
+           "scripts/train/lite_r3dec_s10_check.py",                                            # pin 06
+           "scripts/train/lite_r3dec_wmae_gate2.py",                                           # pin 09
+           "scripts/train/lite_r3dec_wmae_pc16.py", "scripts/train/lite_r3dec_tf25_pool_projection.py",  # pin 10
+           "scripts/train/lite_r3dec_determinism.py",                                          # pin 11
+           "scripts/train/lite_r3dec_carrier.py",                                              # pin 12
+           "scripts/eval/lite_tf25_look.py", "scripts/train/litev2_train.py",                  # look pin 13
+           "tests/test_lite_tf25_look.py", "tests/test_lite_tf25_labels.py",
+           "scripts/data/lite_tf25_reserved_exclusion.py",                                     # pin 14 (F5)
+           "tests/test_lite_tf25_look_flow.py"]                                                # review fixes
 
 
 def sha(p) -> str:

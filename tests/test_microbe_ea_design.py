@@ -72,3 +72,15 @@ def test_out_of_vocabulary_share_per_sample(tmp_path):
     d = ED.build(_ea(tmp_path), ED.neon_window_taxonomy(*_neon()))
     oov = ED.unit_overlap(d, {W[0], W[1]})
     assert abs(oov["ERR1"] - 10 / 30) < 1e-12 and abs(oov["ERR2"] - 1.0) < 1e-12
+
+
+def test_e9_unassigned_counts_as_a_category_in_the_window_majority():
+    """England review E9 / ruling EA-2 (failing before the fix): the vote dropped unassigned reads first, so a window
+    whose NEON reads are mostly unassigned took a minority genus."""
+    w = "A" * 230
+    S = pd.DataFrame({"sample_id": ["n1"], "primer_set": ["V4V5"]})
+    Q = pd.DataFrame({"seq_id": ["q1", "q2"], "sequence": [w + "C", w + "G"]})
+    T = pd.DataFrame({"sample_id": ["n1", "n1"], "seq_id": ["q1", "q2"], "count": [90, 10],
+                      "genus": [None, "GenusMinor"], "family": ["Fam", "Fam"], "order": [None, None]})
+    tax = ED.neon_window_taxonomy(T, Q, S)
+    assert tax.loc[w, "genus"] is None and tax.loc[w, "family"] == "Fam" and tax.loc[w, "order"] is None

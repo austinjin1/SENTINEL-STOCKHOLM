@@ -10,8 +10,8 @@ module only reads the states, the manifests, the code-pin rows and the developme
 | Fix | Function | What it refuses, before the claim |
 |---|---|---|
 | R1 | :func:`check_coverage` | a unit the FREEZE needs that is missing, by key (part, domain, model). A seed set other than (0,) or (0, 1, 2) as ``archv2.stochastic`` says. A unit whose targets, params, family or route differ from the definition. |
-| R2 | :func:`check_pins` | a code-pin row (the FREEZE's, or any unit's) whose fit and transform modules (:data:`FIT_MODULES`) differ from the current files. Data pins that differ from the FREEZE's ``microbe_wq`` pin, or from the current GEO development tables. |
-| R3 | :func:`rehearse` | a state that does not load or predict. Its own domain's development rows predicted differently from the registered development OOF (P and G ``timeout``; tolerance 1e-5) or from the rehearsal recorded at closure (1e-9). Library versions that differ from those recorded at closure. |
+| R2 | :func:`check_pins` | a code-pin row (the FREEZE's, or any unit's) whose fit and transform modules (:data:`FIT_MODULES`; for the FREEZE's row and the rows of the deviations-02 units also :data:`EXTRA_FIT_MODULES`) differ from the current files. Data pins that differ from the FREEZE's ``microbe_wq`` pin, or from the current GEO development tables. |
+| R3 | :func:`rehearse` | a state that does not load or predict. Its own domain's development rows predicted differently from the registered development OOF (P and G ``timeout``; per value, 1e-5 + 128 float32 ulps of the reference, B-4) or from the rehearsal recorded at closure (1e-9). Library versions that differ from those recorded at closure. |
 | R4 | :func:`check_training_rows` | a unit whose training ids, recomputed from the development design by domain, route and track, differ from its ``train_ids_sha256`` or ``n_train``. |
 | R5 | :func:`load_parts` | loads only the parts asked for. The P path loads P only, and the G manifest is read only inside the GEO ``try``. |
 | R6 | :func:`closed_record` | a pre-fit without a ``PREFIT_CLOSED.json`` (written once, 0444), or with a manifest that is not read-only, or that differs from the closed record. |
@@ -20,6 +20,11 @@ module only reads the states, the manifests, the code-pin rows and the developme
 - ``train_ids_sha256`` is order-dependent: sha256 of ``"|".join(ids)`` in development-design order
   (``prefit.fit_state``). The sorted-set hash is recorded beside it at closure (F4).
 - The reserve route never adds .001 rows (protocol §10 C1; F5).
+
+**Feature caches (NEON delta review B-5).** The featurisers of ``baselines``, ``features``, ``niche`` and ``v4mr``
+cache on ``id()`` and a length. :func:`reset_feature_caches` clears them whenever this module changes design (between
+families in :func:`rehearse`, and before :func:`check_before_claim` returns). It does this from outside the fit
+modules, which stay untouched; the NEON exposure was found excluded, so this is defence in depth.
 """
 
 from __future__ import annotations
@@ -38,20 +43,38 @@ from sentinel.core import paths
 FIT_MODULES = ("sentinel/models/microbe/prefit.py", "sentinel/models/microbe/baselines.py",
                "sentinel/models/microbe/features.py", "sentinel/models/microbe/v4mr.py",
                "sentinel/models/microbe/niche.py", "sentinel/models/microbe/dna.py",
-               "sentinel/models/microbe/design.py", "sentinel/models/microbe/archv2.py", "sentinel/data/microbe_geo.py")
+               "sentinel/models/microbe/design.py", "sentinel/models/microbe/archv2.py", "sentinel/data/microbe_geo.py",
+               "sentinel/models/microbe/wa.py")
+# NEON delta review B-3: the deviations-02 units are fitted and predicted by prefit_extra.py (WAPLSState, the 13
+# baselines). It is checked for the FREEZE's row and for every row that an extra unit records. The main units never
+# import it, and the rows they were fitted under predate it.
+EXTRA_FIT_MODULES = ("sentinel/models/microbe/prefit_extra.py",)
 P_PARTS = ("P:timeout", "P:reserve")
 G_PARTS = ("G:timeout",)
 CODE_PIN_EXPERIMENT = "microbe_round3/code_pin"
 CLOSED_NAME = "PREFIT_CLOSED.json"
 REHEARSAL_NAME = "prefit_rehearsal.parquet"
 LIBS = ("numpy", "pandas", "scipy", "sklearn", "xgboost")
-TOL_OOF = 1e-5
+TOL_OOF = 1e-5            # R3 vs the development OOF: the absolute part of the bound
+TOL_OOF_ULPS = 128        # B-4: plus 128 float32 units in the last place at the reference's magnitude
 TOL_CLOSED = 1e-9
 OOF_DIRS = {"P": ("cv/lodo", "cv_archv2/lodo/P"), "G": ("cv_archv2/lodo/G",)}
 
 
 class PrefitCheckError(RuntimeError):
     """A pre-claim check of the pinned NEON states failed; the look must not be claimed."""
+
+
+def reset_feature_caches() -> None:
+    """B-5: clear every id()-keyed cache of the NEON featurisers (from outside the fit modules)."""
+    from sentinel.models.microbe import baselines as B
+    from sentinel.models.microbe import features as F
+    from sentinel.models.microbe import niche as NI
+    from sentinel.models.microbe import v4mr as VM
+
+    for c in (B._V4_CACHE, B._SE_CACHE, F._GC_CACHE, NI._UT_CACHE, VM._RC_CACHE, VM._X_CACHE, VM._STACK_CACHE,
+              VM._MO_CACHE):
+        c.clear()
 
 
 def sha_bytes(b: bytes) -> str:
@@ -133,9 +156,9 @@ def load_extra_parts(fr: dict, parts) -> dict:
 
 
 def required_extra_parts(fr: dict) -> tuple:
-    from sentinel.models.microbe import prefit_extra as PX
+    from sentinel.models.microbe import seed_rule as SR
 
-    return tuple(sorted({f"{u['family']}:{u['route']}" for u in PX.extra_units(fr)}))
+    return tuple(sorted({f"{u['family']}:{u['route']}" for u in SR.extra_units(fr)}))
 
 
 def all_parts(fr: dict) -> dict:
@@ -174,13 +197,14 @@ def required_units(fr: dict, doms: list | None = None) -> dict:
 
 
 def required_extra_units(fr: dict, doms: list | None = None) -> dict:
-    """{``extra|part``: {(domain, model): spec}} of the deviations-02 baselines (their own targets only)."""
-    from sentinel.models.microbe import prefit_extra as PX
+    """{``extra|part``: {(domain, model): spec}} of the deviations-02 baselines (their own targets only; the plan of
+    ``seed_rule.extra_units``, deviations 06)."""
+    from sentinel.models.microbe import seed_rule as SR
 
     doms = doms or domains()
     out: dict = {}
     by: dict = {}
-    for u in PX.extra_units(fr):
+    for u in SR.extra_units(fr):
         by.setdefault((u["family"], u["route"], u["model"]), []).append(u)
     for (fam, route, m), us in by.items():
         spec = {"seeds": tuple(sorted(int(u["seed"]) for u in us)), "targets": list(us[0]["targets"]),
@@ -240,8 +264,10 @@ def check_pins(fr: dict, mans: dict, *, repo: Path | None = None, registry_path:
     bad = []
     if not named or named not in rows:
         bad.append(f"the FREEZE must name a registered {CODE_PIN_EXPERIMENT} row (prefit.code_pin_row = {named!r})")
-    cur = {f: sha_file(repo / f) for f in FIT_MODULES}
+    cur = {f: sha_file(repo / f) for f in FIT_MODULES + EXTRA_FIT_MODULES}
     used = {e.get("code_pin_row") for man in mans.values() for e in man["units"].values()}
+    used_extra = {e.get("code_pin_row") for part, man in mans.items() if split_part(part)[0]
+                  for e in man["units"].values()}
     geo_dev_now = TL.content_pin("processed/microbe_wq_geo", ["dev_targets.parquet", "ids.json"])
     wq_frozen = ((fr.get("data_snapshots") or {}).get("microbe_wq") or {}).get("content_sha256")
     for rid in sorted({named, *used} - {None}):
@@ -250,7 +276,8 @@ def check_pins(fr: dict, mans: dict, *, repo: Path | None = None, registry_path:
             bad.append(f"code-pin row {rid} is not in the registry")
             continue
         files = (r.get("extra") or {}).get("files") or {}
-        diff = [f for f in FIT_MODULES if files.get(f) != cur[f]]
+        mods = FIT_MODULES + (EXTRA_FIT_MODULES if rid == named or rid in used_extra else ())
+        diff = [f for f in mods if files.get(f) != cur[f]]
         if diff:
             bad.append(f"code-pin row {rid}: fit/transform modules differ from the current files: {diff}")
         data = (r.get("extra") or {}).get("data_content_sha256") or {}
@@ -334,7 +361,7 @@ def _oof(fam: str, model: str, seed: int, stochastic: bool) -> pd.DataFrame | No
 def rehearse(fr: dict, mans: dict, designs: dict, *, compare_oof: bool = True) -> tuple[pd.DataFrame, dict]:
     """Load every pinned state and predict its own domain's development rows. Returns (long table of the predictions,
     report). Raises on a load or predict failure, or on a difference from the development OOF above
-    :data:`TOL_OOF` (``timeout`` route; the reserve route has no OOF)."""
+    the bound of :func:`oof_gap` (``timeout`` route; the reserve route has no OOF)."""
     import time
 
     from sentinel.models.microbe import archv2 as AV
@@ -342,14 +369,18 @@ def rehearse(fr: dict, mans: dict, designs: dict, *, compare_oof: bool = True) -
 
     t0 = time.time()
     base = prefit_dir(fr)
-    rows, bad, gaps, worst = [], [], [], 0.0
+    rows, bad, gaps, worst, worst_ulps, worst_share = [], [], [], 0.0, 0.0, 0.0
     oof_cache: dict = {}
     from sentinel.models.microbe import prefit_extra as PX
 
+    last_fam = None
     for part, man in sorted(mans.items()):
         extra, fam, route = split_part(part)
         track = track_of(fr, fam)
         d = designs[fam]
+        if fam != last_fam:                            # B-5: a new design, so no cached table of the last one
+            reset_feature_caches()
+            last_fam = fam
         for k in sorted(man["units"]):
             e = man["units"][k]
             try:
@@ -375,22 +406,46 @@ def rehearse(fr: dict, mans: dict, designs: dict, *, compare_oof: bool = True) -
                     continue
                 ref = oof.reindex(p.index)[list(p.columns)].to_numpy(float)
                 got = p.to_numpy(float)
-                both = np.isfinite(ref) & np.isfinite(got)
                 if (np.isfinite(ref) != np.isfinite(got)).any():
                     bad.append(f"{part} {k}: missing values differ from the development OOF")
                     continue
-                diff = float(np.max(np.abs(ref[both] - got[both]))) if both.any() else 0.0
-                worst = max(worst, diff)
-                if diff > TOL_OOF:
-                    bad.append(f"{part} {k}: differs from the development OOF by {diff:.3g}")
+                g = oof_gap(ref, got)
+                worst, worst_ulps = max(worst, g["max_abs"]), max(worst_ulps, g["max_ulps"])
+                worst_share = max(worst_share, g["max_share_of_bound"])
+                if not g["ok"]:
+                    bad.append(f"{part} {k}: differs from the development OOF by {g['max_abs']:.3g} "
+                               f"({g['max_ulps']:.0f} float32 ulps)")
     if bad:
         raise PrefitCheckError(f"R3 rehearsal: {len(bad)} faults, e.g. {bad[:6]}")
     table = pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=["unit", "sample_id", "target",
                                                                                   "value"])
     rep = {"units": int(sum(len(m["units"]) for m in mans.values())), "values": int(len(table)),
-           "max_abs_diff_vs_oof": worst, "oof_gaps": sorted(set(gaps)), "seconds": round(time.time() - t0, 1),
+           "max_abs_diff_vs_oof": worst, "max_ulps_vs_oof": worst_ulps, "max_share_of_oof_bound": worst_share,
+           "oof_gaps": sorted(set(gaps)), "seconds": round(time.time() - t0, 1),
            "libraries": library_versions()}
     return table, rep
+
+
+def oof_gap(ref: np.ndarray, got: np.ndarray) -> dict:
+    """B-4: the rehearsal against the development OOF, value by value. Some references were computed and stored in
+    float32, so a fixed absolute 1e-5 is too tight at large magnitudes (35 float32 ulps were already seen at a value
+    of 2.1). The bound is ``TOL_OOF + TOL_OOF_ULPS · ulp32(|ref|)``: the float32 spacing at each reference's
+    magnitude, with an absolute floor for values near zero. Returns the largest gap, in absolute terms, in float32
+    ulps and as a share of the bound, and whether every value is within it.
+
+    **Headroom near zero** (Y-1 verify N-6). For |ref| below about 0.1 the ulp term is negligible, and the bound is the
+    absolute 1e-5. There the ridge references' gaps have reached about half the bound, a margin of about 2×, against
+    about 5× at larger magnitudes. The decision rests on the share of the bound, never on the ulp count: near zero a
+    tiny gap is many ulps. The closure records the largest share, and the reviewer confirms it."""
+    ref, got = np.asarray(ref, float), np.asarray(got, float)
+    both = np.isfinite(ref) & np.isfinite(got)
+    if not both.any():
+        return {"max_abs": 0.0, "max_ulps": 0.0, "max_share_of_bound": 0.0, "ok": True}
+    gap = np.abs(ref[both] - got[both])
+    ulp = np.spacing(np.abs(ref[both]).astype(np.float32)).astype(float)
+    bound = TOL_OOF + TOL_OOF_ULPS * ulp
+    return {"max_abs": float(gap.max()), "max_ulps": float(np.max(gap / ulp)),
+            "max_share_of_bound": float(np.max(gap / bound)), "ok": bool((gap <= bound).all())}
 
 
 def compare_rehearsals(now: pd.DataFrame, closed: pd.DataFrame) -> float:
@@ -435,6 +490,128 @@ def closed_record(fr: dict) -> dict:
     return rec
 
 
+# ------------------------------------------------------------------------------------------------ B-2: the writers
+def dev_folds(design, man: dict, route: str, track: str) -> list:
+    """One fold per domain of the manifest: test = the domain's own development rows (what the rehearsal predicts),
+    train = the unit's training rows. The look's prediction half runs on these before the claim."""
+    from sentinel.models.microbe.splits import Fold
+
+    out = []
+    for g in sorted({e["domain"] for e in man["units"].values()}):
+        te = own_rows(design, g, route, track)
+        if len(te):
+            out.append(Fold(f"{route}|domain={g}", train_ids(design, g, route, track), te))
+    return out
+
+
+def _rehearsal_frames(table: pd.DataFrame) -> dict:
+    """{(part, model, seed): frame [sample x target]} from the rehearsal's long table."""
+    out = {}
+    for unit, g in table.groupby("unit", sort=False):
+        rest, model, seed = unit.rsplit("|", 2)
+        part = EXTRA + rest[len(EXTRA):].split("|", 1)[0] if unit.startswith(EXTRA) else rest.split("|", 1)[0]
+        f = g.pivot(index="sample_id", columns="target", values="value")
+        key = (part, model, int(seed))
+        out[key] = pd.concat([out[key], f]) if key in out else f
+    return out
+
+
+def rehearse_writers(fr: dict, mans: dict, designs: dict, table: pd.DataFrame, out: Path) -> dict:
+    """NEON delta review B-2: the look's prediction half, run before the claim on development folds, into ``out``.
+
+    - P: ``seed_rule.write_p``, the function the claim calls (every model's seed mean and seeds; the strongest
+      simple baselines' seed mean and seeds; ``prefit_extra.predict_baselines``; ``seed_rule.predict_pinned_seeds``).
+    - H-GEO, when frozen: ``geo_look.predict``, as the claim calls it.
+
+    Every written frame must equal the rehearsal's predictions of the same pinned states, combined by the same rule
+    (``seed_rule.combine``), within the stamped B-4 bound of :func:`oof_gap` (lead ruling D4-5; Y-1). The bound is
+    1e-5 + 128 float32 ulps of the rehearsal's value. A tighter one refuses correct writers: float32 member
+    predictions are averaged in float32 by the writer, but in float64 from a rehearsal table that also holds float64
+    units. Raises on any failure or difference."""
+    from sentinel.models.microbe import seed_rule as SR
+    from sentinel.models.microbe.design import TARGET_NAMES
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    exp = _rehearsal_frames(table)
+    main = {k: v for k, v in mans.items() if not split_part(k)[0]}
+    xm = {k[len(EXTRA):]: v for k, v in mans.items() if split_part(k)[0]}
+    bad, n, share = [], [0], [0.0]
+
+    def expect(part, model):
+        got = {s: f for (p, m, s), f in exp.items() if p == part and m == model}
+        if not got:
+            raise PrefitCheckError(f"B-2: the rehearsal holds no prediction of {model} in {part}")
+        return got
+
+    def compare(path: Path, want: pd.DataFrame, cols):
+        n[0] += 1
+        if not path.is_file():
+            bad.append(f"{path.name}: not written")
+            return
+        got = pd.read_parquet(path)
+        if sorted(map(str, got.index)) != sorted(map(str, want.index)) or not set(cols) <= set(got.columns):
+            bad.append(f"{path.name}: rows or columns differ from the rehearsal")
+            return
+        a = got.loc[want.index, list(cols)].to_numpy(float)
+        b = want[list(cols)].to_numpy(float)
+        if (np.isfinite(a) != np.isfinite(b)).any():
+            bad.append(f"{path.name}: missing values differ from the rehearsal")
+            return
+        g = oof_gap(b, a)                              # Y-1: the stamped B-4 bound, as against the development OOF
+        share[0] = max(share[0], g["max_share_of_bound"])
+        if not g["ok"]:
+            bad.append(f"{path.name}: values differ from the rehearsal by {g['max_abs']:.3g} "
+                       f"({g['max_ulps']:.0f} float32 ulps; beyond the B-4 bound)")
+
+    def check(fam, route, names, prefix, targets):
+        part = f"{fam}:{route}"
+        for nm in names:
+            mean, per = SR.combine(nm, {m: expect(part, m) for m in SR.members(nm)})
+            compare(out / f"{prefix}{nm}.parquet", mean, targets)
+            for sd, w in per.items():
+                compare(out / f"{prefix}{nm}__seed{sd}.parquet", w, targets)
+        per_t = {}
+        for t, (kind, m) in SR.baseline_source(fr, fam).items():
+            if kind == "descriptive":
+                continue
+            per_t[t] = (SR.combine(m, {mm: expect(part, mm) for mm in SR.members(m)})[1] if kind == "main"
+                        else expect(EXTRA + part, m))
+        for sd in sorted({x for v in per_t.values() for x in v}):
+            w = pd.DataFrame({t: (v[sd] if sd in v else v[min(v)])[t] for t, v in per_t.items()})
+            compare(out / f"{prefix}ssb__seed{sd}.parquet", w, list(w.columns))
+        if per_t:
+            w = pd.DataFrame({t: sum(f[t] for f in v.values()) / len(v) for t, v in per_t.items()})
+            compare(out / f"{prefix}ssb.parquet", w, list(w.columns))
+
+    reset_feature_caches()
+    track = fr["model"]["track"]
+    folds = {r: dev_folds(designs["P"], main[f"P:{r}"], r, track) for r in ("timeout", "reserve") if f"P:{r}" in main}
+    try:
+        SR.write_p(fr, designs["P"], folds, out, main, xm)
+    except Exception as ex:                            # noqa: BLE001 — a writer failure is a refusal, reported
+        raise PrefitCheckError(f"B-2: the P prediction half failed before the claim: {type(ex).__name__}: {ex}") from ex
+    for r in folds:
+        check("P", r, [fr["model"]["name"], *fr["model"]["comparators"]], f"{r}__", list(TARGET_NAMES))
+    if fr.get("model_geo") and "G:timeout" in main:
+        from sentinel.data.microbe_geo import GEO_TARGETS
+        from sentinel.models.microbe import geo_look as GEO
+
+        reset_feature_caches()
+        gf = dev_folds(designs["G"], main["G:timeout"], "timeout", fr["model_geo"]["track"])
+        try:
+            names = GEO.predict(fr, "rehearsal", designs["G"], gf, out)
+        except Exception as ex:                        # noqa: BLE001
+            raise PrefitCheckError(f"B-2: the GEO prediction half failed before the claim: {type(ex).__name__}: "
+                                   f"{ex}") from ex
+        check("G", "timeout", names, GEO.PREFIX, list(GEO_TARGETS))
+    reset_feature_caches()
+    if bad:
+        raise PrefitCheckError(f"B-2: {len(bad)} written frames differ, e.g. {bad[:6]}")
+    return {"frames_checked": n[0], "routes": sorted(folds), "geo": bool(fr.get("model_geo") and "G:timeout" in main),
+            "max_share_of_b4_bound": share[0]}
+
+
 def check_before_claim(fr: dict, *, designs: dict | None = None) -> dict:
     """Everything above, for the parts the FREEZE requires (P always, G when ``model_geo`` is frozen), before the
     claim. A failure refuses the look; nothing is burned."""
@@ -453,8 +630,17 @@ def check_before_claim(fr: dict, *, designs: dict | None = None) -> dict:
     if sha_file(rf) != rec.get("rehearsal_sha256"):
         raise PrefitCheckError("R3: the closed rehearsal table differs from its record")
     drift = compare_rehearsals(table, pd.read_parquet(rf))
+    import shutil
+    import tempfile
+
+    tmp = Path(tempfile.mkdtemp(prefix="m3_prefit_writers_"))
+    try:                                               # B-2: the look's prediction half, on development folds
+        writers = rehearse_writers(fr, mans, designs, table, tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    reset_feature_caches()                             # B-5: the claim starts from empty caches
     return {"coverage": cov, "pins": pins["rows"], "training_rows_domains": {p: len(v) for p, v in rows.items()},
-            "rehearsal": {**rep, "max_abs_diff_vs_closed": drift}}
+            "rehearsal": {**rep, "max_abs_diff_vs_closed": drift}, "writers": writers}
 
 
 def development_designs(fr: dict) -> dict:

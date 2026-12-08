@@ -36,29 +36,60 @@ JOBS = [("main", u, i) for u in (0, 1, 2) for i in (0, 1, 2)] + \
        [(v, 0, i) for v in ("a_a", "a_b", "a_c") for i in (0, 1, 2)]
 
 
+RUN_ROOT = LOG.parent
+GPUS = None
+
+
+def _alive(pid: int) -> bool:
+    return Path(f"/proc/{pid}").exists()
+
+
 def run(job) -> dict:
+    """Run one network to completion. A claim file ``<job>.claim`` holds the pid of the process running it, so a second
+    queue (or a restarted one) never runs a job twice: it waits while that pid is alive and resumes the job after it
+    exits with 75."""
     v, u, i = job
     env = dict(os.environ, OMP_NUM_THREADS="4", MKL_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4",
-               NUMEXPR_NUM_THREADS="4", PYTHONPYCACHEPREFIX=tempfile.mkdtemp())
+               NUMEXPR_NUM_THREADS="4", PYTHONUNBUFFERED="1", PYTHONPYCACHEPREFIX=tempfile.mkdtemp())
     env.pop("SENTINEL_GPUS", None)          # the lock helper's host cap decides (GPU 2 is never in it; lead 2026-12-08)
+    if GPUS:
+        env["SENTINEL_GPUS"] = GPUS         # a narrower list on the lead's instruction (it can only narrow the cap)
     LOG.mkdir(parents=True, exist_ok=True)
-    out = LOG / f"{v}_u{u}i{i}.log"
-    segments = 0
+    name = f"{v}_u{u}i{i}"
+    out, claim = LOG / f"{name}.log", LOG / f"{name}.claim"
+    done = RUN_ROOT / v / f"u{u}i{i}" / "DONE"
+    segments, rc = 0, None
     while True:
+        if done.exists():
+            return {"job": name, "rc": 0, "segments": segments, "log": str(out), "done": True,
+                    "ended": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        if claim.exists():
+            try:
+                pid = int(claim.read_text().split()[0])
+            except (ValueError, IndexError):
+                pid = -1
+            if pid > 0 and _alive(pid):
+                time.sleep(60)
+                continue
+        if rc is not None and rc != 75:
+            return {"job": name, "rc": rc, "segments": segments, "log": str(out),
+                    "ended": time.strftime("%Y-%m-%dT%H:%M:%S")}
         segments += 1
         with open(out, "a") as fh:
-            rc = subprocess.call([sys.executable, "-B", "scripts/train/orbitv3_atlas.py", "--variant", v,
-                                  "--unit", str(u), "--init", str(i)], cwd=REPO, env=env, stdout=fh, stderr=fh)
-        if rc != 75:
-            return {"job": f"{v}_u{u}i{i}", "rc": rc, "segments": segments, "log": str(out),
-                    "ended": time.strftime("%Y-%m-%dT%H:%M:%S")}
+            proc = subprocess.Popen([sys.executable, "-B", "scripts/train/orbitv3_atlas.py", "--variant", v,
+                                     "--unit", str(u), "--init", str(i)], cwd=REPO, env=env, stdout=fh, stderr=fh)
+            claim.write_text(f"{proc.pid} {time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
+            rc = proc.wait()
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--workers", type=int, default=5)
     ap.add_argument("--only", default=None, help="run one variant only")
+    ap.add_argument("--gpus", default=None, help="narrow the cards, e.g. 0,1,3,4,5,6,7 (lead message 2026-12-08)")
     a = ap.parse_args()
+    global GPUS
+    GPUS = a.gpus
     jobs = [j for j in JOBS if a.only is None or j[0] == a.only]
     with ThreadPoolExecutor(max_workers=a.workers) as ex:
         for rec in ex.map(run, jobs):

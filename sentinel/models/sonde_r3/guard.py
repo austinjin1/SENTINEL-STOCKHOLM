@@ -145,7 +145,6 @@ def _codepin_rows(registry_path=None) -> list[dict]:
     return rows
 
 
-BIG_FILE = 100 * 2 ** 20                      # files above this are verified by size + mtime, not re-hashed
 
 
 def sha_dir(d: Path) -> str:
@@ -167,15 +166,44 @@ def dir_stat(d: Path) -> str:
     return hashlib.sha256("\n".join(lines).encode()).hexdigest() + f" ({len(lines)} files)"
 
 
+PROJECT_NAME = "sentinel"                      # this repository's distribution name (its editable freeze line)
+
+
+def _is_project_line(ln: str) -> bool:
+    """True only for this project's own editable line: `-e <url or path>#egg=sentinel` with the egg name EXACTLY
+    "sentinel" (entry-12 re-check A1: a substring match would also drop e.g. `#egg=sentinelhub`)."""
+    if not ln.startswith("-e "):
+        return False
+    egg = ln.rsplit("#egg=", 1)[1].split("&")[0].strip() if "#egg=" in ln else ""
+    return egg.lower().replace("_", "-") == PROJECT_NAME
+
+
+def freeze_for_pin(text: str) -> str:
+    """A `pip freeze` without the project's own editable line (`-e git+…@<commit>#egg=sentinel`), whose commit changes
+    with every commit of this repository (entry-11 re-check N2). Every other line is kept, other editable installs
+    included."""
+    return "\n".join(ln for ln in text.splitlines() if not _is_project_line(ln)) + "\n"
+
+
+def env_freeze(python: Path) -> str:
+    """`<python> -m pip freeze` of an environment (R1): the exact package set a run may import."""
+    import subprocess
+    r = subprocess.run([str(python), "-m", "pip", "freeze"], capture_output=True, text=True, check=True,
+                       env={**os.environ, "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_NO_INPUT": "1"})
+    return r.stdout
+
+
 def pin_record(path: Path, kind: str) -> dict:
     """The record a code-pin entry stores for one pinned object; `verify_pins` re-computes and compares it.
-    kind: "file" (sha256, or size + mtime above BIG_FILE), "dir" (sha_dir), "bigdir" (dir_stat), "pkg" (sha_pkg)."""
+    kind: "file" (sha256 of the content, at any size: re-check R5g), "dir" (sha_dir, content), "pkg" (sha_pkg),
+    "env" (sha256 of the environment's `pip freeze`, ``path`` = its python: R1). "bigdir" (size + mtime) remains only
+    to read entries 04-10; no new entry writes it."""
     path = Path(path)
     if kind == "file":
-        st = path.stat()
-        if st.st_size > BIG_FILE:
-            return {"kind": "file_stat", "size": st.st_size, "mtime_ns": st.st_mtime_ns}
         return {"kind": "file", "sha256": _sha(path)}
+    if kind == "env":
+        return {"kind": "env", "sha256": hashlib.sha256(freeze_for_pin(env_freeze(path)).encode()).hexdigest(),
+                "excludes": "the project's own editable line"}
     if kind == "dir":
         return {"kind": "dir", "sha256": sha_dir(path)}
     if kind == "bigdir":
@@ -194,8 +222,11 @@ def verify_pins(verify: dict) -> dict:
             bad[ps] = "missing"
             continue
         k = rec.get("kind")
-        now = pin_record(path, {"file": "file", "file_stat": "file", "dir": "dir", "bigdir": "bigdir",
-                                "pkg": "pkg"}[k])
+        if k == "file_stat":                       # entries 04-10 only
+            st = path.stat()
+            now = {"kind": "file_stat", "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+        else:
+            now = pin_record(path, {"file": "file", "dir": "dir", "bigdir": "bigdir", "pkg": "pkg", "env": "env"}[k])
         if now != rec:
             bad[ps] = f"{k} differs"
     return bad
@@ -259,4 +290,19 @@ def require_round3(what: str = "", *, require_codefreeze: bool = True, registry_
                                f"{cf['id']}: {missing[:5]}")
     out.update({"codefreeze_row": cf["id"], **{f"code_{k}": v for k, v in
                                                 _check_files(code, f"{what}: code freeze {cf['id']}", repo).items()}})
+    # re-check R4a (S5(2)): the final stage verifies the dependency, data, external and environment map too, from
+    # the stamp itself or from the code-pin entry it names (extra.codepin_row)
+    cfx = cf.get("extra") or {}
+    verify = cfx.get("verify")
+    if not verify and cfx.get("codepin_row"):
+        pin = next((r for r in _codepin_rows(registry_path) if r.get("id") == cfx["codepin_row"]), None)
+        verify = ((pin or {}).get("extra") or {}).get("verify")
+    if not verify:
+        raise Round3GuardError(f"{what}: code freeze {cf['id']} carries no dependency/data verification map and names "
+                               f"no code-pin entry that does (S5(2))")
+    bad = verify_pins(verify)
+    if bad:
+        raise Round3GuardError(f"{what}: {len(bad)} pinned dependency/data object(s) of the code freeze {cf['id']} "
+                               f"differ: " + "; ".join(f"{k}: {v}" for k, v in list(bad.items())[:5]))
+    out["verify"] = verify
     return out

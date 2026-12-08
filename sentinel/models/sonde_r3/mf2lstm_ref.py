@@ -391,6 +391,11 @@ class MF2LSTMRef(nn.Module):
         pred = {"params": {k: v.float() for k, v in out["params"].items()}, "weights": out["weights"].float()}
         return self.hy2dl_loss(pred=pred, sample={"y_obs": y})
 
+    def own_loss_weight(self, bt: dict) -> torch.Tensor:
+        """The denominator of `own_loss`: Hy2DL's NLL is a masked mean over the finite forecast-hour targets (its
+        `sum(valid) / n_valid`), so its weight is that count (entry 15)."""
+        return torch.isfinite(self.target_path(bt)[:, PATH_BEFORE:]).sum()
+
     def own_quantiles(self, out: dict) -> torch.Tensor:
         """(B, 5, 1, 19) standardised quantiles at the scored leads."""
         params = {k: v[:, LEAD_STEPS] for k, v in out["params"].items()}

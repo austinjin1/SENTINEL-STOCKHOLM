@@ -102,7 +102,7 @@ def look(tmp_path, monkeypatch):
     def noise(n):
         return rng.normal(size=n)
 
-    GOOD_P = ("log_sc", "do", "log_doc", "log_turb")          # log_turb: seed 2 of the candidate loses (B4)
+    GOOD_P = ("log_sc", "do", "log_tn", "log_turb")           # log_turb: seed 2 of the candidate loses (B4)
     seeds_rec = {"P": {}, "ssb": {}}
     for route, rid in (("timeout", to), ("reserve", rs)):
         y = Y.loc[rid]
@@ -116,7 +116,7 @@ def look(tmp_path, monkeypatch):
         ref = pd.DataFrame({t: (noise(n) if t in GOOD_P else 0.0) for t in TARGET_NAMES}, index=rid)
         ssb = pd.DataFrame({"log_sc": y["log_sc"].to_numpy() + 0.05 * noise(n),    # better than the candidate
                             "do": noise(n),                                          # weaker than the candidate
-                            "log_doc": noise(n),                                     # weak; descriptive by dev02
+                            "log_tn": noise(n),                                      # weak; descriptive (dev02, 06)
                             "log_turb": noise(n)}, index=rid)                        # weak; B4 decides
         sum(cand_s.values()).div(3).to_parquet(out / f"{route}__cand.parquet")
         for sd, f in cand_s.items():
@@ -168,7 +168,7 @@ def test_label_eligibility_needs_the_baseline_win_and_excludes_the_descriptive_t
         a = hm3[(route, "log_sc")]                    # beats its reference, loses to its strongest baseline
         assert a["passes_all_refs"] is True and a["label_eligible"] is False
         assert a["vs_strongest_simple_baseline"]["diff"] < 0 and a["vs_strongest_simple_baseline"]["holm_both"] is False
-        b = hm3[(route, "log_doc")]                   # descriptive (deviations 02 §4.2), whatever its baseline
+        b = hm3[(route, "log_tn")]                    # descriptive (deviations 02 §4.2; 06), whatever its baseline
         assert b["passes_all_refs"] is True and b["label_eligible"] is False
         assert b["vs_strongest_simple_baseline"]["status"].startswith("descriptive")
         c = hm3[(route, "do")]                        # beats everything
@@ -192,14 +192,14 @@ def test_label_eligibility_needs_the_baseline_win_and_excludes_the_descriptive_t
 
 @pytest.mark.parametrize("mutation", ["no_descriptive_list", "no_baseline_comparison", "no_seed_rule"])
 def test_the_assertions_bite_when_a_rule_is_removed(look, monkeypatch, mutation):
-    """Mutation check of the test above: with the descriptive list emptied, `log_doc` becomes eligible; with the
+    """Mutation check of the test above: with the descriptive list emptied, `log_tn` becomes eligible; with the
     baseline comparison neutralised (every baseline 'beaten'), `log_sc` and `ph` become eligible."""
     from sentinel.models.microbe import prefit_extra as PX
 
     from sentinel.models.microbe import seed_rule as SR
 
     if mutation == "no_descriptive_list":
-        monkeypatch.setattr(PX, "DESCRIPTIVE", ())
+        monkeypatch.setattr(SR, "DESCRIPTIVE", ())
     elif mutation == "no_seed_rule":
         real_b4 = SR.b4_check
         monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000: {
@@ -218,8 +218,32 @@ def test_the_assertions_bite_when_a_rule_is_removed(look, monkeypatch, mutation)
            if r["metric"] == "r2" and r["split"] in ("M3/test/timeout", "M3/test/reserve")}
     geo = {r["target"]: r["extra"] for r in rows if r["metric"] == "r2" and r["split"] == "M3/test/geo"}
     if mutation == "no_descriptive_list":
-        assert hm3[("timeout", "log_doc")]["label_eligible"] is True
+        assert hm3[("timeout", "log_tn")]["label_eligible"] is True
     elif mutation == "no_seed_rule":
         assert hm3[("timeout", "log_turb")]["label_eligible"] is True and geo["log_so4"]["label_eligible"] is True
     else:
         assert hm3[("timeout", "log_sc")]["label_eligible"] is True and geo["ph"]["label_eligible"] is True
+
+
+def test_b1_geo_b4_holm_families_are_keyed_by_role(look, monkeypatch):
+    """NEON delta review B-1 (failing before the fix). GEO's B4 grouped the comparators by MODEL, so a target whose
+    tier-0 role is filled by another model fell out of its role's Holm family (a family of one). Keyed by role,
+    every GEO target carries the same comparator keys: the two roles and the baseline."""
+    from sentinel.models.microbe import seed_rule as SR
+
+    odd = sorted(G.GEO_TARGETS)[0]
+    monkeypatch.setattr(GEO, "tier0_choice", lambda track: {t: {"model": "gref" if t == odd else "gt0"}
+                                                            for t in G.GEO_TARGETS})
+    seen = []
+    real = SR.b4_check
+
+    def spy(hyps, n_boot=2000):
+        seen.append({k: sorted(h[4]) for k, h in hyps.items()})
+        return real(hyps, n_boot)
+
+    monkeypatch.setattr(SR, "b4_check", spy)
+    _driver().score(look, LOOK)
+    geo = [h for h in seen if set(h) <= set(G.GEO_TARGETS) and h]
+    assert len(geo) == 1, "one B4 call for the GEO family"
+    keys = {tuple(k for k in v if k != "strongest_simple_baseline") for v in geo[0].values()}
+    assert len(keys) == 1 and {GEO.ROLE_TIER0, GEO.ROLE_GENUS} <= set(next(iter(keys))), keys

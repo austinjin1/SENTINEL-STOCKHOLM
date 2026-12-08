@@ -65,6 +65,9 @@ def main(argv=None) -> int:
     ap.add_argument("--family", required=True, choices=["gbm", "mdn"])
     ap.add_argument("--set", required=True)
     ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
+    ap.add_argument("--reverse", action="store_true",
+                    help="MDN: take the member configurations last to first, so that a second process on the same set "
+                         "(another card) works from the other end; finished members (DONE) are skipped either way")
     a = ap.parse_args(argv)
     ok_sets = PC.GBM_FEATURE_SETS + PC.GBM_DESCRIPTIVE if a.family == "gbm" else PC.MDN_INPUTS
     if a.set not in ok_sets:
@@ -110,7 +113,8 @@ def main(argv=None) -> int:
             Xraw, rows_ok = PC.mdn_matrix(a.set, tab, hist)
             fit_m = fit & rows_ok
             X, fill = PC.fill_inputs(Xraw, fit_m)
-            for n_iter, x_log, head in [(n, xl, h) for n in CMP.MDN_ITERS for xl in CMP.MDN_XLOG for h in CMP.MDN_HEADS]:
+            configs = [(n, xl, h) for n in CMP.MDN_ITERS for xl in CMP.MDN_XLOG for h in CMP.MDN_HEADS]
+            for n_iter, x_log, head in (configs[::-1] if a.reverse else configs):
                 names = {ro: PC.mdn_name(a.set, n_iter, x_log, head, ro) for ro in CMP.MDN_READOUTS}
                 if all((root / nm / "DONE").exists() for nm in names.values()):
                     continue

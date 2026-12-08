@@ -125,7 +125,10 @@ def run_epochs_ema(model, train_set, *, inner_set, epochs: int, lr: float, batch
     wt = None if loss_weights is None else torch.as_tensor(np.asarray(loss_weights), dtype=torch.float32, device=device)
     cens_all = getattr(train_set, "cens", None)
     if ckpt is not None and Path(ckpt).is_file():
-        st = torch.load(ckpt, map_location=device, weights_only=False)
+        # Read onto the CPU: the RNG states must stay CPU ByteTensors (torch.set_rng_state and
+        # torch.cuda.set_rng_state_all refuse a tensor on the card), and AdamW's step counters must stay on the CPU as
+        # in an uninterrupted run. load_state_dict moves the weights and moments onto the model's device.
+        st = torch.load(ckpt, map_location="cpu", weights_only=False)
         if st["meta"] != {"epochs": epochs, "lr": lr, "batch": batch, "seed": seed, "n_train": len(train_set)}:
             raise RuntimeError(f"checkpoint {ckpt} belongs to another run: {st['meta']}")
         model.load_state_dict(st["model"])

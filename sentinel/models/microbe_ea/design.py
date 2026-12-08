@@ -33,7 +33,11 @@ SOURCE = "EA_PRJEB90117"
 
 
 def neon_window_taxonomy(tokens: pd.DataFrame, sequences: pd.DataFrame, samples: pd.DataFrame) -> pd.DataFrame:
-    """{window: genus, family, order} from NEON sequences by read-weighted majority per rank (ties: label order)."""
+    """{window: genus, family, order} from NEON sequences by read-weighted majority per rank (ties: label order).
+
+    Lead ruling EA-2 (England review E9). "Unassigned" counts as a category in the vote, as in ``niche._majority``.
+    A window whose NEON reads are mostly unassigned at a rank stays unassigned (None) at that rank, rather than
+    taking a genus that only a minority of its reads carried."""
     prim = samples.set_index("sample_id")["primer_set"] if "sample_id" in samples else samples["primer_set"]
     seq = sequences.set_index("seq_id")["sequence"]
     t = tokens.copy()
@@ -42,11 +46,13 @@ def neon_window_taxonomy(tokens: pd.DataFrame, sequences: pd.DataFrame, samples:
     t["window"] = [dna.v4_window(s, p) for s, p in zip(t["sequence"], t["primer"])]
     t = t[t["window"].notna()]
     out = {}
+    UN = "__unassigned__"
     for r in RANKS:
-        x = t[t[r].notna() & (t[r].astype(str) != "")]
-        w = x.groupby(["window", r])["count"].sum().reset_index()
-        w = w.sort_values(["window", "count", r], ascending=[True, False, True], kind="stable")
-        out[r] = w.drop_duplicates("window").set_index("window")[r]
+        lab = t[r].where(t[r].notna() & (t[r].astype(str) != ""), UN).astype(str)
+        w = t.assign(_lab=lab).groupby(["window", "_lab"])["count"].sum().reset_index()
+        w = w.sort_values(["window", "count", "_lab"], ascending=[True, False, True], kind="stable")
+        win = w.drop_duplicates("window").set_index("window")["_lab"]
+        out[r] = win.where(win != UN, None)
     return pd.DataFrame(out)
 
 
@@ -83,8 +89,9 @@ def build(ea_dir: Path, neon_tax: pd.DataFrame) -> Design:
 
 
 def unit_overlap(ea: Design, neon_windows: set) -> pd.Series:
-    """Per sample, the share of retained reads whose window is NOT in the NEON development vocabulary
-    (out of vocabulary). Label-free; the input of gate G-A1 (amendment §3.4)."""
+    """Per sample, the share of retained reads whose 230-bp window is NOT in the NEON development vocabulary (out of
+    vocabulary). Label-free and descriptive: the per-sample OOV share of ruling EA-1, at the 230-bp unit of the
+    tables. Gate G-A1 is defined at the 150-bp view and is computed by ``microbe_r3.gates`` (R3-A review F7)."""
     win = ea.sequences.set_index("seq_id")["sequence"]
     t = ea.tokens.assign(window=ea.tokens["seq_id"].map(win))
     t["oov"] = ~t["window"].isin(neon_windows)

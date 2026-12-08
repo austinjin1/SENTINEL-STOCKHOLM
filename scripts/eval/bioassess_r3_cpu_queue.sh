@@ -33,7 +33,7 @@ for step in "prepare" "unit --unit glove" "unit --unit final" "unit --unit k0" "
             "unit --unit k3" "unit --unit k4"; do
   echo "$(date -Is) $step" >> "$L"
   # shellcheck disable=SC2086
-  timeout 6900 nice -n 10 "$PY" -B "$M" $step --target ph__pm30d --codepin-sha "$SHA" >> "$L" 2>&1 \
+  timeout -k 120 6900 nice -n 10 "$PY" -B "$M" $step --target ph__pm30d --codepin-sha "$SHA" >> "$L" 2>&1 \
     || { echo "$(date -Is) FAILED: $step" >> "$L"; ok=0; break; }
 done
 if [ "$ok" -eq 1 ]; then

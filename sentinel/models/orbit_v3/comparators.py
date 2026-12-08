@@ -5,7 +5,7 @@ reads a file, and every function takes the Atlas table (``atlas_data.AtlasTable`
 rows, inputs and targets as the arm.
 
 **Inputs.**
-- *view A, harmonised* (:func:`view_a_frame`): the ACOLITE window medians as ρ = π·Rrs in 7 harmonised slots
+- *view A, harmonised* (:func:`view_a_frame`): the ACOLITE window medians, as stored (ρ scale), in 7 harmonised slots
   (coastal, blue, green, red, NIR, SWIR1, SWIR2). A slot the sensor lacks is NaN. The frame also carries the matching
   std and cv, the window pixel count, the sensor one-hot, cos SZA / VZA / RAA and DOY sin / cos.
 - *view S* (:func:`view_s_frame`): v1's tabular features of the dev rows (``orbit.features.image_features`` +
@@ -113,6 +113,23 @@ def view_s_frame(tab: AD.AtlasTable, dev: pd.DataFrame, pix: dict, *, rw3_only: 
     return out
 
 
+def nanpercentile_axis1(a: np.ndarray, qs) -> np.ndarray:
+    """``np.nanpercentile(a, qs, axis=1)`` (linear interpolation) for a [N, S, K] array, vectorised: NaN sorts last,
+    so the k-th finite value of a row is at sorted position k. All-NaN rows give NaN. [len(qs), N, K]."""
+    s = np.sort(a, axis=1)
+    n = np.isfinite(a).sum(axis=1)                                         # [N, K]
+    out = np.full((len(qs), a.shape[0], a.shape[2]), np.nan, np.float64)
+    for i, q in enumerate(qs):
+        pos = np.maximum(n - 1, 0) * (q / 100.0)
+        lo = np.floor(pos).astype(np.int64)
+        hi = np.minimum(lo + 1, np.maximum(n - 1, 0))
+        vlo = np.take_along_axis(s, lo[:, None, :], axis=1)[:, 0, :].astype(np.float64)
+        vhi = np.take_along_axis(s, hi[:, None, :], axis=1)[:, 0, :].astype(np.float64)
+        v = vlo + (vhi - vlo) * (pos - lo)
+        out[i] = np.where(n > 0, v, np.nan)
+    return out
+
+
 def history_frame(tab: AD.AtlasTable) -> pd.DataFrame:
     """Per harmonised slot: median, IQR, p10, p90 of the members' ρ (NaN without members). No count."""
     N, S = tab.h_idx.shape
@@ -120,11 +137,7 @@ def history_frame(tab: AD.AtlasTable) -> pd.DataFrame:
     flat = tab.h_idx.reshape(-1)
     r, _, _ = _slot_arrays(tab.store, flat)
     rho[:] = r.reshape(N, S, len(SLOTS))
-    import warnings
-
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        q = np.nanpercentile(rho, [10, 25, 50, 75, 90], axis=1)           # [5, N, 7]
+    q = nanpercentile_axis1(rho, (10, 25, 50, 75, 90))                   # [5, N, 7]
     X = {}
     for i, s in enumerate(SLOTS):
         X[f"h_{s}_med"] = q[2, :, i]

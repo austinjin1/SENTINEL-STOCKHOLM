@@ -82,40 +82,25 @@ def _folds(S: pd.DataFrame, route: str, track: str):
 
 
 def predict_and_seal(fr: dict, look: str) -> None:
-    from sentinel.models.microbe.design import TARGET_NAMES, load_design
+    from sentinel.models.microbe.design import load_design
+    from sentinel.models.microbe.prefit_look import reset_feature_caches
 
+    reset_feature_caches()            # NEON delta review B-5: no table cached from a development design
     design = load_design(allow_holdout=True, with_release_v1=True)       # requires the open claim
     m = fr["model"]
-    names = [m["name"]] + list(m["comparators"])
     out = TL.pred_dir(look)
     out.mkdir(parents=True, exist_ok=True)
-    from sentinel.models.microbe import prefit as PF
-
     from sentinel.models.microbe import prefit_look as PLK
 
     mans = PLK.load_parts(fr, PLK.P_PARTS)   # review R5: the P path never reads the G manifest
-    from sentinel.models.microbe import prefit_extra as PX
-
     xmans = {k[len(PLK.EXTRA):]: v for k, v in PLK.load_extra_parts(
         fr, [q for q in PLK.required_extra_parts(fr) if q.startswith("P:")]).items()}
     from sentinel.models.microbe import seed_rule as SR
 
-    seeds_rec: dict = {"P": {}, "ssb": {}}
-    for route in ("timeout", "reserve"):
-        folds = _folds(design.samples, route, m["track"])
-        seeds_rec["P"][route] = {}
-        for nm in names:                 # ruling B4: every seed is sealed beside the seed mean
-            mean, per = SR.predict_pinned_seeds(fr, "P", route, nm, design, folds, mans)
-            mean[list(TARGET_NAMES)].to_parquet(out / f"{route}__{nm}.parquet")
-            for s, f in per.items():
-                f[list(TARGET_NAMES)].to_parquet(out / f"{route}__{nm}__seed{s}.parquet")
-            seeds_rec["P"][route][nm] = sorted(per)
-        # deviations 02: each non-descriptive target's strongest simple baseline, from its pinned states
-        bm, bs, bseeds = PX.predict_baselines(fr, "P", route, design, folds, mans, xmans)
-        bm.to_parquet(out / f"{route}__ssb.parquet")
-        for s, f in bs.items():
-            f.to_parquet(out / f"{route}__ssb__seed{s}.parquet")
-        seeds_rec["ssb"][route] = bseeds
+    # ruling B4 (every seed sealed beside the seed mean) and deviations 02 (each non-descriptive target's strongest
+    # simple baseline), written by the same function that the pre-claim exercise runs (NEON delta review B-2)
+    seeds_rec = SR.write_p(fr, design, {r: _folds(design.samples, r, m["track"]) for r in ("timeout", "reserve")},
+                           out, mans, xmans)
     (out / "seeds.json").write_text(json.dumps(seeds_rec))
     ids = {r: sorted(map(str, np.concatenate([f.test for f in _folds(design.samples, r, m["track"])])))
            for r in ("timeout", "reserve")}
@@ -125,6 +110,7 @@ def predict_and_seal(fr: dict, look: str) -> None:
         from sentinel.models.microbe import geo_look as GEO
 
         try:
+            reset_feature_caches()   # B-5: the G family's design (GEO targets attached) follows the P family's
             GEO.predict(fr, look, design, _folds(design.samples, "timeout", fr["model_geo"]["track"]), out)
         except (TL.ProtectedDataError, ProtectedRowError):
             raise                    # an integrity refusal aborts the look
@@ -201,6 +187,8 @@ def score(fr: dict, look: str) -> dict:
     from sentinel.models.microbe import prefit_extra as PX
 
     recs = {}
+    from sentinel.models.microbe import seed_rule as SR
+
     for route in ("timeout", "reserve"):
         f = d / f"{route}__ssb.parquet"
         if not f.is_file():
@@ -210,12 +198,11 @@ def score(fr: dict, look: str) -> dict:
         Sx = S.loc[P0.index]
         dom, site = Sx["domain_id"].astype(str), Sx["site_id"].astype(str)
         for t in TARGET_NAMES:
-            if (route, t) in res and t in Bp.columns and t not in PX.DESCRIPTIVE:
+            if (route, t) in res and t in Bp.columns and t not in SR.DESCRIPTIVE:
                 recs[(route, t)] = (Sx[t].to_numpy(float), P0[t], Bp[t].reindex(P0.index), dom, site)
     ssb = PX.ssb_compare(recs, 2000)
     # ruling B4: every candidate seed against every seed of every comparator (references and the baseline), the
     # same paired test at both units, Holm across the 16 hypotheses per (comparator, seed pair, unit)
-    from sentinel.models.microbe import seed_rule as SR
 
     sj = json.loads((d / "seeds.json").read_text()) if (d / "seeds.json").is_file() else {"P": {}, "ssb": {}}
     cache: dict = {}
@@ -237,12 +224,12 @@ def score(fr: dict, look: str) -> dict:
         cs = {s: seed_frame(route, m["name"], s)[t] for s in sp[m["name"]]}
         refs = {ref: {s: seed_frame(route, ref, s)[t] for s in sp.get(ref, [])} for ref in rec["vs"]}
         bseeds = (sj["ssb"].get(route) or {}).get(t)
-        if t not in PX.DESCRIPTIVE and bseeds:
+        if t not in SR.DESCRIPTIVE and bseeds:
             refs["strongest_simple_baseline"] = {s: seed_frame(route, "ssb", s)[t].reindex(P0.index) for s in bseeds}
         hyps[(route, t)] = (Sx[t].to_numpy(float), dom, site, cs, refs)
     b4 = SR.b4_check(hyps, 2000)
     for (route, t), rec in res.items():
-        rec["vs_ssb"] = ssb.get((route, t)) or {"status": "descriptive (deviations 02 §4.2)" if t in PX.DESCRIPTIVE
+        rec["vs_ssb"] = ssb.get((route, t)) or {"status": "descriptive (deviations 02 §4.2; 06)" if t in SR.DESCRIPTIVE
                                                  else "no baseline prediction"}
         rec["b4"] = b4.get((route, t)) or {"pass": False, "status": "no per-seed predictions"}
         rec["label_eligible"] = bool(passed[f"{route}|{t}"] and (ssb.get((route, t)) or {}).get("holm_both")
@@ -261,7 +248,7 @@ def score(fr: dict, look: str) -> dict:
     eligible = sorted(f"{r}|{t}" for (r, t), rec in res.items() if rec["label_eligible"])
     log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="hm3_label_eligible", value=float(len(eligible)),
                split="M3/test", data_manifests=["microbe_wq", "microbe_wq_v1"],
-               extra={"eligible": eligible, "descriptive_targets": list(PX.DESCRIPTIVE),
+               extra={"eligible": eligible, "descriptive_targets": list(SR.DESCRIPTIVE),
                       "rule": "an H-M3 pass, a Holm pass over the strongest simple baseline (deviations 02) and "
                               "every seed against every comparator seed (ruling B4)"})
     summary = {"hm3_by_route": hm3, "hm3_pass": any(v >= 2 for v in hm3.values()), "label_eligible": eligible}

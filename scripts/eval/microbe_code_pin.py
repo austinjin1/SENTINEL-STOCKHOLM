@@ -37,10 +37,16 @@ CODE = (
     "sentinel/data/microbe_wq.py", "scripts/eval/microbe_prefit.py", "scripts/eval/microbe_final.py",
     "scripts/eval/microbe_freeze_candidate_v2.py", "scripts/eval/microbe_code_pin.py",
     "configs/microbe/common.yaml", "docs/preregistration/microbe_split.json",
-    "docs/preregistration/microbe_round3_deviations_01.md", "scripts/data/download_ea_biofilm.py",
+    "docs/preregistration/microbe_round3_deviations_01.md",
     "sentinel/models/microbe/prefit_look.py", "scripts/eval/microbe_prefit_close.py",
     "sentinel/models/microbe/prefit_extra.py", "scripts/eval/microbe_prefit_extra.py",
     "docs/preregistration/microbe_round3_deviations_02.md", "sentinel/models/microbe/seed_rule.py",
+    # NEON delta review: the England stream script moved to the England pin (D8); the NEON tests are pinned
+    "tests/test_microbe_prefit_look.py", "tests/test_microbe_ssb_scoring.py", "tests/test_microbe_prefit_extra.py",
+    "tests/microbe_synth.py",
+    # no TabPFN (ruling rev1) and the non-TabPFN baselines (deviations 06, rulings D6-1..D6-4)
+    "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md", "docs/preregistration/microbe_round3_deviations_06.md",
+    "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md", "tests/test_microbe_dev06_neon.py",
 )
 DATA = {"microbe_wq": ("processed/microbe_wq", ["*.parquet"]),
         "microbe_wq_geo_dev": ("processed/microbe_wq_geo", ["dev_targets.parquet", "ids.json"])}
@@ -93,8 +99,13 @@ def main(argv=None) -> int:
 
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/prefit",
-                         extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1"},
-                         notes="M3 round-3 code-pin entry, registered before the first pre-fit (P3-1 step 1).")
+                         extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
+                                "fixes": "deviations 06 (D6-2/D6-3): the look's descriptive list ('log_tn',) and "
+                                         "baseline plan in seed_rule.py, the candidate without TabPFN, supersession "
+                                         "of extra units with the B-4 check; Y-1 verify N-1 (GEO writers test) and "
+                                         "N-6 (bound near zero); earlier B-1..B-5, Y-1",
+                                "supersedes": "fdc37cc47896 (Y-1); cdd7cd0b6970; 42b79eca904d"},
+                         notes="M3 NEON code-pin entry: deviations 06 and Y-1 verify N-1/N-6 (pre-review).")
         print("registered", row["id"])
     return 0
 

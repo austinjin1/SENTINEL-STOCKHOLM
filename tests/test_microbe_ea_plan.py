@@ -109,3 +109,20 @@ def test_e2_every_geo_head_gets_both_genus_clr_learners():
         assert {"rf_clr", "rf_clr_tuned"} & set(c) and {"xgb_clr", "xgb_clr_tuned"} & set(c)
         assert set(PL.GENUS_CLR) <= set(c)
     assert {"rf_clr", "xgb_clr_tuned"} <= set(lst["P"]["comparators"]["do"])      # P keeps its frozen roles
+
+
+def test_dev06_a_tabpfn_baseline_is_refused_and_its_replacement_used():
+    """No TabPFN anywhere, and no head loses label eligibility (ruling rev1 N-1/N-2; deviations 06). A frozen TabPFN
+    baseline is refused (the freeze must carry its non-TabPFN replacement); the replacement is an ordinary comparator,
+    and no TabPFN model is fittable. Failing before the change: the TabPFN baseline was listed as a comparator."""
+    fr = _fr()
+    fr["model"]["strongest_simple_baseline"]["log_no3"] = {"model": "tabpfn_clr"}
+    with pytest.raises(PL.PlanError, match="TabPFN"):
+        PL.lists(fr)
+    fr["model"]["strongest_simple_baseline"]["log_no3"] = {"model": "xgb_v4clr_context"}     # its replacement
+    fr["model"]["strongest_simple_baseline"]["log_doc"] = {"model": "xgb_v4clr_context"}
+    lst = PL.lists(fr)
+    for h in ("log_no3", "log_doc"):
+        assert "xgb_v4clr_context" in lst["P"]["comparators"][h]
+    assert not any(PL.is_tabpfn(x) for c in lst["P"]["comparators"].values() for x in c)
+    assert not PL._fittable("tabpfn_clr") and not PL._fittable("ens_tabpfn_v4clr+ridge_clr")

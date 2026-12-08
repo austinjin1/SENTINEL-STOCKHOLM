@@ -3,10 +3,10 @@
  "status": "CANDIDATE",
  "authorised_by": "",
  "candidate_version": 2,
- "created": "2026-12-08T03:38:28+00:00",
+ "created": "2026-12-08T21:45:55+00:00",
  "authority": "LEAD_RULINGS_ROUND3_20261207 \u00a7B M3 NOW; amendment \u00a711; rulings A3, B3, B8, B12, OQ4, OQ12",
  "split_sha256": "aaeb05305afd8df9a1cc677f974d443b5417b1acdbd95ef1160368dd120626f8",
- "scoring_code_sha256": "90fa73a41f28da4e92f83c5c768e7d10b889f4ad4bf1252c82555013bc0da016",
+ "scoring_code_sha256": "a67a306aba60c1b34556fee850b0a0ed467d52400c4c9e3be9f8e2a7da0bde5e",
  "scoring_code_files": [
   "configs/events/microbe.yaml",
   "configs/microbe/common.yaml",
@@ -25,6 +25,11 @@
   "scripts/train/microbe_ensemble.py",
   "scripts/train/microbe_freeze_split.py",
   "scripts/train/microbe_freeze_track.py",
+  "scripts/train/microbe_r3_code_pin.py",
+  "scripts/train/microbe_r3_cost.py",
+  "scripts/train/microbe_r3_dga.py",
+  "scripts/train/microbe_r3_gates.py",
+  "scripts/train/microbe_r3_prep.py",
   "scripts/train/microbe_round3_fold18.py",
   "scripts/train/microbe_select.py",
   "sentinel/__init__.py",
@@ -32,7 +37,6 @@
   "sentinel/core/paths.py",
   "sentinel/core/registry.py",
   "sentinel/core/runlog.py",
-  "sentinel/core/seed.py",
   "sentinel/data/__init__.py",
   "sentinel/data/microbe_geo.py",
   "sentinel/data/microbe_wq.py",
@@ -61,6 +65,10 @@
   "sentinel/models/microbe/features.py",
   "sentinel/models/microbe/geo_look.py",
   "sentinel/models/microbe/niche.py",
+  "sentinel/models/microbe/prefit.py",
+  "sentinel/models/microbe/prefit_extra.py",
+  "sentinel/models/microbe/prefit_look.py",
+  "sentinel/models/microbe/seed_rule.py",
   "sentinel/models/microbe/seqset.py",
   "sentinel/models/microbe/splits.py",
   "sentinel/models/microbe/stamp.py",
@@ -84,9 +92,17 @@
   "docs/preregistration/microbe_arch_v2_deviations_02_lead_rulings.md": "b0358adcf16bc8d08961c1cd7ec1fbda0dca795190c27777359426212b7d604b",
   "docs/preregistration/microbe_arch_v2_deviations_03.md": "8bb00f7c6593301e13dd8f0d50a0f041c05e6896ee6a3401783cb38c60eaa4d1",
   "docs/preregistration/microbe_arch_v2_deviations_03_lead_rulings.md": "a1707b623b7ac1c3976db94d182f37c5a7bebf31b60cf3acee04831463d047ad",
-  "docs/preregistration/microbe_arch_v2_log.md": "072a0e70e85499b732611cd916b952293ecdd562cd98ee9f31980e54cd4deb72",
+  "docs/preregistration/microbe_arch_v2_log.md": "903f11ee68e93752d65013774feb5cf001b99cb866a212cf6305900c119824d4",
   "docs/plans/round3/LEAD_RULINGS_ROUND3_20261207.md": "d27480bd9ca6631da200f2227b362c9f95c590e92a8344e53e9328739e9bd928",
-  "sentinel/data/microbe_geo.py": "4140ac21951879c0d5f6fc84bb98d0190a9266e06c911e88996a94456719bea3"
+  "sentinel/data/microbe_geo.py": "4140ac21951879c0d5f6fc84bb98d0190a9266e06c911e88996a94456719bea3",
+  "docs/preregistration/microbe_round3_amendment.md": "069b5cd8092232abf2c6cb381eb6f7f275bafcc778b0f2f8128b709c549b6717",
+  "docs/preregistration/microbe_round3_lead_rulings.md": "e639bcf6d983e853dbe9652b11835831b5cc5372bdb211249f9747e5520129ab",
+  "docs/preregistration/microbe_round3_route.md": "dba9e0dc48c9e8b9bebdabdb91e047553c7a2b7ce2faa10d414331d0e911cb96",
+  "docs/preregistration/microbe_round3_deviations_01.md": "96ce586bf2197a87bbdb70ba6e214e66cfe650c6985b8246fb2cdde04b3a5c49",
+  "docs/preregistration/microbe_round3_deviations_02.md": "092df867655d036907abc1da6f28d91a4554c24da21f498aa31210c79936aa1c",
+  "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md": "4b4e7a2a059db7c70d9c9d7f4a1d9b5a3612601a502c70986ef7680a07567e42",
+  "docs/preregistration/microbe_round3_deviations_06.md": "53900213345e7d04f43b7da0124bba71300661d2de5d9c9d608f62d35bfaebcc",
+  "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md": "da7d46ca293cd862abc975bb9aa61638927bf3c698deffe4404bd5635cdc4b27"
  },
  "stamp_rows": {
   "amendment": "421854a9d225",
@@ -94,8 +110,13 @@
   "v4mr_ruling": "fa48ff4c72bf",
   "deviations_02 (EA key)": "3df99e7999f8",
   "power_script_authorisation": "ea81ee3cefbb",
-  "deviations_03": "MISSING (lead action)",
-  "d1_gate": "f24d408cb4fe (supersedes 0dd1bce4203f)"
+  "deviations_03": "1add9b88f0af",
+  "d1_gate": "f24d408cb4fe (supersedes 0dd1bce4203f)",
+  "round3_amendment (also arch-v2 deviations 04), route file, novelty check": "4df0147dcb8a",
+  "round3_deviations_01 (option 2)": "ba92ca8e27d6",
+  "round3_deviations_02 (option 2, F16)": "e38bb0cf8347",
+  "no_tabpfn_ruling_rev1": "646092e919b2",
+  "round3_deviations_06 (non-TabPFN baselines; D6-1..D6-4)": "591811d53920"
  },
  "model": {
   "name": "ens_ridge_v4clr+xgb_v4clr",
@@ -586,14 +607,14 @@
     "row": "5849132ca164"
    },
    "log_doc": {
-    "model": "tabpfn_v4clr",
-    "r2": 0.4041,
-    "row": "b2f88f8432b2"
+    "model": "xgb_v4clr_context",
+    "r2": 0.3976,
+    "row": "586c2a675664"
    },
    "log_no3": {
-    "model": "tabpfn_clr",
-    "r2": 0.2637,
-    "row": "9d96c8440155"
+    "model": "xgb_v4clr_context",
+    "r2": 0.2625,
+    "row": "03fbcb8e02a0"
    },
    "log_sc": {
     "model": "xgb_v4clr_3000",
@@ -831,7 +852,21 @@
   "docs/preregistration/microbe_split_lodo_x001.json": "a61416982db82cd10323e2e565d00fda544fdb9c6bd339194f02486556e58caa",
   "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv/lodo/tier0_best_choice.json": "3417e66a654236ee463acba89d272d16f38de4e88a0da5b574dc92dc04beede6",
   "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/cv_archv2/lodo/G/tier0_best_choice.json": "2960fddeff22c2d03bfc3354f41da274e3e3f11c682695a35aeb37f1ecddc401",
-  "docs/preregistration/microbe_geo_power.json": "b5d321c1513ecf9d0bdb140d0a300badc87e790d7382454cc25b5ebf5d75caf6"
+  "docs/preregistration/microbe_geo_power.json": "b5d321c1513ecf9d0bdb140d0a300badc87e790d7382454cc25b5ebf5d75caf6",
+  "scripts/eval/microbe_prefit.py": "b8fa675efc4c83bed0f81df1021815159c5a82c91dd2be2808740ab376118d61",
+  "scripts/eval/microbe_code_pin.py": "f5a77e6f6d632f1e14ed3646d8801307c8bff58faa58623250954e4c1d9a98d5",
+  "scripts/eval/microbe_prefit_close.py": "32d215bb1f764bd96074e6f9196fb9a522e71a2ec31487eb605dfb625e65add6",
+  "sentinel/models/microbe/prefit_look.py": "4cd9b05d40740ff3e8c57bbb44d258ed65c030928aa01a5f05a48d5a3c76f3d7",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_plan.json": "dc3d61d849473900e6731b98d0014c4a7c0f5e8fdac00c9c322e53d97969add6",
+  "scripts/eval/microbe_prefit_extra.py": "e0ad02b0d5196e5b0caa77d67548f580151164e4dffcde9cc114b73b72481e55",
+  "sentinel/models/microbe/prefit_extra.py": "1e1d3e168f227a04728a75f9011488b1ff468ab37c9ff8fe44307c2861369efd",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_plan_extra.json": "07c7e2f59c0a996e2d4edf7ac3dcb63a3aee2646c71a723dd6a1f26a0fc7c6c1",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_P_timeout.json": "bff7a90f679acb86211e93e198484f17daff31d43eebeb3d7c74764663561443",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_P_reserve.json": "c0bdd448a12b9ef72d1ac0e277bef8fb7bcd5c2c1b78b71c149755cb1bc33311",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_G_timeout.json": "be8227c22299246e1fdbfbdaa01f076265c87775fc548d2ff707393f7a0834f4",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_extra_P_timeout.json": "33a2237b7781d700f6e0935c44eb7968145368f07d733b8be972aa80449afd6b",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_extra_P_reserve.json": "f8593d4b2d0032bf534318ef509c472d89acd069528f52b605d58e5c42cc4505",
+  "/home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/prefit_manifest_extra_G_timeout.json": "7ee1c7bc38491a15e8ed86e277334d77beacf9e08227bd125a0d02b68fe07580"
  },
  "data_snapshots": {
   "microbe_wq": {
@@ -858,6 +893,7 @@
    "content_sha256": "176179b1253b08bba817e91d27aeaa4f33382a2b0f2430e8a1f4c8e325e21358"
   }
  },
+ "prefit": null,
  "d1_gate": {
   "outcome": "fail",
   "rows": [
@@ -920,9 +956,9 @@
   }
  ],
  "pending": [
+  "pre-fit not ready (deviations 01; review R1/R6): coverage FAILS: PrefitCheckError: R1 coverage: 228 faults, e.g. ['P:timeout D12 rf_clr_tuned: seeds (), the FREEZE needs (0, 1, 2)', 'P:timeout D13 rf_clr: seeds (), the FREEZE needs (0, 1, 2)', 'P:timeout D13 rf_clr_tuned: seeds (), the FREEZE needs (0, 1, 2)', 'P:timeout D14 rf_clr: seeds (), the FREEZE needs (0, 1, 2)', 'P:timeout D14 rf_clr_tuned: seeds (), the FREEZE needs (0, 1, 2)', 'P:timeout D15 rf_clr: seeds (), the FREEZE needs (0, 1, 2)']; closed record absent (741 of 1045 states pinned). No prefit block is emitted until both hold.",
   "event-track development run (scripts/eval/events_microbe.py for M*) and its frozen sigma/Platt maps (protocol \u00a710.7: before the candidate)",
   "independent review (ruling I-05; lead commissions) of the GEO extension (sentinel/models/microbe/geo_look.py and its calls in scripts/eval/microbe_final.py; tests/test_microbe_geo_look.py), of this writer and of the guard pins",
-  "look duration against the 2-h job limit (part 1 A8): the per-domain refits of M*, M*_GEO and every reference (tuned grids included) inside one claim exceed 2 h on development timings; lead ruling needed",
   "git commit and public push before the freeze (lead commits under part-2 C1)"
  ]
 }

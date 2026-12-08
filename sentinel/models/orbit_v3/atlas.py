@@ -4,7 +4,8 @@
 
 1. **Band token** = val_embed(asinh(ρ / 0.01)) + wl_embed(sinusoidal(λ)) + E_proc[processor]. This is the v1 token
    plus a learned processor embedding: 0 = Sen2Cor L2A (view S), 1 = ACOLITE (view A and history members).
-   - λ is the band's SRF centroid (:mod:`.srf`).
+   - λ is the band's SRF centroid (:mod:`.srf`). ρ of view A is the AquaCorr value as stored, which is on the
+     reflectance scale (``atlas_data`` docstring: the amendment's "π·Rrs" assumed Rrs columns).
    - Ablation (A-b) replaces the λ term with a per-(sensor, band) embedding.
 2. **Acquisition encoder:** v1's spectral Transformer and v1's pixel pooling. The layer names are v1's, so the
    SSL-initialised v1 weights transfer by name (:meth:`load_v1_encoder`). Every view and sensor shares it.

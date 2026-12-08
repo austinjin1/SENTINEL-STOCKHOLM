@@ -55,6 +55,11 @@ GOVERNANCE = ("docs/preregistration/bioassess_f_protocol.md", "docs/preregistrat
               "docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md")
 DATA = ("$RUNS/bioassess/f_track/ukdev/design.pkl", "$RUNS/bioassess/f_track/ukdev/folds.json")
 ROW_RE = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*\|")
+# The registry row's note. A later registrar may replace it (addendum_10: lead ruling of 2026-12-08 on TabPFN).
+NOTES = ("Rulings part 3, P3-1 step 1: M5-F round-3 code-pin entry, registered PRE-REVIEW. Non-TabPFN comparator "
+         "development runs under it at once. Nothing is final until the independent review passes and the lead stamps "
+         "it: no final selection, no seeds-for-the-look, no FREEZE, no test look. Stamp ruling B2 stands: no candidate "
+         "validation number before the TabPFN-2.5 / 3.5 comparators can run. Round-3 stamp row d4b69570d340.")
 
 
 def pinned_keys() -> list[str]:
@@ -101,11 +106,7 @@ def cmd_register(a) -> int:
         row = log_result(
             workstream="bioassess", experiment=F.CODEPIN_EXPERIMENT, model=a.model, metric="codepin_entry",
             value=float(len(cur)), split="prereg", n=len(cur),
-            notes=("Rulings part 3, P3-1 step 1: M5-F round-3 code-pin entry, registered PRE-REVIEW. Non-TabPFN "
-                   "comparator development runs under it at once. Nothing is final until the independent review "
-                   "passes and the lead stamps it: no final selection, no seeds-for-the-look, no FREEZE, no test "
-                   "look. Stamp ruling B2 stands: no candidate validation number before the TabPFN-2.5 / 3.5 "
-                   "comparators can run. Round-3 stamp row d4b69570d340."),
+            notes=NOTES,
             extra={"pre_review": True, "written_by": "M5 workstream (bioassess)", "codepin_sha256": sha,
                    "addendum": a.entry, "files": cur, "stamp_row": "d4b69570d340",
                    "awaiting": ["independent review (P3-1 step 4)", "lead stamp (P3-1 step 5)"],

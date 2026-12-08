@@ -170,12 +170,15 @@ def content_digest(npz: Path) -> str:
 
 
 def guard(a) -> str:
+    from sentinel.models.bioassess import fledger as LG
     from sentinel.models.bioassess import ftrack as F
     F.assert_stamped()
     F.assert_round3_stamped()
     if not a.codepin_sha:
         raise SystemExit("--codepin-sha is required (rulings part 3, P3-1)")
     F.assert_codepin(a.codepin_sha)
+    # G10 ledger: this process, start-up and the authors' runner (a waited child) included; closed at exit
+    LG.Process(f"memlmc_probe {a.cmd} {getattr(a, 'unit', '')}", threads=THREADS, codepin_sha256=a.codepin_sha)
     return a.codepin_sha
 
 

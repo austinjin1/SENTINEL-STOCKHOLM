@@ -71,6 +71,9 @@ def fit_predict(release: str, wfile: Path, Xtr, ytr, Xte, seed: int) -> tuple:
         sys.exit(2)
     torch.set_num_threads(4)                              # lead CPU rule of 2026-12-08
     torch.cuda.reset_peak_memory_stats()
+    import resource
+
+    ru0 = resource.getrusage(resource.RUSAGE_SELF)
     t0 = time.time()
     m = TabPFNRegressor(model_path=str(wfile), device="cuda", n_estimators="auto", random_state=seed,
                         ignore_pretraining_limits=True)
@@ -78,12 +81,15 @@ def fit_predict(release: str, wfile: Path, Xtr, ytr, Xte, seed: int) -> tuple:
     Xq = np.asarray(Xte, np.float32)
     p = np.concatenate([np.asarray(m.predict(Xq[i:i + PREDICT_CHUNK]), float).ravel()
                         for i in range(0, len(Xq), PREDICT_CHUNK)])
+    ru1 = resource.getrusage(resource.RUSAGE_SELF)
+    cpu = (ru1.ru_utime - ru0.ru_utime) + (ru1.ru_stime - ru0.ru_stime)
     cfg = getattr(m, "inference_config_", None)
     limits = {k: getattr(cfg, k, None) for k in ("MAX_NUMBER_OF_FEATURES", "MAX_NUMBER_OF_SAMPLES")} if cfg else {}
     meta = {"release": release, "tabpfn_version": tabpfn.__version__, "torch": torch.__version__,
             "checkpoint_limits": limits,
             "device_name": torch.cuda.get_device_name(0), "n_ctx": int(len(ytr)), "n_features": int(Xq.shape[1]),
-            "n_test": int(len(Xq)), "seconds": round(time.time() - t0, 2),
+            "n_test": int(len(Xq)), "seconds": round(time.time() - t0, 2), "cpu_seconds": round(cpu, 2),
+            "threads": 4, "six_thread_job_hours": round(cpu / 6.0 / 3600.0, 5),
             "peak_reserved_mb": round(torch.cuda.max_memory_reserved() / 2**20, 1),   # the rule's measure (B3)
             "peak_mb": round(torch.cuda.max_memory_allocated() / 2**20, 1),            # allocated, recorded too
             "n_estimators_effective": getattr(m, "n_estimators_", getattr(m, "n_estimators", None)),

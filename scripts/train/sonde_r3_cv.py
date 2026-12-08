@@ -50,6 +50,7 @@ from sentinel.core import paths  # noqa: E402
 
 RUN = paths.RUNS_ROOT / "sonde" / "round3"
 EXIT_RESUME = 75
+SELECT_LATEST_MIN = 60.0     # A3: the Padrón stage choice starts only within the first 60 min of a ≤ 95-min segment
 T_LO_DATE, T_HI_DATE = "2007-10-01", "2023-09-30"
 
 from sentinel.models.sonde_r3.mf2lstm_ref import CONFIGS as MF_CONFIGS, PATH_BEFORE as MF_PATH_BEFORE  # noqa: E402
@@ -240,7 +241,8 @@ def phase_smoke(steps: int = 20, only: list[str] | None = None) -> int:
             "params": int(sum(x.numel() for x in model.parameters())), "batch": cfg.batch, "steps": steps,
             "s_per_step_incl_es": round(t_fit / steps, 3), "predict_s_per_1000_rows": round((time.time() - t) / max(si.size, 1) * 1000, 2),
             "peak_vram_mib": int(torch.cuda.max_memory_allocated() / 2 ** 20), "status": r["status"],
-            "finite_quantiles": bool(np.isfinite(p["qh"]).all())}
+            "finite_output": bool(np.isfinite(p["qh"] if "qh" in p else p["point"]).all()),
+            "output": "quantiles" if "qh" in p else "point (S2-2)"}
         log(f"[smoke] {arm}/{config}: {json.dumps(rows[f'{arm}/{config}'])}")
     out = {"rows": rows, "codepin_row": g["codepin_row"], "n_sites": {k: int(len(b[k])) for k in ("fit", "es", "oof")},
            "n_rows": {k: int(v[0].size) for k, v in b["rows"].items()}}
@@ -271,6 +273,116 @@ def parity(b: dict, fold: int, arm: str, config: str, **extra) -> dict:
     with open(d / "parity.jsonl", "a") as fh:
         fh.write(json.dumps(rec, default=str) + "\n")
     return rec
+
+
+def build_sites() -> dict:
+    """Entry 18: the fold-free build for Chronos-2 zero-shot. It includes the stamped daily data with the F7 mask, the
+    hourly tables of every completed site, the archived GEFS c00 product (raw, for the §5.3 forcing), the observed
+    weather and the site coordinates. There are NO folds, NO tensors and NO fitted statistic, so nothing fold-derived
+    can enter an input."""
+    from types import SimpleNamespace
+
+    from sentinel.models.sonde_r3 import hx_data as HD
+    from sentinel.models.sonde_r3 import sensor_mask as SM
+    from sentinel.models.sonde_v2 import products as P
+    from sentinel.models.sonde_v2.prep import prepare_v2
+    data = prepare_v2(blocks=("train", "val"), roles=("train", "val"), log=log)
+    same = SM.apply_same_sensor_mask(data, log=log)
+    same["recompute"] = SM.recompute_after_mask(data, log=log)
+    hdir, hrec = HD.merged_hourly_dir()
+    utc = HD.utc_offsets(data.sites)
+    hx = HD.load_hx_hourly(data, utc, hdir)
+    prod = P.build(data, use="cv", log=log)
+    meta = HD.site_meta(data.sites)
+    lat = np.where(np.isfinite(meta["lat"].to_numpy(float)), meta["lat"].to_numpy(float), 40.0)
+    lon = np.where(np.isfinite(meta["lon"].to_numpy(float)), meta["lon"].to_numpy(float), -95.0)
+    hxt = HD.HXTensors(SimpleNamespace(data=data), hx, lat, lon, utc)
+    hxt.set_raw_product("real", prod.gefs)
+    d = data.cube.dates
+    t_lo = int(np.searchsorted(d, pd.Timestamp(T_LO_DATE)))
+    t_hi = int(np.searchsorted(d, pd.Timestamp(T_HI_DATE), side="right")) - 1
+    return {"data": data, "hx": hx, "hxt": hxt, "prod": prod, "utc": utc, "hourly_dir_record": hrec,
+            "same_sensor": same, "t_lo": t_lo, "t_hi": t_hi}
+
+
+def pool_sites(data, hx) -> np.ndarray:
+    """The CV pool by the folds' own rule (`folds_r3`): train- and val-role sites that have an hourly table."""
+    from sentinel.models.sonde_r3 import folds_r3
+    pool = data.site_idx(list(folds_r3.ROLES))
+    return pool[np.asarray(hx.has)[pool]]
+
+
+def phase_chronos_sites(mode: str, target: int, max_minutes: float = 95.0) -> int:
+    """Entry 18: Chronos-2 zero-shot on every scorable row of each completed pool site (all its rows, WY2008-2023),
+    one file per site under ``chronos_sites/<mode>_t<target>/``. There is no fold, no fit and no fitted statistic.
+    A site file is the checkpoint: the phase stops starting sites after ``max_minutes`` - 10 and exits 75, and the
+    same command resumes."""
+    from sentinel.models.sonde.chronos import load_pipeline
+    from sentinel.models.sonde_r3 import chronos_h3 as CH, guard
+    from sentinel.models.sonde_v2 import gpu_entry as GE
+    g = guard.require_development(f"chronos_sites {mode}/target {target}")
+    t0 = time.time()
+    b = build_sites()
+    out = RUN / "chronos_sites" / f"{mode}_t{target}"
+    out.mkdir(parents=True, exist_ok=True)
+    sites = np.asarray(b["data"].sites)
+    todo = [s for s in pool_sites(b["data"], b["hx"]) if not (out / f"{sites[s]}.npz").exists()]
+    log(f"[chronos_sites] {mode} t{target}: {len(todo)} sites to do")
+    if not todo:
+        return 0
+    GE.acquire_card(f"sonde_r3_chronos_sites_{mode}_t{target}", prefer=6, log=log)
+    t_gpu = time.time()
+    pipe = load_pipeline(device="cuda")
+    n_rows, n_sites = 0, 0
+    for s in todo:
+        if (time.time() - t0) / 60 > max_minutes - 10:
+            log(f"[chronos_sites] budget: {n_sites} sites, {n_rows} rows this segment; resume with the same command")
+            _chronos_cost(out, mode, target, n_sites, n_rows, time.time() - t_gpu, g)
+            return EXIT_RESUME
+        si, ti = b["hxt"].train_rows(np.array([s]), b["t_lo"], b["t_hi"])
+        q = CH.predict(pipe, b["hxt"], si, ti, target, mode, use="real") if si.size else np.zeros((0, 5, 19))
+        ym = b["hxt"].hourly_targets_raw(si, ti)
+        tmp = out / f"{sites[s]}.tmp.npz"
+        np.savez_compressed(tmp, si=si, ti=ti, site=str(sites[s]), dates=np.asarray(b["data"].cube.dates[ti]),
+                            qm=q[:, :, None, :].astype(np.float32), ym=ym, targets=np.asarray([target]), mode=mode,
+                            codepin_row=g["codepin_row"])
+        tmp.rename(out / f"{sites[s]}.npz")
+        n_rows, n_sites = n_rows + si.size, n_sites + 1
+    _chronos_cost(out, mode, target, n_sites, n_rows, time.time() - t_gpu, g)
+    log(f"[chronos_sites] {mode} t{target}: done ({n_sites} sites, {n_rows} rows this segment)")
+    return 0
+
+
+def _chronos_cost(out: Path, mode: str, target: int, n_sites: int, n_rows: int, gpu_s: float, g: dict) -> None:
+    """Append this segment's GPU time and throughput (S-4 accounting; the first segment measures the cost)."""
+    import datetime as dt
+    rec = {"utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "mode": mode, "target": int(target),
+           "n_sites": n_sites, "n_rows": n_rows, "gpu_minutes": round(gpu_s / 60, 2),
+           "rows_per_gpu_second": round(n_rows / max(gpu_s, 1e-9), 2), "codepin_row": g["codepin_row"]}
+    with open(out / "segments.jsonl", "a") as fh:
+        fh.write(json.dumps(rec) + "\n")
+
+
+def assemble_oof(files: dict, sites: np.ndarray, oof_si: np.ndarray, oof_ti: np.ndarray) -> dict:
+    """Entry 18 (c): the fold's out-of-fold Chronos file is EXACTLY the per-site files filtered to the fold. ``files``
+    maps a site id to its per-site file. Every out-of-fold row must be in its site's file, and every row of those
+    files must be an out-of-fold row, in the fold's row order; otherwise this raises."""
+    pos = {(int(s), int(t)): i for i, (s, t) in enumerate(zip(oof_si, oof_ti))}
+    qm = ym = None
+    seen = 0
+    for sid in np.unique(sites[oof_si]):
+        z = np.load(files[str(sid)])
+        if qm is None:
+            qm = np.full((oof_si.size,) + z["qm"].shape[1:], np.nan, np.float32)
+            ym = np.full((oof_si.size,) + z["ym"].shape[1:], np.nan, np.float32)
+        idx = np.array([pos.get((int(s), int(t)), -1) for s, t in zip(z["si"], z["ti"])], dtype=np.int64)
+        if (idx < 0).any():
+            raise RuntimeError(f"{sid}: per-site rows that are not out-of-fold rows")
+        qm[idx], ym[idx] = z["qm"], z["ym"]
+        seen += idx.size
+    if seen != oof_si.size:
+        raise RuntimeError(f"per-site files cover {seen} of {oof_si.size} out-of-fold rows")
+    return {"si": oof_si, "ti": oof_ti, "qm": qm, "ym": ym, "sites": sites[oof_si].astype(str)}
 
 
 def phase_folds() -> int:
@@ -315,8 +427,20 @@ def _cfg(arm, config, seed=0, target=None):
     if multi and target is not None:
         raise SystemExit(f"{arm}/{config} is multi-task: no --target")
     targets = tuple(range(len(HX_VARS))) if multi else (int(target),)
+    if arm == "padron_tft" and HX_VARS[targets[0]] != "temp_c_mean":         # rulings 04 S4-2
+        raise SystemExit(f"padron_tft on {HX_VARS[targets[0]]}: not compared, reason: cost; the published TFT is a "
+                         f"stream-temperature method (rulings 04 S4-2)")
     return TR.HXTrainConfig(arm=arm, config=config, seed=seed, model_kw=dict(spec.get("model", {})),
                             targets=targets, **spec.get("train", {}))
+
+
+def exit_resume(b: dict, fold: int, arm: str, config: str, seed: int, targets: list, t_gpu: float, g: dict,
+                status: str) -> int:
+    """Every exit 75 of a fit writes its GPU-minutes parity record (S-4 is counted from the parity log), then
+    returns EXIT_RESUME."""
+    parity(b, fold, arm, config, phase="fit", status=status, seed=seed, targets=list(targets),
+           gpu_minutes=round((time.time() - t_gpu) / 60, 2), codepin_row=g["codepin_row"])
+    return EXIT_RESUME
 
 
 def phase_fit(arm: str, config: str, fold: int, target: int | None, seed: int) -> int:
@@ -328,15 +452,20 @@ def phase_fit(arm: str, config: str, fold: int, target: int | None, seed: int) -
     b = build(fold, g=g)
     cfg = _cfg(arm, config, seed, target)
     _path_for(b["hxt"], arm)
+    marker = RUN / f"fold{fold}" / f"{arm}_{config}_s{seed}.scale_floor_row.json"
     if len(cfg.targets) > 1:                                    # SONDE-HX multi-task loss weights (§3.1(6))
         cfg.task_weights = task_weights(b["hxt"], b["rows"]["fit"])
         log(f"[fit] task weights {dict(zip(cfg.targets, (round(w, 4) for w in cfg.task_weights)))}")
-        log_result(workstream="M1-sonde", experiment="sonde_r3/scale_floor", model=f"fold{fold}", metric="n_variables",
+    if len(cfg.targets) > 1 and not marker.exists():            # R5d: once per fold, configuration and seed
+        row = log_result(workstream="M1-sonde", experiment="sonde_r3/scale_floor", model=f"fold{fold}", metric="n_variables",
                    value=float(len(b["floor_info"]["per_variable"])), split=f"cv fold {fold} fit rows (counts only)",
                    notes="F1 hourly scale floor per variable (lead default rule) and the resulting §3.1(6) task "
                          "weights; counts, floors and |z| maxima only",
                    extra={"pre_review": True, "codepin_row": g["codepin_row"], "floor_info": b["floor_info"],
-                          "task_weights": dict(zip([str(t) for t in cfg.targets], cfg.task_weights))})
+                          "task_weights": dict(zip([str(t) for t in cfg.targets], cfg.task_weights)),
+                          "config": config, "seed": seed})
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(json.dumps({"row": row["id"]}))
     tag = f"{arm}_{config}" + (f"_t{target}" if target is not None else "") + f"_s{seed}"
     ck = RUN / f"fold{fold}" / tag
     GE.acquire_card(f"sonde_r3_{tag}_f{fold}", prefer=0 if fold % 2 else 1, log=log)
@@ -345,23 +474,33 @@ def phase_fit(arm: str, config: str, fold: int, target: int | None, seed: int) -
     r1 = TR.train(cfg, b["hxt"], b["rows"]["fit"], b["rows"]["es"], ck / "stage1", use="train", device="cuda",
                   max_minutes=left, stage=1, log=log)
     if r1["status"] != "done":
-        parity(b, fold, arm, config, phase="fit", status="budget", seed=seed, targets=list(cfg.targets),
-               gpu_minutes=round((time.time() - t_gpu) / 60, 2), codepin_row=g["codepin_row"])
-        return EXIT_RESUME
+        return exit_resume(b, fold, arm, config, seed, cfg.targets, t_gpu, g, "budget")
     left = 95.0 - (time.time() - t0) / 60
     r2 = TR.train(cfg, b["hxt"], b["rows"]["fit"], b["rows"]["es"], ck / "stage2", use="real", device="cuda",
                   max_minutes=left, stage=2, init_from=ck / "stage1" / "best.pt", log=log)
     if r2["status"] != "done":
-        parity(b, fold, arm, config, phase="fit", status="budget", seed=seed, targets=list(cfg.targets),
-               gpu_minutes=round((time.time() - t_gpu) / 60, 2), codepin_row=g["codepin_row"])
-        return EXIT_RESUME
+        return exit_resume(b, fold, arm, config, seed, cfg.targets, t_gpu, g, "budget")
+    choice = None
+    if arm.startswith("padron") and (time.time() - t0) / 60 > SELECT_LATEST_MIN:
+        # entry-12 re-check A3: the stage choice must fit the job's budget. It runs at the start of the next segment
+        # (both stages are DONE, so that segment goes straight to it), keeping every job under 2 h.
+        log(f"[S3-2] {(time.time() - t0) / 60:.0f} min used; the stage choice runs in the next segment (exit 75)")
+        return exit_resume(b, fold, arm, config, seed, cfg.targets, t_gpu, g, "budget_before_stage_choice")
+    if arm.startswith("padron"):          # rulings 03 S3-2: the better of stage 1 (the paper's recipe) and stage 2
+        import shutil
+        choice = TR.select_stage(cfg, b["hxt"], b["rows"]["es"], {"stage1": ck / "stage1" / "best.pt",
+                                                                   "stage2": ck / "stage2" / "best.pt"},
+                                 use="real", device="cuda", log=log)
+        (ck / "final").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(choice["path"], ck / "final" / "best.pt")
     parity(b, fold, arm, config, phase="fit", status="done", seed=seed, targets=list(cfg.targets),
            config_full=asdict(cfg), gpu_minutes=round((time.time() - t_gpu) / 60, 2), codepin_row=g["codepin_row"],
-           stage1_epochs=r1.get("epochs"), stage2_epochs=r2.get("epochs"))
+           stage1_epochs=r1.get("epochs"), stage2_epochs=r2.get("epochs"), stage_choice=choice)
     (ck / "FIT_DONE.json").write_text(json.dumps({"codepin_row": g["codepin_row"], "pre_review": True,
                                                   "folds_sha256": b["folds_sha256"],
                                                   "pp_sha256": b["prod"].info["pp_sha256"],
-                                                  "stage1_best": r1["best"], "stage2_best": r2["best"]}, indent=1))
+                                                  "stage1_best": r1["best"], "stage2_best": r2["best"],
+                                                  "stage_choice": choice}, indent=1))
     return 0
 
 
@@ -378,27 +517,122 @@ def phase_predict(arm: str, config: str, fold: int, target: int | None, seed: in
         raise SystemExit(f"{tag}: not fitted")
     GE.acquire_card(f"sonde_r3_pred_{tag}_f{fold}", prefer=0 if fold % 2 else 1, log=log)
     si, ti = b["rows"]["oof"]
-    p = TR.predict(cfg, b["hxt"], ck / "stage2", si, ti, use="real", device="cuda")
+    tg0 = b["hxt"].hourly_targets(si, ti)
+    if arm.startswith("padron"):                     # rulings 02 S2-3: predict only the scored rows
+        keep = np.isfinite(tg0["yh"][..., list(cfg.targets)]).any(axis=(1, 2))
+        si, ti = si[keep], ti[keep]
+    final = ck / "final" if arm.startswith("padron") else ck / "stage2"      # S3-2: the chosen stage (Padrón)
+    if not (final / "best.pt").exists():
+        raise SystemExit(f"{tag}: no {final.name}/best.pt")
+    p = TR.predict(cfg, b["hxt"], final, si, ti, use="real", device="cuda")
     tg = b["hxt"].hourly_targets(si, ti)
     ym = np.where(np.isfinite(tg["yh"]), tg["yh_cm"] + tg["yh_cs"] * tg["yh"], np.nan).astype(np.float32)
-    qm = tg["yh_cm"][..., list(cfg.targets), None] + tg["yh_cs"][..., list(cfg.targets), None] * p["qh"]
-    np.savez_compressed(ck / f"oof_{tag}.npz", si=si, ti=ti, qh=p["qh"], qm=qm.astype(np.float32), ym=ym,
-                        cm=tg["yh_cm"], cs=tg["yh_cs"],
-                        sites=np.asarray(b["data"].sites)[si].astype(str), targets=np.asarray(cfg.targets),
-                        folds_sha256=b["folds_sha256"], codepin_row=g["codepin_row"])
+    common = dict(si=si, ti=ti, ym=ym, cm=tg["yh_cm"], cs=tg["yh_cs"],
+                  sites=np.asarray(b["data"].sites)[si].astype(str), targets=np.asarray(cfg.targets),
+                  folds_sha256=b["folds_sha256"], codepin_row=g["codepin_row"])
+    if "point" in p:                                 # point-only arm (Padrón RNNED; rulings 02 S2-2)
+        pm = tg["yh_cm"][..., list(cfg.targets)] + tg["yh_cs"][..., list(cfg.targets)] * p["point"]
+        np.savez_compressed(ck / f"oof_{tag}.npz", point=p["point"], pm=pm.astype(np.float32), point_only=True,
+                            **common)
+        n_ok = int(np.isfinite(p["point"]).all(axis=(1, 2)).sum())
+    else:
+        qm = tg["yh_cm"][..., list(cfg.targets), None] + tg["yh_cs"][..., list(cfg.targets), None] * p["qh"]
+        np.savez_compressed(ck / f"oof_{tag}.npz", qh=p["qh"], qm=qm.astype(np.float32), point_only=False, **common)
+        n_ok = int(np.isfinite(p["qh"]).all(axis=(1, 2, 3)).sum())
     parity(b, fold, arm, config, phase="predict", seed=seed, targets=list(cfg.targets), codepin_row=g["codepin_row"],
-           n_oof_with_forecast=int(np.isfinite(p["qh"]).all(axis=(1, 2, 3)).sum()))
+           n_oof_with_forecast=n_ok, point_only="point" in p)
     log(f"[predict] {tag}: {si.size} out-of-fold rows")
     return 0
 
 
 def _oof_var(spec, v: str) -> dict:
-    """One variable's out-of-fold forecasts from a multi-target file (Path) or per-variable files ({var: Path})."""
+    """One variable's out-of-fold forecasts from a multi-target file (Path) or per-variable files ({var: Path}).
+    A point-only file (Padrón RNNED) carries ``pm`` (n, 5) instead of quantiles."""
     from sentinel.models.sonde_r3 import hx_data as HD
     z = np.load(spec[v] if isinstance(spec, dict) else spec)
     j = list(z["targets"]).index(HD.HX_VARS.index(v))
-    return {"si": z["si"], "ti": z["ti"], "sites": z["sites"], "qm": z["qm"][:, :, j],
-            "ym": z["ym"][:, :, HD.HX_VARS.index(v)]}
+    point_only = bool(z["point_only"]) if "point_only" in z.files else False
+    out = {"si": z["si"], "ti": z["ti"], "sites": z["sites"], "ym": z["ym"][:, :, HD.HX_VARS.index(v)],
+           "point_only": point_only}
+    if point_only:
+        out["pm"] = z["pm"][:, :, j]
+    else:
+        out["qm"] = z["qm"][:, :, j]
+    return out
+
+
+def align_reference(c: dict, r: dict, v: str) -> dict:
+    """Entry-11 re-check N1: put the reference's rows on the candidate's (si, ti) rows. A Padrón file holds only the
+    rows scored for its target (rulings 02 S2-3), so a candidate row may be absent from it. That is allowed only if
+    the row has no target for ``v`` at any lead (it is not scored); otherwise, and for a reference row absent from the
+    candidate, it is a parity error. Absent rows get NaN forecasts (dropped by the scorer, never counted)."""
+    if np.array_equal(c["si"], r["si"]) and np.array_equal(c["ti"], r["ti"]):
+        return r
+    key_c = c["si"].astype(np.int64) * 1_000_000 + c["ti"].astype(np.int64)
+    key_r = r["si"].astype(np.int64) * 1_000_000 + r["ti"].astype(np.int64)
+    pos = {k: i for i, k in enumerate(key_r)}
+    idx = np.array([pos.get(k, -1) for k in key_c])
+    scored = np.isfinite(c["ym"]).any(axis=1)
+    if (scored & (idx < 0)).any():
+        raise RuntimeError(f"{v}: {int((scored & (idx < 0)).sum())} scored candidate rows are missing from the "
+                           f"reference (parity)")
+    if np.setdiff1d(key_r, key_c).size:
+        raise RuntimeError(f"{v}: the reference has rows the candidate lacks (parity)")
+    out = {k: val for k, val in r.items() if k not in ("si", "ti", "sites", "ym", "qm", "pm")}
+    out.update({"si": c["si"], "ti": c["ti"], "sites": c["sites"], "ym": c["ym"]})
+    for k in ("qm", "pm"):
+        if k in r:
+            arr = np.full((idx.size,) + r[k].shape[1:], np.nan, np.float32)
+            arr[idx >= 0] = r[k][idx[idx >= 0]]
+            out[k] = arr
+    return out
+
+
+class NotApplicable(Exception):
+    """CRPS, the interval metrics and the worst-case CRPS reference set do not apply to a point-only arm."""
+
+
+def score_point_oof(spec_c, spec_r) -> dict:
+    """Rulings 02 S2-2: a point-only reference (the Padrón RNNED) is compared on MAE and RMSE, in original units
+    (stamped plausible-range clip and back-transform), against the candidate's MEDIAN (level 0.50). Per variable and
+    lead: the per-site MAE and RMSE of both, the median per-site skills 1 − MAE_c / MAE_r and 1 − RMSE_c / RMSE_r
+    (sites with ≥ ``score_h3.MIN_ROWS`` common rows), and the pooled ones. CRPS is "not applicable"."""
+    from sentinel.models.sonde.data import from_model_space
+    from sentinel.models.sonde.evaluate import clip_plausible
+    from sentinel.models.sonde_r3 import hx_data as HD
+    from sentinel.models.sonde_r3.score_h3 import MIN_ROWS
+    out = {}
+    for v in HD.PRIMARY:
+        c, r = _oof_var(spec_c, v), _oof_var(spec_r, v)
+        if c["point_only"] or not r["point_only"]:
+            raise ValueError("score_point_oof compares a quantile candidate with a point-only reference")
+        r = align_reference(c, r, v)
+        per_lead = {}
+        for li, lead in enumerate(HD.LEADS_H):
+            y, med, pt = c["ym"][:, li], c["qm"][:, li, 9], r["pm"][:, li]
+            ok = np.isfinite(y) & np.isfinite(med) & np.isfinite(pt)
+            yo = from_model_space(v, y[ok].astype("float64"))
+            ec = from_model_space(v, clip_plausible(v, med[ok])) - yo
+            er = from_model_space(v, clip_plausible(v, pt[ok])) - yo
+            sites = c["sites"][ok]
+            sk_mae, sk_rmse = [], []
+            for s_ in np.unique(sites):
+                m = sites == s_
+                if m.sum() < MIN_ROWS:
+                    continue
+                mae_r, rmse_r = np.abs(er[m]).mean(), np.sqrt((er[m] ** 2).mean())
+                if mae_r > 0 and rmse_r > 0:
+                    sk_mae.append(1 - np.abs(ec[m]).mean() / mae_r)
+                    sk_rmse.append(1 - np.sqrt((ec[m] ** 2).mean()) / rmse_r)
+            per_lead[lead] = {"n_rows": int(ok.sum()), "n_sites": len(sk_mae),
+                              "median_site_skill_mae": float(np.median(sk_mae)) if sk_mae else None,
+                              "median_site_skill_rmse": float(np.median(sk_rmse)) if sk_rmse else None,
+                              "pooled_mae_c": float(np.abs(ec).mean()) if ok.any() else None,
+                              "pooled_mae_r": float(np.abs(er).mean()) if ok.any() else None,
+                              "pooled_rmse_c": float(np.sqrt((ec ** 2).mean())) if ok.any() else None,
+                              "pooled_rmse_r": float(np.sqrt((er ** 2).mean())) if ok.any() else None}
+        out[v] = {"per_lead": per_lead, "crps": "not applicable", "intervals": "not applicable"}
+    return out
 
 
 def score_oof(spec_c, spec_r, fold: int) -> dict:
@@ -413,8 +647,10 @@ def score_oof(spec_c, spec_r, fold: int) -> dict:
     out = {}
     for v in HD.PRIMARY:
         c, r = _oof_var(spec_c, v), _oof_var(spec_r, v)
-        if not (np.array_equal(c["si"], r["si"]) and np.array_equal(c["ti"], r["ti"])):
-            raise RuntimeError(f"{v}: candidate and reference out-of-fold rows differ (parity)")
+        if c["point_only"] or r["point_only"]:
+            raise NotApplicable("CRPS is not applicable to a point-only arm (the Padrón RNNED; rulings 02 S2-2); "
+                                "use score_point_oof")
+        r = align_reference(c, r, v)
         sites = c["sites"]
         unit = HD.site_meta(np.unique(sites))["huc4"].astype(str).to_dict()
         tabs, per_lead = [], {}
@@ -482,47 +718,32 @@ def phase_gbm(config: str, fold: int) -> int:
     return 0
 
 
-def phase_chronos(mode: str, fold: int, target: int, max_minutes: float = 95.0) -> int:
-    """Chronos-2 zero-shot (`chronos_h3`, mode uni | multi | cov) on the fold's out-of-fold rows; resumable in
-    chunks (``partial.npz``). Writes ``oof_chronos_<mode>_t<target>.npz`` in the format of the predict phase."""
-    from sentinel.models.sonde.chronos import load_pipeline
-    from sentinel.models.sonde_r3 import chronos_h3 as CH, guard
-    from sentinel.models.sonde_v2 import gpu_entry as GE
-    g = guard.require_development(f"chronos {mode}/fold {fold}/target {target}")
-    t0 = time.time()
-    b = build(fold, g=g)
-    si, ti = b["rows"]["oof"]
+def phase_chronos(mode: str, fold: int, target: int) -> int:
+    """Entry 18: the fold's out-of-fold Chronos-2 zero-shot file, assembled from the per-site files of
+    `phase_chronos_sites` (CPU; no GPU). The fold's out-of-fold rows are `train_rows` of its out-of-fold sites, the
+    same per-site rule. F10's gate and the folds-row check apply."""
+    from sentinel.models.sonde_r3 import folds_r3, guard
+    g = guard.require_development(f"chronos assemble {mode}/fold {fold}/target {target}")
+    snapshot_gate(g)
+    fr = json.loads((RUN / "folds.json").read_text())
+    check_folds_row(fr)
+    b = build_sites()
+    oof = folds_r3.indices(b["data"], fr["folds"][str(fold)]["oof"])
+    si, ti = b["hxt"].train_rows(oof, b["t_lo"], b["t_hi"])
+    src = RUN / "chronos_sites" / f"{mode}_t{target}"
+    sites = np.asarray(b["data"].sites)
+    files = {str(sites[s]): src / f"{sites[s]}.npz" for s in np.unique(si)}
+    missing = [k for k, v in files.items() if not v.exists()]
+    if missing:
+        raise SystemExit(f"{len(missing)} per-site Chronos files missing (run --phase chronos_sites): {missing[:3]}")
+    a = assemble_oof(files, sites, si, ti)
     tag = f"chronos_{mode}_t{target}"
     ck = RUN / f"fold{fold}" / tag
     ck.mkdir(parents=True, exist_ok=True)
-    q = np.full((si.size, 5, 19), np.nan, np.float32)
-    done = 0
-    if (ck / "partial.npz").exists():
-        z = np.load(ck / "partial.npz")
-        if not (np.array_equal(z["si"], si) and np.array_equal(z["ti"], ti)):
-            raise RuntimeError("out-of-fold rows changed since the partial file was written")
-        q, done = z["q"], int(z["done"])
-    GE.acquire_card(f"sonde_r3_{tag}_f{fold}", prefer=0 if fold % 2 else 1, log=log)
-    pipe = load_pipeline(device="cuda")
-    chunk = 20_000
-    while done < si.size:
-        if (time.time() - t0) / 60 > max_minutes - 10:
-            np.savez(ck / "partial.npz", si=si, ti=ti, q=q, done=done)
-            log(f"[chronos] {tag}: {done}/{si.size} rows; resume with the same command")
-            return EXIT_RESUME
-        e = min(done + chunk, si.size)
-        q[done:e] = CH.predict(pipe, b["hxt"], si[done:e], ti[done:e], target, mode, use="real")
-        done = e
-        np.savez(ck / "partial.npz", si=si, ti=ti, q=q, done=done)
-        log(f"[chronos] {tag}: {done}/{si.size}")
-    tg = b["hxt"].hourly_targets(si, ti)
-    ym = np.where(np.isfinite(tg["yh"]), tg["yh_cm"] + tg["yh_cs"] * tg["yh"], np.nan).astype(np.float32)
-    np.savez_compressed(ck / f"oof_{tag}.npz", si=si, ti=ti, qm=q[:, :, None, :], ym=ym,
-                        sites=np.asarray(b["data"].sites)[si].astype(str), targets=np.asarray([target]),
-                        folds_sha256=b["folds_sha256"], codepin_row=g["codepin_row"], mode=mode)
-    parity(b, fold, "chronos2_zs", mode, phase="predict", target=int(target), codepin_row=g["codepin_row"],
-           n_oof_with_forecast=int(np.isfinite(q).all(axis=(1, 2)).sum()))
-    log(f"[chronos] {tag}: {si.size} out-of-fold rows written")
+    np.savez_compressed(ck / f"oof_{tag}.npz", si=a["si"], ti=a["ti"], qm=a["qm"], ym=a["ym"], sites=a["sites"],
+                        targets=np.asarray([target]), folds_sha256=fr["sha256"], codepin_row=g["codepin_row"],
+                        mode=mode, point_only=False)
+    log(f"[chronos] {tag}: fold {fold} assembled from {len(files)} per-site files ({si.size} rows)")
     return 0
 
 
@@ -552,7 +773,8 @@ def phase_s1(fold: int) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--phase", choices=("folds", "fit", "predict", "s1", "chronos", "smoke", "gbm"), required=True)
+    ap.add_argument("--phase", choices=("folds", "fit", "predict", "s1", "chronos", "chronos_sites", "smoke", "gbm"),
+                    required=True)
     ap.add_argument("--mode", choices=("uni", "multi", "cov"))
     ap.add_argument("--arm", choices=tuple(CONFIGS))
     ap.add_argument("--config")
@@ -571,6 +793,10 @@ def main() -> int:
         if a.config not in ("Q19", "Q", "LS") or a.fold is None:
             raise SystemExit("--phase gbm needs --config Q19|Q|LS and --fold")
         return phase_gbm(a.config, a.fold)
+    if a.phase == "chronos_sites":
+        if a.mode is None or a.target is None:
+            raise SystemExit("--phase chronos_sites needs --mode and --target")
+        return phase_chronos_sites(a.mode, a.target)
     if a.phase == "chronos":
         if a.mode is None or a.fold is None or a.target is None:
             raise SystemExit("--phase chronos needs --mode, --fold and --target")
