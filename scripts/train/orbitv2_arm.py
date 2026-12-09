@@ -63,6 +63,11 @@ def main(argv=None) -> int:
         if a.data_dir or a.smoke_base or a.device != "cuda":
             raise SystemExit("--data-dir, --smoke-base and --device cpu are for smoke tests")
         ST.require_stamp(f"orbitv2_arm: a network of arm {arm}")
+        from sentinel.models.orbit_v3 import codepin as CP
+
+        # P3-1 (base-block verify 2026-12-08, R-1): every file this run imports, its arm files and its data files are
+        # at the sha256 of a pre-review code-pin row, checked before any data is read (as the Atlas and comparator fits)
+        CP.require_code_pin(CP.ARM_ENTRY, what=f"orbitv2_arm {arm} u{a.unit}i{a.init}")
     # the same for the 9 networks of the arm, however the path of the arm file was spelled
     arm_hash = ARM.config_hash({k: v for k, v in cfg.items() if k != "arm_file"})
     cfg.update({"unit": a.unit, "init": a.init})

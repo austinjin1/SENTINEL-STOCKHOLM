@@ -104,10 +104,15 @@ NRSA_TARGETS = {"ph__pm30d": ("ph_lab_su", None, None),
                 "log10_chloride_mg_l__pm30d": ("chloride_mg_l", "log10", 0.01),
                 "log10_no3n_mg_l__pm30d": ("no3_n_mg_l", "log10", 0.01),
                 "log10_nh4n_mg_l__pm30d": ("nh4_n_mg_l", "log10", 0.001)}
+# NRSA non-detects (review A4; addendum_17): M5's own NRSA label rule (`data.target_frame`) - a censored result takes
+# the visit's detection limit (`chemistry_long.detection_limit_canonical`, the smallest), then the floor. The value
+# columns of `chemistry_wide` leave non-detects missing, so they are filled from `chemistry_long`.
+NRSA_ANALYTE = {"ph_lab_su": "ph_lab", "cond_us_cm": "cond", "chloride_mg_l": "chloride", "no3_n_mg_l": "no3_n",
+                "nh4_n_mg_l": "nh4_n"}
 
 
 def nrsa_rows(nrsa=None, chemistry: pd.DataFrame | None = None, dates: pd.Series | None = None,
-              genus_families: set | None = None) -> FD.MADesign:
+              genus_families: set | None = None, chemistry_long: pd.DataFrame | None = None) -> FD.MADesign:
     """NRSA development-cycle visits (`data.load_nrsa`, surveys 2008-09 and 2013-14; never a hold-out survey) as rows
     of the French design, for the F-Z comparators' NRSA pool option only (`ftrack.training_ids(..., extra=("nrsa",))`).
     Taxa take the UK EA resolution, as the French rows do (`ffrance.otu`); labels follow `NRSA_TARGETS`. The
@@ -116,10 +121,17 @@ def nrsa_rows(nrsa=None, chemistry: pd.DataFrame | None = None, dates: pd.Series
 
     if nrsa is None:
         nrsa = XB.load_nrsa(XB.DEV_SURVEYS)
+    dev = [str(i) for i in nrsa.samples.index]
     if chemistry is None or dates is None:
-        proc, _ = XB._nrsa_paths()
-        chemistry = pd.read_parquet(proc / "chemistry_wide.parquet").set_index("visit_id")
-        dates = pd.read_parquet(proc / "visits.parquet", columns=["visit_id", "date"]).set_index("visit_id")["date"]
+        proc, _ = XB._nrsa_paths()                         # development visits only are read (review D4)
+        flt = [("visit_id", "in", dev)]
+        chemistry = pd.read_parquet(proc / "chemistry_wide.parquet", filters=flt).set_index("visit_id")
+        chemistry_long = pd.read_parquet(proc / "chemistry_long.parquet", filters=flt,
+                                         columns=["visit_id", "analyte", "censored", "detection_limit_canonical"])
+        dates = pd.read_parquet(proc / "visits.parquet", columns=["visit_id", "date"],
+                                filters=flt).set_index("visit_id")["date"]
+    if chemistry_long is None:                             # a caller's tables without censoring records
+        chemistry_long = pd.DataFrame(columns=["visit_id", "analyte", "censored", "detection_limit_canonical"])
     gf = FR.uk_genus_families() if genus_families is None else genus_families
     v = nrsa.samples
     key = pd.Index(["nrsa:" + str(i) for i in v.index])
@@ -145,9 +157,18 @@ def nrsa_rows(nrsa=None, chemistry: pd.DataFrame | None = None, dates: pd.Series
                                            "count", "log_class"])}
     Y = pd.DataFrame(np.nan, index=key, columns=list(FD.Y_COLUMNS))
     w = chemistry.reindex(v.index)
+    cl = chemistry_long[chemistry_long["censored"].fillna(False).astype(bool)]
+    n_censored = {}
     for col, (src, how, floor) in NRSA_TARGETS.items():
-        Y[col] = FD.transform(pd.to_numeric(w[src], errors="coerce").to_numpy(float), how, floor)
-    return FD.MADesign(S, tok, Y, {"source": "nrsa", "surveys": list(XB.DEV_SURVEYS), "n_rows": int(len(S))})
+        x = pd.Series(pd.to_numeric(w[src], errors="coerce").to_numpy(float), index=v.index)
+        dl = cl[cl["analyte"] == NRSA_ANALYTE[src]].groupby("visit_id")["detection_limit_canonical"].min()
+        dl = pd.to_numeric(dl, errors="coerce").reindex(v.index)
+        fill = x.isna() & dl.notna()
+        x = x.where(~fill, dl)
+        n_censored[col] = int(fill.sum())
+        Y[col] = FD.transform(x.to_numpy(float), how, floor)
+    return FD.MADesign(S, tok, Y, {"source": "nrsa", "surveys": list(XB.DEV_SURVEYS), "n_rows": int(len(S)),
+                                   "nrsa_censored_filled": n_censored})
 
 
 def build_inputs(records=None, stations=None, altitude=None, uk: FD.MADesign | None = None,
@@ -166,7 +187,9 @@ def build_inputs(records=None, stations=None, altitude=None, uk: FD.MADesign | N
     D.info.update(form="inputs", french_labels="none (F-Z only; labels after G4)",
                   n_french_rows=int(len(fr.samples)), n_uk_rows=int(len(uk.samples)), n_nrsa_rows=int(len(nr.samples)),
                   french_altitude_present=float(np.isfinite(fr.samples["altitude_m"].to_numpy(float)).mean())
-                  if len(fr.samples) else 0.0)
+                  if len(fr.samples) else 0.0,
+                  # provenance (addendum_17): the codes file whose method-code entry filtered the French operations
+                  codes_sha256=fr.info["method_codes"]["codes_sha256"], method_codes=fr.info["method_codes"])
     return D
 
 
@@ -197,6 +220,7 @@ def build_dev(D_inputs: FD.MADesign, split_file: Path | None = None,
               analyses_dir: Path | None = None) -> tuple[FD.MADesign, dict]:
     """The labelled development design from the inputs design (after G4). Returns (design, report)."""
     F.assert_g4()
+    F.assert_design_codes(D_inputs.info)                   # addendum_17: never from a stale inputs design
     sp = split_units(split_file)
     S = D_inputs.samples
     fr = S.index[(S["source"] == "fr").to_numpy()]
@@ -205,6 +229,10 @@ def build_dev(D_inputs: FD.MADesign, split_file: Path | None = None,
         S[list(FV.DELIVERED_COLS)] = np.nan
         S.loc[fr, list(FV.DELIVERED_COLS)] = delivered_indices(S.loc[fr]).to_numpy(float)
     Y, rep = french_labels(S.loc[fr], analyses_dir)
+    # The UK-only targets of `fdata.TARGETS` (TON, alkalinity) have no French label rule, so `french_labels` has no
+    # column for them: they stay missing on French rows (addendum_16; the post-G4 run of 2026-12-08 stopped here).
+    rep["no_french_label_rule"] = [c for c in FD.Y_COLUMNS if c not in Y.columns]
+    Y = Y.reindex(columns=list(FD.Y_COLUMNS))
     Yall = D_inputs.Y.copy()
     Yall.loc[fr, list(FD.Y_COLUMNS)] = Y[list(FD.Y_COLUMNS)].to_numpy(float)
     D = apply_units(FD.MADesign(S, D_inputs.tokens, Yall, {**D_inputs.info, "form": "labelled"}), sp["unit"])

@@ -7,7 +7,10 @@ Sources: protocol ``bioassess_f_protocol.md`` §3 (pairing choice), §4 (merge r
 replacement rule), §10 (power gate) and §11 (G3); round-3 lead rulings of 2026-12-07 (M5 "NOW").
 
 **What it reads.**
-* The lock-file keys (station, date, support, role).
+* The lock-file keys (station, date, support, role). A test key counts only if it is a §3 operation under
+  `ffrance.operations`' rules: count records, the qualification rule, >= 3 harmonised taxa and an eligible method
+  code (lead ruling A1d, row 3b164cb3600a; addendum_17). That check reads the inputs of locked operations, as the
+  lock list's own definition (protocol §2.3 item 6 (a)); it is label-free.
 * The French station table: coordinates and department, for the 1-km clusters and the fold groups.
 * ``ftrack.locked_availability()``. This is the protocol's one counting reader of locked chemistry. It returns, per
   (operation key, parameter, window), the number of analyses and of distinct dates, and nothing else.
@@ -29,7 +32,10 @@ replacement rule), §10 (power gate) and §11 (G3); round-3 lead rulings of 2026
 Outputs: ``$SENTINEL_RUNS/bioassess/round3/g3/g3_counts.json`` and registry rows (experiment
 ``bioassess_f/g3_counts``, counts only), written from this file inside ``TrainingRun``.
 
-    python -I -B scripts/eval/bioassess_f_g3.py
+    python -I -B scripts/eval/bioassess_f_g3.py --codepin-sha <sha256>
+
+Every run names a registered code-pin entry (addendum_17; review item D5), and its rows carry `pre_review` and that
+sha256.
 """
 from __future__ import annotations
 
@@ -45,6 +51,7 @@ import pandas as pd
 from sentinel.core import paths
 from sentinel.core.registry import file_sha256, log_result
 from sentinel.core.runlog import TrainingRun
+from sentinel.models.bioassess import ffrance as FF
 from sentinel.models.bioassess import ftrack as F
 from sentinel.models.bioassess.data import location_clusters
 
@@ -71,6 +78,7 @@ def test_operations() -> pd.DataFrame:
     lock = F.read_lock()                                  # {"fr:<station>:<date>:<support>": role}
     rows = [(k, *k.split(":")[1:4]) for k, r in lock.items() if r == "test" and k.split(":")[3] == "13"]
     ops = pd.DataFrame(rows, columns=["key", "station", "date", "support"])
+    ops = ops[ops["key"].isin(FF.locked_test_operation_keys())].reset_index(drop=True)   # A1d: §3 operations only
     st = pd.concat([pd.read_parquet(f) for f in sorted((F.unlocked_dir() / "stations_hydrobio").glob("*.parquet"))])
     st = st.drop_duplicates("code_station_hydrobio").set_index("code_station_hydrobio")
     ops["lat"] = pd.to_numeric(ops["station"].map(st["latitude"]), errors="coerce")
@@ -108,9 +116,13 @@ def final_list(ops, avail, track: str) -> tuple[dict, dict]:
 
 
 def main() -> int:
-    argparse.ArgumentParser().parse_args()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--codepin-sha", required=True, help="sha256 of the registered code-pin entry (P3-1; review D5)")
+    a = ap.parse_args()
     F.assert_stamped()
     F.assert_g2()
+    F.assert_codepin(a.codepin_sha)
+    pin = F.pre_review_extra(a.codepin_sha)
     state_f = paths.MANIFESTS / "naiades_f_pull_state.json"
     steps = json.loads(state_f.read_text()).get("steps_c", {}) if state_f.exists() else {}
     if not all(steps.get(ep, {}).get("complete") for ep in ("station_pc", "analyse_pc")):
@@ -122,7 +134,7 @@ def main() -> int:
         return 4
     OUT.mkdir(parents=True, exist_ok=True)
     cfg = {"script_sha256": file_sha256(Path(__file__)), "min_clusters": MIN_CLUSTERS, "pairing": "same station",
-           "windows": WINDOW}
+           "windows": WINDOW, "test_keys": "§3 operations only (A1d)", **pin}
     with TrainingRun(WORKSTREAM, EXPERIMENT, config=cfg, data=["naiades_f"],
                      plan_ref="docs/plans/round3/LEAD_RULINGS_ROUND3_20261207.md (B, M5 NOW: G3)",
                      artifacts_dir=str(OUT)) as run:
@@ -154,7 +166,9 @@ def main() -> int:
                "clusters_with_any_listed_F-A_target_per_fold": per_fold,
                "merge_rule_small_units": [g for g, n in per_fold.items() if n < F.MERGE_MIN_CLUSTERS],
                "clusters_per_fold_F-A_window": per_fold_target,
-               "dropped_by_rule": avail.attrs.get("dropped", {})}
+               "dropped_by_rule": avail.attrs.get("dropped", {}),
+               "test_key_rule": "lock test keys that are §3 operations (A1d; ffrance.locked_test_operation_keys)",
+               **pin}
         out = OUT / "g3_counts.json"
         out.write_text(json.dumps(res, indent=1, default=int))
         log("G3:", json.dumps({k2: res[k2] for k2 in ("n_test_clusters", "same_station_pairing_kept", "G3_pass")}),
@@ -165,12 +179,12 @@ def main() -> int:
                            metric="n_test_clusters_with_label", value=float(n), split=f"M5-F test, {track}",
                            target=t, n=int(n), data_manifests=["naiades_f_fetch"], artifacts=[str(out)],
                            notes=NOTE, extra={"parameter": cmap[t], "window": WINDOW[track][0],
-                                              "min_obs": WINDOW[track][1], "in_final_list": t in d["final"]})
+                                              "min_obs": WINDOW[track][1], "in_final_list": t in d["final"], **pin})
         log_result(workstream=WORKSTREAM, experiment=EXPERIMENT, model="none (availability counts)",
                    metric="g3_feasible", value=float(g3), split="M5-F test", n=int(res["n_test_clusters"]),
                    data_manifests=["naiades_f_fetch"], artifacts=[str(out)], notes=NOTE,
                    extra={"same_station_pairing_kept": same_station_kept, "final_F-A": fa["final"],
-                          "final_F-T": ft["final"], "per_fold": per_fold, "results_sha256": file_sha256(out)})
+                          "final_F-T": ft["final"], "per_fold": per_fold, "results_sha256": file_sha256(out), **pin})
         run.metric("g3_feasible", float(g3))
     return 0
 

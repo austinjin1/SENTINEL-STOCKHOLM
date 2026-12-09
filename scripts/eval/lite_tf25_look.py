@@ -163,6 +163,54 @@ def training_teacher(tr: pd.DataFrame):
     return H.teacher_table(tr)
 
 
+# --------------------------------------------------------------------------- one fit per model (pin 21)
+# LightGBM picks col-wise or row-wise histograms by TIMING both, so two fits of the same model can differ in the last
+# bits under load (seen once in the pin-20 rehearsal: S7 Secchi on national_val). Within the look's process every
+# LightGBM fit is therefore made once: a second fit with the same parameters and data returns the first fitted model.
+# The models the pre-claim reproduction validates are then exactly the models that predict TF25.
+_LGB_CACHE: dict = {}
+
+
+def _lgb_key(est, X, y, args, kwargs) -> str | None:
+    try:
+        h = hashlib.sha256()
+        h.update(json.dumps(est.get_params(), sort_keys=True, default=str).encode())
+        if hasattr(X, "columns"):
+            h.update(json.dumps([str(c) for c in X.columns]).encode())
+        xa = np.ascontiguousarray(np.asarray(X, dtype=float))
+        ya = np.ascontiguousarray(np.asarray(y, dtype=float))
+        h.update(repr((xa.shape, ya.shape)).encode())
+        h.update(xa.tobytes())
+        h.update(ya.tobytes())
+        h.update(repr((args, sorted(kwargs.items()))).encode())
+        return h.hexdigest()
+    except Exception:  # noqa: BLE001 — anything unusual is simply not cached
+        return None
+
+
+def memoize_lightgbm() -> dict:
+    """Patch ``lightgbm.LGBMRegressor.fit`` in this process: one fit per (parameters, data). Returns the cache."""
+    import lightgbm as lgb
+
+    if getattr(lgb.LGBMRegressor.fit, "_tf25_memo", False):
+        return _LGB_CACHE
+    orig = lgb.LGBMRegressor.fit
+
+    def fit(self, X, y, *args, **kwargs):
+        k = _lgb_key(self, X, y, args, kwargs)
+        if k is not None and k in _LGB_CACHE:
+            self.__dict__.update(_LGB_CACHE[k].__dict__)
+            return self
+        out = orig(self, X, y, *args, **kwargs)
+        if k is not None:
+            _LGB_CACHE[k] = self
+        return out
+
+    fit._tf25_memo = True
+    lgb.LGBMRegressor.fit = fit
+    return _LGB_CACHE
+
+
 # --------------------------------------------------------------------------- refits (§23.7)
 def registered_validation(model: str, registry: list) -> dict:
     inv = {v: k for k, v in H.EXPERIMENT.items()}
@@ -332,8 +380,13 @@ def predict_rows(fs, base: dict, pre: dict, rows, chips, feats, out: Path, devic
     post = refit_pass(fs, base, {"rows": rows, "X": feats["X"], "cyfi": feats["cyfi"], "sc": feats["sc"],
                                  "a_s6": a_s6, "etens": etens, "device": device}, log)
     bad = validation_identity(pre, post)
-    if bad:
-        raise TL.LookError(f"after the claim the refits differ from their pre-claim run: {bad[:5]}")
+    post_check = {"identical": not bad, "non_identical_cells": bad}
+    if bad:                                  # not expected with one fit per model; the stamped tolerance decides
+        rep_post = reproduction(base, post, read_registry())
+        post_check["tolerance_check"] = rep_post["check"]
+        if not rep_post["check"]["pass"]:
+            raise TL.LookError(f"after the claim the refits fail the reproduction tolerance: "
+                               f"{rep_post['check']['problems'][:5]}")
     n = sum(post["n_val"].values())
     a_s8 = post["nest"]["look"].reset_index(drop=True)
     write_pred("S6_anchor", rows["uid"], {t: a_s6[t] for t in L.TARGETS}, None, out)
@@ -342,7 +395,8 @@ def predict_rows(fs, base: dict, pre: dict, rows, chips, feats, out: Path, devic
         write_pred(name, rows["uid"], {t: np.asarray(v, float)[n:] for t, v in pr.items()}, None, out)
     network_pass(fs, rows, chips, feats, a_s6, a_s8, out, device)
     no_tabpfn()
-    return {"s6_anchor_sha256": s6_sha, "n_files": len(list(out.glob("*.parquet")))}
+    return {"s6_anchor_sha256": s6_sha, "n_files": len(list(out.glob("*.parquet"))), "post_claim": post_check,
+            "lightgbm_fits_cached": len(_LGB_CACHE)}
 
 
 # --------------------------------------------------------------------------- closure, environment, FREEZE
@@ -686,6 +740,7 @@ def cmd_rehearse_predict(a, pin, pin_sha) -> None:
     with R.training_run("lite_r3dec/tf25_rehearsal_predict", {"blocks": list(REHEARSAL_BLOCKS),
                         "code_pin_sha256": pin_sha}, REHEARSAL_DIR) as run:
         log = lambda m: (print(m, flush=True), run.note(m))[0]  # noqa: E731
+        memoize_lightgbm()
         fs = frozen_scripts()
         base = base_inputs(fs)
         pre = refit_pass(fs, base, None, log)
@@ -715,7 +770,8 @@ def cmd_rehearse_predict(a, pin, pin_sha) -> None:
         env = TL.environment(device=True)
         R.write_json(REHEARSAL_DIR / "rehearsal_predict.json", {"reproduction": rep, "blocks": blocks,
                                                                 "runtime_closure": closure, "environment": env})
-        ok = rep["check"]["pass"] and all(v["cf_seed0_max_abs_vs_saved"] == 0.0 for v in blocks.values())
+        ok = rep["check"]["pass"] and all(v["cf_seed0_max_abs_vs_saved"] == 0.0 for v in blocks.values()) \
+            and all(v["info"]["post_claim"]["identical"] for v in blocks.values())
         row = log_result(workstream=TL.WS, experiment="lite_r3dec/tf25_rehearsal_predict", model="tf25_prediction_pass",
                          metric="pass", value=float(ok), split="val (val_p2 and national_val rows in place of TF25)",
                          n=sum(v["n_rows"] for v in blocks.values()),
@@ -910,6 +966,7 @@ def cmd_predict(a, pin, pin_sha) -> None:
     TL.verify_pins(fr)
     check_closure(fr)
     TL.precheck(TL.look_rows())
+    memoize_lightgbm()
     fs = frozen_scripts()
     base = base_inputs(fs)
     pre = refit_pass(fs, base, None, print)

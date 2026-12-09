@@ -1,7 +1,9 @@
 # MIT License — Bryan Cheng, 2026
 # Part of SENTINEL v2
 """Entry 17 (rulings 05 S5-2): background batch loading is bitwise-identical to synchronous loading.
-At fixed seeds, the test compares one epoch's batches, losses and parameters for every kind of arm:
+At fixed seeds, the test compares two epochs' batches, losses and parameters for every kind of arm. Each epoch has
+6 steps, more than the look-ahead of 2 × 2 threads, so the loader refills during training, and the second epoch
+draws its own permutation (entry 19; the entry-17 re-check's note 1). The arms:
 - the multi-term SONDE-HX loss;
 - a CMAL head;
 - an own loss (the RNN-ED);
@@ -18,7 +20,7 @@ from sentinel.models.sonde_r3 import padron as P
 from sentinel.models.sonde_r3 import train_hx as TR
 from sentinel.models.sonde_r3.hx_data import HX_VARS, N_FC_CH
 
-N, NDYN, NSTAT, F2, NH, NHUC = 24, 9, 6, 10, 23, 24
+N, NDYN, NSTAT, F2, NH, NHUC = 40, 9, 6, 10, 23, 24
 
 
 class RowHXT:
@@ -63,10 +65,10 @@ def _run(arm, targets, kw, pb, extra, threads, tmp):
         return orig(model, nps, cfg, device, scaler, amp)
     TR.accumulate = spy
     try:
-        cfg = TR.HXTrainConfig(arm=arm, config="x", targets=targets, model_kw=kw, batch=4, epoch_rows=16,
-                               max_epochs=1, patience=1, es_max_samples=None, eval_batch=3, loader_threads=threads,
+        cfg = TR.HXTrainConfig(arm=arm, config="x", targets=targets, model_kw=kw, batch=4, epoch_rows=24,
+                               max_epochs=2, patience=2, es_max_samples=None, eval_batch=3, loader_threads=threads,
                                **extra)
-        fit, es = (np.arange(16), np.zeros(16, np.int64)), (np.arange(16, 24), np.zeros(8, np.int64))
+        fit, es = (np.arange(32), np.zeros(32, np.int64)), (np.arange(32, 40), np.zeros(8, np.int64))
         r = TR.train(cfg, h, fit, es, tmp, use="train", device="cpu", log=lambda m: None)
         p = TR.predict(cfg, h, tmp, np.arange(N), np.zeros(N, np.int64), use="train", device="cpu")
     finally:
@@ -79,7 +81,7 @@ def test_background_loading_is_bitwise_identical(tmp_path, arm, targets, kw, pb,
     a = _run(arm, targets, kw, pb, extra, 0, tmp_path / "sync")
     b = _run(arm, targets, kw, pb, extra, 2, tmp_path / "bg")
     sa, sb = a[0], b[0]
-    assert len(sa) == len(sb) == 4                                      # 16 rows / batch 4
+    assert len(sa) == len(sb) == 12                                     # 2 epochs × (24 rows / batch 4)
     for na, nb in zip(sa, sb):                                          # the same batches, in order
         assert len(na) == len(nb)
         for da, db in zip(na, nb):

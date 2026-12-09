@@ -41,6 +41,9 @@ def M(monkeypatch, tmp_path):
     monkeypatch.setattr(runlog, "TRAINING_LOG_MD", tmp_path / "TRAINING_LOG.md")
     monkeypatch.setattr(runlog, "TRAINING_LOG_JSONL", tmp_path / "training_runs.jsonl")
     monkeypatch.setattr(LG, "Process", _Ledger)
+    from sentinel.models.bioassess import ftrack as F                  # design provenance (addendum_17) is tested in
+    monkeypatch.setattr(F, "assert_design_codes", lambda info, *a, **k: {})   # test_bioassess_r3_a17; toys lack it
+    monkeypatch.setattr(mod, "DEFAULT_UNIT_S", 1.0)          # toy units take seconds, not the production 40 minutes
     mod._R = R
     return mod
 

@@ -72,7 +72,8 @@ def look(tmp_path, monkeypatch):
     ids, dom, site = to + rs, dom_t + dom_r, site_t + site_r
     Y = pd.DataFrame({t: rng.normal(size=len(ids)) for t in TARGET_NAMES}, index=ids)
     S = pd.DataFrame({"sample_id": ids, "domain_id": dom, "site_id": site, "source_product": "DP1.20141.002",
-                      "collect_date": pd.Timestamp("2024-05-01")})
+                      "collect_date": pd.Timestamp("2024-05-01"),
+                      "chem_match": ["time" if i % 7 == 0 else "parent" for i in range(len(ids))]})   # I5-1
     for t, (raw, how, _) in TARGETS.items():
         S[raw] = (10 ** Y[t] if how == "log10" else Y[t]).to_numpy()
     for n in ("microbe_wq", "microbe_wq_v1"):
@@ -188,6 +189,24 @@ def test_label_eligibility_needs_the_baseline_win_and_excludes_the_descriptive_t
     assert geo["log_so4"]["label_eligible"] is False
     gsum = [r for r in rows if r["metric"] == "hgeo_targets_passing"][0]
     assert gsum["extra"]["label_eligible"] == ["log_cl"]
+
+
+def test_i5_1_and_i5_4_the_single_pass_logs_the_time_match_sensitivity_and_the_label_text(look):
+    """I-05 review I5-1 and I5-4 (failing before the fix):
+    - the registered sensitivity without time-matched chemistry is logged in the same pass, for the grab targets of
+      both routes and for every GEO target, as descriptive rows;
+    - every label row carries the rev1 N-3 text."""
+    _driver().score(look, LOOK)
+    rows = _rows()
+    sens = {(r["split"], r["target"]): r["extra"] for r in rows if r["metric"] == "r2_sens_no_time_match"}
+    for route in ("timeout", "reserve"):
+        for t in ("log_tn", "log_tp", "log_doc", "log_no3"):
+            ex = sens[(f"M3/test/{route}/sens_no_time_match", t)]
+            assert ex["descriptive"] is True and ex["n_time_matched_excluded"] > 0 and ex["label_text"] == TL.LABEL_TEXT
+    assert {t for (sp, t) in sens if sp == "M3/test/geo/sens_no_time_match"} == set(G.GEO_TARGETS)
+    for r in rows:
+        if r["metric"] in ("r2", "hm3_label_eligible", "hm3_targets_passing", "hgeo_targets_passing"):
+            assert r["extra"]["label_text"] == TL.LABEL_TEXT, r["metric"]
 
 
 @pytest.mark.parametrize("mutation", ["no_descriptive_list", "no_baseline_comparison", "no_seed_rule"])

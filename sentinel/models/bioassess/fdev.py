@@ -690,7 +690,7 @@ def knn_distance_predict(Xtr: np.ndarray, y: np.ndarray, Xte: np.ndarray, k: int
 
 def parity_against_pool(model: str, parity: dict, n_rows_of_7: int, n_inv_rows_of_7: int,
                         n_pool_of_7: int, n_fr_inv_rows_of_7: int | None = None,
-                        n_inv_dia_rows_of_7: int | None = None) -> None:
+                        n_inv_dia_rows_of_7: int | None = None, n_dia_rows_of_7: int | None = None) -> None:
     """Amendment §3.2 (review F6). The comparator's training rows against the candidate's pool for the same fold and
     target, and its column blocks against the declared rule. Raises on any difference other than the declared method
     limits:
@@ -699,7 +699,10 @@ def parity_against_pool(model: str, parity: dict, n_rows_of_7: int, n_inv_rows_o
     * TabPFN keeps its context limit;
     * the delivered-index regressions use the French invertebrate rows of #7 (declared method limit: the UK has no
       such columns; ``n_fr_inv_rows_of_7`` is then required);
-    * a `_2a` model must carry both assemblages and the pool-prevalence columns (FIC.3)."""
+    * a `_2a` model must carry both assemblages and the pool-prevalence columns (FIC.3);
+    * a diatom-trained transfer variant (`*_dia`) uses every row of #7 with a diatom sample, diatom-only rows included
+      (rulings §2.3 (i); review A2, addendum_17: ``n_dia_rows_of_7``); a two-assemblage variant (`*_2a` of §3) uses the
+      invertebrate rows of #7 with a diatom sample (``n_inv_dia_rows_of_7``)."""
     n = int(parity.get("n_fit_rows", 0))
     want = n_rows_of_7 if all_rows(model) else n_inv_rows_of_7
     if france_only(model):
@@ -707,9 +710,14 @@ def parity_against_pool(model: str, parity: dict, n_rows_of_7: int, n_inv_rows_o
             raise TypeError("parity of a France-only model needs n_fr_inv_rows_of_7")
         want = int(n_fr_inv_rows_of_7)
     if model in TRANSFER_VARIANTS:                            # declared variant rule: rows with a diatom sample
-        if n_inv_dia_rows_of_7 is None:
-            raise TypeError("parity of an assemblage variant needs n_inv_dia_rows_of_7")
-        want = int(n_inv_dia_rows_of_7)
+        if TRANSFER_VARIANTS[model][1] == ("diatom",):
+            if n_dia_rows_of_7 is None:
+                raise TypeError("parity of a diatom-trained variant needs n_dia_rows_of_7")
+            want = int(n_dia_rows_of_7)
+        else:
+            if n_inv_dia_rows_of_7 is None:
+                raise TypeError("parity of a two-assemblage variant needs n_inv_dia_rows_of_7")
+            want = int(n_inv_dia_rows_of_7)
     if model in ML_SPECS and ML_SPECS[model][0] == "tabpfn":
         want = min(want, TABPFN_MAX_ROWS)
     if n != want:
@@ -926,11 +934,12 @@ def expected_fit_rows(name: str, D, train_ids, target: str) -> int:
     `fit_predict`: every labelled row; invertebrate-input methods use the rows with an invertebrate list (stamped
     design rule); TabPFN keeps its context limit (method limit)."""
     S, ids = D.samples, pd.Index(train_ids)
-    if not all_rows(name):
+    dia_only_ok = name in TRANSFER_VARIANTS and TRANSFER_VARIANTS[name][1] == ("diatom",)
+    if not all_rows(name) and not dia_only_ok:                # rulings §2.3 (i): diatom-trained, diatom-only too
         ids = ids[S.loc[ids, "has_inv"].to_numpy(bool)]
     if france_only(name):                                     # delivered indices / "@fr" variants (§5, §8)
         ids = ids[(S.loc[ids, "source"] == "fr").to_numpy()]
-    if name in TRANSFER_VARIANTS:                             # rows with an attached diatom sample (§3 variants)
+    if name in TRANSFER_VARIANTS:                             # rows with a diatom sample (§3 variants)
         ids = ids[S.loc[ids, "diatom_key"].notna().to_numpy()]
     n = int(np.isfinite(D.Y.loc[ids, target].to_numpy(float)).sum())
     if name in ML_SPECS and ML_SPECS[name][0] == "tabpfn":
@@ -1026,11 +1035,21 @@ def fit_predict(name: str, target: str, dev_or_design, TB: TaxonBlocks, train_id
     if name in TRANSFER_VARIANTS:
         base, mods = TRANSFER_VARIANTS[name]
         out = fit_predict(base, target, D, TB, pool_ids, test_ids, seed=seed, n_jobs=n_jobs, device=device)
-        dia = S.loc[lab, "diatom_key"].notna().to_numpy()
-        labd, yd = lab[dia], y[dia]
+        if mods == ("diatom",):
+            # lead rulings §2.3, variant (i) (review A2; addendum_17): every labelled training row of the pool that has
+            # a diatom sample, diatom-only rows included
+            cand = pool_ids[S.loc[pool_ids, "diatom_key"].notna().to_numpy()]
+            yy = D.Y.loc[cand, target].to_numpy(float)
+            labd, yd = cand[np.isfinite(yy)], yy[np.isfinite(yy)]
+            rows_txt = "every labelled pool row with a diatom sample, diatom-only rows included (rulings §2.3 (i))"
+        else:
+            # variant (ii): both assemblages, on the training rows that have both
+            dia = S.loc[lab, "diatom_key"].notna().to_numpy()
+            labd, yd = lab[dia], y[dia]
+            rows_txt = "labelled invertebrate rows with an attached diatom sample (rulings §2.3 (ii))"
         te_d = S.loc[test_ids, "diatom_key"].notna().to_numpy()
         parity.update(n_fit_rows=int(len(labd)), blocks={"modalities": list(mods), "each_transformed_on_its_own": True},
-                      rows="labelled invertebrate rows with an attached diatom sample (assemblage variant)")
+                      rows=rows_txt)
         if len(labd) == 0 or not te_d.any():
             return out
         blocks = [FFeaturizer(modalities=(m,), descriptors=False).fit(TB, labd) for m in mods]

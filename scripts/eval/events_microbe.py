@@ -46,7 +46,6 @@ def main(argv=None):
     ap.add_argument("--no-log", action="store_true")
     a = ap.parse_args(argv)
     from sentinel.eval import events as EV
-    from sentinel.eval.bootstrap import holm_bonferroni
     from sentinel.events import microbe as ME
     from sentinel.models.microbe import splits as SP
     from sentinel.models.microbe.baselines import LABELS
@@ -69,7 +68,6 @@ def main(argv=None):
                           iteration="events", artifacts_dir=str(d))
     with run_ctx as run:
         clim_cache = {}
-        pvals = {}          # (comparator, unit) -> {event: p}
         for code in ME.INFERENTIAL + ME.BORDERLINE + ME.DESCRIPTIVE:
             der = {m: ME.derived_probability(S, oof[m].loc[idx], code) for m in names}
             y = der[a.model]["y"]
@@ -81,9 +79,7 @@ def main(argv=None):
             common = np.isfinite(y) & np.all([np.isfinite(der[m]["p"]) for m in names], axis=0) & np.isfinite(clim)
             n_pos = int(np.nansum(y[common]))
             n_dom_pos = len(np.unique(dom[common & (y == 1)]))
-            flag = EV.power_flag(n_pos, n_dom_pos)
-            status = ("inferential" if code in ME.INFERENTIAL else
-                      ("inferential" if flag == "feasible" else "descriptive") if code in ME.BORDERLINE else "descriptive")
+            status, flag = ME.event_status(code, n_pos, n_dom_pos)      # the same step as the look (I-05 I5-3)
             rec = {"status": status, "power_flag": flag, "n": int(common.sum()), "n_pos": n_pos,
                    "domains_with_pos": n_dom_pos, "models": {}, "paired": {}}
             yc, dc, sc = y[common], dom[common], site[common]
@@ -93,7 +89,7 @@ def main(argv=None):
                 rec["models"][m] = {"domain": EV.state_metrics(yc, pm, groups=dc, p_ref=clim[common], n_boot=a.n_boot),
                                     "site": EV.state_metrics(yc, pm, groups=sc, p_ref=clim[common], n_boot=a.n_boot)}
             if status == "inferential" and not a.no_direct:
-                dr = ME.direct_probability(design, folds, code, a.model)
+                dr = ME.direct_probability(design, folds, code, a.model, n_jobs=4)   # host rule: at most 4 threads
                 pdir = pd.Series(dr["p"], index=dr["index"]).reindex(idx).to_numpy(float)[common]
                 rec["direct"] = {"skipped_folds": dr["skipped_folds"],
                                  "domain": EV.compare_routes(yc, probs[a.model], pdir, groups=dc, n_boot=a.n_boot),
@@ -101,22 +97,16 @@ def main(argv=None):
             for c in list(a.comparators) + ["event_climatology", "train_prevalence"]:
                 rec["paired"][c] = {u: EV.compare_routes(yc, probs[a.model], probs[c], groups=g, n_boot=a.n_boot)
                                     for u, g in (("domain", dc), ("site", sc))}
-                if status == "inferential":
-                    for u in ("domain", "site"):
-                        pvals.setdefault((c, u), {})[code] = rec["paired"][c][u]["delta_brier"]["p_value"]
             out["events"][code] = rec
-        # Holm across inferential events, per comparator and unit; claim needs both units + ΔBrier < 0
-        for (c, u), pv in pvals.items():
-            rej = holm_bonferroni({k: v for k, v in pv.items() if np.isfinite(v)})
-            for code in pv:
-                out["events"][code]["paired"][c][u]["holm_reject"] = bool(rej.get(code, False))
-        for code, rec in out["events"].items():
-            for c, pr in rec["paired"].items():
-                pr["claim"] = bool(rec["status"] == "inferential" and pr["domain"].get("holm_reject")
-                                   and pr["site"].get("holm_reject") and pr["domain"]["delta_brier"]["diff"] < 0)
+        # Holm across inferential events, per comparator and unit; claim needs both units + ΔBrier < 0 (shared with
+        # the look's scorer, so the two steps are one code path: I-05 review I5-3)
+        ME.holm_and_claims(out["events"])
         # frozen sigma/Platt maps of the evaluated model (fitted on all development rows; for the test pass)
         out["frozen_maps"] = {code: {m: ME.frozen_maps(S, oof[m].loc[idx], code) for m in names}
                               for code in out["events"]}
+        # protocol §5.2's two climatology comparators, frozen on all development rows (lead approval 2026-12-08)
+        dev_rows = np.concatenate([f.test for f in folds])
+        out["frozen_climatology"] = {code: ME.frozen_climatology(S, dev_rows, code) for code in out["events"]}
         dest = paths.ensure(paths.RUNS_ROOT / "microbe" / "events") / f"events_dev_{a.model}_{a.scheme}.json"
         dest.write_text(json.dumps(out, indent=1, default=float))
         if not a.no_log:

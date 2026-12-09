@@ -20,9 +20,10 @@ budget_minutes: 105       # one process stays below 2 h; a longer run continues 
 # Filled in once, when that selection is registered and before the first A0 network starts; identical in the four
 # arm files. A real run is refused while any field is empty.
 base:
-  config_file: null             # e.g. configs/orbit/satwq.yaml
-  config_sha256: null
-  set: []                       # the selected configuration's key=value overrides
-  fit_scheme: null              # base | recent
-  selection_registry_row: null  # registry row id of the dev_v5 selection (must exist, be current, agree)
-  candidate_sha256: null        # R-02: sha256 of the freeze candidate that selection produced
+  config_file: configs/orbit/satwq.yaml
+  config_sha256: 3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd
+  set: [ssl.enabled=true, ssl.mask_frac=0.3, ssl.max_pixels=2000000, pretrain.enabled=false,
+        pretrain.aug.p_rgbn=0, pretrain.aug.p_band_drop=0, finetune.aug.p_rgbn=0, finetune.aug.p_band_drop=0]
+  fit_scheme: base
+  selection_registry_row: cd8afa764afb
+  candidate_sha256: 3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745

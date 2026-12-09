@@ -91,6 +91,39 @@ def derived_probability(samples: pd.DataFrame, oof: pd.DataFrame, code: str) -> 
     return {"p_raw": p_raw, "p": _platt_crossfit(p_raw, y, dom), "y": y, "sigma_by_domain": sig_by_dom}
 
 
+def event_status(code: str, n_pos: int, n_dom_pos: int) -> tuple[str, str]:
+    """(status, power flag) of an event, the same in development and at test (protocol §2, §6): the inferential
+    events always; a borderline event only when ``power_flag`` says feasible; the rest descriptive."""
+    flag = EV.power_flag(n_pos, n_dom_pos)
+    status = ("inferential" if code in INFERENTIAL else
+              ("inferential" if flag == "feasible" else "descriptive") if code in BORDERLINE else "descriptive")
+    return status, flag
+
+
+def holm_and_claims(events: dict) -> None:
+    """In place, the same in development and at test (protocol §6, "Claim wording"):
+    - Holm across the inferential events, per comparator and unit, on the paired ΔBrier p-values;
+    - a claim needs both units Holm-rejected and ΔBrier < 0 at the domain unit.
+    ``events`` = {code: {"status", "paired": {comparator: {"domain": {...}, "site": {...}}}}}."""
+    from sentinel.eval.bootstrap import holm_bonferroni
+
+    pvals: dict = {}
+    for code, rec in events.items():
+        if rec["status"] != "inferential":
+            continue
+        for c, pr in rec["paired"].items():
+            for u in ("domain", "site"):
+                pvals.setdefault((c, u), {})[code] = pr[u]["delta_brier"]["p_value"]
+    for (c, u), pv in pvals.items():
+        rej = holm_bonferroni({k: v for k, v in pv.items() if np.isfinite(v)})
+        for code in pv:
+            events[code]["paired"][c][u]["holm_reject"] = bool(rej.get(code, False))
+    for rec in events.values():
+        for pr in rec["paired"].values():
+            pr["claim"] = bool(rec["status"] == "inferential" and pr["domain"].get("holm_reject")
+                               and pr["site"].get("holm_reject") and pr["domain"]["delta_brier"]["diff"] < 0)
+
+
 def frozen_maps(samples: pd.DataFrame, oof: pd.DataFrame, code: str) -> dict:
     """Sigma and Platt map fitted once on ALL development OOF rows (the M3 validation set), frozen for the
     test pass (protocol §4.1)."""
@@ -172,14 +205,63 @@ def direct_probability(design, folds, code: str, model: str, *, seeds=(0, 1, 2),
             "y": y, "skipped_folds": skipped}
 
 
-def climatology_probability(design, folds, code: str) -> dict:
-    """Season + location event climatology (L2-logistic on the tier-0 context features, C by site-grouped
-    inner CV) and the constant training-fold prevalence, per LODO fold."""
+def _clim_pipeline(grp: np.ndarray, X: np.ndarray, y: np.ndarray):
+    """The protocol §5.2 L2-logistic: standardised context features; C from {0.01, 0.1, 1, 10} by site-grouped
+    inner CV (at most 5 folds), scored by log loss."""
     from sklearn.linear_model import LogisticRegressionCV
     from sklearn.model_selection import GroupKFold
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
 
+    cv = list(GroupKFold(min(5, len(np.unique(grp)))).split(X, y, grp))
+    m = make_pipeline(StandardScaler(), LogisticRegressionCV(Cs=[0.01, 0.1, 1.0, 10.0], cv=cv, max_iter=2000,
+                                                             scoring="neg_log_loss"))
+    return m.fit(X, y.astype(int))
+
+
+def frozen_climatology(samples: pd.DataFrame, dev_ids, code: str) -> dict:
+    """Protocol §5.2's two climatology comparators, frozen for the test pass (lead approval of 2026-12-08):
+    - the L2-logistic, fitted once on ALL development rows ``dev_ids`` (§3: "the training rows" at test are all
+      development rows, as for sigma and Platt);
+    - the constant development prevalence.
+    It reads only the ``dev_ids`` rows: the context fill values come from them, and no holdout row is read.
+    The record stores the scaler, the coefficients, the intercept, the chosen C and the fill values, so that
+    :func:`climatology_from_frozen` reproduces the fitted model exactly."""
+    from sentinel.models.microbe import features as F
+
+    ids = pd.Index(dev_ids)
+    y = labels(samples.loc[ids], code)
+    ok = np.isfinite(y)
+    prev = float(y[ok].mean()) if ok.any() else float("nan")
+    rec = {"code": code, "n_fit": int(ok.sum()), "n_pos_fit": int(np.nansum(y[ok])), "prevalence": prev,
+           "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type"}
+    X, fill = F.context_features(samples, ids)
+    rec["fill"] = {k: float(v) for k, v in fill.items()}
+    if y[ok].sum() < 2 or y[ok].sum() == ok.sum():          # as per fold: no logistic without both classes
+        rec.update(kind="constant", constant=prev)
+        return rec
+    grp = samples.loc[ids, "site_id"].astype(str).to_numpy()[ok]
+    m = _clim_pipeline(grp, X[ok], y[ok])
+    sc, lr = m.named_steps["standardscaler"], m.named_steps["logisticregressioncv"]
+    rec.update(kind="l2_logistic", mean=sc.mean_.tolist(), scale=sc.scale_.tolist(), coef=lr.coef_[0].tolist(),
+               intercept=float(lr.intercept_[0]), C=float(lr.C_[0]))
+    return rec
+
+
+def climatology_from_frozen(rec: dict, samples: pd.DataFrame, ids) -> np.ndarray:
+    """The frozen L2-logistic's event probability for ``ids`` (context filled with the development fill values)."""
+    from sentinel.models.microbe import features as F
+
+    if rec["kind"] == "constant":
+        return np.full(len(ids), float(rec["constant"]))
+    X, _ = F.context_features(samples, ids, rec["fill"])
+    z = (X.astype(float) - np.asarray(rec["mean"])) / np.asarray(rec["scale"])
+    return 1.0 / (1.0 + np.exp(-(z @ np.asarray(rec["coef"]) + rec["intercept"])))
+
+
+def climatology_probability(design, folds, code: str) -> dict:
+    """Season + location event climatology (L2-logistic on the tier-0 context features, C by site-grouped
+    inner CV) and the constant training-fold prevalence, per LODO fold."""
     from sentinel.models.microbe import features as F
 
     S = design.samples
@@ -197,8 +279,5 @@ def climatology_probability(design, folds, code: str) -> dict:
         Ctr, fill = F.context_features(S, f.train)
         Cte, _ = F.context_features(S, f.test, fill)
         grp = S.loc[f.train, "site_id"].astype(str).to_numpy()[ok]
-        cv = list(GroupKFold(min(5, len(np.unique(grp)))).split(Ctr[ok], ytr[ok], grp))
-        m = make_pipeline(StandardScaler(), LogisticRegressionCV(Cs=[0.01, 0.1, 1.0, 10.0], cv=cv, max_iter=2000,
-                                                                 scoring="neg_log_loss"))
-        clim.loc[f.test] = m.fit(Ctr[ok], ytr[ok].astype(int)).predict_proba(Cte)[:, 1]
+        clim.loc[f.test] = _clim_pipeline(grp, Ctr[ok], ytr[ok]).predict_proba(Cte)[:, 1]   # the same model as frozen
     return {"index": clim.index, "climatology": clim.to_numpy(float), "prevalence": prev.to_numpy(float)}

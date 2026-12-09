@@ -189,3 +189,35 @@ def b4_check(hyps: dict, n_boot: int = 2000) -> dict:
         out[key] = {"by_ref": by, "pass": bool(by) and all(v["pass"] for v in by.values()),
                     "candidate_seeds": len(cs)}
     return out
+
+
+# ------------------------------------------------------------------------------------------------ sensitivity
+def time_match_sensitivity(S: pd.DataFrame, P: dict, cand: str, refs: dict, targets, n_boot: int = 2000,
+                           labels: pd.DataFrame | None = None) -> dict:
+    """Protocol §2.2 / amendment §7.3 (I-05 review I5-1): the comparisons repeated without the rows whose chemistry
+    was joined by the ±24 h fallback (``chem_match == 'time'``). Descriptive. ``refs`` = {target: [model]}.
+    ``labels`` holds the targets when they are not columns of ``S`` (the protected GEO labels)."""
+    from sentinel.models.microbe import evaluate as E
+
+    idx = P[cand].index
+    Sx = S.loc[idx]
+    keep = (Sx["chem_match"].astype(str) != "time").to_numpy()
+    dom, site = Sx["domain_id"].astype(str), Sx["site_id"].astype(str)
+    out = {}
+    for t in targets:
+        y_all = (labels.reindex(idx)[t] if labels is not None else Sx[t]).to_numpy(float)
+        y = np.where(keep, y_all, np.nan)
+        rec = {"n_time_matched_excluded": int((~keep & np.isfinite(y_all)).sum())}
+        if np.isfinite(y).sum() < 10:
+            out[t] = {**rec, "status": "fewer than 10 rows without time-matched chemistry"}
+            continue
+        sm = E.summary(y, P[cand][t].to_numpy(float), dom.to_numpy())
+        ci = E.cis(y, P[cand][t].to_numpy(float), dom.to_numpy(), site.to_numpy(), n_boot=n_boot)
+        rec.update(r2=sm["r2"], ci=ci["r2"], n=sm["n"], vs={})
+        for ref in refs.get(t, []):
+            a = E.paired_vs(y, P[cand][t], P[ref][t], dom, site, n_boot=n_boot)
+            b = E.paired_vs(y, P[cand][t], P[ref][t], dom, dom, n_boot=n_boot)
+            rec["vs"][ref] = {"diff": a["diff"], "ci_site": [a["ci_low"], a["ci_high"]], "p_site": a["p_value"],
+                              "ci_domain": [b["ci_low"], b["ci_high"]], "p_domain": b["p_value"]}
+        out[t] = rec
+    return out

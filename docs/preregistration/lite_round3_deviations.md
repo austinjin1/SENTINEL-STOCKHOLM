@@ -446,3 +446,114 @@ A change in the post-look report text alone would leave the withdrawn sentence i
 - **Then:** the tests, `labelfree` and both rehearsals run again on pin 19, because the candidate requires them on
   its own pin. A new candidate follows, and the reviewer checks the one-line diff.
 - **Folded in:** if the re-review asks for fixes, they go into the same pin.
+
+## D23-17. Re-review (PASS WITH FIXES) applied in pin 19; rev1 N-2 comparator replacement (to be stamped before the FREEZE)
+
+*Appended 2026-12-08 16:50 EST (`date`: Tue 08 Dec 2026 04:50:03 PM EST).*
+
+**The review.** `docs/preregistration/reviews/lite_tf25_look_rereview_20261208.md` gives PASS WITH FIXES, not yet
+freezable. Pin 19 is `lite_r3dec_codepin_19.json`, row `7c2bfcef17ea`.
+
+**R8: N-2 applied to M7, by the lead's ruling.** The source is the no-TabPFN rule rev1, row `646092e919b2`, N-2. A
+TabPFN strongest simple baseline is replaced by the strongest non-TabPFN simple baseline. The stamped §23.7(a) rule
+picks it from the same registered national-validation rows, among S1–S9 (S11 is the attribution control).
+
+| Target | Removed | Replaced by | Registered row |
+|---|---|---|---|
+| Secchi | S10 TabPFN (34.646, `0675c6c5e811`) | **S5 `gbm_ctx`, 36.511** | `41d666b6c7a0` (S6 is next at 36.517) |
+| TSS | S10 TabPFN (89.528, `5db544bd7f98`) | **S8 GBM-parity-MT, 90.373** | `6a6139dd97ba` |
+| Turbidity | — | unchanged: S8 (84.333, `93e3c739c1d4`) and P3a-3e-4 (87.451, `1ceb961a4c60`) | — |
+
+- **The fixed pairs:** Secchi {S5, P3b-1e-4}; turbidity {S8, P3a-3e-4}; TSS {S8, P3b-1e-4}.
+- **Holm:** the carrier's Holm family is 6 again.
+- **Selection** (§23.9, unchanged in outcome):
+  - `r3dec_cf` passes the fence on Secchi and turbidity;
+  - `r3dec_cf_mt` passes on Secchi (on TSS it beats S8 but not P3b);
+  - S ties, so `r3dec_cf` is selected.
+- **The Secchi sentence** is rev1's N-3 text, verbatim (D23-16). This entry records the replacement and is to be
+  stamped before the FREEZE.
+
+**R1: signals.**
+- **Deferral.** A flag replaces the thread mask, because a mask does not hold in a multi-threaded process. Python
+  handlers run in the main thread: inside a protected section they record the signal, and the section raises it at
+  its end.
+- **Recording.** `claim()` and `start_scoring()` now run inside the recording `try`.
+  - An abort record is written only if this process wrote the claim marker; a scoring failure only if it holds the
+    lock (pid, host, FREEZE sha).
+  - Every registry row and `SCORED.json` are one protected section.
+- **Child-process tests:** SIGTERM during the claim row, the seal row, the score-started row and the registration.
+  The claim-row test fails on pin 18.
+
+**R2: tests.** One test per guard listed in the re-review: closure, pins, environment, the FREEZE's pin, precheck,
+the post-claim identity, the S9 list, the population of paired comparisons, the every-seed direction for chl-a, the
+sample-key guard, the fence's both-comparators rule, and the `BaseException` path of scoring.
+
+**R4.** The pin tool imports the look's run-time modules, so pin 19 lists all of them (82 code files).
+
+**R5.** The precheck's presence frame reduces `detection_limit` to presence as well as `value`.
+
+**R6.** The rehearsal predicts and scores both `val_p2` and `national_val`, so the score rehearsal covers every target.
+
+**R3.** The D3 deviation tables are completed in `docs/preregistration/lite_tf25_D3_deviation_tables.md`. They are
+needed before the write-up, not the FREEZE.
+
+**Not done.** M2b, an audit hook on WQP reads, is optional. pyarrow reads files outside Python's audit events, so a
+hook would not see them. The label path keeps its sealed-row guard.
+
+## D23-18. The pin-20 rehearsal caught a LightGBM refit that was not bit-identical; pin 21 makes one fit per model
+
+*Appended 2026-12-08 17:54 EST (`date`: Tue 08 Dec 2026 05:54:54 PM EST).*
+
+**What happened.**
+- `rehearse-predict` on pin 20 (`593ac2e5ee41`), started 17:15 EST on GPU 9, passed the pre-claim reproduction. It also
+  passed the `val_p2` block.
+- On the `national_val` block, the "after the claim" refit's validation share differed from the pre-claim fit in
+  exactly one cell, `S7_gbm_parity_unit/secchi`. The post-claim identity check raised, and the run stopped (exit 1,
+  17:52 EST). Nothing was claimed; this is a rehearsal.
+- On the real look, the same event after the claim would have spent TF25 on a benign floating-point difference.
+
+**Cause.** LightGBM picks col-wise or row-wise histogram construction by timing both, and with `verbose=-1` the choice
+is silent. Under the host's load the choice can flip between two fits of the same model, and the sums then differ in
+the last bits. The registered rows reproduce within 0.01 (L3 and every pre-claim check), not necessarily bit for bit.
+
+**Fix (pin 21).**
+- **One fit per model.** In the look's process (`predict`, `rehearse-predict`), `lightgbm.LGBMRegressor.fit` is
+  memoised on (parameters, data): a second fit with the same parameters and data returns the first fitted model.
+  - The post-claim refits therefore reuse the pre-claim fitted models, which the reproduction check validated.
+  - This is the review's "strongest option" (persist the refitted comparators before the claim), kept in memory. No
+    frozen code changes.
+- **The post-claim check.** It still compares the validation share bit for bit. If that ever fails (a non-LightGBM
+  model such as the XGBoost AFT of S9), the stamped tolerance check (within 0.01 of the registered rows) decides
+  instead.
+  - It stops the look only if that fails.
+  - Any non-identical cells are recorded in the sealed `reproduction.json`.
+- **Tests and mutants.** The tests cover the cache, its installation before the refits, and both outcomes of the
+  post-claim check. Each has a mutant run against it.
+- **Rehearsal pass rule.** A rehearsal now requires the post-claim identity to hold.
+
+- *Note added 2026-12-08 18:02 EST:* the pin-21 `labelfree` run (row `c9a38d33fbb5`, about 1 min of CPU at 4 threads) was started without `nice -n 10`. This breaks the CPU-job rule (priority only); the result is unaffected.
+
+## D23-19. Pin 21: the rows for the focused check
+
+*Appended 2026-12-08 18:44 EST (`date`: Tue 08 Dec 2026 06:44:11 PM EST).*
+
+| Item | Row |
+|---|---|
+| Code pin 21 | `02db1681608d` (`lite_r3dec_codepin_21.json`, 82 code files) |
+| Label-free checks | `c9a38d33fbb5` (pass) |
+| Rehearsal, predict (`val_p2` + `national_val`) | `2eb4225ff181` (pass) |
+| Rehearsal, score (`val_p2` + `national_val`) | `a33f8127c4c2` (pass) |
+| FREEZE candidate | `359262d5d2dc`, sha256 `bbbe9627…` |
+
+- **The predict rehearsal:** the pre-claim reproduction holds, every required cell is present, and S8 nested is exact.
+  The post-claim validation share is bit-identical on both blocks, and `r3dec_cf` seed 0 equals its saved
+  predictions on both.
+- **The score rehearsal:** 92 rows on `val_p2` and 667 on `national_val`, with 0 declared skips; every target is
+  covered.
+- **Superseded candidates** are kept read-only:
+  - `FREEZE_lite_tf25_candidate_pin18_superseded.json` (sha `760b0b15…`);
+  - `FREEZE_lite_tf25_candidate_pin13_failed_review.json`.
+- **Superseded rehearsal output.** The partial pin-20 rehearsal output is kept as
+  `sentinel_runs/lite/tf25_look_rehearsal_v3_pin20_failed/`.
+- **The chmod list** is re-derived for this candidate: `docs/plans/round3/M7_tf25_chmod_list_pin21_20261208.md`. 103 of
+  the 176 pinned files are still writable.

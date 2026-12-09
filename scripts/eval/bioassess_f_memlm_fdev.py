@@ -41,6 +41,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import resource
 import subprocess
 import sys
@@ -66,6 +67,8 @@ FORMS = ("proportion", "hellinger")
 GLOVE = {"dim": 256, "epochs": 10000}
 PY = "/home/bcheng/miniconda3/envs/sentinel2/bin/python"
 THREADS, SEED, K = 4, 0, 5
+T_START = time.monotonic()                               # the pass deadline counts from process start (review A6)
+DEFAULT_UNIT_S = 2400.0                                  # a unit's time before any unit of the cell is measured
 EXPERIMENT = "bioassess_f/fdev_r3/memlm"
 PLAN = "comparator table 2026-12-08T04:50Z (2), 05:04Z (1); D-4 (2026-11-12T06:25Z, corrected 04:50Z (3))"
 
@@ -138,16 +141,24 @@ def prepare(R, D, TB, track: str, g: str, target: str, method: str, form: str) -
 
 def run_unit(d: Path, method: str, unit: str, codepin_sha: str) -> dict:
     """One unit of the authors' runner in its own process. Skips itself when its output exists for the same inputs;
-    refuses outputs made from other inputs (R7)."""
+    refuses outputs made from other inputs (R7). Outputs appear atomically (review A6; addendum_17): the runner writes
+    a partial file, the cost record is written and renamed first, the output is renamed last, so an output never
+    exists without its cost record. A leftover output without one (a unit killed under an earlier version) is
+    removed and the unit is redone."""
     f = d / f"authors__{unit}.npz"
     cost_f = f.with_suffix(".cost.json")
+    part = d / f"authors__{unit}.partial.npz"
     dig = content_digest(d / "in.npz")
+    if f.exists() and not cost_f.exists():
+        log(f"{d.name}/{unit}: output without its cost record (a killed unit); redone")
+        f.unlink()
     if f.exists():
-        rec = json.loads(cost_f.read_text()) if cost_f.exists() else {}
+        rec = json.loads(cost_f.read_text())
         if rec.get("in_content_sha256") == dig:
             return rec
         raise SystemExit(f"{f} exists for other inputs (R7); remove the cell's unit files")
-    args = ["--in", str(d / "in.npz"), "--out", str(f), "--seed", str(SEED), "--unit", unit, "--threads",
+    part.unlink(missing_ok=True)
+    args = ["--in", str(d / "in.npz"), "--out", str(part), "--seed", str(SEED), "--unit", unit, "--threads",
             str(THREADS)]
     if method == "memlmc":
         if unit == "glove":
@@ -170,8 +181,21 @@ def run_unit(d: Path, method: str, unit: str, codepin_sha: str) -> dict:
     rec = {"unit": unit, "wall_seconds": time.time() - t0, "cpu_seconds": cpu, "threads": THREADS,
            "six_thread_job_hours": cpu / 6.0 / 3600.0, "in_content_sha256": dig,
            "runner_sha256": hashlib.sha256(runner.read_bytes()).hexdigest(), **F.pre_review_extra(codepin_sha)}
-    cost_f.write_text(json.dumps(rec))
+    if not part.exists():
+        raise RuntimeError(f"authors' runner wrote no output for {d.name}/{unit}")
+    tmp = cost_f.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(rec))
+    os.replace(tmp, cost_f)
+    os.replace(part, f)
     return rec
+
+
+def longest_unit_seconds(d: Path, method: str) -> float:
+    """The longest measured unit of the cell (its cost records), else DEFAULT_UNIT_S: a unit starts only if it can end
+    before the pass deadline (review A6)."""
+    w = [json.loads(c.read_text()).get("wall_seconds", 0.0) for c in
+         (d / f"authors__{u}.cost.json" for u in UNITS[method]) if c.exists()]
+    return max(w) if w else DEFAULT_UNIT_S
 
 
 def combine(d: Path, method: str) -> np.ndarray:
@@ -185,12 +209,20 @@ def combine(d: Path, method: str) -> np.ndarray:
 
 
 def store(R, track: str, g: str, target: str, names, pred: np.ndarray, te) -> None:
+    """Add one target's column to the unit's prediction files, under an exclusive lock and by atomic replacement:
+    two MEMLM lanes may write different targets of the same file (review B4; addendum_17)."""
+    import fcntl
+
     for nm in names:
         f = R.pred_file(track, nm, g)
-        P = pd.read_parquet(f) if f.exists() else pd.DataFrame(index=pd.Index(te))
-        P = P.reindex(pd.Index(te))
-        P[target] = pred
-        P.to_parquet(f)
+        with open(f.with_suffix(".lock"), "a+") as lk:
+            fcntl.flock(lk, fcntl.LOCK_EX)
+            P = pd.read_parquet(f) if f.exists() else pd.DataFrame(index=pd.Index(te))
+            P = P.reindex(pd.Index(te))
+            P[target] = pred
+            tmp = f.with_suffix(".tmp.parquet")
+            P.to_parquet(tmp)
+            os.replace(tmp, f)
 
 
 def refuse_not_compared(method: str) -> None:
@@ -216,7 +248,7 @@ def cmd_run(a) -> int:
     names = [form_name(a.method, a.form)]
     if chosen.exists() and json.loads(chosen.read_text())["form"] == a.form:
         names.append(required_name(a.method))             # the comparator of record after the D-4 choice
-    deadline = time.monotonic() + 60.0 * a.max_minutes
+    deadline = T_START + 60.0 * a.max_minutes
     cfg = {"track": a.track, "method": a.method, "form": a.form, "targets": targets, "threads": THREADS,
            "seed": SEED, **F.pre_review_extra(sha)}
     with TrainingRun("bioassess", f"{EXPERIMENT}/{a.method}", config=cfg, data=["naiades_f (unlocked)",
@@ -231,8 +263,8 @@ def cmd_run(a) -> int:
                 if not (d / "meta.json").exists():
                     prepare(R, D, TB, a.track, g, t, a.method, a.form)
                 for u in UNITS[a.method]:
-                    if time.monotonic() > deadline:
-                        log("time limit reached; run again to resume")
+                    if time.monotonic() + longest_unit_seconds(d, a.method) > deadline:
+                        log("time limit reached (the next unit would not end in time); run again to resume")
                         run.note("time limit reached; resumable")
                         return 3
                     rec = run_unit(d, a.method, u, sha)
@@ -296,7 +328,7 @@ def main() -> int:
     ap.add_argument("--form", choices=FORMS, default="proportion")
     ap.add_argument("--targets", default="")
     ap.add_argument("--units", default="")
-    ap.add_argument("--max-minutes", type=float, default=100.0)
+    ap.add_argument("--max-minutes", type=float, default=90.0)
     ap.add_argument("--codepin-sha", default="")
     a = ap.parse_args()
     a.threads = THREADS

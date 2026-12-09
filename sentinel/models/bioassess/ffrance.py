@@ -58,6 +58,39 @@ RANK_ORDER = {"kingdom": 0, "phylum": 1, "class": 2, "order": 3, "family": 4, "s
 TOKEN_COLS = ["key", "name", "phylum", "class", "order", "family", "genus", "mixed_otu", "count", "log_class"]
 RECORD_COLS = ["code_station_hydrobio", "date_prelevement", "code_support", "libelle_appel_taxon",
                "libelles_taxons_parents", "code_type_resultat", "resultat_taxon", "code_qualification", "code_methode"]
+# The eligible method codes (protocol §3 L204-207, §6.3; lead rulings A1-A1d of 2026-12-08, rows ecbe4739dc25,
+# 68fd30fde4a7, ddb51fd0e9c0, f77356df1b7f, 3b164cb3600a): the dated entry of the codes file stamped at G4. An
+# operation's method is the modal code of its count records; an operation whose modal code is ineligible is dropped,
+# for every design, model and pool. An absent code is code 0 ("Méthode inconnue") and takes the token "unknown".
+METHOD_ENTRY = "method_codes_g4_20261208"
+ABSENT_CODES = ("", "nan", "none", "<na>")
+
+
+def method_rules(path=None) -> dict:
+    """{(support, code_methode): protocol token, or None when ineligible} from the codes file's dated entry."""
+    import json
+    from pathlib import Path
+
+    f = Path(path) if path is not None else paths.REPO_ROOT / F.CODES_FILE
+    entry = json.loads(f.read_text()).get(METHOD_ENTRY)
+    if not entry:
+        raise ValueError(f"{f.name} has no '{METHOD_ENTRY}' entry: the eligible method codes are fixed at G4")
+    out = {}
+    for p in entry["pairs"]:
+        if p["decision"] not in ("eligible", "ineligible"):
+            raise ValueError(f"method code {p['support']}:{p['code_methode']} is not ruled ({p['decision']})")
+        out[(str(p["support"]), str(p["code_methode"]))] = p["protocol_token"] if p["decision"] == "eligible" else None
+    return out
+
+
+def method_token(support: str, code, rules: dict) -> str | None:
+    """The protocol token of one operation's modal method code; None if ineligible. A code outside the stamped list
+    stops the build: every code present must be ruled first."""
+    c = str(code).strip()
+    c = "0" if c.lower() in ABSENT_CODES else c
+    if (support, c) not in rules:
+        raise ValueError(f"method code {c} of support {support} is not in the G4 list ('{METHOD_ENTRY}')")
+    return rules[(support, c)]
 
 
 def identification_ranks(group: str) -> pd.Series:
@@ -93,17 +126,22 @@ def otu(name: str, family, genus, rank: str, group: str, genus_families: set) ->
     return name
 
 
-def operations(records: pd.DataFrame, modality: str, *, b_prime: bool = True) -> tuple[pd.DataFrame, pd.DataFrame]:
+def operations(records: pd.DataFrame, modality: str, *, b_prime: bool = True, period: tuple = (FROM, TO),
+               rules: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(tokens, operations) of one modality from SANDRE taxon records (`RECORD_COLS`).
 
     Tokens hold one row per (operation, matched name), with the counts summed. Operations hold station, date,
-    protocol and the number of taxa; only operations with at least `MIN_TAXA` harmonised taxa are kept."""
+    protocol and the number of taxa; only operations with at least `MIN_TAXA` harmonised taxa and an eligible method
+    code (`method_rules`, addendum_17) are kept. ``period``: the date range of the operations (default: the unlocked
+    biology of §3)."""
     sup = SUPPORT[modality]
+    rules = method_rules() if rules is None else rules
+    lo, hi = period
     r = records[records["code_support"].astype(str).str.strip() == sup].copy()
     r = r[(r["code_type_resultat"].astype(str).str.strip() == "1")
           & (r["code_qualification"].astype(str).str.strip() != "2")]
     d = r["date_prelevement"].astype(str).str[:10]
-    r = r[(d >= FROM) & (d <= TO)].assign(date=d[(d >= FROM) & (d <= TO)])
+    r = r[(d >= lo) & (d <= hi)].assign(date=d[(d >= lo) & (d <= hi)])
     r["n"] = pd.to_numeric(r["resultat_taxon"], errors="coerce")
     r = r[r["n"] > 0]
     m = FX.match_table(r, sup, b_prime=b_prime)
@@ -123,14 +161,29 @@ def operations(records: pd.DataFrame, modality: str, *, b_prime: bool = True) ->
     tok["log_class"] = np.clip(np.floor(np.log10(np.maximum(tok["count"].to_numpy(float), 1.0))) + 1.0, 1.0, 5.0)
     ntax = tok.groupby("key").size()
     keep = set(ntax.index[ntax >= FD.MIN_TAXA])
-    tok = tok[tok["key"].isin(keep)].reset_index(drop=True)
     meth = (m[m["key"].isin(keep)].assign(code_methode=lambda x: x["code_methode"].astype(str).str.strip())
             .groupby(["key", "code_methode"]).size().reset_index(name="k")
             .sort_values(["key", "k", "code_methode"], ascending=[True, False, True]).drop_duplicates("key"))
+    code = meth.set_index("key")["code_methode"]
+    token = {k: method_token(sup, c, rules) for k, c in code.items()}
+    keep = {k for k in keep if token.get(k) is not None}      # ineligible method codes leave every design
+    tok = tok[tok["key"].isin(keep)].reset_index(drop=True)
     ops = m[m["key"].isin(keep)].drop_duplicates("key")[["key", "station", "date"]].set_index("key")
-    ops["protocol"] = "fr:" + meth.set_index("key")["code_methode"].reindex(ops.index).fillna("other")
+    ops["protocol"] = [token[k] for k in ops.index]
+    ops["method_code"] = code.reindex(ops.index).to_numpy(object)
     ops["n_taxa"] = ntax.reindex(ops.index).to_numpy()
     return tok[TOKEN_COLS], ops
+
+
+def locked_test_operation_keys(records: pd.DataFrame | None = None, rules: dict | None = None) -> set:
+    """Keys of the §3 invertebrate operations among the inputs of locked operations (count records, the qualification
+    rule, at least `MIN_TAXA` harmonised taxa, an eligible method code): the lock list's own definition of an
+    operation (protocol §2.3 item 6 (a); lead ruling A1d's test-key rule). Label-free; no fit uses it."""
+    if records is None:
+        records = pd.concat([pd.read_parquet(f, columns=RECORD_COLS)
+                             for f in sorted((F.unlocked_dir() / "taxons_locked_inputs").glob("*.parquet"))])
+    _, ops = operations(records, "invertebrate", period=(F.LOCK_FROM.isoformat(), "9999-12-31"), rules=rules)
+    return set(ops.index)
 
 
 def attach(inv: pd.DataFrame, dia: pd.DataFrame, design: str) -> pd.DataFrame:
@@ -210,7 +263,10 @@ def build(design: str, records: pd.DataFrame | None = None, stations: pd.DataFra
     info = {"design": design, "n_rows": int(len(S)), "n_invertebrate_rows": int(S["has_inv"].sum()),
             "n_diatom_rows": int((~S["has_inv"]).sum()),
             "n_invertebrate_rows_with_diatom": int((S["has_inv"] & S["diatom_key"].notna()).sum()),
-            "labels": "none (built after G4)", "b_prime": bool(b_prime)}
+            "labels": "none (built after G4)", "b_prime": bool(b_prime),
+            "method_codes": {"entry": METHOD_ENTRY, "codes_sha256": F.codes_sha256(),
+                             "invertebrate_protocols": ops_i["protocol"].value_counts().to_dict(),
+                             "diatom_protocols": ops_d["protocol"].value_counts().to_dict()}}
     return FD.MADesign(S, tok, Y, info)
 
 
@@ -226,4 +282,4 @@ def combine(*designs: FD.MADesign) -> FD.MADesign:
 
 
 __all__ = ["build", "combine", "operations", "attach", "otu", "uk_genus_families", "identification_ranks",
-           "TOKEN_COLS"]
+           "TOKEN_COLS", "method_rules", "method_token", "locked_test_operation_keys", "METHOD_ENTRY"]

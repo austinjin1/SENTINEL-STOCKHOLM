@@ -2020,3 +2020,178 @@ withdrawn; no target loses label eligibility because of TabPFN.
   - `code_pin_cdd7cd0b6970.json` (with the B-fix re-check);
   - `code_pin_fdc37cc47896.json` (with the Y-1 verify, PASS).
 - R3-A pin `1d912b75f92b` and NEON pin `fdc37cc47896` still match all their files.
+
+### E64 — Deviations 06 on the NEON side (rulings D6-1 to D6-4, row `591811d53920`): one NEON pin `29a1496307bc` (logged 2026-12-08T22:05Z)
+
+**Code** (`prefit_extra.py` untouched, so every extra unit's B-3 tie holds):
+- `seed_rule.py`: the look's `DESCRIPTIVE = ("log_tn",)` and its baseline plan (`baseline_source`, `extra_units`,
+  `predict_baselines`), mirroring `prefit_extra`'s with the new list.
+  - `write_p`, `geo_look.predict` and the GEO scorer, `microbe_final`'s scorer, `prefit_look.required_extra_parts`,
+    `required_extra_units` and `rehearse_writers`, the candidate writer and `microbe_prefit_extra.py` all use it.
+- Candidate writer: no TabPFN in `PARITY`. Deviations 06, its rulings and ruling rev1 join the governing files and
+  stamp rows.
+- `microbe_prefit_extra.py`:
+  - `--new-plan` writes plan v2 once (`prefit_plan_extra_v2.json`, 0444) from the regenerated candidate.
+  - `--supersede-reason` re-fits a unit whose targets changed. The check runs in memory first
+    (`compare_with_superseded`): the shared targets on the domain's own development rows must be equal, bitwise or
+    within B-4 (`prefit_look.oof_gap`); otherwise it refuses and moves nothing.
+  - `archive()` then moves the old state to `extra/superseded/<time>/`, and its entry to the manifest's `superseded`
+    block, with the reason and the check. The manifest is written before the new state.
+  - A unit counts as done only as plan v2 defines it.
+- Y-1 verify N-1: `test_n1_the_geo_branch_of_the_writers_is_checked` (G family: a deterministic candidate, a tier-0
+  role, a stochastic genus reference). The writers pass; a G seed altered by 1e-3 is refused.
+- Y-1 verify N-6: `oof_gap`'s docstring notes the margin of about 2× near zero, against about 5× at larger values.
+  The decision rests on the share of the bound.
+
+**Tests.** The new `tests/test_microbe_dev06_neon.py` (3 tests), `test_microbe_prefit_look.py` (15) and
+`test_microbe_prefit_extra.py` (8): 26 passed. `test_microbe_ssb_scoring.py` (5, its descriptive example now
+`log_tn`): 5 passed.
+- The dev06 tests fail before the change: no plan in `seed_rule`, and `log_doc` and `log_no3` were descriptive.
+- `prefit_extra`'s own plan still gives `log_chla` alone, which is why the units are superseded.
+
+**Candidate regenerated** (22:01Z). The only changes are the strongest simple baselines of `log_doc` and `log_no3`,
+now `xgb_v4clr_context` (rows `586c2a675664`, `03fbcb8e02a0`). Comparators are unchanged. The prefit block is still
+pending until coverage holds, as before.
+
+**NEON code-pin row `29a1496307bc`** (22:00:15Z; supersedes `fdc37cc47896`).
+- An intermediate row `3277105b9389` (21:45Z) was never sent; it lacked only the unit-count fix of
+  `microbe_prefit_extra.py`.
+- Lanes: jobs started under `fdc37cc47896` and still running (P forests, G) record that pin. No fit module and not
+  `prefit_extra.py` changed, so their ties are true.
+
+**The re-fit (D6-2)**: `sentinel_runs/microbe/round3/prefit_d6_now.sh`, in the third slot.
+- The G chain was stopped at 21:5xZ after its running job. When that job ends, the script writes plan v2 and then
+  supersedes and re-fits P:timeout and P:reserve (114 units) in guarded jobs.
+- A refused re-fit stops the slot (`prefit_d6.status`). The G chain restarts when the re-fit is done.
+
+### E65 — stamps; the I-08 count-only run is NOT run, because its inputs do not exist yet (logged 2026-12-08T22:58Z)
+
+**Stamped by the lead.**
+- NEON pins `fdc37cc47896` and `29a1496307bc` (row `588e071a842c`). `3277105b9389` is not stamped.
+- England pin `889ac6dba6e1` with its re-check, 110/110 (row `8bfb23e3f7d6`).
+- The written I-08 approval (`microbe_ea_i08_counts_only_lead_approval_20261208.md`, row `4a7c09ae277c`): ONE run of
+  `microbe_ea_counts_only.py` (`feecbc87…`) with `counts.py` (`72e0e7f4…`), both checked equal on disk at 22:54Z.
+
+**Why I-08 was not started.** Its inputs are not there yet. A start now would refuse before any count, and the
+approval allows no re-run. Checked at 22:55Z without reading any label:
+- `docs/preregistration/microbe_ea_ids.json` does not exist, so the ids freeze has not run.
+  - The script's first step, `EA.load_ids()`, would raise "the ids freeze precedes every EA label".
+  - The ids freeze itself needs, in this order (ruling M7, dev02 §5.3): the England read stream
+    (`processed/ea_biofilm` holds only `_parts`), the EA-3 150-bp loss row (0 rows), the G-A1/G-A2 gate rows, the
+    lead-written NEON freeze (`FREEZE_microbe.json` does not exist yet), and the England inputs and core states.
+- No `label_pinned` row exists. The label download runs once, after the ids freeze.
+- No `counts_only` row exists. `microbe_ea_counts.json` does not exist.
+
+I-08 runs once those exist, under this approval, if the lead confirms it still stands then. Neither approved file is
+edited in the meantime.
+
+**Next England entry** (the reviewer's Z-1 to Z-6, non-blocking): the `look_not_scored` row gets `label_text`
+(Z-1); tests for the prediction script's TabPFN refusal (Z-2) and for a "-inf" cell on a log10 head in the X-1 count
+test (Z-3); the dead TabPFN functions removed or made to raise (Z-4); the driver's docstring (Z-5); the deviations 06
+rulings file in the England pin (Z-6). None of them touches `counts.py` or `microbe_ea_counts_only.py`.
+
+**Running.**
+- D6-2 re-fit: P:timeout 7 of 57 superseded so far, every one bitwise (largest share of the B-4 bound 0.0).
+- DG-A part a: 20 of 57 units after job 6.
+
+### E66 — The event track's frozen §5.2 climatology (lead approvals of 2026-12-08); NEON pin `17109135a345`; event run queued (logged 2026-12-08T23:10Z)
+
+**Finding** (reported before running, as the lead asked). The development event run fitted protocol §5.2's
+climatology per fold, but the frozen artefacts carried only each method's σ/Platt map. At test the look had no
+climatology comparator and no BSS reference.
+
+**Fix** (approved):
+- `sentinel/events/microbe.py`:
+  - `_clim_pipeline` is the one L2-logistic: standardised context features, C from {0.01, 0.1, 1, 10} by
+    site-grouped inner CV, log loss. Both the per-fold climatology and the frozen one use it.
+  - `frozen_climatology(samples, dev_ids, code)` fits it once on all development rows and stores the scaler, the
+    coefficients, the intercept, C, the fill values and the constant development prevalence (§5.2's second
+    comparator). With one class only it is the constant, as per fold.
+  - `climatology_from_frozen` reproduces it.
+- `scripts/eval/events_microbe.py`:
+  - it writes `frozen_climatology` for every event, fitted on the union of the LODO test rows, i.e. every
+    development row;
+  - the direct head is capped at 4 threads (host rule).
+- `scripts/eval/microbe_event_maps.py` (new) writes `docs/preregistration/microbe_event_maps.json` once, 0444, for
+  every event:
+  - the maps of M\*, `tier0_best` resolved to its concrete model (refused unless its OOF equals that model's),
+    `rf_clr`, and the strongest of tuned/untuned RF/XGB by the candidate writer's own rule;
+  - the frozen climatology and prevalence;
+  - the roles.
+
+  It refuses an event run of any model other than the candidate's M\*, and logs one `microbe_events_maps` row.
+- `microbe_final.score_events` reads that file. It scores both climatology comparators as paired comparators and
+  uses the L2-logistic as the BSS reference on the common rows, as in development. The row records the BSS.
+
+**Tests** (`tests/test_microbe_event_maps.py`, one per step): 4 passed.
+- Step 1: the same model, and no holdout row read: a spy on the context features, and every holdout row altered
+  leaves the record unchanged.
+- Step 2: the prevalence, and the constant fallback.
+- Step 3: the maps file's content, write-once and 0444, and its refusals.
+- Step 4: the look scores both comparators with the L2 as BSS reference.
+
+**NEON code-pin row `17109135a345`** (23:05:10Z; supersedes `24dd544db367`).
+- The event-track code, the maps writer, the protocol file and the test join the pin.
+- An intermediate row `72095345c247` (23:04:37Z) was never sent; it lacked only the thread cap.
+
+**Event run queued.** `sentinel_runs/microbe/round3/events_queue.sh` waits for the first free P slot (either P
+chain ending), then runs once:
+
+```
+events_microbe.py --model "ens_ridge_v4clr+xgb_v4clr" --scheme lodo --comparators tier0_best rf_clr rf_clr_tuned xgb_clr xgb_clr_tuned
+```
+
+M\* in the candidate: `ens_ridge_v4clr+xgb_v4clr`. The maps file is written by hand after the run, once the
+verify holds.
+
+### E67 — I-05 review (FAIL) fixes I5-1 to I5-6 and the info items; NEON pin `bc91f7f24588` (logged 2026-12-08T23:40Z)
+
+**Review:** `docs/preregistration/reviews/microbe_neon_i05_review_20261208.md`.
+- `17109135a345` passed its verify and is stamped (row `5c5ec1f54af3`).
+- The queued event run was stopped before it started (23:27Z), because its code changes here (I5-3). It is
+  re-queued under the new pin.
+
+**Fixes**, each with a test that fails on `17109135a345`:
+- **I5-1.** `seed_rule.time_match_sensitivity` repeats the comparisons without the rows with `chem_match ==
+  'time'` (protocol §2.2; amendment §7.3), inside the single pass, as descriptive rows:
+  - in `microbe_final.score`, for the grab targets (`log_tn`, `log_tp`, `log_doc`, `log_no3`) on both routes;
+  - in `geo_look.score`, for every GEO target.
+  - The rows are `r2_sens_no_time_match`, splits `…/sens_no_time_match`, with the excluded count. The summary
+    carries them.
+- **I5-2.**
+  - The candidate emits `event_maps` (`look_keys`) and always pins the maps file.
+  - The driver's `check_event_maps` refuses before the claim: a freeze without the key, a file missing or off its
+    pin, a model that is not a frozen prediction, or an event without its climatology or prevalence.
+  - The look's remaining safety net records a failure as "FAILED after the seal", not as "not run".
+- **I5-3.** `ME.event_status` and `ME.holm_and_claims` are the one code path for development
+  (`events_microbe.py`, refactored to them) and test.
+  - `score_events` gives each event its status, runs Holm per comparator and unit, and claims only with both units
+    and ΔBrier < 0.
+  - Per comparator it logs both units' ΔBrier and ΔAUPRC with their Holm flags and the claim, under the look's
+    own experiment.
+  - It returns the full record into `SCORED.json`.
+- **I5-4.** `testlook.LABEL_TEXT` (rev1 N-3, verbatim) is on every H-M3 row (`r2`, `hm3_targets_passing`,
+  `hm3_label_eligible`), every H-GEO row, the sensitivity rows, the event rows and the summaries. The candidate
+  carries it (`look_keys`).
+- **I5-5.** `testlook.claim` refuses only on rows of the claimed look (`LOOK_EXPERIMENTS` maps the legacy names),
+  and while another look is claimed but not scored or aborted. Tests cover:
+  - `M3/test_b` is claimable after `M3/test` is scored;
+  - a second claim of either look is refused;
+  - a legacy `microbe_test` row still blocks `M3/test`.
+- **I5-6.**
+  - `GOVERNING` adds round-3 deviations 03 to 05, the rulings of 03 and 04, and the original no-TabPFN ruling.
+  - `stamp_rows` adds deviations 03 to 05 and the original ruling.
+  - `testlook.verify_governing` checks every governing hash before the claim (called by the driver).
+- **Info.**
+  - `geo_look`'s docstring is corrected.
+  - The GEO reserve route is recorded as descriptive and not predicted (amendment §7.4).
+  - `collect_artifacts` refuses a listed artefact that does not exist, and a missing governing file is refused too.
+
+**Tests:**
+- `tests/test_microbe_i05.py` (new, 9), `test_microbe_event_maps.py` (5, with the new I5-3 test) and
+  `test_microbe_testlook.py`: 20 passed.
+- The scoring, prefit_look, dev06 and extra files are running.
+- Fails-before uses the reviewer's copy of the `17109135a345` tree (all 43 files hash equal).
+
+**NEON code-pin row `bc91f7f24588`** (23:35:51Z), registered before any lane restart.
+- The D6-2 re-fit continues: P:timeout 37 of 57, every one bitwise.

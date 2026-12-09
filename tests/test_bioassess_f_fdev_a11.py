@@ -322,6 +322,7 @@ def test_assemblage_variants_use_diatom_rows_and_fall_back_to_the_invertebrate_v
         assert inf["parity"]["n_fit_rows"] == want > 0
         inv = tr[S.loc[tr, "has_inv"].to_numpy(bool)]
         n7d = int(D.Y.loc[inv[S.loc[inv, "diatom_key"].notna().to_numpy()], "ph__pm30d"].notna().sum())
-        FV.parity_against_pool(name, inf["parity"], 0, 0, n_pool_of_7=1, n_inv_dia_rows_of_7=n7d)
+        n7a = int(D.Y.loc[tr[S.loc[tr, "diatom_key"].notna().to_numpy()], "ph__pm30d"].notna().sum())  # A2: + diatom-only
+        FV.parity_against_pool(name, inf["parity"], 0, 0, n_pool_of_7=1, n_inv_dia_rows_of_7=n7d, n_dia_rows_of_7=n7a)
         with pytest.raises(TypeError):
             FV.parity_against_pool(name, inf["parity"], 0, 0, n_pool_of_7=1)

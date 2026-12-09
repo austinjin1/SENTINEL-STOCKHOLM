@@ -79,11 +79,15 @@ def no_gate(monkeypatch):
 
 
 def test_real_run_needs_the_selected_v1_configuration(tmp_path, no_gate):
-    for f in ARM_FILES.values():                          # as shipped: the base is not filled in yet
+    for f in ARM_FILES.values():       # as shipped since 2026-12-08: the selected v1 configuration (lead OK, verified)
+        base = ARM.resolve_config(f)["base"]
+        assert base["selection_registry_row"] == "cd8afa764afb" and base["fit_scheme"] == "base"
+    for f in ARM_FILES.values():       # an arm file whose base is not filled in is refused, as before
+        empty = _arm_file(tmp_path, src=f.stem, base=_base(config_file=None))
         with pytest.raises(ARM.ArmError, match="not set"):
-            ARM.resolve_config(f)
+            ARM.resolve_config(empty)
         with pytest.raises(ARM.ArmError, match="not set"):
-            ARM.resolve_config(f, smoke=True)
+            ARM.resolve_config(empty, smoke=True)
     with pytest.raises(ARM.ArmError, match="smoke tests only"):
         ARM.resolve_config(ARM_FILES["a0"], smoke_base=V1_CFG)
     cfg = ARM.resolve_config(_arm_file(tmp_path, base=_base(set=["finetune.lr=0.001"])))
@@ -395,8 +399,9 @@ def test_script_refuses_a_real_run_before_the_stamp_and_writes_nothing(tmp_path,
     monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path / "runs")
     mod = _script()
     monkeypatch.setattr(mod.PL, "setup_gpu", lambda *a, **k: pytest.fail("a GPU was requested"))
-    with pytest.raises(ARM.ArmError, match="not set"):                    # as shipped: no selected v1 configuration
-        mod.main(["--config", str(ARM_FILES["a0"]), "--unit", "0", "--init", "0"])
+    empty = _arm_file(tmp_path, src="a0", base=_base(config_file=None))  # an arm file without a selected v1 config
+    with pytest.raises(ARM.ArmError, match="not set"):
+        mod.main(["--config", str(empty), "--unit", "0", "--init", "0"])
     f = _arm_file(tmp_path, base=_base())
     monkeypatch.setattr(ST, "stamp_status", lambda *a, **k: {"stamped": False, "amendment_sha256": "0" * 64,
                                                              "row_id": None, "timestamp": None, "n_rows": 0,
@@ -473,7 +478,7 @@ def test_a_real_arm_run_needs_the_candidate_sha(tmp_path):
     arm_file = tmp_path / "a0.yaml"
     spec = yaml.safe_load((REPO / "configs" / "orbit_v2" / "a0.yaml").read_text())
     spec["base"].update(config_file="configs/orbit/satwq.yaml", config_sha256="x" * 64, fit_scheme="base",
-                        selection_registry_row="sel1")          # everything but the candidate sha
+                        selection_registry_row="sel1", candidate_sha256=None)   # everything but the candidate sha
     arm_file.write_text(yaml.safe_dump(spec))
     with pytest.raises(ARM.ArmError, match=r"candidate_sha256"):
         ARM.resolve_config(arm_file)

@@ -97,6 +97,10 @@ GOVERNING = (
     # no TabPFN (ruling rev1) and its replacement baselines (deviations 06 and its lead rulings D6-1..D6-4)
     "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md", "docs/preregistration/microbe_round3_deviations_06.md",
     "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md",
+    # I-05 review I5-6: every stamped round-3 deviations file and the original no-TabPFN ruling (whose rule rev1 keeps)
+    "docs/preregistration/microbe_round3_deviations_03.md", "docs/preregistration/microbe_round3_deviations_03_lead_rulings.md",
+    "docs/preregistration/microbe_round3_deviations_04.md", "docs/preregistration/microbe_round3_deviations_04_lead_rulings.md",
+    "docs/preregistration/microbe_round3_deviations_05.md", "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208.md",
 )
 
 NOT_RUN = [
@@ -194,6 +198,28 @@ def stronger(tab, fam, names, t, scheme="lodo"):
     return {"model": n, "r2": round(v, 4), "row": rid}
 
 
+EVENT_MAPS = "docs/preregistration/microbe_event_maps.json"
+
+
+def collect_artifacts(files) -> dict:
+    """{file: sha256} of every listed artefact. A listed artefact that does not exist is refused, never dropped
+    (I-05 review, info item)."""
+    from sentinel.models.microbe import testlook as TL
+
+    missing = [f for f in files if not (Path(f) if Path(f).is_absolute() else REPO / f).is_file()]
+    if missing:
+        raise SystemExit(f"listed artefacts do not exist: {missing}")
+    return {f: TL.sha_file(f if Path(f).is_absolute() else REPO / f) for f in files}
+
+
+def look_keys() -> dict:
+    """The keys the look reads beyond the models: ``event_maps`` (``score_events``; I5-2) and the rev1 N-3 label text
+    (I5-4), so that the FREEZE pins both."""
+    from sentinel.models.microbe import testlook as TL
+
+    return {"event_maps": EVENT_MAPS, "label_text": TL.LABEL_TEXT}
+
+
 def main() -> int:
     tab = registry_table()
     pending = []
@@ -246,7 +272,10 @@ def main() -> int:
         "the guard pins",
         "git commit and public push before the freeze (lead commits under part-2 C1)",
     ]
-    gov = {f: sha(REPO / f) for f in GOVERNING if (REPO / f).is_file()}
+    missing_gov = [f for f in GOVERNING if not (REPO / f).is_file()]
+    if missing_gov:                       # I-05 review (info): a listed file is never dropped silently
+        raise SystemExit(f"governing files listed but missing: {missing_gov}")
+    gov = {f: sha(REPO / f) for f in GOVERNING}
     # artifacts and data pins the guard verifies before the claim (testlook.FREEZE_KEYS, verify_artifacts,
     # verify_data_pins); the GEO tables, the family-G tier-0 choice and the GEO power file join them (ruling I-05)
     runs = paths.RUNS_ROOT / "microbe"
@@ -260,11 +289,11 @@ def main() -> int:
                  str(runs / "prefit" / "prefit_plan.json"),
                  # deviations 02: the strongest-simple-baseline pre-fit
                  "scripts/eval/microbe_prefit_extra.py", "sentinel/models/microbe/prefit_extra.py",
-                 str(runs / "prefit" / "prefit_plan_extra.json")]
-    if maps.is_file():
-        art_files.append("docs/preregistration/microbe_event_maps.json")
-    artifacts = {f: TL.sha_file(f if Path(f).is_absolute() else REPO / f) for f in art_files
-                 if (Path(f) if Path(f).is_absolute() else REPO / f).is_file()}
+                 str(runs / "prefit" / "prefit_plan_extra.json"),
+                 # deviations 06: the look's descriptive list and baseline plan, and the extra plan v2 they fitted
+                 "sentinel/models/microbe/seed_rule.py", str(runs / "prefit" / "prefit_plan_extra_v2.json")]
+    art_files.append(EVENT_MAPS)                                        # I5-2: required, emitted as event_maps
+    artifacts = collect_artifacts(art_files)
     pins = {"microbe_wq": {"rel_dir": "processed/microbe_wq", "patterns": ["*.parquet"]},
             "microbe_wq_v1": {"rel_dir": "processed/microbe_wq_v1", "patterns": ["*.parquet"]},
             "microbe_wq_geo": {"rel_dir": "processed/microbe_wq_geo",
@@ -346,7 +375,10 @@ def main() -> int:
                        "round3_amendment (also arch-v2 deviations 04), route file, novelty check": "4df0147dcb8a",
                        "round3_deviations_01 (option 2)": "ba92ca8e27d6",
                        "round3_deviations_02 (option 2, F16)": dev02_row,
-                       "no_tabpfn_ruling_rev1": "646092e919b2",
+                       "no_tabpfn_ruling_rev1": "646092e919b2", "no_tabpfn_ruling": "e84863dd805e",
+                       "round3_deviations_03 (DG rulings)": "ab77d61a2861",
+                       "round3_deviations_04 (R3-A review fixes; D4 rulings)": "31f52418ff46",
+                       "round3_deviations_05 (no TabPFN)": "59f169e2047d",
                        "round3_deviations_06 (non-TabPFN baselines; D6-1..D6-4)": "591811d53920"},
         "model": {"name": mstar["name"], "track": mstar["track"], "family": "H-M3 (8 targets x 2 routes = 16)",
                   "comparators": sorted(comps), "pass_refs": pass_refs, "n_hypotheses": 2 * len(PRIMARY),
@@ -363,6 +395,7 @@ def main() -> int:
                               "families": ["H-M3 (16 hypotheses)", "H-GEO (8; timeout route only)"]},
                   "M3/test_b": {"role": "secondary", "status": "data not yet available (NEON RELEASE-2027)"}},
         "artifacts": artifacts, "data_snapshots": pins, "prefit": prefit,
+        **look_keys(),                                                        # I5-2 event_maps; I5-4 label text
         "d1_gate": {"outcome": "fail", "rows": ["0dd1bce4203f", "f24d408cb4fe"],
                     "condition_1": "mean 0.1857 vs threshold 0.294", "condition_2": "0 of 8 targets >= +0.03"},
         "not_run": NOT_RUN,

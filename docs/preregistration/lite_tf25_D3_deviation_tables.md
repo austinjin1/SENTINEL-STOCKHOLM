@@ -61,3 +61,21 @@ inputs). HydroVision has no such input. This is listed in amendment §5.
 - "P2a/P2b: CyFi-style GBMs on NAIP (deviations: table P2 of `lite_tf25_D3_deviation_tables.md`)".
 - "P3a/P3b: HydroVision-style DenseNet121 re-implementation on NAIP (deviations: table P3 of the same file)".
 - No sentence calls them "CyFi" or "HydroVision" without "-style", or calls them the published models.
+
+## Addendum (C5 of the focused check, 2026-12-08 19:00 EST): three more deviations of P3a / P3b
+
+Lines 1–63 above are the version the focused check read (sha256 `6bc590cc…`). This addendum adds the three details
+its C5 asks for, so the P3 table is complete for D3's "every deviation is listed".
+
+**Sources.**
+- Code: `sentinel/models/litev2/nets.py:282–337` (`DenseNetRegressor`); `fit.py:50–64` (`BASE_CFG`, `ARMS`),
+  `fit.py:264–268` (P3b's KD term), `fit.py:386–393` (normalisation statistics), `fit.py:408–420` (schedule and
+  `_x_norm`) and `fit.py:485–509` (optimiser, AMP, clipping, scheduler step).
+- Every value below was checked against the `cfg` stored in the seed-0 checkpoints of all four P3 runs (P3a and P3b,
+  each at backbone learning rates 1e-4 and 3e-4), on 2026-12-08.
+
+| # | HydroVision (published) | Ours | Listed before? |
+|---|---|---|---|
+| 10 | Head on the image features only (row 3); no auxiliary output | **P3b only.** The 56 [s, c] features are standardised with training statistics, then pass through `Linear(56 → 64)` + ReLU. That output is concatenated with the pooled 1024 features. A hidden `Linear(1088 → 256)` + ReLU layer then feeds the μ / log σ² heads and an **auxiliary chip-level KD head**, `Linear(256 → 4)`. The KD head is trained with 0.5 × the squared error to the teacher's chip-mean μ for the four teacher targets (Secchi, turbidity, TSS, chl-a; standardised with training statistics), with weight 0.3 (`kd_weight`). So row 3's "no hidden layer" holds for P3a only. P3a has no KD term (`kd_weight` 0). | Yes (amendment §5). The P3b note above names only the 56 features. |
+| 11 | Input normalisation: the model's own (ImageNet) preprocessing (row 1) | Per-band mean and standard deviation of DN / 255, computed on every k-th training chip (k = max(1, ⌊n / 512⌋)), stored in the checkpoint and applied to every input (`_x_norm`) | No |
+| 12 | Beyond row 6 (Adam or SGD, ReduceLROnPlateau) and the head's L2 (row 3), none stated: no weight decay, warm-up, gradient clipping or precision (re-review §5) | **AdamW** with decoupled weight decay 1e-4 on **every** parameter, backbone and heads; so row 3's "no L2" means no explicit L2 term. Learning rate: linear warm-up over 2 epochs, then cosine decay towards zero, stepped every batch. Gradient-norm clipping at 5.0. Mixed precision (AMP) in training. The TF25 look predicts in FP32 (`amp` off, `lite_tf25_look.py:342`). | Partly (AdamW is in amendment §5; the rest is not) |

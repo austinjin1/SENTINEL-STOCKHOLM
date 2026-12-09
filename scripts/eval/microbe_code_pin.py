@@ -47,6 +47,12 @@ CODE = (
     # no TabPFN (ruling rev1) and the non-TabPFN baselines (deviations 06, rulings D6-1..D6-4)
     "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md", "docs/preregistration/microbe_round3_deviations_06.md",
     "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md", "tests/test_microbe_dev06_neon.py",
+    # the event track (protocol §5.2 climatology frozen for the look; lead approvals of 2026-12-08)
+    "sentinel/events/microbe.py", "sentinel/eval/events.py", "scripts/eval/events_microbe.py",
+    "scripts/eval/microbe_event_maps.py", "docs/preregistration/events_microbe_protocol.md",
+    "tests/test_microbe_event_maps.py",
+    # the I-05 review fixes (I5-1..I5-6 and the info items)
+    "tests/test_microbe_i05.py", "tests/test_microbe_testlook.py",
 )
 DATA = {"microbe_wq": ("processed/microbe_wq", ["*.parquet"]),
         "microbe_wq_geo_dev": ("processed/microbe_wq_geo", ["dev_targets.parquet", "ids.json"])}
@@ -100,11 +106,12 @@ def main(argv=None) -> int:
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/prefit",
                          extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
-                                "fixes": "deviations 06 (D6-2/D6-3): the look's descriptive list ('log_tn',) and "
-                                         "baseline plan in seed_rule.py, the candidate without TabPFN, supersession "
-                                         "of extra units with the B-4 check; Y-1 verify N-1 (GEO writers test) and "
-                                         "N-6 (bound near zero); earlier B-1..B-5, Y-1",
-                                "supersedes": "fdc37cc47896 (Y-1); cdd7cd0b6970; 42b79eca904d"},
+                                "fixes": "I-05 review (FAIL): I5-1 time-match sensitivity in the pass, I5-2 "
+                                         "event_maps key and pre-claim check, I5-3 the development run's status, "
+                                         "Holm and claims at test with both units, I5-4 the N-3 label text, I5-5 "
+                                         "claims per look, I5-6 governing files verified, info items; earlier: the "
+                                         "frozen §5.2 climatology, deviations 06, Y-1, B-1..B-5",
+                                "supersedes": "17109135a345; 24dd544db367; 29a1496307bc; fdc37cc47896"},
                          notes="M3 NEON code-pin entry: deviations 06 and Y-1 verify N-1/N-6 (pre-review).")
         print("registered", row["id"])
     return 0

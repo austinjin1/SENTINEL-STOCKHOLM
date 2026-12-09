@@ -2,10 +2,10 @@
  "status": "CANDIDATE",
  "candidate": true,
  "look": "lite_tf25",
- "created": "2026-12-08 09:16:19 EST",
+ "created": "2026-12-08 18:43:51 EST",
  "entry": "lite_round3_amendment.md (entry 23), stamp row fd1847aa7d3f; lead ruling of 2026-12-08: TF25 spent in project Round 3, descriptively; no cell is confirmatory (\u00a723.2), no label is claimed",
  "rulings": {
-  "no_tabpfn": "row e84863dd805e: S10 and X8 removed from the look; Secchi carries the sentence",
+  "no_tabpfn": "rows e84863dd805e and 646092e919b2 (rev1): S10 and X8 removed; N-2: S10's fixed slots taken by S5 (Secchi) and S8 (TSS); N-3: the Secchi sentence",
   "f5_exclusion": "every TF25 water body holding a Test-N, test_time_n or test_p2 row is excluded",
   "threads": "6 for the predict process (refits' original configuration; lead approval 2026-12-08)",
   "rehearsal": "approved; predict and score rehearsed on val_p2 on this pin"
@@ -13,14 +13,16 @@
  "selection_entry23_s23_9": {
   "fixed_comparators": {
    "secchi": [
-    "P3b_densenet_parity_lr1e-4"
+    "P3b_densenet_parity_lr1e-4",
+    "S5_gbm_ctx"
    ],
    "turbidity": [
     "P3a_densenet_lr3e-4",
     "S8_gbm_parity_mt"
    ],
    "tss": [
-    "P3b_densenet_parity_lr1e-4"
+    "P3b_densenet_parity_lr1e-4",
+    "S8_gbm_parity_mt"
    ]
   },
   "per_seed": {
@@ -116,6 +118,11 @@
   "fence": {
    "r3dec_cf": {
     "secchi": {
+     "S5_gbm_ctx": {
+      "value": 36.5105560518032,
+      "row": "41d666b6c7a0",
+      "arm_better": true
+     },
      "P3b_densenet_parity_lr1e-4": {
       "value": 36.09227738881351,
       "row": "3e3ae4cdd305",
@@ -135,6 +142,11 @@
      }
     },
     "tss": {
+     "S8_gbm_parity_mt": {
+      "value": 90.37324210171525,
+      "row": "6a6139dd97ba",
+      "arm_better": false
+     },
      "P3b_densenet_parity_lr1e-4": {
       "value": 78.06421275590263,
       "row": "afbf6a22414f",
@@ -148,6 +160,11 @@
    },
    "r3dec_cf_mt": {
     "secchi": {
+     "S5_gbm_ctx": {
+      "value": 36.5105560518032,
+      "row": "41d666b6c7a0",
+      "arm_better": true
+     },
      "P3b_densenet_parity_lr1e-4": {
       "value": 36.09227738881351,
       "row": "3e3ae4cdd305",
@@ -167,6 +184,11 @@
      }
     },
     "tss": {
+     "S8_gbm_parity_mt": {
+      "value": 90.37324210171525,
+      "row": "6a6139dd97ba",
+      "arm_better": true
+     },
      "P3b_densenet_parity_lr1e-4": {
       "value": 78.06421275590263,
       "row": "afbf6a22414f",
@@ -486,29 +508,46 @@
    "P3b_densenet_parity_lr1e-4",
    "P3b_densenet_parity_lr3e-4"
   ],
-  "fixed_s23_7a_without_S10": {
+  "fixed_s23_7a_with_N2": {
    "secchi": [
-    "P3b_densenet_parity_lr1e-4"
+    "P3b_densenet_parity_lr1e-4",
+    "S5_gbm_ctx"
    ],
    "turbidity": [
     "P3a_densenet_lr3e-4",
     "S8_gbm_parity_mt"
    ],
    "tss": [
-    "P3b_densenet_parity_lr1e-4"
+    "P3b_densenet_parity_lr1e-4",
+    "S8_gbm_parity_mt"
    ]
+  },
+  "n2_replacements": {
+   "secchi": {
+    "removed": "S10_tabpfn",
+    "by": "S5_gbm_ctx",
+    "row": "41d666b6c7a0",
+    "value": 36.511
+   },
+   "tss": {
+    "removed": "S10_tabpfn",
+    "by": "S8_gbm_parity_mt",
+    "row": "6a6139dd97ba",
+    "value": 90.373
+   }
   },
   "removed": [
    "S10_tabpfn",
    "X8 (contains S10)"
   ],
-  "holm_family": "carrier_fixed: carrier against the fixed comparators across targets (4 tests)",
+  "holm_family": "carrier_fixed: carrier against the fixed comparators across targets (6 tests)",
   "ensemble": "reported against the fixed comparators, NOT credited (X8 cannot be formed)",
   "first_in_class_route": "every applicable baseline compared descriptively (moot: L1)"
  },
  "sentences": {
-  "secchi": "TabPFN, the strongest comparator on development for this target, was not compared at test by the project's decision not to use TabPFN."
+  "secchi": "Comparisons are against the published methods for this task and the stamped baselines; TabPFN, a general-purpose tabular model not used for this task, was excluded by project decision."
  },
+ "censored_values_cleared": "D23-14 (accepted): counted per target in label_report.json; registered after the look and quoted in the report",
  "strata": {
   "primary": "test_tf25",
   "descriptive": [
@@ -727,12 +766,12 @@
  "labels": {
   "loader": "sentinel.data.wqp_v2.load_wqp_v2 (targets mode), after the seal only",
   "rules": "sentinel/models/litev2/tf25_labels.py",
-  "label_free_checks_row": "279c4dd149d1"
+  "label_free_checks_row": "c9a38d33fbb5"
  },
  "rehearsal_rows": {
-  "tf25_label_free_checks": "279c4dd149d1",
-  "tf25_rehearsal_predict": "871b9af32daf",
-  "tf25_rehearsal_score": "499349942266"
+  "tf25_label_free_checks": "c9a38d33fbb5",
+  "tf25_rehearsal_predict": "2eb4225ff181",
+  "tf25_rehearsal_score": "a33f8127c4c2"
  },
  "environment": {
   "python": "3.11.17",
@@ -757,9 +796,9 @@
   "driver": "470.256.02"
  },
  "determinism_row": "6557dacf50df",
- "code_pin": "lite_r3dec_codepin_18.json",
- "code_pin_sha256": "412e7a5d0f68dd6fc5587621993cc688e412ab236a37b1b8650c1af9bb0df4b2",
- "code_sha256": "005c0eb7391f1fb749a92d4816df2679ad228219ecbcb6956207d43377f2eb98",
+ "code_pin": "lite_r3dec_codepin_21.json",
+ "code_pin_sha256": "e0fd5bf624ff4679863b8aa6b14ab9e2594ba18ecde85f7513fe1a4eb7cc0bdd",
+ "code_sha256": "d8cc62112278c8469d69125f5ae1560a158d59e9c590c420db444a05747e9c6c",
  "files_sha256": {
   "sentinel/__init__.py": "c56348c43d5fc13068b63471b47901b374fbff7db2ae6c4051f9ae65555d7071",
   "sentinel/core/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
@@ -812,22 +851,22 @@
   "sentinel/models/litev2/tests_mask.py": "d035a5c165519664b467076cb6da8340e2bc47ee4dff1d6f70abb8eec173205b",
   "sentinel/models/litev2/tf25.py": "994b253a0857b1a67b876b2f33e0503b657645950f79934f755402cbc207c3bd",
   "sentinel/models/litev2/tf25_labels.py": "87e9a773ac19a68f7352d78b79adeaf9dcaacf56555676f9b01e939370bc937a",
-  "sentinel/models/litev2/tf25_look.py": "cc2fd2c0323bab0a74ecbfe26f2d03dd4d6c08d84dadcfb3a85b0d5e933c5b50",
-  "sentinel/models/litev2/tf25_precheck.py": "8a9c3c60682ac1943073f682dcd309f6fe323554df29e2a82fe14d9ca848a9fd",
+  "sentinel/models/litev2/tf25_look.py": "b2d6d4ef66554036d995181ac921231b332f71eb244a4430696db6a9a7436f9d",
+  "sentinel/models/litev2/tf25_precheck.py": "d08433db1ee5e168516d300f8c8cc3677190563defdb6c2123bc74006b5d2004",
   "sentinel/models/litev2/tf25_stats.py": "f4fd26bf8c51f4184d173fdd61966a4aa631242d211c8548050d7d9d5119ae2a",
   "sentinel/models/litev2/wqp_rule.py": "147a867b054c3abf9cc007763fc5df659f1f14b98d1a8fbae020d9764ed3c319",
   "sentinel/models/orbit/__init__.py": "94dece41f71b0853817f5c8ba9ea90efc458f60fc829591eb3171c700f61173a",
   "sentinel/models/orbit/wqp_surface.py": "0e3ccc1c2e9e9009743a6022972c56042980911d8512a2c43bb908799da6d328",
   "sentinel/models/sonde/__init__.py": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0",
   "sentinel/models/sonde/guard.py": "d6d794f648bb56fd7692d397b155673d7885086452fec982ca9c913b8023bc02",
-  "scripts/eval/lite_tf25_look.py": "75da74b26504cb17b295fd2338c852c96a754c5ad24abdf8e62108b93c09c846",
+  "scripts/eval/lite_tf25_look.py": "1c8cc696321aba90accc2bae771a8b2226eae39ee6e329649ed78a205969eb7a",
   "scripts/train/litev2_train.py": "76ab8ffe6a8094e6f53672a1196cb4199c719427ea01bce7c5c2cd2081f6920e",
   "scripts/train/litev2_comparators.py": "48199024d507becb96b3a2f8fea28568c55af4a20a0c2fba0f94741839b45acc",
   "scripts/train/lite_r3dec_train.py": "0c192018806e749dfd0659de88a0bea28d4412c785a15de9f86aff6245322fcc",
   "scripts/data/lite_tf25_reserved_exclusion.py": "e0c79c5010f76c3089969e5fc1b78fbda7fa6f4e8326905f820768c91cb1c958",
-  "tests/test_lite_tf25_look.py": "09978c83ec9779d1566d5f7896cceb290df53976dfff6df0595ecf693ec700c5",
-  "tests/test_lite_tf25_look_flow.py": "b5bfa4a4376f211ed41cfb4cd635d1b318887932ce9a065b936832808ab7b349",
-  "tests/test_lite_tf25_labels.py": "52dd51e0bef68c450eb62957ba5335003bf73915ae3156a58256c4f076842b15",
+  "tests/test_lite_tf25_look.py": "784da1b035e0ea0cd3aa613804726e21689a3971663231e95e91c9d0b4a7ced8",
+  "tests/test_lite_tf25_look_flow.py": "21e427ca527de1f75bf57f39dda2340a69ebe49ea154183271d441abe6c88d48",
+  "tests/test_lite_tf25_labels.py": "edeb8dff4bb2d970c763411adc590971e371ab49975df1dd4bdd20c017bedba4",
   "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/lite_tf25_lock.json": "94e7c04cd4b631d1f69809ec1d087718613939285cf2e945e7b57f3aa601beb1",
   "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_tf25/pairs_locked.parquet": "aed1ff47a03b82a4aa1ed8fab0dddbaf812e2203a3a98eadd847a652cec1345f",
   "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_tf25/eligibility.parquet": "72fa5174f431ecd8cbe5cf94a46f50e74b4531502fb0942005106cae926d0a41",

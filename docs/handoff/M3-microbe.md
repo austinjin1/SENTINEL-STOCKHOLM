@@ -1,6 +1,38 @@
-# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 21:40Z; round 3)
+# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 23:25Z; round 3)
 
-## Status at 2026-12-08 21:40Z (newest first; log E63)
+## Status at 2026-12-08 23:25Z (newest first; log E66)
+
+- **NEON pin `17109135a345`** (event track's frozen §5.2 climatology + maps writer + look scoring; candidate pins
+  plan v2/seed_rule): 35 NEON tests pass; goes to the reviewer with the 24dd544db367 verify and I-05.
+- **Event run QUEUED** (`sentinel_runs/microbe/round3/events_queue.sh`, status `events_queue.status`, log
+  `events_run.log`): first free P slot. AFTER it ends and the verify holds, run
+  `PYTHONPATH=. python -B scripts/eval/microbe_event_maps.py` once (writes `microbe_event_maps.json`, 0444).
+- **Candidate readiness:** pre-fit closure (P forests, G, D6 re-fit) → `microbe_prefit_close.py --close` →
+  regenerate the candidate → its pending list should hold only lead items → report with command output.
+
+## Status at 2026-12-08 22:58Z (log E65)
+
+- **Stamps:** NEON `fdc37cc47896` and `29a1496307bc` (row `588e071a842c`); England `889ac6dba6e1` (row `8bfb23e3f7d6`).
+- **I-08 is APPROVED** (row `4a7c09ae277c`; one run; files `feecbc87…`/`72e0e7f4…`) but **NOT RUN**: no ids file, no
+  `label_pinned` row (and before those: read stream, EA-3 loss row, G-A1/G-A2, NEON FREEZE, England inputs/core).
+  Do NOT run it until `microbe_ea_ids.json` and exactly one `label_pinned` row exist. Do NOT edit `counts.py` or
+  `microbe_ea_counts_only.py`.
+- **Next England pin:** Z-1..Z-6 of the dev06 re-check (see E65).
+- D6-2 re-fit running (bitwise so far); DG-A part a 20/57.
+
+## Status at 2026-12-08 22:05Z (log E64)
+
+- **Deviations 06 stamped** (rulings D6-1..D6-4, row `591811d53920`). NEON pin **`29a1496307bc`** (one pin: the
+  look's plan in `seed_rule.py`, the candidate without TabPFN, supersession with the B-4 check, N-1 GEO test, N-6
+  note) goes to the NEON reviewer.
+- **D6-2 re-fit RUNNING / QUEUED** in the third slot: `sentinel_runs/microbe/round3/prefit_d6_now.sh` (status
+  `prefit_d6.status`, log `prefit_d6.log`). It waits for the G job, writes plan v2, then supersedes 114 P units of
+  `xgb_v4clr_context`, then restarts `prefit_g_now.sh`. If it stops with a refusal, report to the lead (D6-2).
+- England pin `889ac6dba6e1` is with the reviewer. I-08 waits for its PASS and the lead's approval.
+- NEON pins 42b79eca904d and cdd7cd0b6970 are stamped (`828329139585`); fdc37cc47896 follows its review timing.
+- DG-A: carry on (projection 11.33).
+
+## Status at 2026-12-08 21:40Z (log E63)
 
 - **DG-A running** (part a 16/57 after job 5). D4-3 checkpoint 15.02 (row `7675c6a3c520`); re-projection 11.33
   (row `3b8f2df8e915`). Score part a by hand when 57/57; part b after all 19 domains.

@@ -50,6 +50,8 @@ def R(monkeypatch, tmp_path):
     monkeypatch.setattr(runlog, "TRAINING_LOG_MD", tmp_path / "TRAINING_LOG.md")
     monkeypatch.setattr(runlog, "TRAINING_LOG_JSONL", tmp_path / "training_runs.jsonl")
     monkeypatch.setattr(LG, "Process", _Ledger)
+    from sentinel.models.bioassess import ftrack as F                  # design provenance (addendum_17) is tested in
+    monkeypatch.setattr(F, "assert_design_codes", lambda info, *a, **k: {})   # test_bioassess_r3_a17; toys lack it
     return mod
 
 

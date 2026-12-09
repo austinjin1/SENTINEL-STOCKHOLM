@@ -742,6 +742,25 @@ def assert_g4(registry_path=None, repo=None, rows=None) -> dict:
     return _assert_gate(G4_EXPERIMENT, (SPLIT_FILE, CODES_FILE), registry_path, repo, rows)
 
 
+def codes_sha256(repo=None) -> str:
+    """sha256 of the codes file, whose dated entry fixes the eligible method codes (addendum_17)."""
+    from sentinel.core.registry import file_sha256
+
+    return file_sha256((Path(repo) if repo is not None else paths.REPO_ROOT) / CODES_FILE)
+
+
+def assert_design_codes(info: dict, registry_path=None, repo=None) -> dict:
+    """Design provenance (lead ruling A1, addendum_17): a design is used only if it was built from the codes file in
+    force, and that file is the one the lead's G4 row stamps. Returns the G4 row; StampError otherwise, so a design
+    built before a codes change (a stale design) is refused by every fit."""
+    got = (info or {}).get("codes_sha256")
+    cur = codes_sha256(repo)
+    if got != cur:
+        raise StampError(f"the design was built from codes file {str(got)[:12]}, not the one in force ({cur[:12]}): "
+                         "rebuild the design ('design --form inputs', then '--form labelled')")
+    return assert_g4(registry_path, repo)
+
+
 def _http_get(url: str, headers: dict) -> tuple[int, bytes]:
     import urllib.error
     import urllib.request

@@ -24,12 +24,19 @@ from sentinel.core.runlog import TrainingRun  # noqa: E402
 from sentinel.models.orbit_v3 import codepin as CP  # noqa: E402
 
 
+QUEUES = ("scripts/train/orbitv3_atlas_queue.py", "scripts/train/orbitv2_arm_queue.py")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     m = CP.pin_map(CP.ALL_ENTRIES)
+    # the job queues that launch the fits (lead 2026-12-08: the pin covers the v2 queue copy too); they import nothing
+    # of the repository, so they are listed here rather than reached by an entry's import closure
+    m.update({q: CP._sha(CP.paths.REPO_ROOT / q) for q in QUEUES})
     per_entry = {e: CP.files_for((e,)) for e in CP.ALL_ENTRIES}
+    per_entry["queues"] = list(QUEUES)
     prev = [r["id"] for r in read_registry() if r.get("experiment") == CP.EXPERIMENT]
     print(json.dumps({"n_files": len(m), "entries": list(CP.ALL_ENTRIES), "previous_pins": prev}, indent=1))
     if a.dry_run:

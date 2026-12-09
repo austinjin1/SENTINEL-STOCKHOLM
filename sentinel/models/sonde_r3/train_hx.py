@@ -21,6 +21,12 @@ The recipe is shared by SONDE-HX, R-NH-hourly and LSTM-hourly (tuning parity: sa
 - **Batch loading (rulings 05 S5-2):** every arm builds its batches in background threads (`loader_threads`, default
   2), in order, with the row permutation drawn in the main thread; the batches, losses and parameters are bitwise those
   of synchronous loading (tested).
+- **Resume (entry-17 re-check R1):** each epoch's row permutation comes from (seed, stage, epoch), and the torch,
+  CUDA, numpy and Python RNG states are saved in `last.pt` and restored, and every epoch re-arms cuDNN's LSTM
+  dropout state. A fit that stops on its time budget and resumes is then bitwise the uninterrupted fit: tested on
+  CPU, and checked on a GPU for every arm whose GPU kernels are deterministic. The TFT's are not: the published
+  class's interpolation backward (upsample_linear1d) uses atomic adds on CUDA, so two uninterrupted TFT GPU fits
+  already differ in the last bits.
 - **Time:** a process checkpoints after every epoch (`last.pt` = model + optimiser + scaler + epoch + history) and
   returns ``"budget"`` when the next epoch would pass ``max_minutes``; the same call resumes.
 """
@@ -28,6 +34,7 @@ The recipe is shared by SONDE-HX, R-NH-hourly and LSTM-hourly (tuning parity: sa
 from __future__ import annotations
 
 import json
+import random
 import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -181,6 +188,46 @@ def prefetch(fn, jobs, threads: int, depth: int | None = None):
             yield fut.result()
 
 
+def rng_state(device) -> dict:
+    """R1: the process's random streams at the end of an epoch: torch (CPU), the fit's CUDA device, numpy's global
+    stream and Python's. Saved in last.pt as tensors, lists and numbers, which torch.load(weights_only=True) reads."""
+    kind, keys, pos, has_gauss, cached = np.random.get_state()
+    st = {"torch": torch.get_rng_state(),
+          "numpy": [kind, torch.as_tensor(keys.astype(np.int64)), int(pos), int(has_gauss), float(cached)],
+          "python": [list(x) if isinstance(x, tuple) else x for x in random.getstate()]}
+    if str(device).startswith("cuda"):
+        st["cuda"] = torch.cuda.get_rng_state(device)
+    return st
+
+
+def set_rng_state(st: dict, device) -> None:
+    """R1: restore the streams saved by `rng_state`. last.pt is loaded with map_location=device, so a GPU fit's
+    saved states arrive as CUDA tensors; the setters take CPU tensors."""
+    torch.set_rng_state(st["torch"].cpu())
+    kind, keys, pos, has_gauss, cached = st["numpy"]
+    np.random.set_state((kind, keys.cpu().numpy().astype(np.uint32), int(pos), int(has_gauss), float(cached)))
+    py = st["python"]
+    random.setstate((int(py[0]), tuple(int(v) for v in py[1]), py[2]))
+    if "cuda" in st and str(device).startswith("cuda"):
+        torch.cuda.set_rng_state(st["cuda"].cpu(), device)
+
+
+def rearm_cudnn_dropout(device) -> None:
+    """R1, GPU: cuDNN's LSTM dropout (between stacked layers; the TFT's 2-layer LSTM) keeps its own random state,
+    which torch.cuda.get_rng_state does not hold. cuDNN re-initialises that state from the CUDA generator at its first
+    training call after the generator's state has been set. Setting the generator to its own state at the start of
+    every epoch (the stream is unchanged) makes that re-initialisation happen at the same points in an uninterrupted
+    fit as in a resumed one (torch 2.7.1; checked on a GPU by scripts/train/sonde_r3_r1_gpu_check.py)."""
+    if str(device).startswith("cuda"):
+        torch.cuda.set_rng_state(torch.cuda.get_rng_state(device), device)
+
+
+def epoch_rng(seed: int, stage: int, epoch: int) -> np.random.Generator:
+    """R1: the row-permutation generator of one epoch, a function of (seed, stage, epoch) only. A checkpoint is
+    written only at an epoch's end, so this generator never needs saving."""
+    return np.random.default_rng([int(seed), int(stage), int(epoch)])
+
+
 def _batches(n: int, bs: int, rng: np.random.Generator, limit: int | None):
     idx = rng.permutation(n)
     if limit is not None:
@@ -287,7 +334,6 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
     t0 = time.time()
     ckpt.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg.seed + 1000 * stage)
-    rng = np.random.default_rng(cfg.seed + 1000 * stage)
     fsi, fti = fit
     esi, eti = es_rows(cfg, hxt, es)
     model = build_model(cfg, hxt.batch(fsi[:2], fti[:2], use), hxt.ten.st.n_huc).to(device)
@@ -303,7 +349,8 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
         sd = torch.load(ckpt / "last.pt", map_location=device)
         model.load_state_dict(sd["model"]); opt.load_state_dict(sd["opt"]); scaler.load_state_dict(sd["scaler"])
         state = sd["state"]
-        rng = np.random.default_rng(cfg.seed + 1000 * stage + state["epoch"])
+        if "rng" in sd:                              # R1: every random stream continues where it stopped
+            set_rng_state(sd["rng"], device)
     elif init_from is not None:
         model.load_state_dict(torch.load(init_from, map_location=device))
     if (ckpt / "DONE").exists():
@@ -319,6 +366,8 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
         def build(idx):
             mb = cfg.micro_batch or idx.size
             return idx, [hxt.batch(fsi[idx[c:c + mb]], fti[idx[c:c + mb]], use) for c in range(0, idx.size, mb)]
+        rng = epoch_rng(cfg.seed, stage, state["epoch"])                  # R1: (seed, stage, epoch)
+        rearm_cudnn_dropout(device)                                       # R1, GPU: cuDNN's own dropout state
         for idx, nps in prefetch(build, _batches(fsi.size, cfg.batch, rng, cfg.epoch_rows), cfg.loader_threads):
             opt.zero_grad(set_to_none=True)
             loss = accumulate(model, nps, cfg, device, scaler, amp)
@@ -339,7 +388,7 @@ def train(cfg: HXTrainConfig, hxt, fit: tuple, es: tuple, ckpt: Path, *, use: st
         else:
             state["bad"] += 1
         torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(),
-                    "state": state}, ckpt / "last.pt")
+                    "state": state, "rng": rng_state(device)}, ckpt / "last.pt")
         log(f"[train] stage {stage} epoch {state['epoch']}: train {tot / max(n, 1):.4f} es {es_loss:.4f} "
             f"({minutes:.1f} min)")
     done = {"epochs": state["epoch"], "best": state["best"], "history": state["history"], "config": asdict(cfg),

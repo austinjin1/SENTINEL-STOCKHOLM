@@ -44211,3 +44211,1513 @@ Fields with bad pandas dtypes: chem__tn_mgl__cens: object, chem__tp_mgl__cens: o
   - n_fit: 259119
 - **Notes**: {'published': 'v3mdn_b[acolite_L89|5k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L89|5k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|5k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|5k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|5k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L89|5k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|5k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|5k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|10k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L89|10k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|10k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|10k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|10k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L89|10k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|10k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|10k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L89|20k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|20k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|20k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|20k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L89|20k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L89|20k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L89|20k|log|joint|candidate]'} done
 - **Artifacts**: —
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_S2 — 2026-12-08 16:05
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 46.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=3)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash 22409c12edce89d1):
+  - device: cuda
+  - family: mdn
+  - set: acolite_S2
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_S2|5k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_S2|5k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|5k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|5k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|5k|log|single|published]', 'candidate': 'v3mdn_b[acolite_S2|5k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|5k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|5k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|10k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_S2|10k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|10k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|10k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|10k|log|single|published]', 'candidate': 'v3mdn_b[acolite_S2|10k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|10k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|10k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_S2|20k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|20k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|20k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|20k|log|single|published]', 'candidate': 'v3mdn_b[acolite_S2|20k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_S2|20k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_S2|20k|log|joint|candidate]'} done
+- **Artifacts**: —
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 16:54
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `bioassess_r3_register_codepin_15.py`
+- **Data**: —
+- **Config** (hash 35bd7f058ced1d62):
+  - entry: docs/preregistration/bioassess_round3_addendum_15.md
+  - n_files: 173
+- **Final metrics**:
+  - n_files: 173
+- **Notes**: code-pin row 37ca2e209062, entry sha256 9cf4e536bc8a2896c6cd250aa9fa348ef1961e455472ebf0536754a68fec1d87
+- **Artifacts**: —
+
+## bioassess / bioassess_f/extract_chemistry — 2026-12-08 16:49
+- **Plan ref**: bioassess_f_protocol.md §2.3 item 1, §6.3; gate G4; round-3 addendum_12 | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 7.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `bioassess_f_extract_chemistry.py`
+- **Data**: naiades_f
+- **Config** (hash feb508288d2e19bc):
+  - chemistry: full
+  - codepin_sha256: a31b8f1ddeef6545118c9a72f39f1926c5b9c59556e360cff160e3d6cf60ec5f
+  - download_date: 2026-11-10
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+- **Final metrics**:
+  - rows_analyse_pc_unlocked: 9.34428e+06
+  - rows_indices_locked_inputs: 188331
+  - rows_indices_unlocked: 598017
+  - rows_station_pc: 25161
+  - rows_stations_hydrobio: 21567
+  - rows_taxons_locked_inputs: 1.98798e+06
+  - rows_taxons_unlocked: 7.437e+06
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_data/processed/naiades_f
+
+## M3-microbe / microbe_round3:r3a_dga:a — 2026-12-08 15:21
+- **Plan ref**: amendment §3.4; deviations 03/04 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 101.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `microbe_r3_dga.py`
+- **Data**: microbe_wq
+- **Config** (hash 2c71052058509620):
+  - code_pin_row: 1d912b75f92b
+  - max_hours: 1.75
+  - part: a
+  - prep_record_sha256: d900cbf53ca4c8a2ae6e4a31e58d1ee2513d404d518c32ec6fecdeb7cfa975c7
+  - review_sha256: 249af2838887dbc9578932aabcb87792ac899fd6f3b6991a7fa2a358c068cb23
+  - score: False
+  - stamps: {'docs/preregistration/microbe_round3_deviations_03.md': 'ab77d61a2861', 'docs/preregistration/microbe_round3_deviations_04.md': '31f52418ff46'}
+- **Final metrics**:
+  - cpu_user_sys_s: 12411.4
+  - gpu_hold_h: 0
+  - job_hours_dg2: 0.5746
+  - ledger_job: 1
+  - seed_steps_written: 11
+  - threads: 4
+  - wall_s: 6100.25
+- **Notes**: budget ledger job 90180ce1ca35 / stopped inside a unit; the next job resumes its remaining seeds
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/r3a/dga
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_pooled — 2026-12-08 16:05
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 59.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash b2ec2b3e93b04d1e):
+  - device: cuda
+  - family: mdn
+  - set: acolite_pooled
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_pooled|5k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|5k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|5k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|5k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|5k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|5k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|5k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|5k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|10k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|10k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|10k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|10k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|10k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|10k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|10k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|10k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|20k|lin|single|candidate]'} done
+- **Artifacts**: —
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_pooled+hist — 2026-12-08 16:05
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 60.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash 07aa7413f25f1b9b):
+  - device: cuda
+  - family: mdn
+  - set: acolite_pooled+hist
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_pooled+hist|5k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|5k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|5k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|5k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|5k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|5k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|5k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|5k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|10k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|10k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|10k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|10k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|10k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|10k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|10k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|10k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|20k|lin|single|candidate]'} done
+- **Artifacts**: —
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_pooled — 2026-12-08 16:31
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 39.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=7)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash 3615f51b7570d78c):
+  - device: cuda
+  - family: mdn
+  - reverse: True
+  - set: acolite_pooled
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_pooled|20k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|20k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|20k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|20k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|20k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled|20k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled|20k|lin|single|candidate]'} done
+- **Artifacts**: —
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_pooled+hist — 2026-12-08 16:31
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 39.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash 9b499761729c774f):
+  - device: cuda
+  - family: mdn
+  - reverse: True
+  - set: acolite_pooled+hist
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_pooled+hist|20k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|20k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|20k|log|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|20k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|20k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|20k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_pooled+hist|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_pooled+hist|20k|lin|single|candidate]'} done
+- **Artifacts**: —
+
+## M2-orbit / orbit_round3_comparators/mdn_acolite_L57 — 2026-12-08 16:05
+- **Plan ref**: docs/preregistration/orbit_round3_amendment.md §3 item 2 (A4, A5); lead rulings O3, P3-1 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 66.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `orbitv3_comparators.py`
+- **Data**: orbit_dev_v5m, orbit_dev_v6a
+- **Config** (hash 6f22b3b61508c37f):
+  - device: cuda
+  - family: mdn
+  - set: acolite_L57
+- **Final metrics**:
+  - n_fit: 259119
+- **Notes**: {'published': 'v3mdn_b[acolite_L57|5k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L57|5k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|5k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|5k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|5k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L57|5k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|5k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|5k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|10k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L57|10k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|10k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|10k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|10k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L57|10k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|10k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|10k|log|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|20k|lin|single|published]', 'candidate': 'v3mdn_b[acolite_L57|20k|lin|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|20k|lin|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|20k|lin|joint|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|20k|log|single|published]', 'candidate': 'v3mdn_b[acolite_L57|20k|log|single|candidate]'} done / {'published': 'v3mdn_b[acolite_L57|20k|log|joint|published]', 'candidate': 'v3mdn_b[acolite_L57|20k|log|joint|candidate]'} done
+- **Artifacts**: —
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R2_southeast — 2026-12-08 16:40
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 33.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash a848297057b834c5):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R2_southeast
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 9
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: ac6086edadae386013fc7370cecb5318e4088853b6aaf90e9191a08642e12dfe
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.0799746
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R2_southeast/s0
+
+## M7-lite / lite_r3dec/tf25_label_free_checks — 2026-12-08 17:15
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `lite_tf25_look.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 3af2478b0ec8a68a):
+  - code_pin_sha256: 498437a6ae09156cd740002abfd0faf73b0ae84cdd579e368da743092bf650fd
+- **Final metrics**:
+  - pass: 1
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/tf25_label_free
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R1_northeast — 2026-12-08 16:40
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 37.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=8)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash fb63e5132e944f0d):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R1_northeast
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 8
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: a93e661888d850d915416d9fbfc27781735fad4bf6b770b0bc9b94429b5c3b75
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.0752861
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R1_northeast/s0
+
+## M3-microbe / microbe_round3:prefit:P:timeout — 2026-12-08 15:43
+- **Plan ref**: microbe_round3_deviations_01.md; lead ruling 2026-12-07 option 2 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 99.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package e2c91f1a4de982a5, script `microbe_prefit.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash ef279b6ab2561a2a):
+  - code_pin_row: fdc37cc47896
+  - max_hours: 1.75
+  - n_states: 361
+  - part: P:timeout
+  - pre_review: True
+- **Final metrics**:
+  - states_planned: 361
+  - states_skipped_this_call: 0
+  - states_total: 322
+  - states_written: 17
+- **Notes**: stopped at the 1.75 h budget; 39 states remain
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 17:24
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 3a62d2a9663d8f57, script `bioassess_r3_register_codepin_16.py`
+- **Data**: —
+- **Config** (hash f0f0b18a1ebb8cfc):
+  - entry: docs/preregistration/bioassess_round3_addendum_16.md
+  - n_files: 178
+- **Final metrics**:
+  - n_files: 178
+- **Notes**: code-pin row 3e081e9db43b, entry sha256 f9b2d4654139090f53867b67f654bffa2dac675e9dc68eccf58e2617e567e4a1
+- **Artifacts**: —
+
+## M2-orbit / orbit_round3/atlas_selection_pin — 2026-12-08 17:34
+- **Plan ref**: orbit_round3_lead_rulings_05.md O23; orbit_round3_lead_rulings_06.md O24-O26 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `orbit_r3_atlas_selection_pin.py`
+- **Data**: —
+- **Config** (hash ba611a17f2f99d40):
+  - script: scripts/adhoc/orbit/orbit_r3_atlas_selection.py
+- **Final metrics**:
+  - pinned: 1
+- **Notes**: —
+- **Artifacts**: —
+
+## M3-microbe / microbe_round3:prefit:G:timeout — 2026-12-08 16:04
+- **Plan ref**: microbe_round3_deviations_01.md; lead ruling 2026-12-07 option 2 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 100.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `microbe_prefit.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash ad6ff8750a11ab94):
+  - code_pin_row: fdc37cc47896
+  - max_hours: 1.75
+  - n_states: 209
+  - part: G:timeout
+  - pre_review: True
+- **Final metrics**:
+  - states_planned: 323
+  - states_skipped_this_call: 114
+  - states_total: 112
+  - states_written: 13
+- **Notes**: stopped at the 1.75 h budget; 97 states remain
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit
+
+## bioassess / bioassess_f/ukdev_r3/b2_lgbm_zs — 2026-12-08 16:12
+- **Plan ref**: bioassess_f_protocol.md v1 §9.4 UK development design (seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 92.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `bioassess_f_ukdev.py`
+- **Data**: uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 7dd34f1b153a34b1):
+  - codepin_sha256: b8d50e5a6da92ad847f374c7036ff1f5c70c10b5327abe73fee64f67895a1327
+  - model: b2_lgbm_zs
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+- **Final metrics**:
+  - (none)
+- **Notes**: time limit reached; resumable
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/ukdev/pred_r3/b2_lgbm_zs
+
+## M2-orbit / orbit_round3/atlas_selection_pin — 2026-12-08 17:44
+- **Plan ref**: orbit_round3_lead_rulings_05.md O23; orbit_round3_lead_rulings_06.md O24-O26 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `orbit_r3_atlas_selection_pin.py`
+- **Data**: —
+- **Config** (hash ba611a17f2f99d40):
+  - script: scripts/adhoc/orbit/orbit_r3_atlas_selection.py
+- **Final metrics**:
+  - pinned: 1
+- **Notes**: —
+- **Artifacts**: —
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R4_plains_texas — 2026-12-08 17:10
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 36.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=7)
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 7342e9399b152c26):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R4_plains_texas
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 7
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: 17d915d7e6fcaa85c349664e75a3139de7970876b808c3c9b49c325c0eca47d3
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.0862008
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R4_plains_texas/s0
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R3_midwest_greatlakes — 2026-12-08 17:11
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 38.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 1ca74314807c4a5d):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R3_midwest_greatlakes
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 6
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: 2b06085594c38c7d3157123906e1495d25028a7a39faee08d61332fb97b1c57c
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.0937026
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R3_midwest_greatlakes/s0
+
+## M7-lite / lite_r3dec/tf25_rehearsal_predict — 2026-12-08 17:15
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ❌ Failed | **Duration**: 36.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `lite_tf25_look.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash d0d6b63849436a29):
+  - blocks: ['val_p2', 'national_val']
+  - code_pin_sha256: 498437a6ae09156cd740002abfd0faf73b0ae84cdd579e368da743092bf650fd
+- **Final metrics**:
+  - (none)
+- **Notes**: S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (18 s) / S6 and anchors done (18 s) / S7, S8 done (99 s) / S9 done (116 s) / P2a, P2b done (129 s) / S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (22 s) / S6 and anchors done (22 s) / S7, S8 done (88 s) / S9 done (104 s) / P2a, P2b done (118 s) / S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (28 s) / S6 and anchors done (28 s) / S7, S8 done (113 s) / S9 done (129 s) / P2a, P2b done (142 s) / LookError: after the claim the refits differ from their pre-claim run: ['S7_gbm_parity_unit/secchi'] / traceback tail:   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/scripts/eval/lite_tf25_look.py", line 704, in cmd_rehearse_predict     info = predict_rows(fs, base, pre, rows, chips, feats, out, "cuda", log)            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/scripts/eval/lite_tf25_look.py", line 336, in predict_rows     raise TL.LookError(f"after the claim the refits differ from their pre-claim run: {bad[:5]}")  | sentinel.models.litev2.tf25_look.LookError: after the claim the refits differ from their pre-claim run: ['S7_gbm_parity_unit/secchi'] 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/tf25_look_rehearsal_v3
+
+## M6-hydromet / M6R3/loro_dev_v1 g1c_ta R1_northeast — 2026-12-08 16:11
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 101.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `hydromet_r3_loro_gbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 40f4b4064400a469):
+  - candidates: ['derived_3000_0.5', 'derived_3000_0.25', 'derived_1000_0.5', 'derived_1000_0.25', 'derived_all_0.5', 'derived_all_0.25', 'direct_3000', 'direct_1000', 'direct_all']
+  - code_pin_entry_row: ac9431fafc3a
+  - code_pin_entry_sha256: 384503b2195b57a3f4c79ab117c0457d79eed18a3d283f384dfd68e2f0c95263
+  - folds: ['R1_northeast']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant: g1c_ta
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro
+
+## M2-orbit / orbit_round3/code_pin — 2026-12-08 17:54
+- **Plan ref**: LEAD_RULINGS_ROUND3_20261207_part3.md P3-1; orbit_round3_lead_rulings.md O7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 463485004281697a, script `orbit_r3_code_pin.py`
+- **Data**: —
+- **Config** (hash f4baea4af79717f2):
+  - entries: ['scripts/train/orbitv3_atlas.py', 'scripts/train/orbitv3_comparators.py', 'scripts/train/orbitv2_arm.py', 'scripts/data/orbitv3_build_dev_v6a.py']
+- **Final metrics**:
+  - n_files: 76
+- **Notes**: —
+- **Artifacts**: —
+
+## M7-lite / lite_r3dec/tf25_label_free_checks — 2026-12-08 18:01
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `lite_tf25_look.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash 82a13cdb9939ceca):
+  - code_pin_sha256: e0fd5bf624ff4679863b8aa6b14ab9e2594ba18ecde85f7513fe1a4eb7cc0bdd
+- **Final metrics**:
+  - pass: 1
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/tf25_label_free
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R5_southwest_basin — 2026-12-08 17:22
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 39.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=8)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 21aef97342e0c358):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R5_southwest_basin
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 8
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: c7086ad634736d5d321b57d9e5e593a2a1b2d328297d4f9c6b5f221239f224aa
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.0504263
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R5_southwest_basin/s0
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 18:05
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `bioassess_r3_register_codepin_17.py`
+- **Data**: —
+- **Config** (hash 2887c2fe988ee480):
+  - entry: docs/preregistration/bioassess_round3_addendum_17.md
+  - n_files: 220
+- **Final metrics**:
+  - n_files: 220
+- **Notes**: code-pin row 7c08f19bb8c2, entry sha256 4c487506d5f889cadbfad3b61e29a206bb047f4c8d43bd822d539faa905bdd55
+- **Artifacts**: —
+
+## M1-sonde / sonde_r3_launch/chronos_sites_uni_t1_L5s1 — 2026-12-08 18:01
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 4.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 46b484f468714e51):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'uni', '--target', '1']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230149Z_chronos_sites_uni_t1_L5s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: -15
+  - wall_min: 4.45753
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit -15
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230149Z_chronos_sites_uni_t1_L5s1
+
+## M1-sonde / sonde_r3_launch/chronos_sites_multi_t2_L4s1 — 2026-12-08 18:01
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 4.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 0bbd4e8cbded7977):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'multi', '--target', '2']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230129Z_chronos_sites_multi_t2_L4s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: -15
+  - wall_min: 4.79789
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit -15
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230129Z_chronos_sites_multi_t2_L4s1
+
+## M2-orbit / orbit_round3/code_pin — 2026-12-08 18:07
+- **Plan ref**: LEAD_RULINGS_ROUND3_20261207_part3.md P3-1; orbit_round3_lead_rulings.md O7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `orbit_r3_code_pin.py`
+- **Data**: —
+- **Config** (hash f4baea4af79717f2):
+  - entries: ['scripts/train/orbitv3_atlas.py', 'scripts/train/orbitv3_comparators.py', 'scripts/train/orbitv2_arm.py', 'scripts/data/orbitv3_build_dev_v6a.py']
+- **Final metrics**:
+  - n_files: 76
+- **Notes**: —
+- **Artifacts**: —
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 18:08
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `bioassess_r3_register_codepin_17a.py`
+- **Data**: —
+- **Config** (hash 491b37f62e8588b8):
+  - entry: docs/preregistration/bioassess_round3_addendum_17a.md
+  - n_files: 221
+- **Final metrics**:
+  - n_files: 221
+- **Notes**: code-pin row 0934cdc0e5e6, entry sha256 5877ca84f37a89db27a8f8c097f641f244f0bc03a4ca3ffb62ffe4c38e8be3d3
+- **Artifacts**: —
+
+## bioassess / bioassess_f/ukdev_r3/lgbm_full_tuned_2a__nocoords — 2026-12-08 16:15
+- **Plan ref**: bioassess_f_protocol.md v1 §9.4 UK development design (seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `bioassess_f_ukdev.py`
+- **Data**: uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash d4873eb00578cb06):
+  - codepin_sha256: b8d50e5a6da92ad847f374c7036ff1f5c70c10b5327abe73fee64f67895a1327
+  - model: lgbm_full_tuned_2a__nocoords
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'tokens': True, 'nan_blocks': True, 'numeric': ('doy_sin', 'doy_cos', 'altitude_m'), 'prevalence': True})
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/ukdev/pred_r3/lgbm_full_tuned_2a__nocoords
+
+## M3-microbe / microbe_round3:prefit:P:reserve — 2026-12-08 16:34
+- **Plan ref**: microbe_round3_deviations_01.md; lead ruling 2026-12-07 option 2 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 96.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `microbe_prefit.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash 6db81cee87781c90):
+  - code_pin_row: fdc37cc47896
+  - max_hours: 1.75
+  - n_states: 361
+  - part: P:reserve
+  - pre_review: True
+- **Final metrics**:
+  - states_planned: 361
+  - states_skipped_this_call: 0
+  - states_total: 335
+  - states_written: 13
+- **Notes**: stopped at the 1.75 h budget; 26 states remain
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit
+
+## M6-hydromet / M6R3/loro_dev_v1 g2c R2_southeast — 2026-12-08 16:20
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 111.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `hydromet_r3_loro_gbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash cb06981a7e7ed641):
+  - candidates: ['derived_3000_0.5', 'derived_3000_0.25', 'derived_1000_0.5', 'derived_1000_0.25', 'derived_all_0.5', 'derived_all_0.25', 'direct_3000', 'direct_1000', 'direct_all']
+  - code_pin_entry_row: ac9431fafc3a
+  - code_pin_entry_sha256: 384503b2195b57a3f4c79ab117c0457d79eed18a3d283f384dfd68e2f0c95263
+  - folds: ['R2_southeast']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant: g2c
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro
+
+## M1-sonde / sonde_r3_launch/chronos_sites_cov_t1_L1s1 — 2026-12-08 18:00
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 19f912bdd1a2480e):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'cov', '--target', '1']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230029Z_chronos_sites_cov_t1_L1s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 1
+  - wall_min: 15.6978
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit 1
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230029Z_chronos_sites_cov_t1_L1s1
+
+## M1-sonde / sonde_r3_launch/chronos_sites_cov_t2_L2s1 — 2026-12-08 18:00
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 2a3a4ed7be748ade):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'cov', '--target', '2']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230049Z_chronos_sites_cov_t2_L2s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 1
+  - wall_min: 15.679
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit 1
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230049Z_chronos_sites_cov_t2_L2s1
+
+## M1-sonde / sonde_r3_launch/chronos_sites_multi_t1_L3s1 — 2026-12-08 18:01
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 744399669b1e8673):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'multi', '--target', '1']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230109Z_chronos_sites_multi_t1_L3s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 1
+  - wall_min: 15.8183
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit 1
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T230109Z_chronos_sites_multi_t1_L3s1
+
+## bioassess / bioassess_f/g3_counts — 2026-12-08 18:13
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207.md (B, M5 NOW: G3) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 4.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `bioassess_f_g3.py`
+- **Data**: naiades_f
+- **Config** (hash bdd45e252ebf3c18):
+  - codepin_sha256: 5877ca84f37a89db27a8f8c097f641f244f0bc03a4ca3ffb62ffe4c38e8be3d3
+  - min_clusters: 650
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pairing: same station
+  - pre_review: True
+  - script_sha256: 58b3cae377db11aad4e1043efaa125bf5f9ab65c265db08f812ec83be8140a44
+  - test_keys: §3 operations only (A1d)
+  - windows: {'F-A': ('pm30d', 1), 'F-T': ('prior365d', 6)}
+- **Final metrics**:
+  - g3_feasible: 1
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/round3/g3
+
+## M6-hydromet / M6R3/loro_dev_v1 g2c R1_northeast — 2026-12-08 15:52
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 146.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `hydromet_r3_loro_gbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 2c67a9064fe9d328):
+  - candidates: ['derived_3000_0.5', 'derived_3000_0.25', 'derived_1000_0.5', 'derived_1000_0.25', 'derived_all_0.5', 'derived_all_0.25', 'direct_3000', 'direct_1000', 'direct_all']
+  - code_pin_entry_row: 52df55ada722
+  - code_pin_entry_sha256: 0d3700466a835865a3618493607ab1b6d1f01faf2536e199a753913371d4766f
+  - folds: ['R1_northeast']
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - te_prior: {'shade': 0.3, 'wind_shelter': 0.6}
+  - variant: g2c
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro
+
+## M7-lite / lite_r3dec/tf25_rehearsal_predict — 2026-12-08 18:02
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 18.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `lite_tf25_look.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash d7694ded060fc671):
+  - blocks: ['val_p2', 'national_val']
+  - code_pin_sha256: e0fd5bf624ff4679863b8aa6b14ab9e2594ba18ecde85f7513fe1a4eb7cc0bdd
+- **Final metrics**:
+  - (none)
+- **Notes**: S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (25 s) / S6 and anchors done (25 s) / S7, S8 done (54 s) / S9 done (70 s) / P2a, P2b done (83 s) / S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (7 s) / S6 and anchors done (7 s) / S7, S8 done (11 s) / S9 done (42 s) / P2a, P2b done (43 s) / S8 nested: outer fold 0 done (1958 held-out training rows) / S8 nested: outer fold 1 done (2309 held-out training rows) / S8 nested: outer fold 2 done (2150 held-out training rows) / S8 nested: outer fold 3 done (2277 held-out training rows) / S8 nested: outer fold 4 done (1957 held-out training rows) / S1–S5 and P1 forms done (12 s) / S6 and anchors done (12 s) / S7, S8 done (18 s) / S9 done (34 s) / P2a, P2b done (36 s) / rehearse-predict: pass=True; row 2eb4225ff181
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/tf25_look_rehearsal_v3
+
+## M6-hydromet / M6R3/loro_dev_v1 pcq R6_pacific — 2026-12-08 17:48
+- **Plan ref**: hydromet_round3_amendment.md §6 | **Iteration**: round3-dev
+- **Status**: ✅ Completed | **Duration**: 34.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=7)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `hydromet_r3_loro_pcq.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 4f31b2a833f63143):
+  - arm: pcq
+  - code_pin_entry_row: b8906e315273
+  - code_pin_entry_sha256: 66f2f6d8f16305a50a35189e3f88fd6fb25ea3eef29cd7fffd51b06ac440e7b3
+  - fold: R6_pacific
+  - frozen: sentinel.hydromet_sota.physics.Air2StreamQ + WeightedDOSatRatio; donors over the 40 schema statics; theta from Air2StreamQ.set_qhat on the fold's clean-stop Q-hat
+  - gpu: 7
+  - pc_kwargs: {'k_donors': 10, 'iters': 300, 'lr': 0.05, 'min_obs': 365, 'min_calib_nse': 0.5}
+  - pre_review: True
+  - qhat_sha256: d02c46161a71b317ff8d0857df8e5faadf59937de7a7db57a7a5ed594cf2edf4
+  - seed: 0
+- **Final metrics**:
+  - es_J_T: 0.152009
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round3/loro/pcq/R6_pacific/s0
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 18:25
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 664eee4e372d1246, script `bioassess_r3_register_codepin_17b.py`
+- **Data**: —
+- **Config** (hash 834f84daa5e36957):
+  - entry: docs/preregistration/bioassess_round3_addendum_17b.md
+  - n_files: 229
+- **Final metrics**:
+  - n_files: 229
+- **Notes**: code-pin row 05a64c95a033, entry sha256 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+- **Artifacts**: —
+
+## M2-orbit / orbit_v2_a0/a0_u1i1_part0 — 2026-12-08 18:13
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 16.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@5441881a (dirty), package 3357039e6d1d8522, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 7a1dea946bf84a49):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 1
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 1
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 43
+  - inner_mdsa_select: 40.7301
+  - minutes: 15.9922
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 7a1dea946bf8; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 278e9eec8d1237d8560b (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u1i1
+
+## M2-orbit / orbit_v2_a0/a0_u0i1_part0 — 2026-12-08 18:13
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 16.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@5441881a (dirty), package 3357039e6d1d8522, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash e2723b2c2451ed5e):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 1
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 46
+  - inner_mdsa_select: 40.3167
+  - minutes: 16.4814
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash e2723b2c2451; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 36b6d82ab4a0b1b6473c (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u0i1
+
+## M2-orbit / orbit_v2_a0/a0_u1i0_part0 — 2026-12-08 18:13
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 17.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 4807aebdaef97101):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 0
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 1
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 52
+  - inner_mdsa_select: 38.6744
+  - minutes: 17.5255
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 4807aebdaef9; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 02e9809811963990f689 (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u1i0
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-08 18:35
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `bioassess_r3_register_codepin_17c.py`
+- **Data**: —
+- **Config** (hash 7ae9ded1776c0651):
+  - entry: docs/preregistration/bioassess_round3_addendum_17c.md
+  - n_files: 233
+- **Final metrics**:
+  - n_files: 233
+- **Notes**: code-pin row b4a616a4ecde, entry sha256 349730dc726524d2afe994bb4ec5b6dfaaa76c4ded57c1c5ee2bf1e2ed8865b0
+- **Artifacts**: —
+
+## M1-sonde / sonde_r3_launch/chronos_sites_uni_t0_s1 — 2026-12-08 17:36
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 60.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash a006e11a23bb00a0):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'uni', '--target', '0']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '3,4,5', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223656Z_chronos_sites_uni_t0_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: -15
+  - wall_min: 60.0684
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit -15
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223656Z_chronos_sites_uni_t0_s1
+
+## M1-sonde / sonde_r3_launch/chronos_sites_multi_t0_s1 — 2026-12-08 17:36
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 60.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 8dd000abb3f333f1):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'multi', '--target', '0']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '3,4,5', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223658Z_chronos_sites_multi_t0_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: -15
+  - wall_min: 60.0691
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit -15
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223658Z_chronos_sites_multi_t0_s1
+
+## M1-sonde / sonde_r3_launch/chronos_sites_cov_t0_s1 — 2026-12-08 17:37
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 60.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash b2588d5e4afd4918):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'cov', '--target', '0']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '3,4,5', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223700Z_chronos_sites_cov_t0_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: -15
+  - wall_min: 60.0737
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit -15
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T223700Z_chronos_sites_cov_t0_s1
+
+## M3-microbe / microbe_round3:r3a_dga:a — 2026-12-08 17:03
+- **Plan ref**: amendment §3.4; deviations 03/04 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 95.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `microbe_r3_dga.py`
+- **Data**: microbe_wq
+- **Config** (hash 2c71052058509620):
+  - code_pin_row: 1d912b75f92b
+  - max_hours: 1.75
+  - part: a
+  - prep_record_sha256: d900cbf53ca4c8a2ae6e4a31e58d1ee2513d404d518c32ec6fecdeb7cfa975c7
+  - review_sha256: 249af2838887dbc9578932aabcb87792ac899fd6f3b6991a7fa2a358c068cb23
+  - score: False
+  - stamps: {'docs/preregistration/microbe_round3_deviations_03.md': 'ab77d61a2861', 'docs/preregistration/microbe_round3_deviations_04.md': '31f52418ff46'}
+- **Final metrics**:
+  - cpu_user_sys_s: 11578.3
+  - gpu_hold_h: 0
+  - job_hours_dg2: 0.536034
+  - ledger_job: 1
+  - seed_steps_written: 9
+  - threads: 4
+  - wall_s: 5698.33
+- **Notes**: budget ledger job 3f0f72dc0215 / stopped inside a unit; the next job resumes its remaining seeds
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/r3a/dga
+
+## M2-orbit / orbit_v2_a0/a0_u2i0_part0 — 2026-12-08 18:23
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 16.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=7)
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 0011eb3bd35eb97f):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 0
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 2
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 47
+  - inner_mdsa_select: 39.9936
+  - minutes: 16.7787
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 0011eb3bd35e; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network a69f92206f0275671785 (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u2i0
+
+## M7-lite / lite_r3dec/tf25_rehearsal_score — 2026-12-08 18:21
+- **Plan ref**: RESEARCH_PLAN.md §10 (G6 SENTINEL-Lite); docs/preregistration/lite_protocol.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 20.9 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 6d67e70d93be4599, script `lite_tf25_look.py`
+- **Data**: naip_matchups, lite_labels
+- **Config** (hash d7694ded060fc671):
+  - blocks: ['val_p2', 'national_val']
+  - code_pin_sha256: e0fd5bf624ff4679863b8aa6b14ab9e2594ba18ecde85f7513fe1a4eb7cc0bdd
+- **Final metrics**:
+  - (none)
+- **Notes**: planned: 92 rows, 0 declared skips / planned: 667 rows, 0 declared skips / rehearse-score: pass=True; row a33f8127c4c2
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/lite/tf25_look_rehearsal_v3
+
+## M2-orbit / orbit_v2_a0/a0_u1i2_part0 — 2026-12-08 18:30
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 14.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@5441881a (dirty), package a08a231f97a4f37c, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash b1df101414386325):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 2
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 1
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 33
+  - inner_mdsa_select: 40.3635
+  - minutes: 14.4603
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash b1df10141438; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 23c708ba5db153a20fed (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u1i2
+
+## M2-orbit / orbit_v2_a0/a0_u0i2_part0 — 2026-12-08 18:30
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 14.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@5441881a (dirty), package a08a231f97a4f37c, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 3f78034436981a2d):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 2
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 34
+  - inner_mdsa_select: 39.5333
+  - minutes: 14.6572
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 3f7803443698; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 48b9458cd750fde5ef11 (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u0i2
+
+## M2-orbit / orbit_v2_a0/a0_u0i0_part0 — 2026-12-08 18:31
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 15.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@5441881a (dirty), package a08a231f97a4f37c, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 4de1ca0c4b725021):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 0
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 37
+  - inner_mdsa_select: 38.7579
+  - minutes: 15.4963
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 4de1ca0c4b72; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 94c0ae525776c89c92ec (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u0i0
+
+## bioassess / bioassess_f/fdev_r3/F-A/pool_mean — 2026-12-08 18:48
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package a19bab98419f087d, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 9ec2388ec251faac):
+  - codepin_sha256: 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+  - design_form: labelled
+  - model: pool_mean
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: None
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/pool_mean
+
+## M2-orbit / orbit_v2_a0/a0_u2i1_part0 — 2026-12-08 18:37
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 14.4 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@5441881a (dirty), package 9a4629db632e99c5, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash a75eae8c195bc7ea):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 1
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 2
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 33
+  - inner_mdsa_select: 39.4182
+  - minutes: 14.2958
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash a75eae8c195b; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 2a45d8b79bf72aa3403a (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u2i1
+
+## bioassess / bioassess_f/fdev_r3/F-A/month_clim — 2026-12-08 18:50
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package 9a4629db632e99c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 39eda51c6f717bea):
+  - codepin_sha256: 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+  - design_form: labelled
+  - model: month_clim
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: None
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/month_clim
+
+## M1-sonde / sonde_r3_launch/chronos_sites_cov_t0_b1s1 — 2026-12-08 18:37
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash ee01757f21d89435):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'cov', '--target', '0']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T233730Z_chronos_sites_cov_t0_b1s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 1
+  - wall_min: 15.6162
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit 1
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T233730Z_chronos_sites_cov_t0_b1s1
+
+## M2-orbit / orbit_v2_a0/a0_u2i2_part0 — 2026-12-08 18:37
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 18.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=3)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 490a4aac2373c915):
+  - amp: True
+  - arm: a0
+  - arm_file: configs/orbit_v2/a0.yaml
+  - arm_file_sha256: 0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 2
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 2
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 53
+  - inner_mdsa_select: 38.0543
+  - minutes: 18.0414
+  - n_fit: 21236
+  - n_heads: 4
+  - n_inner: 5355
+  - n_params: 182780
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 490a4aac2373; arm file sha256 0acd6e7ccea8 / heads ['chla', 'tss', 'turbidity', 'secchi']; fit-cell values of the new targets {} (a head below 200 is dropped); pretrained network 9bbaaf510dcadf91efb9 (reused True); 71 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a0/u2i2
+
+## M3-microbe / microbe_round3:prefit:P:timeout — 2026-12-08 17:23
+- **Plan ref**: microbe_round3_deviations_01.md; lead ruling 2026-12-07 option 2 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 92.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `microbe_prefit.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash 0eb021e08f26cd28):
+  - code_pin_row: 29a1496307bc
+  - max_hours: 1.75
+  - n_states: 361
+  - part: P:timeout
+  - pre_review: True
+- **Final metrics**:
+  - states_planned: 361
+  - states_skipped_this_call: 0
+  - states_total: 335
+  - states_written: 13
+- **Notes**: stopped at the 1.75 h budget; 26 states remain
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit
+
+## M2-orbit / orbit_v2_a1_c3/a1_c3_u0i0_part0 — 2026-12-08 18:37
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 18.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=4)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 64c7b6985e805ab4):
+  - amp: True
+  - arm: a1_c3
+  - arm_file: configs/orbit_v2/a1_c3.yaml
+  - arm_file_sha256: afce76e417a2d79d439d8d8e3b321a04e121ecf29ec86898e5bff4414aadb9d5
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 0
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 49
+  - inner_mdsa_select: 40.1414
+  - minutes: 18.7606
+  - n_fit: 21461
+  - n_heads: 9
+  - n_inner: 5355
+  - n_params: 201223
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 64c7b6985e80; arm file sha256 afce76e417a2 / heads ['chla', 'tss', 'turbidity', 'secchi', 'tp', 'tn', 'doc', 'turbidity_fnu', 'ssc']; fit-cell values of the new targets {'tp': 9536, 'tn': 4238, 'doc': 1512, 'turbidity_fnu': 571, 'ssc': 466, 'acdom440': 29} (a head below 200 is dropped); pretrained network 94c0ae525776c89c92ec (reused True); 54 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a1_c3/u0i0
+
+## M2-orbit / orbit_v2_a1_c3/a1_c3_u0i1_part0 — 2026-12-08 18:40
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 18.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=7)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 72a83d1b7b4b0fc5):
+  - amp: True
+  - arm: a1_c3
+  - arm_file: configs/orbit_v2/a1_c3.yaml
+  - arm_file_sha256: afce76e417a2d79d439d8d8e3b321a04e121ecf29ec86898e5bff4414aadb9d5
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 1
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 42
+  - inner_mdsa_select: 39.7861
+  - minutes: 17.8491
+  - n_fit: 21461
+  - n_heads: 9
+  - n_inner: 5355
+  - n_params: 201223
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 72a83d1b7b4b; arm file sha256 afce76e417a2 / heads ['chla', 'tss', 'turbidity', 'secchi', 'tp', 'tn', 'doc', 'turbidity_fnu', 'ssc']; fit-cell values of the new targets {'tp': 9536, 'tn': 4238, 'doc': 1512, 'turbidity_fnu': 571, 'ssc': 466, 'acdom440': 29} (a head below 200 is dropped); pretrained network 36b6d82ab4a0b1b6473c (reused True); 54 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a1_c3/u0i1
+
+## bioassess / bioassess_f/fdev_r3/F-A/rf_geography — 2026-12-08 18:52
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 6.9 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 28abc5bf017c9be6):
+  - codepin_sha256: 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+  - design_form: labelled
+  - model: rf_geography
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: None
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/rf_geography
+
+## bioassess / bioassess_f/fdev_r3/F-A/nearest_station — 2026-12-08 18:59
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.7 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 6b823c504793e1e9):
+  - codepin_sha256: 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+  - design_form: labelled
+  - model: nearest_station
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: None
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/nearest_station
+
+## M1-sonde / sonde_r3_launch/chronos_sites_uni_t1_b8s1 — 2026-12-08 18:44
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 15.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 85b7c4e8b411d3f4):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'chronos_sites', '--mode', 'uni', '--target', '1']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 784adfc2d740b7e78e557731f8a36dea09fb28cabbd8822068d207cd6b6dd9b2
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T234452Z_chronos_sites_uni_t1_b8s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 1
+  - wall_min: 15.9112
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 784adfc2d740b7e7…; exit 1
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261208T234452Z_chronos_sites_uni_t1_b8s1
+
+## M2-orbit / orbit_v2_a1_c3/a1_c3_u1i0_part0 — 2026-12-08 18:45
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 15.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=6)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 53f9004c5d0ba7cf):
+  - amp: True
+  - arm: a1_c3
+  - arm_file: configs/orbit_v2/a1_c3.yaml
+  - arm_file_sha256: afce76e417a2d79d439d8d8e3b321a04e121ecf29ec86898e5bff4414aadb9d5
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 0
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 1
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 31
+  - inner_mdsa_select: 40.3529
+  - minutes: 15.7669
+  - n_fit: 21461
+  - n_heads: 9
+  - n_inner: 5355
+  - n_params: 201223
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 53f9004c5d0b; arm file sha256 afce76e417a2 / heads ['chla', 'tss', 'turbidity', 'secchi', 'tp', 'tn', 'doc', 'turbidity_fnu', 'ssc']; fit-cell values of the new targets {'tp': 9536, 'tn': 4238, 'doc': 1512, 'turbidity_fnu': 571, 'ssc': 466, 'acdom440': 29} (a head below 200 is dropped); pretrained network 02e9809811963990f689 (reused True); 54 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a1_c3/u1i0
+
+## M3-microbe / microbe_round3:prefit_extra:P:timeout — 2026-12-08 17:44
+- **Plan ref**: microbe_round3_deviations_02.md (option 2); review F16 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 78.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `microbe_prefit_extra.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash d9f00f8e763684c6):
+  - code_pin_row: 29a1496307bc
+  - deviations_02_stamp_row: e38bb0cf8347
+  - max_hours: 1.75
+  - n_states: 190
+  - part: P:timeout
+  - pre_review: True
+- **Final metrics**:
+  - states_planned: 190
+  - states_total: 190
+  - states_written: 57
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/prefit/extra
+
+## bioassess / bioassess_f/fdev_r3/F-A/wapls2 — 2026-12-08 19:00
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@5441881a (dirty), package b5ff93dc6b31b72e, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 608679ef41dcfab8):
+  - codepin_sha256: 61d53b29c39052882a420393a6221f9eb8109f1cb40aa7dd53e5789e11b526d2
+  - design_form: labelled
+  - model: wapls2
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: None
+  - targets: ['ph__pm30d', 'log10_cond25_us_cm__pm30d', 'log10_chloride_mg_l__pm30d', 'log10_no3n_mg_l__pm30d', 'log10_nh4n_mg_l__pm30d', 'log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/wapls2
+
+## M2-orbit / orbit_v2_a1_c3/a1_c3_u0i2_part0 — 2026-12-08 18:45
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 18.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=0)
+- **Code**: v2-rebuild@5441881a (dirty), package 732b92f31a212fe8, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 0339a092891eab53):
+  - amp: True
+  - arm: a1_c3
+  - arm_file: configs/orbit_v2/a1_c3.yaml
+  - arm_file_sha256: afce76e417a2d79d439d8d8e3b321a04e121ecf29ec86898e5bff4414aadb9d5
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 2
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 0
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 46
+  - inner_mdsa_select: 40.7375
+  - minutes: 18.0512
+  - n_fit: 21461
+  - n_heads: 9
+  - n_inner: 5355
+  - n_params: 201223
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 0339a092891e; arm file sha256 afce76e417a2 / heads ['chla', 'tss', 'turbidity', 'secchi', 'tp', 'tn', 'doc', 'turbidity_fnu', 'ssc']; fit-cell values of the new targets {'tp': 9536, 'tn': 4238, 'doc': 1512, 'turbidity_fnu': 571, 'ssc': 466, 'acdom440': 29} (a head below 200 is dropped); pretrained network 48b9458cd750fde5ef11 (reused True); 54 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a1_c3/u0i2
+
+## M2-orbit / orbit_v2_a1_c3/a1_c3_u1i1_part0 — 2026-12-08 18:47
+- **Plan ref**: docs/preregistration/orbit_arch_v2_amendment.md §3; RESEARCH_PLAN.md §5.2 (M2 SENTINEL-Orbit); docs/preregistration/orbit_protocol.md | **Iteration**: arch_v2
+- **Status**: ✅ Completed | **Duration**: 17.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=1)
+- **Code**: v2-rebuild@5441881a (dirty), package 732b92f31a212fe8, script `orbitv2_arm.py`
+- **Data**: orbit_dev_v5m, gloria
+- **Config** (hash 21963673710afeab):
+  - amp: True
+  - arm: a1_c3
+  - arm_file: configs/orbit_v2/a1_c3.yaml
+  - arm_file_sha256: afce76e417a2d79d439d8d8e3b321a04e121ecf29ec86898e5bff4414aadb9d5
+  - base: {'config_file': 'configs/orbit/satwq.yaml', 'config_sha256': '3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd', 'set': ['ssl.enabled=true', 'ssl.mask_frac=0.3', 'ssl.max_pixels=2000000', 'pretrain.enabled=false', 'pretrain.aug.p_rgbn=0', 'pretrain.aug.p_band_drop=0', 'finetune.aug.p_rgbn=0', 'finetune.aug.p_band_drop=0'], 'fit_scheme': 'base', 'selection_registry_row': 'cd8afa764afb', 'candidate_sha256': '3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745'}
+  - budget_minutes: 105.0
+  - checkpoint_every: 5
+  - ema_decay: 0.999
+  - fit_scheme: base
+  - init: 1
+  - inits: [0, 1, 2]
+  - k_set: 6
+  - loss_weights: {'chla': 1.0, 'secchi': 1.0, 'tss': 1.0, 'turbidity': 1.0, 'tp': 0.5, 'tn': 0.5, 'doc': 0.5, 'turbidity_fnu': 0.25, 'ssc': 0.25, 'acdom440': 0.25}
+  - min_head_fit: 200
+  - n_sab: 2
+  - p_context: 8
+  - p_set_drop: 0.3
+  - smoke: False
+  - unit: 1
+  - units: [0, 1, 2]
+  - v1: {'model': 'satwq', 'd': 64, 'n_layers': 3, 'n_heads': 4, 'k': 5, 'dropout': 0.1, 'ssl': {'enabled': True, 'epochs': 20, 'mask_frac': 0.3, 'lr': 0.001, 'batch': 4096, 'max_pixels': 2000000, 'pixels': 'v1'}, 'pretrain': {'enabled': False, 'epochs': 300, 'lr': 0.001, 'batch': 256, 'aug': {'mult_noise': 0.1, 'add_noise': 0.004, 'band_add_noise': 0.002, 'p_rgbn': 0, 'p_band_drop': 0, 'ctx_off': True, 'p_pixel_subset': 0.0}}, 'finetune': {'epochs': 80, 'lr': 0.0005, 'batch': 128, 'patience': 15, 'aug': {'mult_noise': 0.02, 'add_noise': 0.001, 'band_add_noise': 0.0005, 'p_rgbn': 0, 'p_band_drop': 0, 'p_ctx_drop': 0.5, 'p_pixel_subset': 0.3, 'ctx_off': False}}, 'select_targets': ['chla', 'secchi'], 'seeds': [0, 1, 2, 3, 4]}
+- **Final metrics**:
+  - best_epoch: 37
+  - inner_mdsa_select: 39.743
+  - minutes: 16.9581
+  - n_fit: 21461
+  - n_heads: 9
+  - n_inner: 5355
+  - n_params: 201223
+- **Notes**: data dev_v5m table sha256 12d687efc948; config hash 21963673710a; arm file sha256 afce76e417a2 / heads ['chla', 'tss', 'turbidity', 'secchi', 'tp', 'tn', 'doc', 'turbidity_fnu', 'ssc']; fit-cell values of the new targets {'tp': 9536, 'tn': 4238, 'doc': 1512, 'turbidity_fnu': 571, 'ssc': 466, 'acdom440': 29} (a head below 200 is dropped); pretrained network 278e9eec8d1237d8560b (reused True); 54 tensors transferred
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/a1_c3/u1i1

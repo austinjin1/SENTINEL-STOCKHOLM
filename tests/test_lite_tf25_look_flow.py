@@ -467,8 +467,10 @@ def test_check_frozen_pin_refuses_a_changed_entry(tmp_path, monkeypatch):
 
 
 def test_post_claim_validation_identity(monkeypatch, tmp_path):
-    """M6f: after the claim, the refits' validation share must equal the pre-claim run bit for bit."""
-    nest = {"national_val": pd.DataFrame({"secchi": [1.0, 2.0]}), "val_p2": pd.DataFrame({"secchi": [3.0]})}
+    """M6f: after the claim, the refits' validation share is checked bit for bit; if it is not identical, the stamped
+    tolerance decides, and a failure stops the look (the post-claim models then differ from the validated ones)."""
+    nest = {"national_val": pd.DataFrame({"secchi": [1.0, 2.0]}), "val_p2": pd.DataFrame({"secchi": [3.0]}),
+            "look": pd.DataFrame({t: [0.0] for t in S.L.TARGETS})}
     pre = {"tab": {"S1": {"secchi": np.array([1.0, 2.0, 3.0])}}, "nest": nest, "n_val": {"national_val": 2, "val_p2": 1}}
     same = {"tab": {"S1": {"secchi": np.array([1.0, 2.0, 3.0, 9.0])}}, "nest": nest, "n_val": pre["n_val"]}
     diff = {"tab": {"S1": {"secchi": np.array([1.0, 2.5, 3.0, 9.0])}}, "nest": nest, "n_val": pre["n_val"]}
@@ -476,11 +478,36 @@ def test_post_claim_validation_identity(monkeypatch, tmp_path):
     monkeypatch.setattr(S.AS, "load_model", lambda: (None, "sha"))
     monkeypatch.setattr(S.T, "predict_parity", lambda m, X: pd.DataFrame({t: np.zeros(len(X)) for t in S.L.TARGETS}))
     monkeypatch.setattr(S.FT, "build_tensors", lambda *a, **k: None)
-    monkeypatch.setattr(S, "refit_pass", lambda *a, **k: diff)
+    monkeypatch.setattr(S, "network_pass", lambda *a, **k: {})
+    monkeypatch.setattr(S, "read_registry", lambda: [])
     rows = pd.DataFrame({"uid": ["u1"]}).assign(**{c: np.nan for c in S.RW.Y_COLS})
-    with pytest.raises(TL.LookError, match="differ"):
-        S.predict_rows(None, {}, pre, rows, None, {"X": pd.DataFrame({"a": [0.0]}), "cyfi": None, "sc": None},
-                       tmp_path / "out", "cpu", print)
+    feats = {"X": pd.DataFrame({"a": [0.0]}), "cyfi": None, "sc": None}
+    monkeypatch.setattr(S, "refit_pass", lambda *a, **k: diff)
+    monkeypatch.setattr(S, "reproduction", lambda base, fit, reg: {"check": {"pass": False, "problems": ["S1"]}})
+    with pytest.raises(TL.LookError, match="tolerance"):
+        S.predict_rows(None, {}, pre, rows, None, feats, tmp_path / "a", "cpu", print)
+    monkeypatch.setattr(S, "reproduction", lambda base, fit, reg: {"check": {"pass": True, "problems": []}})
+    info = S.predict_rows(None, {}, pre, rows, None, feats, tmp_path / "b", "cpu", print)
+    assert info["post_claim"]["identical"] is False and info["post_claim"]["non_identical_cells"] == ["S1/secchi"]
+    monkeypatch.setattr(S, "refit_pass", lambda *a, **k: same)
+    info = S.predict_rows(None, {}, pre, rows, None, feats, tmp_path / "c", "cpu", print)
+    assert info["post_claim"]["identical"] is True
+
+
+def test_one_lightgbm_fit_per_model():
+    """Pin 21: inside the look's process a second fit of the same LightGBM model on the same data is the first fit."""
+    import lightgbm as lgb
+
+    cache = S.memoize_lightgbm()
+    rng = np.random.default_rng(0)
+    X, y = rng.normal(size=(200, 4)), rng.normal(size=200)
+    n0 = len(cache)
+    m1 = lgb.LGBMRegressor(n_estimators=20, random_state=0, verbose=-1).fit(X, y)
+    m2 = lgb.LGBMRegressor(n_estimators=20, random_state=0, verbose=-1).fit(X, y)
+    assert len(cache) == n0 + 1 and m2.booster_ is m1.booster_
+    assert np.array_equal(m1.predict(X), m2.predict(X))
+    lgb.LGBMRegressor(n_estimators=20, random_state=1, verbose=-1).fit(X, y)
+    assert len(cache) == n0 + 2                                          # other parameters: a new fit
 
 
 def test_s9_target_list_is_checked(monkeypatch):
@@ -660,7 +687,7 @@ def test_a_refused_claim_writes_no_abort_record(sandbox, monkeypatch):
     tmp, reg = sandbox
     _predict_stubs(monkeypatch, tmp)
     with reg.open("a") as fh:
-        fh.write(json.dumps({"id": "z", "experiment": TL.SEALED_EXP, "extra": {}}) + "\n")   # the look was used
+        fh.write(json.dumps({"id": "z", "experiment": TL.CLAIM_EXP, "extra": {}}) + "\n")    # claimed elsewhere
     with pytest.raises(TL.LookError):
         S.cmd_predict(SimpleNamespace(), None, None)
     assert not (TL.look_dir() / "ABORTED.json").exists()
@@ -677,3 +704,15 @@ def test_another_processes_scoring_lock_is_not_marked_failed_by_us(sandbox, monk
     with pytest.raises(TL.LookError):
         S.cmd_score(SimpleNamespace(), None, None)
     assert not (TL.look_dir() / "SCORE_FAILED.json").exists()
+
+
+def test_predict_makes_one_fit_per_model_before_the_refits(sandbox, monkeypatch):
+    """Pin 21: the fit cache is installed before the pre-claim refits, so the post-claim refits reuse them."""
+    tmp, reg = sandbox
+    order = []
+    _predict_stubs(monkeypatch, tmp, rep_pass=False)
+    monkeypatch.setattr(S, "memoize_lightgbm", lambda: order.append("memo"))
+    monkeypatch.setattr(S, "refit_pass", lambda *a, **k: order.append("refit") or {})
+    with pytest.raises(SystemExit):
+        S.cmd_predict(SimpleNamespace(), None, None)
+    assert order[:2] == ["memo", "refit"]

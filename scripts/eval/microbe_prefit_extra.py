@@ -289,7 +289,9 @@ def main(argv=None) -> int:
         run.metric("states_written", n_new)
         run.metric("states_total", len(man["units"]))
         run.metric("states_planned", len(todo))
-    n_this = sum(1 for u, g in todo if unit_key(u, g) in man["units"])
+    n_this = sum(1 for u, g in todo if unit_key(u, g) in man["units"]        # a unit counts only as plan v2 defines it
+                 and list(man["units"][unit_key(u, g)]["targets"]) == list(u["targets"])
+                 and man["units"][unit_key(u, g)]["params"] == u["params"])
     print(f"{a.part} states: {n_this} now, {len(todo)} planned; {n_new} new; {mp}")
     return 0
 

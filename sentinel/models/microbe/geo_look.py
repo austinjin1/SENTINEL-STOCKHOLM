@@ -33,8 +33,15 @@ row of the look is logged.
 against each reference with the site-cluster **and** the domain-cluster bootstrap (B = 2,000). Holm runs across the 8
 targets, per reference role (``tier0`` and ``genus``) and per unit. A target counts only if every comparison is
 Holm-significant on both units with a positive difference. H-GEO passes on ≥ 2 targets. The underpowered flags of the
-pinned power file are carried on each row. No claim beyond H-GEO is made here: SOTA wording needs the
-strongest-simple-baseline comparisons, which this module does not compute.
+pinned power file are carried on each row.
+
+**Further steps of the same pass.**
+- The strongest-simple-baseline comparison (deviations 02 and 06) and the per-seed rule B4 also run here, and they
+  decide ``label_eligible``.
+- The registered sensitivity analysis without time-matched chemistry (``chem_match == 'time'``; amendment §7.3,
+  protocol §2.2) is computed here too, as descriptive rows. The labels are never re-read (I-05 review I5-1).
+- Every row carries the rev1 N-3 label text (``testlook.LABEL_TEXT``; I5-4).
+- **The reserve route is descriptive for GEO** (amendment §7.4) and is not predicted. The summary row records this.
 """
 
 from __future__ import annotations
@@ -249,13 +256,29 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
                    extra={"family": "H-GEO", "vs": rec["vs"], "passes_all_refs": passed[t], "n_hypotheses": len(GEO_TARGETS),
                           "underpowered": flags.get(t), "vs_strongest_simple_baseline": rec["vs_ssb"],
                           "b4_seeds": rec["b4"],
-                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"]})
+                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
+                          "label_text": TL.LABEL_TEXT})
+    # amendment §7.3 / protocol §2.2 (I-05 review I5-1): the sensitivity without time-matched chemistry, descriptive
+    roles = refs_by_target(mg, choice)               # ``refs`` is reused by the B4 step above for one target
+    sens = SR.time_match_sensitivity(S, P, mg["name"], {t: list(roles[t].values()) for t in res}, list(res),
+                                     labels=lab)
+    for t, rec in sens.items():
+        log_result(workstream=TL.WORKSTREAM, experiment=look, model=mg["name"], metric="r2_sens_no_time_match",
+                   value=rec.get("r2", float("nan")), target=t, split="M3/test/geo/sens_no_time_match", n=rec.get("n"),
+                   data_manifests=["microbe_wq", "microbe_wq_geo"],
+                   extra={**rec, "family": "H-GEO", "descriptive": True, "label_text": TL.LABEL_TEXT,
+                          "rule": "amendment §7.3; protocol §2.2 sensitivity (chem_match != 'time')",
+                          "freeze_sha256": fr["_sha256"]})
     n_pass = int(sum(passed.values()))
     log_result(workstream=TL.WORKSTREAM, experiment=look, model=mg["name"], metric="hgeo_targets_passing",
                value=float(n_pass), split="M3/test/geo", data_manifests=["microbe_wq", "microbe_wq_geo"],
                extra={"family": "H-GEO", "pass": n_pass >= 2, "passed": passed, "freeze_sha256": fr["_sha256"],
-                      "label_eligible": sorted(t for t, rec in res.items() if rec["label_eligible"])})
-    return {"status": "scored", "hgeo_targets_passing": n_pass, "hgeo_pass": n_pass >= 2}
+                      "label_eligible": sorted(t for t, rec in res.items() if rec["label_eligible"]),
+                      "label_text": TL.LABEL_TEXT,
+                      "reserve_route": "descriptive by amendment §7.4; GEO is not predicted on the reserve route"})
+    return {"status": "scored", "hgeo_targets_passing": n_pass, "hgeo_pass": n_pass >= 2,
+            "sensitivity_no_time_match": sens, "label_text": TL.LABEL_TEXT,
+            "reserve_route": "descriptive (amendment §7.4); not predicted"}
 
 
 def record_not_scored(look: str, reason: str) -> None:

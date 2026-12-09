@@ -65,7 +65,14 @@ NOT_FREEZE_MARKERS = ("NOT_A_FREEZE", "candidate", "partial_rehearsal_only")
 FREEZE_KEYS = ("created", "status", "authorised_by", "split_sha256", "scoring_code_sha256", "model", "looks",
                "data_snapshots", "artifacts")
 LOOKS = ("M3/test", "M3/test_b")
+# Ruling NO_TABPFN rev1 N-3 (row 646092e919b2), verbatim; deviations 06 §4 and ruling D6-4: every NEON label text
+# carries it (I-05 review I5-4)
+LABEL_TEXT = ("Comparisons are against the published methods for this task and the stamped baselines; TabPFN, a "
+              "general-purpose tabular model not used for this task, was excluded by project decision.")
 TEST_EXPERIMENTS = ("M3/test", "M3/test_b", "microbe_test", "microbe_events_test", "microbe_test_b")
+# the experiments that belong to each look, legacy names included (I-05 review I5-5: claims are per look)
+LOOK_EXPERIMENTS = {"M3/test": ("M3/test", "microbe_test", "microbe_events_test"),
+                    "M3/test_b": ("M3/test_b", "microbe_test_b")}
 SETUP_METRICS = ("look_claimed", "predictions_sealed", "look_aborted")
 # Scoring entry points: their sentinel.* import closure is hashed (plus package __init__ files).
 ENTRY_POINTS = ("scripts/eval/microbe_final.py", "scripts/eval/events_microbe.py", "sentinel/events/microbe.py",
@@ -211,6 +218,22 @@ def verify_data_pins(freeze: dict) -> dict:
     return out
 
 
+def verify_governing(freeze: dict) -> dict:
+    """Before the claim (I-05 review I5-6): every governing file the freeze pins hashes to its pin."""
+    bad, out = [], {}
+    for rel, want in (freeze.get("governing_sha256") or {}).items():
+        p = Path(rel) if Path(rel).is_absolute() else paths.REPO_ROOT / rel
+        got = sha_file(p) if p.is_file() else None
+        if got != str(want).lower():
+            bad.append(f"{rel}: {'missing' if got is None else 'changed'}")
+        out[rel] = got
+    if not freeze.get("governing_sha256"):
+        bad.append("the freeze pins no governing file")
+    if bad:
+        raise ProtectedDataError(f"governing files do not match the freeze: {bad[:6]}")
+    return out
+
+
 def verify_artifacts(freeze: dict) -> dict:
     bad = []
     for rel, want in freeze["artifacts"].items():
@@ -273,9 +296,16 @@ def _excl_write(p: Path, rec: dict) -> None:
 
 
 def claim(look: str, freeze: dict) -> dict:
-    rows = test_rows()
+    """Claims are per look (I-05 review I5-5). A look is claimed once. It is refused while it has any test row, and
+    while another look is claimed and not yet scored or aborted."""
+    rows = [r for r in test_rows() if r.get("experiment") in LOOK_EXPERIMENTS[look]]
     if rows:
-        raise ProtectedDataError(f"registry already holds {len(rows)} M3 test rows — the test look was used")
+        raise ProtectedDataError(f"registry already holds {len(rows)} rows of {look} — this look was used")
+    for other in LOOKS:
+        if other != look:
+            st = _state(other)
+            if st["claimed"] and not (st["scored"] or st["aborted"]):
+                raise ProtectedDataError(f"{other} is claimed and not yet scored or aborted: one look at a time")
     rec = {"look": look, "freeze_file": freeze["_path"], "freeze_sha256": freeze["_sha256"],
            "scoring_code_sha256": freeze["scoring_code_sha256"], "claimed": time.strftime("%Y-%m-%dT%H:%M:%S"),
            "pid": os.getpid(), "host": socket.gethostname()}

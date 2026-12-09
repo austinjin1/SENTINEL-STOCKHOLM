@@ -181,6 +181,16 @@ def score(fr: dict, look: str) -> dict:
     for (route, t), rec in res.items():
         passed[f"{route}|{t}"] = bool(rec["vs"]) and all(v.get("holm_both") for v in rec["vs"].values())
     hm3 = {r: sum(v for k, v in passed.items() if k.startswith(r)) for r in ("timeout", "reserve")}
+    # protocol §2.2 (I-05 review I5-1): the registered sensitivity analysis without the ±24 h time-matched grab
+    # chemistry, computed in this single pass (the labels are never re-read); descriptive
+    from sentinel.models.microbe import seed_rule as SR
+
+    sens = {}
+    for route in ("timeout", "reserve"):
+        P = {nm: pd.read_parquet(d / f"{route}__{nm}.parquet") for nm in [m["name"]] + list(m["comparators"])}
+        refs_t = {t: [r for r in (m["pass_refs"][t] if isinstance(m["pass_refs"], dict) else m["pass_refs"])
+                      if r in P] for t in GRAB}
+        sens[route] = SR.time_match_sensitivity(S, P, m["name"], refs_t, GRAB)
     # deviations 02: the candidate against each target's strongest simple baseline (Holm across the (route, target)
     # hypotheses, site and domain units). A label is eligible only with a pass here as well; log_tn, log_doc and
     # log_no3 are descriptive.
@@ -241,17 +251,27 @@ def score(fr: dict, look: str) -> dict:
                    split=f"M3/test/{route}", n=rec["n"], data_manifests=["microbe_wq", "microbe_wq_v1"],
                    extra={"vs": rec["vs"], "passes_all_refs": passed[f"{route}|{t}"], "n_hypotheses": n_hyp,
                           "vs_strongest_simple_baseline": rec["vs_ssb"], "b4_seeds": rec["b4"],
-                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"]})
+                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
+                          "label_text": TL.LABEL_TEXT})
+    for route, by_t in sens.items():                 # I5-1: descriptive rows of the time-match sensitivity
+        for t, rec in by_t.items():
+            log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="r2_sens_no_time_match",
+                       value=rec.get("r2", float("nan")), target=t, split=f"M3/test/{route}/sens_no_time_match",
+                       n=rec.get("n"), data_manifests=["microbe_wq", "microbe_wq_v1"],
+                       extra={**rec, "descriptive": True, "rule": "protocol §2.2 sensitivity (chem_match != 'time')",
+                              "label_text": TL.LABEL_TEXT, "freeze_sha256": fr["_sha256"]})
     log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="hm3_targets_passing",
                value=float(max(hm3.values())), split="M3/test", data_manifests=["microbe_wq", "microbe_wq_v1"],
-               extra={"by_route": hm3, "pass": any(v >= 2 for v in hm3.values()), "passed": passed})
+               extra={"by_route": hm3, "pass": any(v >= 2 for v in hm3.values()), "passed": passed,
+                      "label_text": TL.LABEL_TEXT})
     eligible = sorted(f"{r}|{t}" for (r, t), rec in res.items() if rec["label_eligible"])
     log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="hm3_label_eligible", value=float(len(eligible)),
                split="M3/test", data_manifests=["microbe_wq", "microbe_wq_v1"],
                extra={"eligible": eligible, "descriptive_targets": list(SR.DESCRIPTIVE),
                       "rule": "an H-M3 pass, a Holm pass over the strongest simple baseline (deviations 02) and "
-                              "every seed against every comparator seed (ruling B4)"})
-    summary = {"hm3_by_route": hm3, "hm3_pass": any(v >= 2 for v in hm3.values()), "label_eligible": eligible}
+                              "every seed against every comparator seed (ruling B4)", "label_text": TL.LABEL_TEXT})
+    summary = {"hm3_by_route": hm3, "hm3_pass": any(v >= 2 for v in hm3.values()), "label_eligible": eligible,
+               "sensitivity_no_time_match": sens, "label_text": TL.LABEL_TEXT}
     if fr.get("model_geo"):          # H-GEO rows after the H-M3 rows; a GEO failure never fails the primary look
         try:
             if geo_labels is None:
@@ -261,49 +281,115 @@ def score(fr: dict, look: str) -> dict:
             err = traceback.format_exc() if geo_labels is not None else str(geo_err)
             GEO.record_not_scored(look, err)
             summary["geo"] = {"status": "not scored", "error": err[-1000:]}
-    try:
+    try:            # its inputs were checked before the claim (check_event_maps, I5-2); a failure here is a code fault
         summary["events"] = score_events(fr, look, d, S)
-    except Exception:      # never fails the primary look
+    except Exception:      # never fails the primary look, and is recorded loudly as a failure, not as "not run"
         err = traceback.format_exc()
-        TL.record_event_track_not_run(look, err)
-        summary["events"] = {"status": "not run", "error": err[-1000:]}
+        TL.record_event_track_not_run(look, "FAILED after the seal (pre-claim checks passed): " + err)
+        summary["events"] = {"status": "failed", "error": err[-1000:]}
     return summary
 
 
 def score_events(fr: dict, look: str, d: Path, S: pd.DataFrame) -> dict:
+    """The event track at test (protocol §5, §6). It takes the same steps as the development run, from one code path
+    (I-05 review I5-3):
+    - each method's probability comes from its frozen σ and Platt map, with the |slope| rule;
+    - both §5.2 climatology comparators are frozen on all development rows, and the L2-logistic is the BSS
+      reference;
+    - each event gets its status (``ME.event_status``);
+    - Holm and the claims follow ``ME.holm_and_claims``: both units, ΔBrier < 0.
+    Rows are logged per event and per comparator for both units (ΔBrier and ΔAUPRC), under the look's own
+    experiment. The full record is returned into ``SCORED.json``."""
     from sentinel.core.registry import log_result
     from sentinel.eval import events as EV
     from sentinel.events import microbe as ME
 
-    maps = json.loads(Path(TL.paths.REPO_ROOT / fr["event_maps"]).read_text())
+    maps = json.loads(Path(TL.paths.REPO_ROOT / fr["event_maps"]).read_text())["events"]
     m = fr["model"]
     P = {nm: pd.read_parquet(d / f"timeout__{nm}.parquet") for nm in [m["name"]] + list(m["comparators"])}
     idx = P[m["name"]].index
     Sx = S.loc[idx]
     out = {}
-    for code, mp_all in maps.items():
+    for code, ev in maps.items():
         y = ME.labels(Sx, code)
         probs = {}
-        for nm, mp in mp_all.items():
+        for nm, mp in ev["models"].items():
             mu = P[nm].loc[idx, mp["target"]].to_numpy(float)
             p_raw = EV.exceedance_probability(EV.Gaussian(mu, np.full(mu.shape, mp["sigma"]), space=mp["space"]),
                                               ME.event_def(code))
             a, b = mp["platt"].get("a", np.nan), mp["platt"].get("b", np.nan)
             ok = np.isfinite(a) and abs(a) <= ME.PLATT_MAX_SLOPE and np.isfinite(b)
             probs[nm] = EV.Calibrator("platt", mp["platt"]).transform(p_raw) if ok else p_raw
+        clim = ME.climatology_from_frozen(ev["climatology"], Sx, idx)
+        probs["event_climatology"] = clim
+        probs["train_prevalence"] = np.full(len(idx), float(ev["prevalence"]))
         dom = Sx["domain_id"].astype(str).to_numpy()
         site = Sx["site_id"].astype(str).to_numpy()
-        rec = {"model": {u: EV.state_metrics(y, probs[m["name"]], groups=g) for u, g in (("domain", dom), ("site", site))},
-               "paired": {c: {u: EV.compare_routes(y, probs[m["name"]], probs[c], groups=g)
-                              for u, g in (("domain", dom), ("site", site))} for c in probs if c != m["name"]}}
+        common = np.isfinite(y) & np.all([np.isfinite(v) for v in probs.values()], axis=0)
+        yc, dc, sc = y[common], dom[common], site[common]
+        pc = {k: v[common] for k, v in probs.items()}
+        n_pos = int(np.nansum(yc))
+        status, flag = ME.event_status(code, n_pos, len(np.unique(dc[yc == 1])))
+        rec = {"status": status, "power_flag": flag, "n": int(common.sum()), "n_pos": n_pos,
+               "domains_with_pos": int(len(np.unique(dc[yc == 1]))), "roles": ev.get("roles"),
+               "models": {nm: {u: EV.state_metrics(yc, pv, groups=g, p_ref=pc["event_climatology"])
+                               for u, g in (("domain", dc), ("site", sc))} for nm, pv in pc.items()},
+               "paired": {c: {u: EV.compare_routes(yc, pc[m["name"]], pc[c], groups=g)
+                              for u, g in (("domain", dc), ("site", sc))} for c in pc if c != m["name"]}}
         out[code] = rec
-        br = rec["model"]["domain"]["brier"]
-        log_result(workstream=TL.WORKSTREAM, experiment="microbe_events_test", model=m["name"], metric=f"{code}_brier",
-                   value=br["point"], ci_low=br["ci_low"], ci_high=br["ci_high"], split="M3/test/timeout",
+    ME.holm_and_claims(out)
+    base = {"freeze_sha256": fr["_sha256"], "label_text": TL.LABEL_TEXT, "events_protocol": "§5, §6"}
+    for code, rec in out.items():
+        mm = rec["models"][m["name"]]
+        br = mm["domain"]["brier"]
+        log_result(workstream=TL.WORKSTREAM, experiment=look, model=m["name"], metric=f"{code}_brier",
+                   value=br["point"], ci_low=br["ci_low"], ci_high=br["ci_high"], split=f"{look}/events/timeout",
                    ci_method="cluster bootstrap B=2000, unit=domain", data_manifests=["microbe_wq"],
-                   extra={"auprc": rec["model"]["domain"]["auprc"], "site": rec["model"]["site"]["brier"],
-                          "paired": {c: v["domain"]["delta_brier"] for c, v in rec["paired"].items()}})
-    return {"status": "scored", "events": list(out)}
+                   extra={**base, "status": rec["status"], "power_flag": rec["power_flag"], "n": rec["n"],
+                          "n_pos": rec["n_pos"], "auprc": {u: mm[u]["auprc"] for u in mm},
+                          "brier_site": mm["site"]["brier"], "bss_vs_climatology": {u: mm[u].get("bss") for u in mm}})
+        for c, pr in rec["paired"].items():
+            db = pr["domain"]["delta_brier"]
+            log_result(workstream=TL.WORKSTREAM, experiment=look, model=m["name"], metric=f"{code}_delta_brier_vs_{c}",
+                       value=db["diff"], ci_low=db["ci_low"], ci_high=db["ci_high"], split=f"{look}/events/timeout",
+                       ci_method="paired cluster bootstrap B=2000, units domain and site", data_manifests=["microbe_wq"],
+                       extra={**base, "status": rec["status"], "claim": pr["claim"],
+                              "domain": {k: pr["domain"][k] for k in ("delta_brier", "delta_auprc")} | {
+                                  "holm_reject": pr["domain"].get("holm_reject")},
+                              "site": {k: pr["site"][k] for k in ("delta_brier", "delta_auprc")} | {
+                                  "holm_reject": pr["site"].get("holm_reject")}})
+    return {"status": "scored", "events": out, "label_text": TL.LABEL_TEXT}
+
+
+GRAB = ("log_tn", "log_tp", "log_doc", "log_no3")     # protocol §2.2: grab chemistry; the sonde targets are daily means
+
+
+def check_event_maps(fr: dict) -> dict:
+    """Before the claim (I-05 review I5-2): the freeze names the event maps, pins them, and every event carries what
+    ``score_events`` reads. A failure refuses the look; the event track never falls into "not run" because of its
+    inputs."""
+    want = fr.get("event_maps")
+    if not want:
+        raise TL.ProtectedDataError("the freeze names no event_maps: the event track would be lost (I5-2)")
+    f = Path(TL.paths.REPO_ROOT / want)
+    pins = {Path(k).name: v for k, v in (fr.get("artifacts") or {}).items()}
+    if not f.is_file() or TL.sha_file(f) != str(pins.get(f.name, "")).lower():
+        raise TL.ProtectedDataError(f"{want} is missing or differs from its artifact pin (I5-2)")
+    names = {fr["model"]["name"], *fr["model"]["comparators"]}
+    evs = json.loads(f.read_text()).get("events") or {}
+    if not evs:
+        raise TL.ProtectedDataError(f"{want} holds no event (I5-2)")
+    bad = []
+    for code, ev in evs.items():
+        if fr["model"]["name"] not in (ev.get("models") or {}):
+            bad.append(f"{code}: no map of M*")
+        bad += [f"{code}: {nm} is not a frozen prediction" for nm in (ev.get("models") or {}) if nm not in names]
+        cl = ev.get("climatology") or {}
+        if cl.get("kind") not in ("l2_logistic", "constant") or not np.isfinite(float(ev.get("prevalence", "nan"))):
+            bad.append(f"{code}: no frozen climatology or prevalence")
+    if bad:
+        raise TL.ProtectedDataError(f"event maps refused before the claim: {bad[:6]}")
+    return {"events": sorted(evs)}
 
 
 def install_signal_abort() -> None:
@@ -326,6 +412,8 @@ def main(argv=None):
     fr = TL.load_freeze()                 # lead-written freeze only; code hash checked
     TL.verify_data_pins(fr)               # before the claim: a mismatch never burns the look
     TL.verify_artifacts(fr)
+    TL.verify_governing(fr)               # I-05 review I5-6: every governing file at its pin
+    check_event_maps(fr)                  # I-05 review I5-2: the event track cannot fail on its inputs after the seal
     if not a.rescore_from_saved:     # deviations 01 + review R1–R6: every check before the claim, never after
         from sentinel.models.microbe import prefit_look as PLK
 

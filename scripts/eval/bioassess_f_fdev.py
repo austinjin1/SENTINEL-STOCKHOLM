@@ -187,6 +187,14 @@ def combine(base: str, changes) -> str | None:
     return name if FV.is_variant(name) else None
 
 
+def distinct_pair(pair: str, first: str, second: str) -> bool:
+    """A combination counts only if it is a model distinct from each of its two single changes (review A5;
+    addendum_17): "+dionly" implies "+dia", so "+dia" with "+dionly" is the "+dionly" model itself and is skipped,
+    and the search goes on to the next pair."""
+    flags = FV.parse_variant(pair)[1:]
+    return flags != FV.parse_variant(first)[1:] and flags != FV.parse_variant(second)[1:]
+
+
 def stem(unit: str) -> str:
     return unit.replace("/", "_").replace(" ", "_").replace("+", "p")
 
@@ -212,12 +220,15 @@ def design_path(form: str) -> Path:
 
 
 def load_design(track: str) -> tuple[FD.MADesign, str]:
-    """The labelled design if it exists; otherwise, for F-Z only, the inputs design (no French label is needed)."""
+    """The labelled design if it exists; otherwise, for F-Z only, the inputs design (no French label is needed).
+    Every fit refuses a design not built from the codes file in force and stamped at G4 (addendum_17)."""
     for form in ("labelled", "inputs"):
         f = design_path(form)
         if f.exists() and (form == "labelled" or track == "F-Z"):
             with open(f, "rb") as fh:                    # our own file, written by the 'design' stage
-                return pickle.load(fh), form
+                D = pickle.load(fh)
+            F.assert_design_codes(D.info)
+            return D, form
     raise SystemExit(f"{track}: no usable design; run 'design --form inputs' (F-Z) or, after G4, '--form labelled'")
 
 
@@ -227,6 +238,10 @@ def stage_design(a) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     if a.form == "inputs":
         D, rep = FS.build_inputs(), {}
+        if design_path("labelled").exists():             # built from the old inputs: stale (addendum_17)
+            design_path("labelled").unlink()
+            (OUT / "design_labelled.json").unlink(missing_ok=True)
+            rep["removed_stale_labelled_design"] = True
     else:
         F.assert_g4()
         if design_path("inputs").exists():
@@ -333,6 +348,7 @@ def stage_refs(a) -> int:
                 inv = tr[S.loc[tr, "has_inv"].to_numpy(bool)]
                 fr_inv = inv[(S.loc[inv, "source"] == "fr").to_numpy()]
                 inv_dia = inv[S.loc[inv, "diatom_key"].notna().to_numpy()]
+                any_dia = tr[S.loc[tr, "diatom_key"].notna().to_numpy()]                # diatom-only rows too
                 ru0, rc0, t0 = (resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN),
                                 time.time())
                 out = old.reindex(te) if old is not None else pd.DataFrame(index=te)
@@ -346,6 +362,7 @@ def stage_refs(a) -> int:
                     n7i = int(np.isfinite(D.Y.loc[inv, t].to_numpy(float)).sum())
                     n7f = int(np.isfinite(D.Y.loc[fr_inv, t].to_numpy(float)).sum())
                     n7d = int(np.isfinite(D.Y.loc[inv_dia, t].to_numpy(float)).sum())
+                    n7a = int(np.isfinite(D.Y.loc[any_dia, t].to_numpy(float)).sum())
                     if par.get("label", t) != t:
                         raise AssertionError(f"parity: {a.track}/{model}/{g}: label {par.get('label')} is not {t}")
                     if par.get("n_fit_rows", 0) != want:
@@ -353,9 +370,9 @@ def stage_refs(a) -> int:
                                              f"rows, the rule allows {want}; stopping (amendment §3.2)")
                     if want:
                         FV.parity_against_pool(model, par, n7, n7i, n_pool_of_7=n_pool, n_fr_inv_rows_of_7=n7f,
-                                               n_inv_dia_rows_of_7=n7d)
+                                               n_inv_dia_rows_of_7=n7d, n_dia_rows_of_7=n7a)
                     par.update(n_rows_of_7=n7, n_inv_rows_of_7=n7i, n_pool_of_7=n_pool, n_fr_inv_rows_of_7=n7f,
-                               n_inv_dia_rows_of_7=n7d,
+                               n_inv_dia_rows_of_7=n7d, n_dia_rows_of_7=n7a,
                                label_id=f"{t} | {form} design (fdesign; flabels rules 1-11 for French rows)")
                     inf["parity"] = par
                 out.to_parquet(f)
@@ -386,7 +403,7 @@ def predict_unit(a, model: str, D, TB, tr, te, todo, g) -> tuple[dict, dict]:
         return _bioinfer_unit(a, D, tr, te, todo, g)
     flags = FV.parse_variant(model)[1] if FV.is_variant(model) else frozenset()
     rd = region_descriptors(D, TB, tr, te, g) if "+rd" in flags else None
-    aux = aux_features(a, D, TB, FV.parse_variant(model)[0], tr, te, g) if "+aux" in flags else None
+    aux = aux_features(a, D, TB, model, tr, te, g) if "+aux" in flags else None
     preds, info = {}, {}
     for t in todo:
         info[t] = {}
@@ -395,16 +412,30 @@ def predict_unit(a, model: str, D, TB, tr, te, todo, g) -> tuple[dict, dict]:
     return preds, info
 
 
-def aux_features(a, D, TB, base: str, tr, te, g) -> pd.DataFrame:
-    """The "+aux" block of ``base`` on one pool (`fdev.aux_oof_features`), computed once per base and pool and kept on
-    disk: F-A and F-T share their pools, so they share it."""
-    f = OUT / "aux" / base / f"{stem(g)}.parquet"
+def aux_pool(model: str, S: pd.DataFrame, tr) -> tuple[pd.Index, str]:
+    """The training pool the "+aux" block of ``model`` is fitted on: the variant's own pool (review A3; addendum_17).
+    "@fr": the French rows of the fold's pool; "@nrsa": the UK + NRSA pool the caller passes; otherwise the pool."""
+    tr = pd.Index(tr)
+    pool = FV.variant_pool(model) if FV.is_variant(model) else None
+    if pool == "fr":
+        return tr[(S.loc[tr, "source"] == "fr").to_numpy()], "fr"
+    return tr, (pool or "base")
+
+
+def aux_features(a, D, TB, model: str, tr, te, g) -> pd.DataFrame:
+    """The "+aux" block of ``model`` (`fdev.aux_oof_features`) on the model's own training pool, cached per learner,
+    pool kind, track and unit, and reused only for exactly the same rows (review A3; addendum_17). A France-only
+    variant therefore never sees out-of-fold predictions fitted on UK labels."""
+    base = FV.parse_variant(model)[0]
+    pool, kind = aux_pool(model, D.samples, tr)
+    rows = pool.append(pd.Index(te))
+    f = OUT / "aux" / f"{base}@{kind}" / a.track / f"{stem(g)}.parquet"
     if f.exists():
         A = pd.read_parquet(f)
-        if set(pd.Index(tr).append(pd.Index(te))) <= set(A.index):
+        if len(A.index) == len(rows) and set(A.index) == set(rows):
             return A
     f.parent.mkdir(parents=True, exist_ok=True)
-    A = FV.aux_oof_features(base, D, TB, tr, te, seed=0, n_jobs=a.threads)
+    A = FV.aux_oof_features(base, D, TB, pool, te, seed=0, n_jobs=a.threads)
     A.to_parquet(f)
     return A
 
@@ -958,7 +989,8 @@ def variant_plan(T: pd.DataFrame, track: str, targets, phase: str, plan: dict | 
                     continue
                 ch = [v[len(b):] for _, v in ranked]
                 pair = next((c for i in range(len(ch)) for j in range(i + 1, len(ch))
-                             if (c := combine(b, [ch[i], ch[j]])) is not None), None)
+                             if (c := combine(b, [ch[i], ch[j]])) is not None
+                             and distinct_pair(c, b + ch[i], b + ch[j])), None)
                 if pair:
                     plan["runs"][pair] = sorted(set(plan["runs"].get(pair, [])) | {t})
     elif phase == "tuned":

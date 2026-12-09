@@ -310,6 +310,12 @@ def cmd_power(a) -> int:
            "confirmatory_cells_with_stamped_anchors": sorted({f"{r['track']} {r['target']}" for r in stamped}),
            "split_sha256": file_sha256(SPLIT_OUT), "codepin_sha256": sha, "cells": rows,
            "n_confirmatory_cells": int(sum(r["confirmatory"] for r in rows))}
+    # Review C5 / lead (2026-12-08): the realised family size m, fixed here from the masks (amendment §1.2): every
+    # confirmatory (track, target, metric) cell enters once per confirmatory candidate of its track, C-single and
+    # C-ens (amendment §1.1). The Holm family's maximum is 72 (3 tracks x 6 targets x 2 metrics x 2 candidates).
+    doc["family_size_m"] = 2 * doc["n_confirmatory_cells"]
+    doc["family_rule"] = ("m = 2 x the confirmatory (track, target, metric) cells: C-single and C-ens per track "
+                          "(amendment §1.1-1.2), fixed at G4 from the masks; the maximum is 72")
     POWER_OUT.write_text(json.dumps(doc, indent=1, default=float))
     log("power written", POWER_OUT, f"{doc['n_confirmatory_cells']} confirmatory cells of {len(rows)}")
     log_result(workstream="bioassess", experiment=EXPERIMENT, model="none (availability counts)",
