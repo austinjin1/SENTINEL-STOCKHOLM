@@ -229,6 +229,9 @@ def test_a17_the_best_pair_is_a_distinct_model():
 
 # ------------------------------------------------------------------------------------------------------------ A6
 def test_a17_memlm_units_are_atomic_and_a_leftover_output_is_redone(monkeypatch, tmp_path):
+    from sentinel.core import paths
+
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")   # a test sandbox (R18-1, addendum_18a)
     M = _load("bioassess_f_memlm_fdev_a17", "scripts/eval/bioassess_f_memlm_fdev.py")
     runner = tmp_path / "runner.py"
     runner.write_text("import sys, numpy as np\nout = sys.argv[sys.argv.index('--out') + 1]\n"

@@ -302,7 +302,7 @@ def build_sites() -> dict:
     t_lo = int(np.searchsorted(d, pd.Timestamp(T_LO_DATE)))
     t_hi = int(np.searchsorted(d, pd.Timestamp(T_HI_DATE), side="right")) - 1
     return {"data": data, "hx": hx, "hxt": hxt, "prod": prod, "utc": utc, "hourly_dir_record": hrec,
-            "same_sensor": same, "t_lo": t_lo, "t_hi": t_hi}
+            "same_sensor": same, "t_lo": t_lo, "t_hi": t_hi, "hourly_dir": hdir}
 
 
 def pool_sites(data, hx) -> np.ndarray:
@@ -342,10 +342,12 @@ def phase_chronos_sites(mode: str, target: int, max_minutes: float = 95.0) -> in
         si, ti = b["hxt"].train_rows(np.array([s]), b["t_lo"], b["t_hi"])
         q = CH.predict(pipe, b["hxt"], si, ti, target, mode, use="real") if si.size else np.zeros((0, 5, 19))
         ym = b["hxt"].hourly_targets_raw(si, ti)
+        hp = (Path(b["hourly_dir"]) / f"{sites[s]}.parquet").resolve()      # A2: the site's hourly input
         tmp = out / f"{sites[s]}.tmp.npz"
         np.savez_compressed(tmp, si=si, ti=ti, site=str(sites[s]), dates=np.asarray(b["data"].cube.dates[ti]),
                             qm=q[:, :, None, :].astype(np.float32), ym=ym, targets=np.asarray([target]), mode=mode,
-                            codepin_row=g["codepin_row"])
+                            codepin_row=g["codepin_row"], hourly_sha256=guard.pin_record(hp, "file")["sha256"],
+                            hourly_file=str(hp))
         tmp.rename(out / f"{sites[s]}.npz")
         n_rows, n_sites = n_rows + si.size, n_sites + 1
     _chronos_cost(out, mode, target, n_sites, n_rows, time.time() - t_gpu, g)
@@ -363,26 +365,186 @@ def _chronos_cost(out: Path, mode: str, target: int, n_sites: int, n_rows: int, 
         fh.write(json.dumps(rec) + "\n")
 
 
-def assemble_oof(files: dict, sites: np.ndarray, oof_si: np.ndarray, oof_ti: np.ndarray) -> dict:
-    """Entry 18 (c): the fold's out-of-fold Chronos file is EXACTLY the per-site files filtered to the fold. ``files``
-    maps a site id to its per-site file. Every out-of-fold row must be in its site's file, and every row of those
-    files must be an out-of-fold row, in the fold's row order; otherwise this raises."""
+# A2 (entry-19 verify). Which per-site Chronos files an assembly accepts.
+# - Rows: the governing code-pin row, or a row whose Chronos-relevant pins equal it.
+# - The pins are every repo module on the per-site path:
+#   - the round-3 modules, from code_sha256;
+#   - the shared and stamped round-v2 modules, from deps_sha256. Module-level imports are computed by the test;
+#     hydromet.physics is imported inside prepare_v2.
+#   - the inputs other than the hourly files, and the interpreter's packages, from verify.
+# - The driver is not among them. Its per-site loop changes in this entry only by recording the hourly sha.
+CHRONOS_LEGACY_ROWS = ("1856406ea41a",)    # entries 18+19 (stamped c94ca0ae6bad): files without the hourly sha
+CHRONOS_CODE_PINS = ("sentinel/models/sonde_r3/__init__.py", "sentinel/models/sonde_r3/chronos_h3.py",
+                     "sentinel/models/sonde_r3/hx_data.py", "sentinel/models/sonde_r3/sensor_mask.py",
+                     "sentinel/models/sonde_r3/templates.py")
+CHRONOS_DEP_PINS = ("sentinel/__init__.py", "sentinel/core/__init__.py", "sentinel/core/paths.py",
+                    "sentinel/data/__init__.py", "sentinel/data/reserved.py", "sentinel/data/sonde_splits.py",
+                    "sentinel/data/sources/__init__.py", "sentinel/data/sources/usgs_legacy.py",
+                    "sentinel/eval/__init__.py", "sentinel/eval/splits.py", "sentinel/models/__init__.py",
+                    "sentinel/models/baselines/__init__.py", "sentinel/models/baselines/sonde_baselines.py",
+                    "sentinel/models/hydromet/__init__.py", "sentinel/models/hydromet/physics.py",
+                    "sentinel/models/sonde/__init__.py", "sentinel/models/sonde/chronos.py",
+                    "sentinel/models/sonde/common.py", "sentinel/models/sonde/data.py",
+                    "sentinel/models/sonde/guard.py", "sentinel/models/sonde/lstm.py",
+                    "sentinel/models/sonde_v2/__init__.py",
+                    "sentinel/models/sonde_v2/data_v2.py", "sentinel/models/sonde_v2/hourly.py",
+                    "sentinel/models/sonde_v2/nwp.py", "sentinel/models/sonde_v2/prep.py",
+                    "sentinel/models/sonde_v2/products.py")
+CHRONOS_VERIFY_PINS = (str(paths.PROCESSED / "gefs_points" / "MANIFEST_extract.json"),
+                       str(paths.PROCESSED / "sites" / "sites.parquet"),
+                       str(paths.RAW / "usgs_dv" / "dv_series_catalog.parquet"),
+                       str(paths.PROCESSED / "forcings_daily" / "forcings_daily.parquet"),
+                       str(paths.RUNS_ROOT / "sonde" / "round3" / "tier_manifests"),
+                       "/home/bcheng/miniconda3/envs/sentinel2/bin/python")
+TIER_MANIFESTS = paths.RUNS_ROOT / "sonde" / "round3" / "tier_manifests"
+
+
+def chronos_rows_ok(g: dict, registry_path: Path | None = None):
+    """A2: returns ok(row) -> (bool, reason). A row passes if it is the governing code-pin row, or if it is a
+    registered code-pin row whose Chronos-relevant pins all equal the governing row's. A pin missing in either row
+    fails."""
+    from sentinel.models.sonde_r3 import guard as G
+    rows = {r["id"]: r for r in G._codepin_rows(registry_path)}
+
+    def pins(r):
+        ex = r.get("extra") or {}
+        code, deps, ver = ex.get("code_sha256") or {}, ex.get("deps_sha256") or {}, ex.get("verify") or {}
+        return {**{k: code.get(k) for k in CHRONOS_CODE_PINS}, **{k: deps.get(k) for k in CHRONOS_DEP_PINS},
+                **{k: ver.get(k) for k in CHRONOS_VERIFY_PINS}}
+
+    gov = rows.get(g["codepin_row"])
+
+    def ok(row: str):
+        if row == g["codepin_row"]:
+            return True, ""
+        if row not in rows or gov is None:
+            return False, "not a registered code-pin row"
+        a, b = pins(rows[row]), pins(gov)
+        diff = [k for k in a if a[k] is None or a[k] != b[k]]
+        return (not diff), ("Chronos-relevant pins differ: " + ", ".join(diff[:3]) if diff else "")
+    return ok
+
+
+def hourly_expected(snapshot: Path | None = None, tier_dir: Path | None = None) -> dict:
+    """A2: site id -> (sha256, path) of its hourly parquet, from the finalised round-3 snapshot manifest and the
+    D-10 manifest of the older hourly tier. A site in both keeps the older tier's file: `merged_hourly_dir` takes
+    the first tier that holds it."""
+    snapshot = Path(snapshot or SNAPSHOT_MANIFEST)
+    tier_dir = Path(tier_dir or TIER_MANIFESTS)
+    exp = {}
+    for r in json.loads(snapshot.read_text())["files"]:
+        f = Path(r["path"])
+        if f.parent.name == "sites" and f.suffix == ".parquet":
+            exp[f.stem] = (r["sha256"], str(f))
+    tm = sorted(tier_dir.glob("manifest_sonde_hourly__*.json"))
+    if len(tm) != 1:
+        raise SystemExit(f"A2: expected one D-10 manifest of the older hourly tier in {tier_dir}, found {len(tm)}")
+    t = json.loads(tm[0].read_text())
+    for rel, sha in t["files"].items():
+        f = Path(t["resolved"]) / rel
+        if f.parent.name == "sites" and f.suffix == ".parquet":
+            exp[f.stem] = (sha, str(f))
+    return exp
+
+
+def check_site_file(z, path: Path, sid: str, s_idx: int, mode: str, target: int, rows_ok, expected: dict,
+                    hourly_dir: Path) -> list:
+    """A2: every reason to reject one per-site Chronos file (an empty list accepts it).
+    - A file that records its hourly sha256 must match the finalised manifest.
+    - A file written before that (no sha, a legacy row) follows the mtime-and-manifest rule. The site's hourly
+      parquet must be the manifest's file and have the manifest's sha256, and it must be no newer than the site file.
+      The IV pull writes a built site once, atomically."""
+    from sentinel.models.sonde_r3 import guard as G
+    bad = []
+    if str(z["site"]) != sid or Path(path).stem != sid:
+        bad.append(f"site {z['site']!s} in {Path(path).name}")
+    if str(z["mode"]) != mode:
+        bad.append(f"mode {z['mode']!s}")
+    if [int(x) for x in np.atleast_1d(z["targets"])] != [int(target)]:
+        bad.append(f"targets {[int(x) for x in np.atleast_1d(z['targets'])]}")
+    row = str(z["codepin_row"])
+    good, why = rows_ok(row)
+    if not good:
+        bad.append(f"code-pin row {row}: {why}")
+    si, ti = np.asarray(z["si"], np.int64), np.asarray(z["ti"], np.int64)
+    if (si != s_idx).any():
+        bad.append(f"{int((si != s_idx).sum())} rows carry another site's index")
+    if np.unique(np.stack([si, ti]), axis=1).shape[1] != si.size:
+        bad.append("duplicate (si, ti) rows")
+    want = expected.get(sid)
+    if want is None:
+        bad.append("site not in the finalised hourly manifests")
+    elif "hourly_sha256" in z.files:
+        if str(z["hourly_sha256"]) != want[0]:
+            bad.append("its hourly sha256 differs from the finalised manifest")
+    elif row not in CHRONOS_LEGACY_ROWS:
+        bad.append("no hourly sha256 and not a legacy row")
+    else:
+        f = (Path(hourly_dir) / f"{sid}.parquet").resolve()
+        if str(f) != want[1] or G.pin_record(f, "file")["sha256"] != want[0]:
+            bad.append("legacy file: the site's hourly parquet is not the finalised one")
+        elif f.stat().st_mtime > Path(path).stat().st_mtime:
+            bad.append("legacy file: the site's hourly parquet is newer than the site file")
+    return bad
+
+
+def assemble_oof(files: dict, sites: np.ndarray, oof_si: np.ndarray, oof_ti: np.ndarray, *, mode: str, target: int,
+                 rows_ok, expected: dict, hourly_dir: Path) -> dict:
+    """Entry 18 (c), hardened by A2. The fold's out-of-fold Chronos file is EXACTLY the per-site files filtered to the
+    fold. ``files`` maps a site id to its per-site file.
+    - Every file must pass `check_site_file`; every rejection is listed in one error.
+    - Every out-of-fold row must be in its site's file.
+    - Every row of those files must be an out-of-fold row, in the fold's row order, and filled once.
+    Otherwise this raises."""
     pos = {(int(s), int(t)): i for i, (s, t) in enumerate(zip(oof_si, oof_ti))}
     qm = ym = None
-    seen = 0
+    filled = np.zeros(oof_si.size, bool)
+    rejected, rows, legacy, hsha = {}, set(), 0, {}
     for sid in np.unique(sites[oof_si]):
-        z = np.load(files[str(sid)])
+        f = Path(files[str(sid)])
+        z = np.load(f)
+        bad = check_site_file(z, f, str(sid), int(np.flatnonzero(sites == sid)[0]), mode, target, rows_ok, expected,
+                              hourly_dir)
+        if bad:
+            rejected[str(sid)] = bad
+            continue
+        rows.add(str(z["codepin_row"]))
+        legacy += "hourly_sha256" not in z.files
+        hsha[str(sid)] = expected[str(sid)][0]
         if qm is None:
             qm = np.full((oof_si.size,) + z["qm"].shape[1:], np.nan, np.float32)
             ym = np.full((oof_si.size,) + z["ym"].shape[1:], np.nan, np.float32)
         idx = np.array([pos.get((int(s), int(t)), -1) for s, t in zip(z["si"], z["ti"])], dtype=np.int64)
         if (idx < 0).any():
             raise RuntimeError(f"{sid}: per-site rows that are not out-of-fold rows")
+        if filled[idx].any():
+            raise RuntimeError(f"{sid}: out-of-fold rows filled twice")
         qm[idx], ym[idx] = z["qm"], z["ym"]
-        seen += idx.size
-    if seen != oof_si.size:
-        raise RuntimeError(f"per-site files cover {seen} of {oof_si.size} out-of-fold rows")
-    return {"si": oof_si, "ti": oof_ti, "qm": qm, "ym": ym, "sites": sites[oof_si].astype(str)}
+        filled[idx] = True
+    if rejected:
+        raise RuntimeError(f"A2: {len(rejected)} per-site Chronos files rejected: "
+                           + "; ".join(f"{k}: {', '.join(v)}" for k, v in list(rejected.items())[:6]))
+    if not filled.all():
+        raise RuntimeError(f"per-site files cover {int(filled.sum())} of {oof_si.size} out-of-fold rows")
+    return {"si": oof_si, "ti": oof_ti, "qm": qm, "ym": ym, "sites": sites[oof_si].astype(str),
+            "codepin_rows": sorted(rows), "n_legacy_files": int(legacy), "hourly_sha256": hsha}
+
+
+def chronos_gpu_minutes(src: Path) -> dict:
+    """A1: a combo's GPU minutes.
+    - segments.jsonl: the driver's own segment records.
+    - segments_capped.jsonl: the chain's records of the segments it stopped at the 1-h cap.
+    The per-site files serve all three folds, so this is the combo's total. It is shared by the folds; count it once
+    for S-4."""
+    out = {}
+    for name in ("segments.jsonl", "segments_capped.jsonl"):
+        f = Path(src) / name
+        recs = [json.loads(x) for x in f.read_text().splitlines() if x.strip()] if f.exists() else []
+        out[name] = {"n_segments": len(recs), "gpu_minutes": round(sum(float(r["gpu_minutes"]) for r in recs), 2)}
+    out["total_gpu_minutes"] = round(out["segments.jsonl"]["gpu_minutes"]
+                                     + out["segments_capped.jsonl"]["gpu_minutes"], 2)
+    out["shared_across_folds"] = True
+    return out
 
 
 def phase_folds() -> int:
@@ -724,7 +886,7 @@ def phase_chronos(mode: str, fold: int, target: int) -> int:
     same per-site rule. F10's gate and the folds-row check apply."""
     from sentinel.models.sonde_r3 import folds_r3, guard
     g = guard.require_development(f"chronos assemble {mode}/fold {fold}/target {target}")
-    snapshot_gate(g)
+    snap = snapshot_gate(g)
     fr = json.loads((RUN / "folds.json").read_text())
     check_folds_row(fr)
     b = build_sites()
@@ -736,13 +898,22 @@ def phase_chronos(mode: str, fold: int, target: int) -> int:
     missing = [k for k, v in files.items() if not v.exists()]
     if missing:
         raise SystemExit(f"{len(missing)} per-site Chronos files missing (run --phase chronos_sites): {missing[:3]}")
-    a = assemble_oof(files, sites, si, ti)
+    a = assemble_oof(files, sites, si, ti, mode=mode, target=int(target), rows_ok=chronos_rows_ok(g),
+                     expected=hourly_expected(), hourly_dir=b["hourly_dir"])
     tag = f"chronos_{mode}_t{target}"
     ck = RUN / f"fold{fold}" / tag
     ck.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(ck / f"oof_{tag}.npz", si=a["si"], ti=a["ti"], qm=a["qm"], ym=a["ym"], sites=a["sites"],
                         targets=np.asarray([target]), folds_sha256=fr["sha256"], codepin_row=g["codepin_row"],
                         mode=mode, point_only=False)
+    pb = {"rows": {"oof": (si, ti)}, "prod": b["prod"], "folds_sha256": fr["sha256"],      # A1: amendment §2.8
+          "hourly_dir_record": b["hourly_dir_record"], "same_sensor": b["same_sensor"]}
+    parity(pb, fold, "chronos2_zs", mode, phase="assemble", target=int(target), codepin_row=g["codepin_row"],
+           snapshot_sha256=snap, site_file_codepin_rows=a["codepin_rows"], n_site_files=len(files),
+           n_legacy_site_files=a["n_legacy_files"],
+           site_hourly_sha256=hashlib.sha256(json.dumps(a["hourly_sha256"], sort_keys=True).encode()).hexdigest(),
+           gpu_minutes=chronos_gpu_minutes(src),
+           n_oof_with_forecast=int(np.isfinite(a["qm"]).all(axis=tuple(range(1, a["qm"].ndim))).sum()))
     log(f"[chronos] {tag}: fold {fold} assembled from {len(files)} per-site files ({si.size} rows)")
     return 0
 

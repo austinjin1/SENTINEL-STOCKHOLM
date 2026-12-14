@@ -49,6 +49,8 @@ def R(monkeypatch, tmp_path):
     mod._rows = rows
     monkeypatch.setattr(runlog, "TRAINING_LOG_MD", tmp_path / "TRAINING_LOG.md")
     monkeypatch.setattr(runlog, "TRAINING_LOG_JSONL", tmp_path / "training_runs.jsonl")
+    from sentinel.core import paths                                    # review R18-1 (addendum_18a): a sandboxed
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")   # registry, never the real one
     monkeypatch.setattr(LG, "Process", _Ledger)
     from sentinel.models.bioassess import ftrack as F                  # design provenance (addendum_17) is tested in
     monkeypatch.setattr(F, "assert_design_codes", lambda info, *a, **k: {})   # test_bioassess_r3_a17; toys lack it
@@ -278,8 +280,7 @@ def test_table_gates_g4_g5_and_cost(R, monkeypatch, tmp_path):
     for m in R.REQUIRED_REFS["F-Z"] + tuple(R.single_variants("F-Z")):   # every reference and single change stored
         pd.DataFrame({"ph__pm30d": 0.0, "log10_cond25_us_cm__pm30d": 0.0}, index=rows).to_parquet(
             R.pred_file("F-Z", m, R.ALL))
-    with pytest.raises(SystemExit, match="variant plan"):  # the plan (combinations, tuned proxies) comes first
-        R.stage_table(_ns(track="F-Z", candidates=True))
+    # addendum_20: G5 no longer asks for a variant plan (the item-6 variant protocol is dropped)
     (R.OUT / "variant_plan_F-Z.json").write_text(json.dumps({"runs": {}, "phases": ["combos", "tuned"]}))
     assert not [m for m in R.REQUIRED_REFS["F-Z"] if "tabpfn" in m]     # lead ruling e84863dd805e: no TabPFN
     monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)

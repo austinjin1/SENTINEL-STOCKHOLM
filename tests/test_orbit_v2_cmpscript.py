@@ -259,6 +259,116 @@ def test_final_comparators_average_chain_and_validation_rows(S, data, fitted):
     P.check_table(vp)
 
 
+# ------------------------------------------------- leakage and weakening guards (review 2026-12-09, F6; ruling O36)
+
+def test_trophic_chain_inputs_are_out_of_fold_on_the_fit_cell(S, data, fitted):
+    """R-11: on the fit cell the chain's chl-a and Secchi inputs (``final/oof``) of both chains are out-of-fold:
+    fold 0 comes from a fit without fold 0, not from the fit on the whole fit cell (in-sample)."""
+    root, sel, _ = fitted
+    d = data
+    fi = np.flatnonzero(d.fit)
+    te = d.folds[d.fit] == 0
+    train, held = np.zeros(d.n, bool), np.zeros(d.n, bool)
+    train[fi[~te]], held[fi[te]] = True, True
+    assert te.any() and (~te).any()
+    for chain in S.CHAINS:
+        for zt in S.CHAIN_INPUTS:
+            s = sel[zt]["families"][chain]["spec"]
+            oof = np.load(S.mfile(root / "final", "oof", chain, zt), allow_pickle=False)["oof"]
+            assert len(oof) == d.fit.sum() and np.isfinite(oof).all()
+            if chain == "gbm":
+                X = S.gbm_matrix(d, root, s["feature_set"], s["mode"], zt)
+
+                def fp(a, b):
+                    return S.fit_bag(d, X, zt, s["censoring"], s["grid"], S.LIM["selected_seeds"], rows=a)(X[b])
+            else:
+                jz = d.targets.index(zt)
+                cols, col = (list(range(len(d.targets))), jz) if s["head"] == "joint" else ([jz], 0)
+
+                def fp(a, b):
+                    return S.mdn_fit(d, s["input"], s["n_iter"], s["x_log"], cols, a, "cpu")(b, s["readout"])[:, col]
+            assert np.allclose(fp(train, held), oof[te], rtol=1e-5, atol=1e-6), (chain, zt)
+            in_sample = fp(d.fit, held)
+            assert np.abs(in_sample - oof[te]).max() > 1e-3, (chain, zt)     # the check can tell the two apart
+
+
+def test_every_gbm_seed_stops_early_on_the_inner_rows(S):
+    """§3.5 / R-14: every seed of a bag stops early on the quantified inner rows, never on the rows it is fitted
+    on. The inner labels here disagree with the fit labels, so the inner loss is lowest after the first round while
+    the fit loss falls until the last."""
+    rs = np.random.default_rng(7)
+    n = 700
+    X = rs.normal(size=(n, 3))
+    y = X[:, 0] + 0.05 * rs.normal(size=n)
+    fit, inner = np.zeros(n, bool), np.zeros(n, bool)
+    fit[:400], inner[400:550] = True, True
+    y[inner] = -y[inner]
+    y[600:] = 50.0 * X[600:, 1]                                             # rows neither fitted nor stopped on
+    d = SimpleNamespace(n=n, fit=fit, inner=inner, targets=["chla"], yq=y[:, None], y=y[:, None],
+                        cens=np.zeros((n, 1), bool), cells={c: np.zeros(n, bool) for c in S.LAKE_CELLS})
+    kw = dict(n_threads=S.LIM["threads"], max_rounds=S.LIM["max_rounds"])
+    on_inner = C.fit_gbm_bag(X[fit], y[fit], X[inner], y[inner], C.GBM_GRID[1], (0, 1), **kw)
+    on_fit = C.fit_gbm_bag(X[fit], y[fit], X[fit], y[fit], C.GBM_GRID[1], (0, 1), **kw)
+    assert max(on_inner.n_rounds) < S.LIM["max_rounds"] == min(on_fit.n_rounds)
+    pr = S.fit_bag(d, X, "chla", None, 1, (0, 1))
+    assert pr.n_rounds == on_inner.n_rounds and np.array_equal(pr(X), on_inner(X))
+    rows = fit.copy()
+    rows[:100] = False                                                      # an out-of-fold fit: same inner rows
+    pr = S.fit_bag(d, X, "chla", None, 1, (0,), rows=rows)
+    ref = C.fit_gbm_bag(X[rows], y[rows], X[inner], y[inner], C.GBM_GRID[1], (0,), **kw)
+    assert pr.n_rounds == ref.n_rounds and np.array_equal(pr(X), ref(X))
+
+
+def _perturb_labels(df, rows, seed):
+    """Every quantified label and detection limit of ``rows`` multiplied by 10**U(-0.6, 0.6)."""
+    from sentinel.models.orbit_v2 import targets as T
+
+    r = np.random.default_rng(seed)
+    df = df.copy()
+    for t in [*D.TARGETS, *T.SPECS]:
+        f = 10 ** r.uniform(-0.6, 0.6, len(df))
+        for col in (t, f"{t}_dl"):
+            if col in df.columns:
+                v = df[col].to_numpy(float).copy()
+                v[rows] = v[rows] * f[rows]
+                df[col] = v
+    return df
+
+
+def test_no_label_outside_the_fit_and_inner_rows_reaches_a_fitted_member(S, data, tmp_path):
+    """E2 Exp 1 of the 2026-12-09 review, on reduced families: the labels of every row outside the fit and inner
+    rows (validation rows, validation-year rows, added inner-cell rows) are changed, and every fit stage gives
+    bit-identical members, out-of-fold stacking features included."""
+    df, pix, feats, carr = _synth()
+    d0 = data
+    outside = ~(d0.fit | d0.inner)
+    d1 = S.prepare(_perturb_labels(df, outside, seed=11), pix, feats, carr, "base")
+    assert d1.rows_sha == d0.rows_sha and d1.targets == d0.targets
+    assert np.array_equal(d1.fit, d0.fit) and np.array_equal(d1.inner, d0.inner)
+    changed = ~np.isclose(np.nan_to_num(d0.y, nan=-99.0), np.nan_to_num(d1.y, nan=-99.0))
+    assert not changed[~outside].any()
+    for t in d0.claim:                                                      # the selection cells are reached
+        j = d0.targets.index(t)
+        assert changed[d0.cells["valxany_lake"] & np.isfinite(d0.yq[:, j]), j].all(), t
+    old = S.LIM
+    try:
+        S.LIM = dict(old, grid=(1,), feature_sets=("v1",), ks=(4,), mdn=(("7band", 150, False, "single"),))
+        for tag, d in (("orig", d0), ("pert", d1)):
+            b = S.Budget(30, "leak")
+            for stage in ("knn", "desc", "season", "gbm_single", "stack", "gbm_stacked", "mdn"):
+                assert S.run_stage(stage, d, tmp_path / tag, "cpu", b) == (True, None), (tag, stage)
+    finally:
+        S.LIM = old
+    files = sorted(p.relative_to(tmp_path / "orig") for p in (tmp_path / "orig").rglob("*.npz"))
+    assert files == sorted(p.relative_to(tmp_path / "pert") for p in (tmp_path / "pert").rglob("*.npz"))
+    assert {f.parts[0] for f in files} == {"knn", "desc", "season", "gbm", "stack", "mdn"}
+    for f in files:
+        a, b = np.load(tmp_path / "orig" / f), np.load(tmp_path / "pert" / f)
+        for k in ("pred", "oof"):
+            if k in a.files:
+                assert np.isfinite(a[k]).all() and np.array_equal(a[k], b[k]), (str(f), k)
+
+
 def test_a_stage_resumes_per_member_and_refuses_other_rows(S, data, fitted, tmp_path):
     d = data
     b0 = S.Budget(0, "p0")
@@ -340,7 +450,12 @@ def test_fit_scheme_rule_of_clarification_01(S, tmp_path):
             S.resolve_fit_scheme("recent", "base", stage)
     with pytest.raises(SystemExit, match="one of"):
         S.resolve_fit_scheme("track_u", None, "knn")
-    assert S.arm_fit_scheme() is None                                      # as shipped: R-19 is not met
+    # R-19 is met: the arm files were filled with the fit scheme (2026-12-08); they all name one ruled scheme
+    assert S.arm_fit_scheme() in S.ARM_SCHEMES
+    (tmp_path / "unfilled").mkdir()
+    for i in range(2):                                                     # before R-19: no arm file names one
+        (tmp_path / "unfilled" / f"a{i}.yaml").write_text("base:\n  seed: 0\n")
+    assert S.arm_fit_scheme(tmp_path / "unfilled") is None
     for i, v in enumerate(("recent", "recent")):
         (tmp_path / f"a{i}.yaml").write_text(f"base:\n  fit_scheme: {v}\n")
     assert S.arm_fit_scheme(tmp_path) == "recent"
@@ -388,9 +503,28 @@ def test_script_gates_and_smoke_run(S, tmp_path, monkeypatch):
     monkeypatch.setattr(ST, "stamp_status", lambda *a, **k: dict(unst, stamped=True, row_id="r1"))
     with pytest.raises(SystemExit, match="names the v1 selection row"):
         S.main(["--stage", "knn", "--fit-scheme", "base"])
-    for stage in ("select", "finalize"):                                   # as shipped the arm files name no scheme
+    # the R-19 gate reads the arm files of a temporary configuration folder, not configs/orbit_v2 (filled
+    # 2026-12-08), so that both states are tested whatever the shipped files name
+    cfg = tmp_path / "arm_configs"
+    cfg.mkdir()
+    real_arm_fit_scheme = S.arm_fit_scheme
+    monkeypatch.setattr(S, "arm_fit_scheme", lambda config_dir=None: real_arm_fit_scheme(cfg))
+
+    def arm_files(scheme):
+        for a in ("a0", "a1_c1", "a1_c2", "a1_c3"):
+            (cfg / f"{a}.yaml").write_text("base:\n  seed: 0\n" + (f"  fit_scheme: {scheme}\n" if scheme else ""))
+    arm_files(None)
+    for stage in ("select", "finalize"):                                   # before R-19: no arm file names one
         with pytest.raises(SystemExit, match="no fit scheme yet"):
             S.main(["--stage", stage, "--fit-scheme", "base", "--v1-selection-row", "x"])
+        with pytest.raises(SystemExit, match="no validation number"):
+            S.main(["--stage", stage, "--fit-scheme", "base", "--smoke", "--data-dir", str(tmp_path)])
+    arm_files("base")                                                      # after R-19: the arms' scheme only
+    for stage in ("select", "finalize"):
+        with pytest.raises(SystemExit, match="refitted in full"):
+            S.main(["--stage", stage, "--fit-scheme", "recent", "--v1-selection-row", "x"])
+        with pytest.raises(SystemExit, match="not a registry row"):        # the gate passes; the row check follows
+            S.main(["--stage", stage, "--fit-scheme", "base", "--v1-selection-row", "no-such-row"])
         with pytest.raises(SystemExit, match="no validation number"):
             S.main(["--stage", stage, "--fit-scheme", "base", "--smoke", "--data-dir", str(tmp_path)])
     with pytest.raises(SystemExit, match="not a registry row"):

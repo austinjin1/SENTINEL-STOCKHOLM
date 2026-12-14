@@ -265,6 +265,33 @@ def test_joint_mdn_fits_and_reads_out_both_ways():
         C.JointMDN(2, n_ens=2, n_iter=5).fit(X, np.nan_to_num(y), bad)
 
 
+def test_published_readout_is_the_median_over_initialisations_of_the_top_component():
+    """The published read-out by hand (review 2026-12-09, F6; ruling O36): per initialisation, the mean of the
+    component with the largest mixing weight; then the MEDIAN over initialisations. Three initialisations, since
+    with two a median equals a mean."""
+    m = C.JointMDN(2, n_ens=3)
+    w = np.array([[[0.3, 0.7], [0.8, 0.2]],                               # [E=3, N=2, K=2]
+                  [[0.6, 0.4], [0.1, 0.9]],
+                  [[0.1, 0.9], [0.55, 0.45]]])
+    mu = np.full((3, 2, 2, 2), 100.0)                                     # [E, N, K, T]; 100 = a lighter component
+    mu[0, 0, 1], mu[1, 0, 0], mu[2, 0, 1] = [1.0, 5.0], [2.0, 4.0], [9.0, -3.0]
+    mu[0, 1, 0], mu[1, 1, 1], mu[2, 1, 0] = [0.0, 0.0], [3.0, 3.0], [-6.0, 1.0]
+    m.mixture = lambda X: (np.log(w), mu, np.ones_like(mu))
+    got = m.predict(np.zeros((2, 1)), "published")
+    want = np.array([[2.0, 4.0],                                          # median(1, 2, 9), median(5, 4, -3)
+                     [0.0, 1.0]])                                         # median(0, 3, -6), median(0, 3, 1)
+    assert np.array_equal(got, want)
+    assert not np.allclose(got, [[4.0, 2.0], [-1.0, 4.0 / 3.0]])         # the mean over initialisations
+    # the same rule on a fitted 3-initialisation member
+    rs = np.random.default_rng(1)
+    X = rs.uniform(0.01, 0.1, size=(200, 3))
+    y = 20 * X[:, 0] + 0.3 * rs.normal(size=200)
+    f = C.JointMDN(1, n_ens=3, n_iter=30, seed=0).fit(X, y, np.ones(200, int))
+    logw, mu, _ = f.mixture(X[:25])
+    top = np.take_along_axis(mu, np.argmax(logw, -1)[..., None, None], 2)[:, :, 0, :]
+    assert np.allclose(f.predict(X[:25], "published"), np.median(top, 0))
+
+
 # ------------------------------------------------- descriptive block (§6.4; lead decision 2026-11-12, no claim role)
 
 def _index_frame(n=200, seed=3):

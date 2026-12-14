@@ -24,7 +24,7 @@ genus/V4-CLR tables, V4-MR blocks):
 | ``ridge_doy`` | Tier-0 Ridge[DOY] (M3E §3): ``baselines._doy_harm`` only; ridge with site-grouped alpha. |
 | ``xgb_v4clr_150`` | The 150-bp view of V4-XGB (dev02 §4.3, secondary): ``xgb_v4clr`` on units keyed by the first 150 bp of the window. |
 | ``wa_pls`` | WA-PLS[V4] as ``wa.py`` fits it, with the unit vocabulary stored by key. |
-| ``tabpfn_clr``, ``tabpfn_v4clr`` | TabPFN v2 in-context models. The state holds the training matrix; prediction runs the network. |
+| ``tabpfn_clr``, ``tabpfn_v4clr`` | REFUSED: TabPFN is used nowhere (deviations 05/06). ``fit_any`` and ``predict_any`` refuse both names; the dead TabPFN code was removed (England re-check Z-4). |
 | ``warren_{rf,xgb}_{exact,rdp}`` | The Warren et al. recipe (``warren.py``); genus from the exact-window mapping or from the RDP classifier. |
 """
 
@@ -256,71 +256,6 @@ def predict_wapls(st: WAPLSState, design, ids) -> pd.DataFrame:
     return out
 
 
-# ------------------------------------------------------------------------------------------------ TabPFN
-@dataclass
-class TabPFNState:
-    name: str
-    feat_state: object                 # {"clr": GenusCLR} or the V4-MR feature record
-    seed: int
-    train: dict = field(default_factory=dict)      # target -> (X, y) after the row cap
-    meta: dict = field(default_factory=dict)
-
-
-def _tabpfn_X(name: str, fs, design, ids, fit: bool):
-    p = {**B.DEFAULTS, **OFF}
-    ids = np.asarray(ids)
-    if name == "tabpfn_clr":
-        if fit:
-            fs = {"clr": F.GenusCLR(**{**p["clr"], "max_features": int(p["tabpfn"]["max_features"])}).fit(
-                design.tokens, ids)}
-        X = np.column_stack([fs["clr"].transform(design.tokens, ids, "clr"),
-                             F.sample_descriptors(design.samples, ids, primer_onehot=True, enabled=False)])
-        return X.astype(np.float32), fs
-    if fit:
-        return PF._vm_features({}, name, design, ids, True, p, False)
-    return vm_features(PF.State(name, "VM", [], 0, False, fs), design, ids), fs
-
-
-def fit_tabpfn(name: str, design, train_ids, *, targets, seed: int = 0) -> TabPFNState:
-    """``tabpfn_clr`` (genus CLR, 300 genera) or ``tabpfn_v4clr`` (300 V4 units), descriptors off."""
-    if name not in TABPFN:
-        raise ValueError(name)
-    p = dict(B.DEFAULTS)
-    train_ids = np.asarray(train_ids)
-    X, fs = _tabpfn_X(name, None, design, train_ids, True)
-    st = TabPFNState(name, fs, int(seed), meta={"n_train": int(len(train_ids)),
-                                                "train_ids_sha256": _ids_sha(train_ids)})
-    for t in targets:
-        y = design.samples.loc[train_ids, t].to_numpy(float)
-        idx = np.flatnonzero(np.isfinite(y))
-        mx = int(p["tabpfn"]["max_train_rows"])
-        if idx.size > mx:
-            idx = np.random.default_rng(seed).choice(idx, mx, replace=False)
-        if idx.size >= 10:
-            st.train[t] = (X[idx].astype(np.float32), y[idx])
-    return st
-
-
-def tabpfn_features(st: TabPFNState, design, ids) -> np.ndarray:
-    return _tabpfn_X(st.name, st.feat_state, design, ids, False)[0]
-
-
-def predict_tabpfn(st: TabPFNState, design, ids, device: str = "cuda") -> pd.DataFrame:
-    """TabPFN's in-context fit and prediction, from the pinned package, checkpoint and shim (England review E3)."""
-    from sentinel.models.microbe_ea import tabpfn_pin
-
-    p = dict(B.DEFAULTS)
-    TabPFNRegressor, ckpt = tabpfn_pin.load()
-    Xte = tabpfn_features(st, design, ids).astype(np.float32)
-    out = pd.DataFrame(np.nan, index=pd.Index(np.asarray(ids), name="sample_id"), columns=list(st.train))
-    for t, (X, y) in st.train.items():
-        m = TabPFNRegressor(n_estimators=int(p["tabpfn"]["n_estimators"]), random_state=st.seed, device=device,
-                            ignore_pretraining_limits=True, model_path=ckpt)
-        m.fit(X, y)
-        out[t] = np.concatenate([m.predict(Xte[s:s + 2000]) for s in range(0, len(Xte), 2000)])
-    return out
-
-
 # ------------------------------------------------------------------------------------------------ dispatch
 def fit_any(name: str, design, train_ids, *, targets, seed: int = 0, n_jobs: int = 6, warren_heads: dict | None = None,
             warren_tuned: dict | None = None):
@@ -351,6 +286,8 @@ def predict_any(st, design, ids, *, device: str = "cpu") -> pd.DataFrame:
     from sentinel.models.microbe_ea import warren as WR
 
     ids = np.asarray(ids)
+    if getattr(st, "name", None) in TABPFN:   # no TabPFN anywhere (deviations 05/06); refused by name (Z-4)
+        raise ValueError(f"{st.name}: TabPFN is used nowhere in round 3 (deviations 05/06)")
     if isinstance(st, PF.State):
         if st.kind == "B":
             return PF.predict_state(st, design, ids, params=OFF)
@@ -363,8 +300,6 @@ def predict_any(st, design, ids, *, device: str = "cpu") -> pd.DataFrame:
         return predict_simple(st, design, ids)
     if isinstance(st, WAPLSState):
         return predict_wapls(st, design, ids)
-    if isinstance(st, TabPFNState):      # no TabPFN anywhere (deviations 05/06)
-        raise ValueError(f"{st.name}: TabPFN is used nowhere in round 3 (deviations 05/06)")
     if isinstance(st, WR.WarrenState):
         return WR.predict_state(st, design, ids)
     raise TypeError(f"unknown state type {type(st).__name__}")

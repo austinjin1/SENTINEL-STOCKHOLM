@@ -88,9 +88,13 @@ UK_MA_RECIPES = ("ma_zs", "ma_zs_inv")                         # #7 and its sign
 # the cap of 9. Its predictions are stored like #7's and never scored or tabled before the B2 gates ("ma_" is in
 # NOT_TABLED_R3 and it is not a UK candidate model).
 UK_MA_ABLATIONS = ("ma_zs_flat",)
-# G5 for the UK design (comparator table §9, 2026-11-10 line; amendment §3; B1): the stamped references without TabPFN
-# (cancelled with its two baseline ensembles, lead ruling e84863dd805e), the round-3 tuned GBMs and the B1 members.
-UK_REFERENCES_R3 = FV.UK_REFERENCES + ("lgbm_full_tuned__nocoords", "lgbm_full_tuned_2a__nocoords") + FV.MEMBERS_B2
+# Lead rulings of 2026-12-09 (published comparators only; rows cd0b3e328877, da4d6bb7c3a4; addendum_20): the UK design's
+# single comparators are its published ones, WA-PLS2 (ter Braak & Juggins 1993) and kNN-MAT (Overpeck, Webb &
+# Prentice 1985). They are the F-Z kill rule's "single UK-design comparators" (ruling da4d6bb7c3a4, 5). The UK
+# design's G5 asks for them and for #8's B1 members, which #8 needs (ruling 1). Every other UK reference is dropped;
+# its stored rows are descriptive only.
+UK_SINGLES = ("wapls2", "knn_mat")
+UK_REFERENCES_R3 = UK_SINGLES + FV.MEMBERS_B2
 UK_CANDIDATE_MODELS = ("ma_zs", "ma_zs_noregion", "ma_zs_inv", "ma_zs_inv_noregion")
 
 
@@ -357,7 +361,7 @@ def fz_kill_rule(T: pd.DataFrame, targets) -> dict:
     """Amendment §5: no C-single on F-Z if #7 is more than 0.02 below the best single UK-design comparator, on the
     stamped selection component, on at least 2/3 of the final F-Z targets (⌈2n/3⌉). Singles only: no candidate, no
     baseline ensemble, no matched control."""
-    single = T[~T["candidate"] & ~T["model"].isin(list(FV.ENSEMBLES)) & ~T["model"].isin(["fzr_noset", "fzr_swap"])]
+    single = T[T["model"].isin(UK_SINGLES)]               # review B10: an explicit list, no #8 member
     best = single.groupby("target")["selection_component"].max()
     m7 = T[T["model"] == "ma_zs"].set_index("target")["selection_component"]
     below = [t for t in targets if m7.get(t, -np.inf) < best.get(t, -np.inf) - 0.02]
@@ -434,7 +438,7 @@ def stage_table(a) -> int:
     chosen = {}
     if all(m in preds for m in FV.MEMBERS_B2):                # matched controls of #8 (amendment §3.4, B1)
         ctrl, chosen = FV.rule_controls(FV.MEMBERS_B2, preds, dev_scores,          # the best listed SINGLE
-                                        eligible=[m for m in preds if m not in candidates and m not in FV.ENSEMBLES])
+                                        eligible=[m for m in preds if m in UK_SINGLES])   # published (addendum_20)
         for k, P in (("fzr_noset", ctrl["noset"]), ("fzr_swap", ctrl["swap"])):
             for t in targets:
                 rows.append({"model": k, "target": t, "candidate": False, **score(P, t),

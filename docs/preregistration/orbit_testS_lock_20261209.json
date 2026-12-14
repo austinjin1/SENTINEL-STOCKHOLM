@@ -1,0 +1,1101 @@
+{
+ "created": "2026-12-09T01:43:43",
+ "block": "M2 Test-S",
+ "tag": "20261209",
+ "cells": {
+  "lake": "testxarchive_lake",
+  "nonlake": "testxarchive_nonlake"
+ },
+ "definition": "testxarchive_lake (arch-v2 amendment \u00a71.1): chip rows of every source - AquaCorr S2 chip requests with an ok chip (data.aquacorr_rows key logic) and WQP point-dates of every matchup set with a JRC-water sample and a same-day chip-ok matchup (data.wqp_rows key logic) - that pass data.image_qc, after the AquaCorr 20 m same-date same-platform merge of data.dedupe (representative row), whose split-v3 assignment (split.assign, read-only lake lookups) is role test, in_lake, not buffer_excluded, with in-situ date 2015-06-23..2023-12-31 inclusive (orbit_v2.looks.test_s_cell). testxarchive_nonlake: the same with in_lake false (descriptive companion).",
+ "exclusion_rules": [
+  "C-1 / R-1: the M7 keys list (m7keys, sha256 4786aa12...): rule (i) M2 water body = m2_waterbody and chip UTC sensing date within 1 day of s2_sensing_date, or rule (ii) site id and sample date = site_id and sample_date (m7keys.match); every member of an AquaCorr merged row and every site id of a WQP point-date's JRC-water samples is tested (strictest reading)",
+  "O2 (round-3 amendment \u00a75 item 4): a dev_v5m fit-cell or inner-cell row (fit scheme 'base', features.fit_and_inner) within 100 m on the same in-situ date (any member of an AquaCorr merged row)",
+  "O2, GLORIA (lead answer 2026-12-09): a labelled GLORIA pretraining sample (data.gloria_rows' selection from keys; labelled = non-null indicator of Chla, TSS, Turbidity or Secchi_depth) within 100 m on the same UTC sample date; counted separately from the dev_v5m rule",
+  "all rules apply to both cells; excluded rows are counted, their ids are not written"
+ ],
+ "not_applied_in_the_lock": [
+  "protocol \u00a72.1 WQP preference: needs to know which WQP rows carry a label; locked AquaCorr rows whose 100 m same-date component holds a WQP chip row (any role) are flagged and counted (wqp_preference_possible), never excluded",
+  "WQP surface rule (wqp_surface), unit factors and finite values",
+  "per-target label rules (outlier flags, in-vivo chl-a, valid ranges, turbidity unit class, censoring)",
+  "dev_v5m added-row rules (new-target values; an added row within 100 m on the same date as a base row gives way)",
+  "the \u00a71.6 / R-6 scene-disjointness decision (decided from keys, separately, before the freeze)",
+  "SSL pretraining pixels and dev_v6a are not in the O2 reference (lead answer 2026-12-09)"
+ ],
+ "row_id_rule": "row_id = sha1('<source>|<row_src_id>|<chip_id>').hexdigest()[:16] (data.build_table): source 'aquacorr', row_src_id = str(matchup_id) of the merged row's representative, its chip id; source 'wqp', row_src_id = '<point_key>|<YYYY-MM-DD>', the chip of the point-date's same-day chip-ok matchup (all sets pooled) with the most centre water pixels, ties to the lowest request_key",
+ "loader_contract": [
+  "verify the sha256 of both id files and of this record against the lock's registry row before the claim",
+  "build the raw chip table with the key logic of data.aquacorr_rows and data.wqp_rows, apply data.image_qc and data.dedupe to every row of every role and year, and only then restrict to Test-S (split.assign, orbit_v2.looks.test_s_cell); otherwise merged rows and their representatives differ",
+  "re-run this script's keys-only functions on the pinned inputs and require the sha256 of the sorted candidate ids and of both locked id lists to equal this record's (exact reproduction)",
+  "compute row_id by the rule above; keep a row only if its id is in the id list of its cell; refuse a Test-S row whose id is not among the candidates",
+  "count, per cell and reason, the locked ids that yield no labelled row (WQP preference, surface rule, no label after the label rules); never impute and never add a row"
+ ],
+ "keys_only": true,
+ "label_values_read": "GLORIA target columns only (Chla, TSS, Turbidity, Secchi_depth), for the train-role pretraining candidates, read for a presence indicator only (reduced to one boolean per sample in arrow memory); no label value is kept or output. No label value of any Test-S or other row is read otherwise.",
+ "window": [
+  "2015-06-23",
+  "2023-12-31"
+ ],
+ "aquacorr_merge_m": 20.0,
+ "wqp_preference_m": 100.0,
+ "test_s_wqp_set": "s2_wqp_matchups_hist",
+ "preconditions": {
+  "n_registry_rows_read": 103413,
+  "prior_lock_rows": []
+ },
+ "pins": {
+  "files_sha256": {
+   "docs/preregistration/orbit_protocol.md": "70225c353a4db429750571f713cb6caefd5fe6a386cf44b12992deb72346c556",
+   "docs/preregistration/orbit_split_v3.json": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
+   "docs/preregistration/orbit_arch_v2_amendment.md": "5001373da42652926c6ea4a84028ac46628aa0e6d8b6e99380244417aeb8df8a",
+   "docs/preregistration/orbit_arch_v2_lead_rulings.md": "0a554541e465cc5dd5e778049a8a2d74d7bff1fa8bc14d0e90d88f6457b81761",
+   "docs/preregistration/orbit_round3_amendment.md": "9d36c1151abed68ece13ebcc2d0b38376256acebf5f69adafa09e85f0e550bf2",
+   "docs/preregistration/orbit_round3_lead_rulings.md": "9e177906528e3a9daf696869070cf819daf61a4fd3d82302f03529d0cc03c9a3",
+   "docs/preregistration/orbit_round3_lead_rulings_07.md": "3fa6a57bdcefb22b19c984c32e1a9f30757b4240237ba72689b40e2bb121e458",
+   "docs/preregistration/FREEZE_orbit.json": "81ccfa2ac6518873993a37c7f435a14316ebd40b50e47ef7f4f04ddecc897347",
+   "dev_v5m/table.parquet": "12d687efc948b522f669e2d7b6384e08263aaf00ebf68574d8dbb30d40548512",
+   "m7_keys_list": "4786aa121eb673ced502d487fb4af714fff37027677677048d2024c960cfc699",
+   "PROCESSED:gloria/gloria_samples.parquet": "42f5e82c13d0d56cb556bc6f2e15573887fd47ce064309a9bf59e8fea2983e97"
+  },
+  "freeze_data_pins": {
+   "aquacorr_tables": {
+    "loader_dir_rel": "aquacorr_global",
+    "patterns": [
+     "s2_chip_requests.parquet",
+     "s2_chip_plan.parquet"
+    ],
+    "n_files": 2,
+    "bytes": 40029309,
+    "content_sha256": "45e59b337444629839957ea3dbddf39bf9ba45577634aa35e29e4abf089f09d5"
+   },
+   "chips_aquacorr": {
+    "loader_dir_rel": "s2_chips/aquacorr",
+    "patterns": [
+     "index.parquet",
+     "index/*",
+     "layers.json",
+     "shards/*"
+    ],
+    "n_files": 421,
+    "bytes": 4639014244,
+    "content_sha256": "128c9ddde5a4476eb429c28e45094ddf752db855c1b61f9073b349967384dafb"
+   },
+   "chips_wqp": {
+    "loader_dir_rel": "s2_chips/wqp",
+    "patterns": [
+     "index.parquet",
+     "index/*",
+     "layers.json",
+     "shards/*"
+    ],
+    "n_files": 422,
+    "bytes": 7510625698,
+    "content_sha256": "d47d9c7069ca96161de21506198832f87c02207cc32e9fff6a9d7990ac0c3bac"
+   },
+   "wqp_matchups": {
+    "loader_dir_rel": "",
+    "patterns": [
+     "s2_wqp_matchups/samples.parquet",
+     "s2_wqp_matchups/matchups.parquet",
+     "s2_wqp_matchups_hist/samples.parquet",
+     "s2_wqp_matchups_hist/matchups.parquet",
+     "s2_wqp_matchups_2026/samples.parquet",
+     "s2_wqp_matchups_2026/matchups.parquet"
+    ],
+    "n_files": 6,
+    "bytes": 151486805,
+    "content_sha256": "f29d9f2266f3c22679bff3f3bbf6a2065bc601a283562f3d808fac57d44df1b8"
+   },
+   "lake_cache": {
+    "loader_dir_rel": "RUNS:orbit/cache",
+    "patterns": [
+     "lake_assign_v3_*.parquet"
+    ],
+    "n_files": 1,
+    "bytes": 1398479,
+    "content_sha256": "3e0c54d5bc8a52b6295bbae8b473e96e29733b8619de44934c9c882e0469b1f9"
+   },
+   "hydrolakes_manifest": {
+    "loader_dir_rel": "MANIFESTS:",
+    "patterns": [
+     "hydrolakes.json"
+    ],
+    "n_files": 1,
+    "bytes": 1695,
+    "content_sha256": "cd241ac4a224d19c22238cc8645f50da8566f7e998447780e3676ac492c8c3e6"
+   },
+   "hydrolakes": {
+    "loader_dir_rel": "hydrolakes",
+    "patterns": [
+     "hydrolakes_na_eu.parquet"
+    ],
+    "n_files": 1,
+    "bytes": 818283053,
+    "content_sha256": "a22fc90137faa447132cdaa44c401f7e22d519d9242f6e2fa9a1f68287aadd4a"
+   }
+  },
+  "split": {
+   "path": "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/orbit_split_v3.json",
+   "sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
+   "rule_code_sha256": "e35a66381ff6bdf71aa517f60c9cc24dbbc458cd6b937a074615c5e0dea363a4"
+  }
+ },
+ "inputs_sha256": {
+  "PROCESSED:aquacorr_global/s2_chip_requests.parquet": "680ab4a51c05f57296b523c4e40db71e14ad7558966d929365307ff34a0f6bf5",
+  "PROCESSED:aquacorr_global/s2_chip_plan.parquet": "be07de4911e508c902ce2c78f7380fbbfdefb377b500f4dce62918c8420385af",
+  "PROCESSED:s2_wqp_matchups/samples.parquet": "af33b756f1a09ff73a8368cdacd8dd437ca35a3bf32d5265a0c533730e4847fd",
+  "PROCESSED:s2_wqp_matchups/matchups.parquet": "34688671d49135735df0a4ebccfa2de7b2bf599156a5d439c8d99a32670fa8bf",
+  "PROCESSED:s2_wqp_matchups_hist/samples.parquet": "0f774139ae53ba24d2d0c73f90bbeef3980b8203dc3e8a0dfe3c5e0e8d931684",
+  "PROCESSED:s2_wqp_matchups_hist/matchups.parquet": "8b029c554b8f2182cb1ea1ce882cd4f516397a3ae3a0f4a37bbc468718942967",
+  "PROCESSED:s2_wqp_matchups_2026/samples.parquet": "36b6cc16c9c12bdd3ac61a97c7346b10c81e874afee44bf7dd4033b9c30f021a",
+  "PROCESSED:s2_wqp_matchups_2026/matchups.parquet": "36373c5d8b2fcab283bc7a64a57acd75598f0445f7f34e9feb6a9a67ba52e1fd",
+  "RUNS:orbit/cache/lake_assign_v3_a6f462455a18.parquet": "8112747c7f0be153e8c82c6df13f9588ca57cb64af482ee4fe522f0c3031ca0b",
+  "MANIFESTS:hydrolakes.json": "a74f275ca2fe23845e69387b5975bb719f82e53718ab90b077ee5ee5df178493",
+  "RUNS:orbit/cache/dev_v5m/table.parquet": "12d687efc948b522f669e2d7b6384e08263aaf00ebf68574d8dbb30d40548512",
+  "RUNS:orbit/cache/dev_v5m/info.json": "151e7dbf2a4e8fc266f4595318819a1e26f87c04d029179fb52c1e2401e0f97d",
+  "RUNS:lite/counts_arch_v2/c2_teacher_scored_m2_test_lake_keys.csv": "4786aa121eb673ced502d487fb4af714fff37027677677048d2024c960cfc699",
+  "PROCESSED:gloria/gloria_samples.parquet": "42f5e82c13d0d56cb556bc6f2e15573887fd47ce064309a9bf59e8fea2983e97",
+  "PROCESSED:s2_chips/aquacorr/index/part-*.parquet": "f50e252a648f073904881ac9cd949c52e4d105823289054878fe1f5f14f33b47",
+  "PROCESSED:s2_chips/wqp/index/part-*.parquet": "60e5b02e3d23dfd59926e1a804835b35f7710aa50422996b3597c8c0278783f1"
+ },
+ "code_sha256": {
+  "sentinel/models/orbit/data.py": "e4aee5375d041b08e9f546933175a0f84ba64e908e3c67fde82d446eb4bb7a70",
+  "sentinel/models/orbit/split.py": "0f2604b1ef45a124b3702a3f394d7394a3e9757bf28c5a32a9fdc9f3386cfc6c",
+  "sentinel/models/orbit/features.py": "02710c5afdb1435b17030bd298634da8b8af27196b522d06f508f9a5591f8f50",
+  "sentinel/models/orbit/testlook.py": "3f26a6d4978cf97e06aa58ab8a32b74b5a4b3eb07e60937ad28ce108c2a10565",
+  "sentinel/data/chips.py": "8a4b714b46caf2ed86bbaa4bbf54930460eb5a0f1d8f3aeb5889adaa4d7433b0",
+  "sentinel/data/sources/hydrolakes.py": "99254a125eed97cc68163a3e4689f7de23fbf973c072ce966e8bafe90a8cef73",
+  "sentinel/models/orbit_v2/looks.py": "bbc1e4453d96a8243f5d9cd59d71977e35c79a40dab373b631d95c3d1ebe9d63",
+  "sentinel/models/orbit_v2/m7keys.py": "99c94712083e04e53c0fdbb72111d643dd86579b723bd4c7c6f4b7d55e490157",
+  "sentinel/models/orbit_v2/devm.py": "d2b11a5aee92b2ee0280ab035dfa429ee93ec90912ad78252906f9c5ae5aed69",
+  "REPO:scripts/data/orbitv2_testS_lock.py": "33de275cb5faaabaa014db4d62d07cc339062b2d25fb9c72c4e81381916d7907"
+ },
+ "stages": {
+  "aquacorr_chip_rows": 117889,
+  "aquacorr_image_qc_pass": 36891,
+  "aquacorr_merge": {
+   "n_rows": 36891,
+   "n_merged_rows": 35994,
+   "equals_data_dedupe": true
+  },
+  "wqp_sets": {
+   "s2_wqp_matchups": "read",
+   "s2_wqp_matchups_hist": "read",
+   "s2_wqp_matchups_2026": "read"
+  },
+  "wqp_point_dates_with_same_day_chip": 148018,
+  "wqp_image_qc_pass": 88690,
+  "in_window": {
+   "aquacorr": 35882,
+   "wqp": 69854
+  },
+  "wqp_coordinates": {
+   "n_point_dates": 69854,
+   "n_point_dates_with_coordinate_variants": 248,
+   "n_cell_disagreements": 0
+  }
+ },
+ "candidates": {
+  "lake": {
+   "any": {
+    "n_rows": 11340,
+    "n_waterbodies": 993,
+    "n_role_blocks": 217
+   },
+   "by_source": {
+    "aquacorr": {
+     "n_rows": 3790,
+     "n_waterbodies": 693,
+     "n_role_blocks": 169
+    },
+    "wqp": {
+     "n_rows": 7550,
+     "n_waterbodies": 978,
+     "n_role_blocks": 208
+    }
+   },
+   "aquacorr_by_target_count_columns": {
+    "chla": {
+     "n_rows": 2640,
+     "n_waterbodies": 579,
+     "n_role_blocks": 156
+    },
+    "secchi": {
+     "n_rows": 2172,
+     "n_waterbodies": 419,
+     "n_role_blocks": 96
+    },
+    "tss": {
+     "n_rows": 93,
+     "n_waterbodies": 26,
+     "n_role_blocks": 25
+    },
+    "turbidity": {
+     "n_rows": 49,
+     "n_waterbodies": 20,
+     "n_role_blocks": 16
+    }
+   },
+   "wqp_by_target_sample_names": {
+    "chla": {
+     "n_rows": 2858,
+     "n_waterbodies": 548,
+     "n_role_blocks": 168
+    },
+    "secchi": {
+     "n_rows": 6611,
+     "n_waterbodies": 882,
+     "n_role_blocks": 174
+    },
+    "tss": {
+     "n_rows": 1084,
+     "n_waterbodies": 224,
+     "n_role_blocks": 124
+    },
+    "turbidity": {
+     "n_rows": 1646,
+     "n_waterbodies": 242,
+     "n_role_blocks": 117
+    }
+   },
+   "by_target_upper_bound": {
+    "chla": {
+     "n_rows": 5498,
+     "n_waterbodies": 676,
+     "n_role_blocks": 180
+    },
+    "secchi": {
+     "n_rows": 8783,
+     "n_waterbodies": 883,
+     "n_role_blocks": 175
+    },
+    "tss": {
+     "n_rows": 1177,
+     "n_waterbodies": 233,
+     "n_role_blocks": 131
+    },
+    "turbidity": {
+     "n_rows": 1695,
+     "n_waterbodies": 243,
+     "n_role_blocks": 118
+    }
+   },
+   "by_time_block": {
+    "train": {
+     "n_rows": 8470,
+     "n_waterbodies": 898,
+     "n_role_blocks": 196
+    },
+    "val": {
+     "n_rows": 2870,
+     "n_waterbodies": 537,
+     "n_role_blocks": 132
+    }
+   },
+   "small_lake_lt1km2": {
+    "n_rows": 3193,
+    "n_waterbodies": 492,
+    "n_role_blocks": 126
+   },
+   "years": {
+    "2015": 24,
+    "2016": 450,
+    "2017": 669,
+    "2018": 1925,
+    "2019": 1867,
+    "2020": 1527,
+    "2021": 2008,
+    "2022": 1363,
+    "2023": 1507
+   },
+   "aquacorr_wqp_preference_possible": 3599
+  },
+  "nonlake": {
+   "any": {
+    "n_rows": 8684,
+    "n_waterbodies": 399,
+    "n_role_blocks": 48
+   },
+   "by_source": {
+    "aquacorr": {
+     "n_rows": 3369,
+     "n_waterbodies": 272,
+     "n_role_blocks": 36
+    },
+    "wqp": {
+     "n_rows": 5315,
+     "n_waterbodies": 374,
+     "n_role_blocks": 37
+    }
+   },
+   "aquacorr_by_target_count_columns": {
+    "chla": {
+     "n_rows": 3089,
+     "n_waterbodies": 239,
+     "n_role_blocks": 30
+    },
+    "secchi": {
+     "n_rows": 2647,
+     "n_waterbodies": 150,
+     "n_role_blocks": 11
+    },
+    "tss": {
+     "n_rows": 155,
+     "n_waterbodies": 58,
+     "n_role_blocks": 22
+    },
+    "turbidity": {
+     "n_rows": 112,
+     "n_waterbodies": 38,
+     "n_role_blocks": 16
+    }
+   },
+   "wqp_by_target_sample_names": {
+    "chla": {
+     "n_rows": 4189,
+     "n_waterbodies": 276,
+     "n_role_blocks": 26
+    },
+    "secchi": {
+     "n_rows": 3986,
+     "n_waterbodies": 247,
+     "n_role_blocks": 17
+    },
+    "tss": {
+     "n_rows": 2469,
+     "n_waterbodies": 255,
+     "n_role_blocks": 29
+    },
+    "turbidity": {
+     "n_rows": 3989,
+     "n_waterbodies": 261,
+     "n_role_blocks": 32
+    }
+   },
+   "by_target_upper_bound": {
+    "chla": {
+     "n_rows": 7278,
+     "n_waterbodies": 290,
+     "n_role_blocks": 33
+    },
+    "secchi": {
+     "n_rows": 6633,
+     "n_waterbodies": 247,
+     "n_role_blocks": 17
+    },
+    "tss": {
+     "n_rows": 2624,
+     "n_waterbodies": 277,
+     "n_role_blocks": 38
+    },
+    "turbidity": {
+     "n_rows": 4101,
+     "n_waterbodies": 268,
+     "n_role_blocks": 39
+    }
+   },
+   "by_time_block": {
+    "train": {
+     "n_rows": 5732,
+     "n_waterbodies": 363,
+     "n_role_blocks": 45
+    },
+    "val": {
+     "n_rows": 2952,
+     "n_waterbodies": 252,
+     "n_role_blocks": 32
+    }
+   },
+   "small_lake_lt1km2": {
+    "n_rows": 0,
+    "n_waterbodies": 0,
+    "n_role_blocks": 0
+   },
+   "years": {
+    "2015": 24,
+    "2016": 179,
+    "2017": 509,
+    "2018": 1180,
+    "2019": 1227,
+    "2020": 1403,
+    "2021": 1210,
+    "2022": 1651,
+    "2023": 1301
+   },
+   "aquacorr_wqp_preference_possible": 3285
+  }
+ },
+ "candidate_ids_sha256": {
+  "lake": "ae4b5aedf1f485c0818c836785d953b260043808cbc33d55754e36be7d8c5e20",
+  "nonlake": "d82c47e41bd83063b94bee68bf8dce83004a3c1887f017795b719101f14bce0e"
+ },
+ "excluded_rows": {
+  "c1_m7": {
+   "lake": {
+    "n_rows": 49,
+    "by_source": {
+     "aquacorr": 11,
+     "wqp": 38
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "c1_m7_rule_i": {
+   "lake": {
+    "n_rows": 48,
+    "by_source": {
+     "aquacorr": 11,
+     "wqp": 37
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "c1_m7_rule_ii": {
+   "lake": {
+    "n_rows": 42,
+    "by_source": {
+     "aquacorr": 9,
+     "wqp": 33
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "c1_m7_both": {
+   "lake": {
+    "n_rows": 41,
+    "by_source": {
+     "aquacorr": 9,
+     "wqp": 32
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "c1_m7_representative_keys_only": {
+   "lake": {
+    "n_rows": 49,
+    "by_source": {
+     "aquacorr": 11,
+     "wqp": 38
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "o2_fit_or_inner_within_100m_same_date": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "o2_representative_point_only": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "o2_gloria_labelled_within_100m_same_date": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "o2_gloria_representative_point_only": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "o2_dev_v5m_or_gloria": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "c1_and_o2": {
+   "lake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  },
+  "any": {
+   "lake": {
+    "n_rows": 49,
+    "by_source": {
+     "aquacorr": 11,
+     "wqp": 38
+    }
+   },
+   "nonlake": {
+    "n_rows": 0,
+    "by_source": {
+     "aquacorr": 0,
+     "wqp": 0
+    }
+   }
+  }
+ },
+ "excluded_ids_sha256": {
+  "c1_m7": {
+   "lake": "270071be41c3838994366df0a833f2af7a656fbe6a7cf554f8ccf5bd0462d050",
+   "nonlake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "o2": {
+   "lake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "nonlake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "o2_gloria": {
+   "lake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "nonlake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "any": {
+   "lake": "270071be41c3838994366df0a833f2af7a656fbe6a7cf554f8ccf5bd0462d050",
+   "nonlake": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ },
+ "c1": {
+  "path": "/home/bcheng/STOCKHOLM/sentinel_runs/lite/counts_arch_v2/c2_teacher_scored_m2_test_lake_keys.csv",
+  "sha256": "4786aa121eb673ced502d487fb4af714fff37027677677048d2024c960cfc699",
+  "n_list_rows": 110,
+  "rule": "C-1: a Test-S row leaves every Test-S cell if, for any list row, (i) its M2 water body equals m2_waterbody and its S2 sensing date is within 1 day of s2_sensing_date, or (ii) its site id and sample date equal site_id and sample_date",
+  "n_key_rows_tested": 20339,
+  "comparison_with_dev_v5m": {
+   "dev_v5m_build_counts_m7_c1": {
+    "n_key_rows_before": 11399,
+    "n_matched": 49,
+    "removed_by_source": {
+     "aquacorr": 11,
+     "wqp": 38
+    }
+   },
+   "lock": {
+    "lake": {
+     "n_candidate_rows": 11340,
+     "n_matched_strict": 49,
+     "n_matched_representative_keys": 49
+    },
+    "nonlake": {
+     "n_candidate_rows": 8684,
+     "n_matched_strict": 0,
+     "n_matched_representative_keys": 0
+    }
+   },
+   "why_they_differ": [
+    "dev_v5m counted chip-bearing, image-QC-passing key rows BEFORE the AquaCorr 20 m merge; the lock counts merged rows (a merged row's members are tested as keys of that row)",
+    "dev_v5m tested each key row's own keys, and a WQP point-date with its lowest site id only; the lock's strict reading tests every member and every site id (its representative-keys count is the closer analogue)",
+    "dev_v5m counted the lake cell only, with the development time blocks (<= 2023-12-31, no lower bound); the lock uses 2015-06-23..2023-12-31 (no Sentinel-2 chip is older) and counts the non-lake cell separately",
+    "dev_v5m was built on 2026-11-13; the lock reads the data state pinned by the v1 FREEZE (2026-12-08)"
+   ]
+  }
+ },
+ "o2": {
+  "version": "dev_v5m",
+  "table_sha256": "12d687efc948b522f669e2d7b6384e08263aaf00ebf68574d8dbb30d40548512",
+  "fit_scheme": "base",
+  "n_dev_rows": 55381,
+  "n_fit_rows": 21461,
+  "n_inner_rows": 5406,
+  "reference_dates": [
+   "2015-07-25",
+   "2021-12-31"
+  ],
+  "radius_m": 100.0,
+  "date_rule": "same in-situ date (YYYY-MM-DD)"
+ },
+ "o2_gloria": {
+  "file": "PROCESSED:gloria/gloria_samples.parquet",
+  "sha256": "42f5e82c13d0d56cb556bc6f2e15573887fd47ce064309a9bf59e8fea2983e97",
+  "n_samples": 7572,
+  "n_unflagged": 5793,
+  "n_pretraining_candidates": 2950,
+  "n_labelled_reference": 2632,
+  "selection": "data.gloria_rows from keys: not any_qc_flag, finite coordinates, role train, not buffer-excluded, not an inner block, year <= 2021",
+  "labelled_indicator": "some of Chla, TSS, Turbidity, Secchi_depth not null and not NaN (arrow, reduced to one boolean per sample; no value kept; values outside protocol \u00a72.1's ranges count as present: superset)",
+  "date_rule": "same date: GLORIA time_utc UTC date = the Test-S row's in-situ date",
+  "radius_m": 100.0
+ },
+ "n_ids": {
+  "lake": 11291,
+  "nonlake": 8684
+ },
+ "counts": {
+  "lake": {
+   "any": {
+    "n_rows": 11291,
+    "n_waterbodies": 993,
+    "n_role_blocks": 217
+   },
+   "by_source": {
+    "aquacorr": {
+     "n_rows": 3779,
+     "n_waterbodies": 693,
+     "n_role_blocks": 169
+    },
+    "wqp": {
+     "n_rows": 7512,
+     "n_waterbodies": 978,
+     "n_role_blocks": 208
+    }
+   },
+   "aquacorr_by_target_count_columns": {
+    "chla": {
+     "n_rows": 2639,
+     "n_waterbodies": 579,
+     "n_role_blocks": 156
+    },
+    "secchi": {
+     "n_rows": 2162,
+     "n_waterbodies": 419,
+     "n_role_blocks": 96
+    },
+    "tss": {
+     "n_rows": 93,
+     "n_waterbodies": 26,
+     "n_role_blocks": 25
+    },
+    "turbidity": {
+     "n_rows": 49,
+     "n_waterbodies": 20,
+     "n_role_blocks": 16
+    }
+   },
+   "wqp_by_target_sample_names": {
+    "chla": {
+     "n_rows": 2858,
+     "n_waterbodies": 548,
+     "n_role_blocks": 168
+    },
+    "secchi": {
+     "n_rows": 6573,
+     "n_waterbodies": 882,
+     "n_role_blocks": 174
+    },
+    "tss": {
+     "n_rows": 1084,
+     "n_waterbodies": 224,
+     "n_role_blocks": 124
+    },
+    "turbidity": {
+     "n_rows": 1646,
+     "n_waterbodies": 242,
+     "n_role_blocks": 117
+    }
+   },
+   "by_target_upper_bound": {
+    "chla": {
+     "n_rows": 5497,
+     "n_waterbodies": 676,
+     "n_role_blocks": 180
+    },
+    "secchi": {
+     "n_rows": 8735,
+     "n_waterbodies": 883,
+     "n_role_blocks": 175
+    },
+    "tss": {
+     "n_rows": 1177,
+     "n_waterbodies": 233,
+     "n_role_blocks": 131
+    },
+    "turbidity": {
+     "n_rows": 1695,
+     "n_waterbodies": 243,
+     "n_role_blocks": 118
+    }
+   },
+   "by_time_block": {
+    "train": {
+     "n_rows": 8453,
+     "n_waterbodies": 898,
+     "n_role_blocks": 196
+    },
+    "val": {
+     "n_rows": 2838,
+     "n_waterbodies": 536,
+     "n_role_blocks": 132
+    }
+   },
+   "small_lake_lt1km2": {
+    "n_rows": 3174,
+    "n_waterbodies": 492,
+    "n_role_blocks": 126
+   },
+   "years": {
+    "2015": 24,
+    "2016": 450,
+    "2017": 661,
+    "2018": 1922,
+    "2019": 1865,
+    "2020": 1523,
+    "2021": 2008,
+    "2022": 1354,
+    "2023": 1484
+   },
+   "aquacorr_wqp_preference_possible": 3588
+  },
+  "nonlake": {
+   "any": {
+    "n_rows": 8684,
+    "n_waterbodies": 399,
+    "n_role_blocks": 48
+   },
+   "by_source": {
+    "aquacorr": {
+     "n_rows": 3369,
+     "n_waterbodies": 272,
+     "n_role_blocks": 36
+    },
+    "wqp": {
+     "n_rows": 5315,
+     "n_waterbodies": 374,
+     "n_role_blocks": 37
+    }
+   },
+   "aquacorr_by_target_count_columns": {
+    "chla": {
+     "n_rows": 3089,
+     "n_waterbodies": 239,
+     "n_role_blocks": 30
+    },
+    "secchi": {
+     "n_rows": 2647,
+     "n_waterbodies": 150,
+     "n_role_blocks": 11
+    },
+    "tss": {
+     "n_rows": 155,
+     "n_waterbodies": 58,
+     "n_role_blocks": 22
+    },
+    "turbidity": {
+     "n_rows": 112,
+     "n_waterbodies": 38,
+     "n_role_blocks": 16
+    }
+   },
+   "wqp_by_target_sample_names": {
+    "chla": {
+     "n_rows": 4189,
+     "n_waterbodies": 276,
+     "n_role_blocks": 26
+    },
+    "secchi": {
+     "n_rows": 3986,
+     "n_waterbodies": 247,
+     "n_role_blocks": 17
+    },
+    "tss": {
+     "n_rows": 2469,
+     "n_waterbodies": 255,
+     "n_role_blocks": 29
+    },
+    "turbidity": {
+     "n_rows": 3989,
+     "n_waterbodies": 261,
+     "n_role_blocks": 32
+    }
+   },
+   "by_target_upper_bound": {
+    "chla": {
+     "n_rows": 7278,
+     "n_waterbodies": 290,
+     "n_role_blocks": 33
+    },
+    "secchi": {
+     "n_rows": 6633,
+     "n_waterbodies": 247,
+     "n_role_blocks": 17
+    },
+    "tss": {
+     "n_rows": 2624,
+     "n_waterbodies": 277,
+     "n_role_blocks": 38
+    },
+    "turbidity": {
+     "n_rows": 4101,
+     "n_waterbodies": 268,
+     "n_role_blocks": 39
+    }
+   },
+   "by_time_block": {
+    "train": {
+     "n_rows": 5732,
+     "n_waterbodies": 363,
+     "n_role_blocks": 45
+    },
+    "val": {
+     "n_rows": 2952,
+     "n_waterbodies": 252,
+     "n_role_blocks": 32
+    }
+   },
+   "small_lake_lt1km2": {
+    "n_rows": 0,
+    "n_waterbodies": 0,
+    "n_role_blocks": 0
+   },
+   "years": {
+    "2015": 24,
+    "2016": 179,
+    "2017": 509,
+    "2018": 1180,
+    "2019": 1227,
+    "2020": 1403,
+    "2021": 1210,
+    "2022": 1651,
+    "2023": 1301
+   },
+   "aquacorr_wqp_preference_possible": 3285
+  }
+ },
+ "columns_read": {
+  "PROCESSED:aquacorr_global/s2_chip_plan.parquet": [
+   "chip_request_key",
+   "match_kind"
+  ],
+  "PROCESSED:aquacorr_global/s2_chip_requests.parquet": [
+   "chip_request_key",
+   "chla_n_same_day",
+   "date_insitu",
+   "lat",
+   "lon",
+   "matchup_id",
+   "sdd_n_same_day",
+   "sensor",
+   "site_id",
+   "tss_n_same_day",
+   "turbidity_n_same_day"
+  ],
+  "PROCESSED:gloria/gloria_samples.parquet": [
+   "GLORIA_ID",
+   "Latitude",
+   "Longitude",
+   "any_qc_flag",
+   "time_utc"
+  ],
+  "PROCESSED:s2_chips/aquacorr/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "jrc_water_ok",
+   "offset_suspect",
+   "platform",
+   "qc_refl_p01_min",
+   "qc_water_b11_median",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high",
+   "scl_c3_cloud_medium",
+   "scl_c3_cloud_shadow",
+   "scl_c3_n_water",
+   "scl_c3_thin_cirrus",
+   "scl_chip_cloud_high",
+   "scl_chip_cloud_medium",
+   "scl_chip_thin_cirrus",
+   "sensing_time_utc",
+   "status"
+  ],
+  "PROCESSED:s2_chips/wqp/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "platform",
+   "request_key",
+   "sensing_time_utc",
+   "status"
+  ],
+  "PROCESSED:s2_wqp_matchups/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "PROCESSED:s2_wqp_matchups/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "PROCESSED:s2_wqp_matchups_2026/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "PROCESSED:s2_wqp_matchups_2026/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "PROCESSED:s2_wqp_matchups_hist/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "PROCESSED:s2_wqp_matchups_hist/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "RUNS:orbit/cache/dev_v5m/table.parquet": [
+   "block",
+   "buffer_excluded",
+   "cell",
+   "date",
+   "lat",
+   "lon",
+   "protected",
+   "role",
+   "row_id",
+   "tblock"
+  ],
+  "RUNS:orbit/cache/lake_assign_v3_a6f462455a18.parquet": [
+   "hylak_id",
+   "lake_area_km2",
+   "lake_dist_m",
+   "lake_pour_lat",
+   "lake_pour_lon",
+   "near_dist_m",
+   "near_hylak_id",
+   "near_pour_lat",
+   "near_pour_lon",
+   "point_key"
+  ]
+ },
+ "ids_files": {
+  "lake": "REPO:docs/preregistration/orbit_testS_ids_20261209.txt",
+  "nonlake": "REPO:docs/preregistration/orbit_testS_nonlake_ids_20261209.txt"
+ },
+ "ids_sha256": {
+  "lake": "0ff374d7168dd9191bdd3fcc371f8bc842fd62fe1702e173659f5db442777e34",
+  "nonlake": "d82c47e41bd83063b94bee68bf8dce83004a3c1887f017795b719101f14bce0e"
+ }
+}

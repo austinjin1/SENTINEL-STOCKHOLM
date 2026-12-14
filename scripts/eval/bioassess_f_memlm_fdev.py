@@ -25,10 +25,24 @@ a candidate.
 
 **Stages.**
 
-    run --track T --method memlm|memlmc --form proportion|hellinger --targets a,b [--units u,v]   resumable
-    choose-form --method M --track T --targets a,b      the D-4 choice on the measurement track (after G4)
+    run --track T --method memlm --form proportion|hellinger [--variant inv|dia|2a] --targets a,b [--units u,v]
+    choose-form --method M --track T --targets a,b      the D-4 choice on the measurement track (after G4); it is
+                                                        registered (review B9): both forms' scores and CPU hours
 
 No candidate is read. Scores come from the French runner's `table` stage.
+
+**Diatom variants (review item B7; lead ruling B7, row `3e6181336374`, and its clarification B7a, row `0ac9b177fc94`;
+rulings §2.3 "Diatom-trained transfer functions"; addendum_18).** MEMLM is implemented, so it takes the two further
+variants of §2.3:
+- `--variant dia` (i): the diatom features of every labelled training row of the pool that has a diatom sample,
+  diatom-only rows included;
+- `--variant 2a` (ii): both assemblages together, on the training rows that have both.
+Each block takes the D-4 form chosen for the invertebrate block (B7a), so a variant runs only in the chosen form, after
+`choose-form`. A variant predicts the scored rows that have its assemblage(s); every other scored row takes the
+prediction of MEMLM's invertebrate variant (stored as `memlm_authors`), which must therefore be stored first. Names:
+`memlm_authors_dia`, `memlm_authors_2a` (no per-form name: the form is fixed by B7a). The invertebrate variant is
+unchanged: it fits on the rows with an invertebrate list and predicts every scored row, as before. The French runner
+chooses MEMLM's variant per target by the selection score.
 
 **MEMLMc is not compared** (final lead ruling on MEMLM / MEMLMc cost, 2026-12-08, row `16cb265461d0`, M-1: measured
 5.75 six-thread job-hours per fit, projected 900-2,450 job-hours per track). `run` and `choose-form` refuse it; its
@@ -85,12 +99,16 @@ def _runner_module():
     return R
 
 
-def required_name(method: str) -> str:
-    return f"{method}_authors"
+VARIANTS = ("inv", "dia", "2a")
+MODS = {"inv": ("invertebrate",), "dia": ("diatom",), "2a": ("invertebrate", "diatom")}
 
 
-def form_name(method: str, form: str) -> str:
-    return f"{method}_authors__{form}"
+def required_name(method: str, variant: str = "inv") -> str:
+    return f"{method}_authors" + ("" if variant == "inv" else f"_{variant}")
+
+
+def form_name(method: str, form: str, variant: str = "inv") -> str:
+    return f"{required_name(method, variant)}__{form}"
 
 
 def content_digest(npz: Path) -> str:
@@ -104,37 +122,59 @@ def content_digest(npz: Path) -> str:
     return h.hexdigest()
 
 
-def cell_dir(track: str, unit: str, target: str, method: str, form: str) -> Path:
-    return OUT / method / form / track / unit.replace("/", "_").replace(" ", "_").replace("+", "p") / target
+def cell_dir(track: str, unit: str, target: str, method: str, form: str, variant: str = "inv") -> Path:
+    root = OUT / method if variant == "inv" else OUT / method / variant
+    return root / form / track / unit.replace("/", "_").replace(" ", "_").replace("+", "p") / target
 
 
-def taxon_block(TB, ids, taxa, form: str) -> np.ndarray:
+def taxon_block(TB, ids, taxa, form: str, modality: str = "invertebrate") -> np.ndarray:
     """The archive's input forms, on the share of the sample's total count (every taxon of the sample, as the §1
-    Hellinger rule): proportions (relative abundance, SWAP) or Hellinger (their square root, NIMBIOS / SMPDS)."""
-    H, _ = TB.hellinger("invertebrate", ids, taxa, 0.0)
+    Hellinger rule): proportions (relative abundance, SWAP) or Hellinger (their square root, NIMBIOS / SMPDS). The
+    diatom block takes the same form (B7a)."""
+    H, _ = TB.hellinger(modality, ids, taxa, 0.0)
     return H ** 2 if form == "proportion" else H
 
 
-def prepare(R, D, TB, track: str, g: str, target: str, method: str, form: str) -> Path:
+def variant_rows(S, ids, variant: str):
+    """The rows a variant fits on or predicts: an invertebrate list (inv), a diatom sample (dia, diatom-only rows
+    included), or both (2a)."""
+    ids = pd.Index(ids)
+    has_inv = S.loc[ids, "has_inv"].to_numpy(bool)
+    has_dia = S.loc[ids, "diatom_key"].notna().to_numpy()
+    return ids[{"inv": has_inv, "dia": has_dia, "2a": has_inv & has_dia}[variant]]
+
+
+def prepare(R, D, TB, track: str, g: str, target: str, method: str, form: str, variant: str = "inv") -> Path:
     S = D.samples
-    tr, te = R.pool_and_test(S, track, g)                 # passes ftrack.assert_fit_ids
-    inv = tr[S.loc[tr, "has_inv"].to_numpy(bool)]
-    y_all = D.Y.loc[inv, target].to_numpy(float)
-    lab, y = inv[np.isfinite(y_all)], y_all[np.isfinite(y_all)]
+    tr, te_all = R.pool_and_test(S, track, g)             # passes ftrack.assert_fit_ids
+    rows = variant_rows(S, tr, variant)
+    y_all = D.Y.loc[rows, target].to_numpy(float)
+    lab, y = rows[np.isfinite(y_all)], y_all[np.isfinite(y_all)]
     F.assert_fit_ids(lab, S, track, None if track == "F-Z" else g, "dev")
-    fz = FV.FFeaturizer(descriptors=False, taxon_form="raw").fit(TB, lab)       # taxa in >= 10 training rows (§1)
-    taxa = list(fz.taxa_["invertebrate"])
-    Atr, Ate = taxon_block(TB, lab, taxa, form), taxon_block(TB, te, taxa, form)
-    Dtr, Dte = TB.descriptors("invertebrate", lab, 0.0), TB.descriptors("invertebrate", te, 0.0)
-    d = cell_dir(track, g, target, method, form)
+    te = te_all if variant == "inv" else variant_rows(S, te_all, variant)    # the rows the variant predicts
+    d = cell_dir(track, g, target, method, form, variant)
     d.mkdir(parents=True, exist_ok=True)
+    n_taxa = {}
     if method == "memlm":
-        np.savez(d / "in.npz", Xtr=np.hstack([Atr, Dtr]), ytr=y, Xte=np.hstack([Ate, Dte]))
+        Xtr, Xte = [], []
+        for m in MODS[variant]:                           # taxa in >= 10 training rows (§1), per modality
+            fz = FV.FFeaturizer(modalities=(m,), descriptors=False, taxon_form="raw").fit(TB, lab)
+            taxa = list(fz.taxa_[m])
+            n_taxa[m] = len(taxa)
+            Xtr += [taxon_block(TB, lab, taxa, form, m), TB.descriptors(m, lab, 0.0)]
+            Xte += [taxon_block(TB, te, taxa, form, m), TB.descriptors(m, te, 0.0)]
+        np.savez(d / "in.npz", Xtr=np.hstack(Xtr), ytr=y, Xte=np.hstack(Xte))
     else:
+        fz = FV.FFeaturizer(descriptors=False, taxon_form="raw").fit(TB, lab)
+        taxa = list(fz.taxa_["invertebrate"])
+        n_taxa["invertebrate"] = len(taxa)
+        Atr, Ate = taxon_block(TB, lab, taxa, form), taxon_block(TB, te, taxa, form)
+        Dtr, Dte = TB.descriptors("invertebrate", lab, 0.0), TB.descriptors("invertebrate", te, 0.0)
         np.savez(d / "in.npz", Atr=Atr, Ate=Ate, Dtr=Dtr, Dte=Dte, ytr=y, taxa=np.array(taxa, dtype=str))
-    meta = {"track": track, "unit": g, "target": target, "method": method, "form": form,
-            "n_train_labelled": int(len(lab)), "n_test": int(len(te)), "n_taxa": len(taxa), "row_cap": "none (A4)",
-            "in_content_sha256": content_digest(d / "in.npz"), "test_ids": [str(i) for i in te]}
+    meta = {"track": track, "unit": g, "target": target, "method": method, "form": form, "variant": variant,
+            "n_train_labelled": int(len(lab)), "n_test": int(len(te)), "n_taxa": n_taxa, "row_cap": "none (A4)",
+            "in_content_sha256": content_digest(d / "in.npz"), "test_ids": [str(i) for i in te],
+            "all_test_ids": [str(i) for i in te_all]}
     (d / "meta.json").write_text(json.dumps(meta))
     return d
 
@@ -237,19 +277,27 @@ def cmd_run(a) -> int:
     refuse_not_compared(a.method)
     R = _runner_module()
     sha = R.guard(a)
-    led = LG.Process(f"fdev memlm {a.track} {a.method} {a.form}", threads=THREADS, codepin_sha256=sha)
+    v = getattr(a, "variant", "inv")
+    led = LG.Process(f"fdev memlm {a.track} {a.method} {a.form} {v}", threads=THREADS, codepin_sha256=sha)
+    chosen = OUT / f"chosen_form_{a.method}.json"
+    chosen_form = json.loads(chosen.read_text())["form"] if chosen.exists() else None
+    if v != "inv" and chosen_form != a.form:              # B7a: the diatom blocks take the chosen D-4 form
+        raise SystemExit(f"MEMLM's {v} variant runs only in the D-4 form chosen on the measurement track "
+                         f"(chosen: {chosen_form}); run 'choose-form' first")
     D, form_d = R.load_design(a.track)
     if a.track != "F-Z" and form_d != "labelled":
         raise SystemExit("F-A / F-T need the labelled design (after G4)")
     TB = FV.TaxonBlocks(D)
     units = [R.ALL] if a.track == "F-Z" else (a.units.split(",") if a.units else R.units_of(D.samples))
     targets = a.targets.split(",")
-    chosen = OUT / f"chosen_form_{a.method}.json"
-    names = [form_name(a.method, a.form)]
-    if chosen.exists() and json.loads(chosen.read_text())["form"] == a.form:
-        names.append(required_name(a.method))             # the comparator of record after the D-4 choice
+    if v != "inv":
+        names = [required_name(a.method, v)]              # the form is fixed by B7a: no per-form record
+    else:
+        names = [form_name(a.method, a.form)]
+        if chosen_form == a.form:
+            names.append(required_name(a.method))         # the comparator of record after the D-4 choice
     deadline = T_START + 60.0 * a.max_minutes
-    cfg = {"track": a.track, "method": a.method, "form": a.form, "targets": targets, "threads": THREADS,
+    cfg = {"track": a.track, "method": a.method, "form": a.form, "variant": v, "targets": targets, "threads": THREADS,
            "seed": SEED, **F.pre_review_extra(sha)}
     with TrainingRun("bioassess", f"{EXPERIMENT}/{a.method}", config=cfg, data=["naiades_f (unlocked)",
                      "uk_ea_ecology"], plan_ref=PLAN, iteration="dev", artifacts_dir=str(OUT)) as run:
@@ -259,35 +307,56 @@ def cmd_run(a) -> int:
                            .columns for nm in names)
                 if done:
                     continue
-                d = cell_dir(a.track, g, t, a.method, a.form)
+                d = cell_dir(a.track, g, t, a.method, a.form, v)
+                if v != "inv":                            # the fallback rows need the invertebrate variant first
+                    base_f = R.pred_file(a.track, required_name(a.method), g)
+                    if not (base_f.exists() and t in pd.read_parquet(base_f).columns):
+                        raise SystemExit(f"MEMLM {v} on {a.track}/{g}/{t}: the invertebrate variant "
+                                         f"({required_name(a.method)}) is not stored yet; it is the fallback (§2.3)")
                 if not (d / "meta.json").exists():
-                    prepare(R, D, TB, a.track, g, t, a.method, a.form)
+                    prepare(R, D, TB, a.track, g, t, a.method, a.form, v)
                 for u in UNITS[a.method]:
                     if time.monotonic() + longest_unit_seconds(d, a.method) > deadline:
                         log("time limit reached (the next unit would not end in time); run again to resume")
                         run.note("time limit reached; resumable")
                         return 3
                     rec = run_unit(d, a.method, u, sha)
-                    led.entry(f"{a.method}/{a.form}/{a.track}/{g}/{t}/{u}")
-                    log(f"{a.method}/{a.form}/{a.track}/{g}/{t}/{u}: {rec['six_thread_job_hours']:.3f} job-h")
+                    led.entry(f"{a.method}/{v}/{a.form}/{a.track}/{g}/{t}/{u}")
+                    log(f"{a.method}/{v}/{a.form}/{a.track}/{g}/{t}/{u}: {rec['six_thread_job_hours']:.3f} job-h")
                 meta = json.loads((d / "meta.json").read_text())
-                store(R, a.track, g, t, names, combine(d, a.method), meta["test_ids"])
+                pred, te_ids = combine(d, a.method), meta["test_ids"]
+                if v != "inv":                            # §2.3: every other scored row takes the invertebrate variant
+                    base = pd.read_parquet(R.pred_file(a.track, required_name(a.method), g))[t]
+                    full = base.reindex(pd.Index(meta["all_test_ids"])).copy()
+                    full.loc[pd.Index(te_ids)] = pred
+                    pred, te_ids = full.to_numpy(float), meta["all_test_ids"]
+                store(R, a.track, g, t, names, pred, te_ids)
                 cost = sum(json.loads((d / f"authors__{u}.cost.json").read_text())["cpu_seconds"]
                            for u in UNITS[a.method])
                 (d / "cell.json").write_text(json.dumps({**meta, "test_ids": len(meta["test_ids"]),
+                                                         "all_test_ids": len(meta.get("all_test_ids", [])),
                                                          "cpu_seconds": cost, "six_thread_job_hours": cost / 21600.0,
                                                          "names": names}))
         run.note("predictions stored; scores come from the runner's 'table' stage")
     return 0
 
 
+def d4_choice(score: dict) -> str:
+    """D-4: the form with the higher mean selection score; a tie keeps the SWAP form (`proportion`)."""
+    return max(FORMS, key=lambda f: (score[f], f == "proportion"))
+
+
 def cmd_choose_form(a) -> int:
     """D-4: on the measurement track (seed 0), the form with the higher mean selection score of the method's own
     predictions over the given targets is the comparator of record. The candidate is never read."""
+    from sentinel.core.registry import log_result
+    from sentinel.models.bioassess import fledger as LG
+
     refuse_not_compared(a.method)
     R = _runner_module()
     sha = R.guard(a)
     F.assert_g4()
+    LG.Process(f"fdev memlm choose-form {a.track}", threads=THREADS, codepin_sha256=sha)     # review B9
     D, form_d = R.load_design(a.track)
     if form_d != "labelled":
         raise SystemExit("choose-form needs the labelled design (after G4)")
@@ -305,10 +374,22 @@ def cmd_choose_form(a) -> int:
         preds[form] = P.reindex(te)[targets]
     _, sc = R.score_models(preds, Y, te, region, fill, targets)
     score = {f: float(np.mean([sc[f][t]["selection_component"] for t in targets])) for f in FORMS}
-    best = max(FORMS, key=lambda f: (score[f], f == "proportion"))     # a tie keeps the SWAP form
+    best = d4_choice(score)                               # a tie keeps the SWAP form
+    cpu_h = {}                                            # D-4: both CPU-hour measurements are registered (B9)
+    for form in FORMS:
+        cells = [json.loads(c.read_text()) for c in (OUT / a.method / form / a.track).glob("*/*/cell.json")]
+        cpu_h[form] = float(sum(c.get("six_thread_job_hours", 0.0) for c in cells if c.get("target") in targets))
     rec = {"method": a.method, "track": a.track, "targets": targets, "selection_score": score, "form": best,
+           "six_thread_job_hours": cpu_h,
            "rule": "D-4 (2026-11-12T06:25Z; corrected 2026-12-08T04:50Z (3)): the stronger form by the method's own "
                    "score on the measurement track; the candidate is never read", **F.pre_review_extra(sha)}
+    for form in FORMS:                                    # review B9: the D-4 results, registered
+        log_result(workstream="bioassess", experiment=f"{EXPERIMENT}/{a.method}/d4", model=form_name(a.method, form),
+                   metric="mean_selection_score", value=score[form], split=R.SPLIT, n=len(targets),
+                   notes="D-4 input-form measurement on the measurement track (both results and CPU hours are "
+                         "registered before any paired comparison; the candidate is never read). PRE-REVIEW.",
+                   extra={"track": a.track, "targets": targets, "six_thread_job_hours": cpu_h[form],
+                          "chosen": form == best, **F.pre_review_extra(sha)})
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"chosen_form_{a.method}.json").write_text(json.dumps(rec, indent=1))
     for g in units:                                       # the chosen form becomes the comparator of record
@@ -326,6 +407,7 @@ def main() -> int:
     ap.add_argument("--track", choices=["F-A", "F-T", "F-Z"], default="F-A")
     ap.add_argument("--method", choices=sorted(RUNNERS), default="memlm")
     ap.add_argument("--form", choices=FORMS, default="proportion")
+    ap.add_argument("--variant", choices=VARIANTS, default="inv")
     ap.add_argument("--targets", default="")
     ap.add_argument("--units", default="")
     ap.add_argument("--max-minutes", type=float, default=90.0)

@@ -98,7 +98,8 @@ def test_a14_power_cells_carry_the_descriptive_reason_and_the_rule_is_unchanged(
 # ------------------------------------------------------------------------------------------ N-3, M-1, M-2
 def test_a14_claim_texts_are_the_rulings_sentences_verbatim():
     R = _load("bioassess_f_fdev_a14", "scripts/eval/bioassess_f_fdev.py")
-    n3, m1 = R.CLAIM_TEXTS
+    n3, m1 = R.CLAIM_TEXTS[:2]
+    assert R.CLAIM_TEXTS[2:] == ("Non-published baselines were not compared, by project decision.",)   # addendum_20
     assert f'"{n3}"' in REV1.read_text().replace("\n", " ")
     assert f'"{m1}"' in MEMLMC_RULING.read_text().replace("\n", " ")
     assert "tabpfn" not in " ".join(R.REQUIRED_REFS["F-A"] + R.REQUIRED_REFS["F-Z"]).lower()
@@ -106,7 +107,8 @@ def test_a14_claim_texts_are_the_rulings_sentences_verbatim():
 
 def test_a14_memlmc_is_not_compared_and_memlm_is_the_only_memlm_reference():
     R = _load("bioassess_f_fdev_a14", "scripts/eval/bioassess_f_fdev.py")
-    assert R.MEMLM_REFS == ("memlm_authors",)
+    # addendum_18: MEMLM's diatom variants join it (lead ruling B7, row 3e6181336374); MEMLMc stays not compared
+    assert R.MEMLM_REFS == ("memlm_authors", "memlm_authors_dia", "memlm_authors_2a")
     assert "memlmc_authors" in R.NOT_COMPARED and "16cb265461d0" in R.NOT_COMPARED["memlmc_authors"]
     assert "memlmc_authors" not in R.REQUIRED_REFS["F-A"] + R.REQUIRED_REFS["F-Z"]
     M = _load("bioassess_f_memlm_fdev_a14", "scripts/eval/bioassess_f_memlm_fdev.py")

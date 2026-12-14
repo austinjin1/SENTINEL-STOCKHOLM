@@ -110,9 +110,15 @@ def _write_site_files(tmp, h, mode="uni", target=0):
         q = C.predict(InputPipe(), h, si, ti, target, mode)
         p = tmp / f"{sites[s]}.npz"
         np.savez(p, si=si, ti=ti, site=sites[s], qm=q[:, :, None, :], ym=h.hourly_targets_raw(si, ti),
-                 targets=np.asarray([target]))
+                 targets=np.asarray([target]), mode=mode, codepin_row="ROW", hourly_sha256=f"h{sites[s]}")
         files[str(sites[s])] = p
     return sites, files
+
+
+def _checks(sites, tmp):
+    """The A2 checks of the hardened assembly, satisfied here; tests/test_sonde_r3_chronos_assembly.py tests them."""
+    return dict(mode="uni", target=0, rows_ok=lambda row: (True, ""), expected={str(s): (f"h{s}", "") for s in sites},
+                hourly_dir=tmp)
 
 
 def test_c_fold_files_are_the_per_site_files_filtered(tmp_path):
@@ -120,12 +126,12 @@ def test_c_fold_files_are_the_per_site_files_filtered(tmp_path):
     h = _hxt()
     sites, files = _write_site_files(tmp_path, h)
     oof_si, oof_ti = h.train_rows(np.array([0, 2]), 30, T - 10)          # a fold whose out-of-fold sites are A, C
-    a = m.assemble_oof(files, sites, oof_si, oof_ti)
+    a = m.assemble_oof(files, sites, oof_si, oof_ti, **_checks(sites, tmp_path))
     direct = C.predict(InputPipe(), h, oof_si, oof_ti, 0, "uni")          # a fold run over the same rows
     assert np.array_equal(a["si"], oof_si) and np.array_equal(a["ti"], oof_ti)
     assert np.array_equal(a["qm"][:, :, 0], direct, equal_nan=True)
     assert np.array_equal(a["ym"], h.hourly_targets_raw(oof_si, oof_ti), equal_nan=True)
     with pytest.raises(RuntimeError, match="cover"):                       # an out-of-fold row missing
-        m.assemble_oof(files, sites, np.r_[oof_si, 0], np.r_[oof_ti, T - 9])
+        m.assemble_oof(files, sites, np.r_[oof_si, 0], np.r_[oof_ti, T - 9], **_checks(sites, tmp_path))
     with pytest.raises(RuntimeError, match="not out-of-fold"):             # a file row outside the fold
-        m.assemble_oof(files, sites, oof_si[1:], oof_ti[1:])
+        m.assemble_oof(files, sites, oof_si[1:], oof_ti[1:], **_checks(sites, tmp_path))

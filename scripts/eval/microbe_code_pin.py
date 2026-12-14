@@ -106,13 +106,20 @@ def main(argv=None) -> int:
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/prefit",
                          extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
-                                "fixes": "I-05 review (FAIL): I5-1 time-match sensitivity in the pass, I5-2 "
-                                         "event_maps key and pre-claim check, I5-3 the development run's status, "
-                                         "Holm and claims at test with both units, I5-4 the N-3 label text, I5-5 "
-                                         "claims per look, I5-6 governing files verified, info items; earlier: the "
-                                         "frozen §5.2 climatology, deviations 06, Y-1, B-1..B-5",
-                                "supersedes": "17109135a345; 24dd544db367; 29a1496307bc; fdc37cc47896"},
-                         notes="M3 NEON code-pin entry: deviations 06 and Y-1 verify N-1/N-6 (pre-review).")
+                                "fixes": "lead (2026-12-09): a NEON re-check refusal is audited by one scoring_refused "
+                                         "row (a setup metric: the rescore stays open; no mark_scored), also for a "
+                                         "hash that cannot be computed, and a failed audit write never stops the "
+                                         "refusal; earlier: "
+                                         "lead N-4: every scoring module is imported before the claim "
+                                         "(testlook.preload_scoring_modules; never the TabPFN library) and the "
+                                         "scoring-code hash is re-checked immediately before scoring, refusing on a "
+                                         "mismatch (testlook.recheck_scoring_code); lead N-6: the look's state files "
+                                         "record UTC with an offset; earlier: R-1 and probes A-D (2c07deed365e, "
+                                         "stamped d21c5c54e61a)",
+                                "supersedes": "0d9282d717af; 2c07deed365e; 8f8499946f6a (not for the look); bc91f7f24588 (FAILED: "
+                                              "the GEO scorer crash; never for the look); 1aee8a9083b4 (unreviewed "
+                                              "stopgap); 17109135a345; 24dd544db367; 29a1496307bc; fdc37cc47896"},
+                         notes="M3 NEON code-pin entry: the re-check refusal audit row (pre-review; quick-verify).")
         print("registered", row["id"])
     return 0
 

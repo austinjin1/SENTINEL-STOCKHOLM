@@ -41,6 +41,13 @@ pinned power file are carried on each row.
 - The registered sensitivity analysis without time-matched chemistry (``chem_match == 'time'``; amendment §7.3,
   protocol §2.2) is computed here too, as descriptive rows. The labels are never re-read (I-05 review I5-1).
 - Every row carries the rev1 N-3 label text (``testlook.LABEL_TEXT``; I5-4).
+- **All or nothing** (I-05 re-review R-1). Every GEO result, the sensitivity included, is computed and every row is
+  checked (finite value, serialisable) before the first GEO row is logged; the rows are then written together
+  (``testlook.log_family``). A fault in the confirmatory part leaves no GEO row, and the driver records the family
+  as not scored. No NaN row is ever logged: a target without a finite R² is listed on the decision row.
+- **The sensitivity never stops the family** (R-1 item 3). It is descriptive: if it fails, or a target has too few
+  rows outside the time-matched chemistry, the decision row (``hgeo_targets_passing``) records it and the family
+  completes.
 - **The reserve route is descriptive for GEO** (amendment §7.4) and is not predicted. The summary row records this.
 """
 
@@ -175,8 +182,8 @@ def underpowered() -> dict:
 
 
 def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
-    """H-GEO rows, logged after the H-M3 rows of the same look."""
-    from sentinel.core.registry import log_result
+    """H-GEO rows, logged after the H-M3 rows of the same look. Every result is computed before the first row is
+    logged (I-05 re-review R-1)."""
     from sentinel.data.microbe_geo import GEO_TARGETS
     from sentinel.eval.bootstrap import holm_bonferroni
     from sentinel.models.microbe import evaluate as E
@@ -248,36 +255,48 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
         rec["vs_ssb"] = ssb.get(t) or {"status": "no baseline prediction"}
         rec["b4"] = b4.get(t) or {"pass": False, "status": "no per-seed predictions"}
         rec["label_eligible"] = bool(passed[t] and (ssb.get(t) or {}).get("holm_both") and rec["b4"]["pass"])
-    for t, rec in res.items():
-        log_result(workstream=TL.WORKSTREAM, experiment=look, model=mg["name"], metric="r2", value=rec["r2"],
-                   target=t, ci_low=rec["ci"]["ci_low"], ci_high=rec["ci"]["ci_high"],
-                   ci_method="cluster bootstrap B=2000, unit=site", split="M3/test/geo", n=rec["n"],
-                   data_manifests=["microbe_wq", "microbe_wq_geo"],
-                   extra={"family": "H-GEO", "vs": rec["vs"], "passes_all_refs": passed[t], "n_hypotheses": len(GEO_TARGETS),
-                          "underpowered": flags.get(t), "vs_strongest_simple_baseline": rec["vs_ssb"],
-                          "b4_seeds": rec["b4"],
-                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
-                          "label_text": TL.LABEL_TEXT})
-    # amendment §7.3 / protocol §2.2 (I-05 review I5-1): the sensitivity without time-matched chemistry, descriptive
-    roles = refs_by_target(mg, choice)               # ``refs`` is reused by the B4 step above for one target
-    sens = SR.time_match_sensitivity(S, P, mg["name"], {t: list(roles[t].values()) for t in res}, list(res),
-                                     labels=lab)
-    for t, rec in sens.items():
-        log_result(workstream=TL.WORKSTREAM, experiment=look, model=mg["name"], metric="r2_sens_no_time_match",
-                   value=rec.get("r2", float("nan")), target=t, split="M3/test/geo/sens_no_time_match", n=rec.get("n"),
-                   data_manifests=["microbe_wq", "microbe_wq_geo"],
-                   extra={**rec, "family": "H-GEO", "descriptive": True, "label_text": TL.LABEL_TEXT,
-                          "rule": "amendment §7.3; protocol §2.2 sensitivity (chem_match != 'time')",
-                          "freeze_sha256": fr["_sha256"]})
+    # I-05 re-review R-1: every GEO result is computed and every row checked before the first GEO row is logged; the
+    # rows are then written together (``TL.log_family``), so a late fault leaves no partial family.
     n_pass = int(sum(passed.values()))
-    log_result(workstream=TL.WORKSTREAM, experiment=look, model=mg["name"], metric="hgeo_targets_passing",
-               value=float(n_pass), split="M3/test/geo", data_manifests=["microbe_wq", "microbe_wq_geo"],
-               extra={"family": "H-GEO", "pass": n_pass >= 2, "passed": passed, "freeze_sha256": fr["_sha256"],
-                      "label_eligible": sorted(t for t, rec in res.items() if rec["label_eligible"]),
-                      "label_text": TL.LABEL_TEXT,
-                      "reserve_route": "descriptive by amendment §7.4; GEO is not predicted on the reserve route"})
+    base = {"workstream": TL.WORKSTREAM, "experiment": look, "model": mg["name"],
+            "data_manifests": ["microbe_wq", "microbe_wq_geo"]}
+    rows, not_logged = [], {}
+    for t, rec in res.items():
+        if not TL.finite(rec["r2"]):                 # never a NaN row: the target's status goes on the decision row
+            not_logged[t] = f"R² not finite ({rec['r2']!r})"
+            continue
+        rows.append(dict(base, metric="r2", value=rec["r2"], target=t, ci_low=rec["ci"]["ci_low"],
+                         ci_high=rec["ci"]["ci_high"], ci_method="cluster bootstrap B=2000, unit=site",
+                         split="M3/test/geo", n=rec["n"],
+                         extra={"family": "H-GEO", "vs": rec["vs"], "passes_all_refs": passed[t],
+                                "n_hypotheses": len(GEO_TARGETS), "underpowered": flags.get(t),
+                                "vs_strongest_simple_baseline": rec["vs_ssb"], "b4_seeds": rec["b4"],
+                                "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
+                                "label_text": TL.LABEL_TEXT}))
+
+    # amendment §7.3 / protocol §2.2 (I-05 review I5-1): the sensitivity without time-matched chemistry. It is
+    # DESCRIPTIVE, so it never stops the family (R-1 item 3): a failure, and each target without an estimate, are
+    # recorded on the decision row instead.
+    def _sens():
+        roles = refs_by_target(mg, choice)           # ``refs`` was re-bound by the B4 step above
+        return SR.time_match_sensitivity(S, P, mg["name"], {t: list(roles[t].values()) for t in res}, list(res),
+                                         labels=lab)
+
+    sens, sens_rows, not_est, sens_failed = TL.descriptive_sensitivity(
+        _sens, lambda sn: TL.sensitivity_rows(sn, base, "M3/test/geo/sens_no_time_match", {
+            "family": "H-GEO", "freeze_sha256": fr["_sha256"],
+            "rule": "amendment §7.3; protocol §2.2 sensitivity (chem_match != 'time')"}))
+    rows += sens_rows
+    rows.append(dict(base, metric="hgeo_targets_passing", value=float(n_pass), split="M3/test/geo",
+                     extra={"family": "H-GEO", "pass": n_pass >= 2, "passed": passed, "freeze_sha256": fr["_sha256"],
+                            "label_eligible": sorted(t for t, rec in res.items() if rec["label_eligible"]),
+                            "label_text": TL.LABEL_TEXT, "targets_not_logged": not_logged,
+                            "sensitivity_not_estimable": not_est, "sensitivity_failed": sens_failed,
+                            "reserve_route": "descriptive by amendment §7.4; GEO is not predicted on the reserve route"}))
+    TL.log_family(rows)
     return {"status": "scored", "hgeo_targets_passing": n_pass, "hgeo_pass": n_pass >= 2,
-            "sensitivity_no_time_match": sens, "label_text": TL.LABEL_TEXT,
+            "sensitivity_no_time_match": sens, "sensitivity_not_estimable": not_est, "sensitivity_failed": sens_failed,
+            "targets_not_logged": not_logged, "label_text": TL.LABEL_TEXT,
             "reserve_route": "descriptive (amendment §7.4); not predicted"}
 
 

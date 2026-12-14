@@ -78,6 +78,9 @@ def test_table_s2_and_schedules_are_the_papers():
                                 "attention_head_size": 4}                # Table S2 top capacity
     assert r["P2"]["model"] == {**r["P1"]["model"], "hidden_size": 128, "rnn_layers": 4}
     assert t["P1"]["train"]["micro_batch"] is None and t["P2"]["train"]["micro_batch"] * 2 == 64   # largest fit
+    for pk in ("P1", "P2"):                                              # lead 2026-12-08: TFT loads synchronously
+        assert TR.HXTrainConfig(arm="padron_tft", config=pk, **t[pk]["train"]).loader_threads == 0
+        assert TR.HXTrainConfig(arm="padron_rnned", config=pk, **r[pk]["train"]).loader_threads == 2
     assert len(P.TAUS) == 19 and P.TAUS[9] == 0.5
 
 

@@ -463,6 +463,7 @@ France, the UK and the US:
 | Work | Relevance | Tag |
 |---|---|---|
 | WA-PLS, ter Braak & Juggins 1993, *Hydrobiologia* 269/270:485–502, doi:10.1007/BF00028046 | The canonical transfer function; a comparator (weak under blocking: M5-X dev `r2_anomaly` 0.13–0.17) | [DOI-checked 11-10] |
+| kNN-MAT (the modern analogue technique), Overpeck, Webb & Prentice 1985, *Quaternary Research* 23:87–108 | A published comparator of the confirmatory set (lead rulings of 2026-12-09, rows cd0b3e328877 and da4d6bb7c3a4; addendum_20) | [added 12-09; citation confirmed by the lead] |
 | Inverse vs classical calibration, ter Braak 1995, doi:10.1016/0169-7439(95)80048-E | Why bio.infer, GJAM and GeoNiche fail out of region | [opened M5] |
 | bio.infer, Yuan 2007, *J. Stat. Softw.* 22(3), doi:10.18637/jss.v022.i03 | A comparator, run itself (M5-X test `r2_anomaly` −0.35 to −2.84) | [DOI-checked 11-10] |
 | GJAM, Clark et al. 2017, *Ecol. Monogr.* 87:34–56, doi:10.1002/ecm.1241 | Not compared (fidelity failed) | [DOI-checked 11-10] |

@@ -679,3 +679,31 @@ def test_code_hash_changes_when_a_frozen_file_changes(tmp_path):
     h0 = TE.scoring_code_sha256(root)
     (root / "sentinel" / "models" / "microbe" / "ea_scorer.py").write_text("X = 2\n")
     assert TE.scoring_code_sha256(root) != h0
+
+
+# --------------------------------------------------------------------------- lead N-6
+def test_n6_state_files_record_utc_with_an_offset(sandbox):
+    """Lead N-6 (fails on 889ac6dba6e1: naive local time). The England look's claim, seal and scored records hold UTC
+    with its offset."""
+    import datetime as dt
+
+    _, fdir, lf = sandbox
+    fr = _load(fdir, lf)
+    TE.claim(LOOK, fr)
+    _seal(LOOK, fr)
+    TE.mark_scored(LOOK, {"status": "scored"})
+    d = TE.look_dir(LOOK)
+    got = {k: dt.datetime.fromisoformat(json.loads((d / f).read_text())[k])
+           for f, k in (("TEST_LOOK.json", "claimed"), ("PREDICTIONS_SAVED.json", "saved"), ("SCORED.json", "scored"))}
+    assert all(v.utcoffset() == dt.timedelta(0) for v in got.values()), got
+
+
+def test_n6_an_abort_records_utc_with_an_offset(sandbox):
+    """Lead N-6 (fails on 889ac6dba6e1)."""
+    import datetime as dt
+
+    _, fdir, lf = sandbox
+    TE.claim(LOOK, _load(fdir, lf))
+    TE.abort(LOOK, "test")
+    v = dt.datetime.fromisoformat(json.loads((TE.look_dir(LOOK) / "ABORTED.json").read_text())["aborted"])
+    assert v.utcoffset() == dt.timedelta(0)

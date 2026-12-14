@@ -2144,7 +2144,7 @@ events_microbe.py --model "ens_ridge_v4clr+xgb_v4clr" --scheme lodo --comparator
 M\* in the candidate: `ens_ridge_v4clr+xgb_v4clr`. The maps file is written by hand after the run, once the
 verify holds.
 
-### E67 — I-05 review (FAIL) fixes I5-1 to I5-6 and the info items; NEON pin `bc91f7f24588` (logged 2026-12-08T23:40Z)
+### E67 — I-05 review (FAIL) fixes I5-1 to I5-6 and the info items; NEON pin `8f8499946f6a` (written between the `date` readings 23:36:27Z and 23:39:42Z; closing block between 00:35:07Z and 00:35:54Z; times corrected in E70, N-7)
 
 **Review:** `docs/preregistration/reviews/microbe_neon_i05_review_20261208.md`.
 - `17109135a345` passed its verify and is stamped (row `5c5ec1f54af3`).
@@ -2188,10 +2188,581 @@ verify holds.
   - `collect_artifacts` refuses a listed artefact that does not exist, and a missing governing file is refused too.
 
 **Tests:**
-- `tests/test_microbe_i05.py` (new, 9), `test_microbe_event_maps.py` (5, with the new I5-3 test) and
+- `tests/test_microbe_i05.py` (new, 8), `test_microbe_event_maps.py` (5, with the new I5-3 test) and
   `test_microbe_testlook.py`: 20 passed.
-- The scoring, prefit_look, dev06 and extra files are running.
-- Fails-before uses the reviewer's copy of the `17109135a345` tree (all 43 files hash equal).
+- The scoring, prefit_look, dev06 and extra files: 32 passed (1253 s, final code).
+- Fails-before uses the reviewer's copy of the `17109135a345` tree (all 43 files hash equal). The new tests were
+  copied in and all 10 fail; see the closing block below.
 
-**NEON code-pin row `bc91f7f24588`** (23:35:51Z), registered before any lane restart.
+**First NEON code-pin row `bc91f7f24588`** (23:35:51Z), registered before any lane restart. It is superseded; see the closing block.
 - The D6-2 re-fit continues: P:timeout 37 of 57, every one bitwise.
+- **Correction during testing.** The first end-to-end run found two faults in the GEO sensitivity, both fixed:
+  - it read the GEO labels from the samples table, so it now takes the protected labels (`labels=`);
+  - it used the name `refs`, which the B4 step had re-bound to one target, so it now uses
+    `refs_by_target(mg, choice)`.
+
+  Two intermediate NEON pins were registered only to keep the lanes running and are not for review:
+  `bc91f7f24588` and `1aee8a9083b4`. The pin for the re-check is `8f8499946f6a`.
+
+**Closing (written between the `date` readings 2026-12-09T00:35:07Z and 00:35:54Z).**
+- **Pin for the re-check:** `8f8499946f6a`, registered 00:03:20Z. It covers 45 files, and every one matched the
+  working tree when checked, immediately before the events-queue line stamped 00:24:35Z. The two pins before it only kept the lanes running.
+- **Tests on the final code:**
+  - i05, event_maps and testlook: 20 passed (255 s). A scratch run adds the two I5-5 behaviour checks below,
+    for 22 passed.
+  - ssb_scoring, prefit_look, dev06 and prefit_extra: 32 passed (1253 s).
+- **Fails-before on `17109135a345`.** The scratch tree is the 43 pinned files plus the new tests. All 10 new tests
+  fail:
+  - I5-1 unit: no `time_match_sensitivity`.
+  - I5-1/I5-4 end to end: no `sens_no_time_match` rows.
+  - I5-2: no `check_event_maps`, and no `look_keys`.
+  - I5-3: the old `score_events` returns only the list of event names. It has no status, Holm or claim step
+    and no per-unit paired record.
+  - I5-6: no `verify_governing`, and the governing list is short.
+  - Info: no `collect_artifacts`.
+  - I5-5 (two tests): each fails first on the refusal message. With no message match at all, the old `claim`
+    still refuses `M3/test_b`, both after `M3/test` is scored and after a legacy `microbe_test` row ("registry
+    already holds 1 M3 test rows — the test look was used"). The new code allows both.
+- **Event run:** re-queued under `8f8499946f6a` at 00:24:35Z, waiting on the P chains 651782 and 651783. It counts
+  only if this pin passes the re-check. The maps file waits for the verify.
+- **D6-2 re-fit:** P:timeout 57 of 57 bitwise (done 00:03:18Z); P:reserve 18 of 57 bitwise, read just after the `date` reading 00:29:53Z.
+
+### E68 — I-05 re-review PASS (`8f8499946f6a` stamped `d40b170f514d`, then withdrawn from the look); R-1 and the H-M3 crash; NEON pin `2c07deed365e` (written between the `date` readings 02:14:07Z and 02:14:28Z; corrected in E70, N-7)
+
+**Lead messages (2026-12-09):**
+- The re-review (`reviews/microbe_neon_i05_rereview_20261208.md`) is PASS on every item for `8f8499946f6a`. It is
+  stamped, row `d40b170f514d`.
+- `bc91f7f24588` FAILED (the GEO scorer crash) and must never be used for the look. `1aee8a9083b4` was an
+  unreviewed stopgap. Units recorded under either count only because their fit modules are byte-identical to the
+  stamped pins (lead diff against `17109135a345`).
+- **No more stopgap pins.** While pinned files change, the lanes are paused at a pass boundary.
+- The event run under `8f8499946f6a` may proceed; no hold is needed.
+- **URGENT.** The reviewer found that `8f8499946f6a` can crash the primary H-M3 scoring (probes A–C, scratch
+  `r1probe/test_r1_probe.py`). M3 had found the same fault while doing R-1 (below). **`8f8499946f6a` is not to be
+  used for the look.**
+- **Freeze order:** pre-fit closure → event run → maps file → candidate; each reported from command output. Before
+  the freeze: a FULL look rehearsal on a synthetic test block built from development rows, with the edge cases.
+- **Addition (probe D, scratch `r1probe/test_r1_probe_events.py`).** The event track has the same NaN fault.
+  `EV.state_metrics` returns NaN on n = 0, so an event with no scorable test row stopped the event family after the
+  earlier events' rows were written. The same R-1 rules apply to `score_events`, and the rehearsal must include an
+  event with no scorable rows.
+
+**The fault, in the I5-1 code of `8f8499946f6a`.**
+- `seed_rule.time_match_sensitivity` returns a record without `r2` when a target has fewer than 10 labelled rows
+  outside `chem_match == 'time'`. It runs for every grab target of both routes, including targets the main loop
+  skipped.
+- Both `microbe_final.score` and `geo_look.score` logged `value=rec.get("r2", nan)`, and `log_result` refuses NaN.
+- **H-M3:** the error escaped `score` after the r2 rows and before `hm3_targets_passing` and
+  `hm3_label_eligible`. GEO, the events and `mark_scored` never ran, and a rescore would be refused. The look would
+  have been lost.
+- **GEO:** partial rows were logged, then `geo_family_not_scored`, with no decision row.
+
+**Fixes (pin `2c07deed365e`):**
+1. **No NaN or non-finite row is ever logged.**
+   - A sensitivity record without an estimate gets no row. It is listed on the family's decision row as
+     `sensitivity_not_estimable`.
+   - A confirmatory target without a finite R² gets no row either. It is listed on the decision row as
+     `targets_not_logged`.
+   - An event Brier or ΔBrier that is not finite is listed on the new event decision row as `rows_not_logged`.
+2. **Every row of a family is computed and checked before the first is written** (`testlook.check_rows` and
+   `log_family`). A row passes when it binds to the `log_result` signature, has a finite value, has `ci`/`n` that
+   convert, and serialises (`json.dumps(..., default=str)`; a tuple dict key fails). This holds for H-M3, H-GEO
+   (R-1: the sensitivity is computed with every other GEO result first) and the event family. The event family now
+   always writes one decision row, `events_claims`, holding every claim and status.
+3. **A descriptive analysis never stops a confirmatory family** (`testlook.descriptive_sensitivity`). Any failure
+   of the sensitivity, or of its rows, is caught. It is recorded on the decision row as `sensitivity_failed`, and
+   the family completes.
+4. **`_excl_write` serialises before it creates the file**, so a write-once record can never be left half-written.
+   `mark_scored` always marks the look: if the summary cannot be serialised, its error is written instead. By then
+   every row is logged, and an unmarked look could be neither marked nor rescored.
+5. The pin record names `bc91f7f24588` (FAILED; never for the look) and `1aee8a9083b4` (unreviewed stopgap) as
+   superseded, with `8f8499946f6a`.
+
+**Tests.** Each fails on `8f8499946f6a`, except where marked:
+- `tests/test_microbe_ssb_scoring.py`:
+  - per-family short-sensitivity tests: H-M3 (timeout `log_tp`, 12 labels with 4 outside the time match) and
+    H-GEO (`log_ca`, the same);
+  - the reviewer's probes A (reserve route almost entirely time-matched), B (reserve `log_doc` under 10 labels)
+    and C (`do_sat`, 4 rows outside the time match);
+  - R-1, a fault after the first GEO target: an unserialisable row of the second target leaves no GEO row, and a
+    sensitivity fault leaves the family complete with the failure recorded.
+- `tests/test_microbe_event_maps.py`:
+  - the reviewer's probe D (E5b with no scorable test row after E4a);
+  - a non-finite paired ΔBrier in the last comparator.
+  In both, the status is recorded and `events_claims` is written.
+- `tests/test_microbe_i05.py`: `log_family` (6 cases), `sensitivity_rows`, `descriptive_sensitivity`, the
+  serialise-first `_excl_write`, and the `mark_scored` fallback.
+- Results: 
+  - On the final code, 87 passed. Run 1: i05, event_maps and ssb_scoring, with all 13 end-to-end tests: 35 passed
+    (2912 s). Run 2: i05 (all, with the `mark_scored` test), probe D, testlook, prefit_look, dev06 and
+    prefit_extra: 52 passed (126 s).
+  - On `8f8499946f6a` (scratch `r1_before`: the pinned files plus the new tests), all 19 new tests fail, each for
+    its own reason:
+    - the helpers do not exist;
+    - the old write-once file is left behind, and `mark_scored` raises on a tuple key;
+    - `log_result` refuses NaN for `E5b_delta_brier_vs_train_prevalence`, `E5b_brier` (probe D) and
+      `r2_sens_no_time_match` (H-M3 short, probes A and B);
+    - GEO rows were logged before the fault (the row case);
+    - no GEO decision row is written (the sensitivity fault, GEO short, probe C).
+
+**Pause record (lead rule: no stopgap pins).**
+- The lane launchers (SIGSTOP) were paused at a pass boundary, so their running jobs went on: 
+  - launchers 651782, 651783, 1688757, 1688747, 1688748 and 1622958 were paused at 01:50:33Z;
+  - the running jobs, P:reserve (3318 s), G (1694 s) and P:timeout (602 s), had passed their pin checks at start;
+  - the files were installed at 01:50:33Z;
+  - pin `2c07deed365e` was registered at 01:50:34Z: 45 files, all matching;
+  - the launchers were resumed at 01:50:34Z.
+  Between `8f8499946f6a` and `2c07deed365e` only the 7 look-path files changed. The event-run code, the maps writer
+  and the fit modules are byte-identical..
+- The files were installed byte-equal to the tested copy, ONE pin was registered and checked against every file,
+  and the launchers were resumed.
+
+**Next, before the freeze:**
+- the pre-fit closure, the event run, the maps file and the candidate, in the lead's order;
+- then the FULL look rehearsal (`scripts/eval/microbe_look_rehearsal.py`, sandbox, development rows only), with
+  six scenarios:
+  - base;
+  - a grab target under 10 labels;
+  - a confirmatory target with only 12 labels, so the baseline comparison and B4 run on 12 rows;
+  - a route almost entirely time-matched;
+  - a GEO target with 4 rows outside the time match;
+  - an event without scorable rows.
+  Every family's decision rows must be written in every scenario, then `mark_scored` must run.
+
+**Also:**
+- **D6-2 re-fit DONE.** All 114 units are bitwise equal to the archived states (max share of B-4: 0.0); P:timeout
+  under `29a1496307bc`, P:reserve under `8f8499946f6a`. The G chain restarted at 01:22Z.
+- **The rehearsal script** `scripts/eval/microbe_look_rehearsal.py` is in the repo and is NOT in the NEON pin. It is
+  not part of the look, and its sha256 is logged with its rows. It needs the candidate (with the maps file), so it
+  runs after the candidate.
+
+### E69 — the freeze order after `2c07deed365e` (written between the `date` readings 02:14:28Z and 02:16:15Z; corrected in E70, N-7)
+
+**Lead (2026-12-09).**
+- `2c07deed365e` is with the reviewer for a quick-verify, with probes A–D. The rehearsal script stays outside the
+  pin, sha-logged in each result row, unless the reviewer asks otherwise.
+- **The order:**
+  1. the verify;
+  2. the maps file;
+  3. the pre-fit closure;
+  4. the candidate;
+  5. the full six-scenario rehearsal, in which every scenario writes all four decision rows with no non-finite
+     value;
+  6. the freeze inputs, sent to the lead from command output.
+- The event run before the closure is fine.
+
+**Neither the event run nor the maps file needs any pre-fit output** (checked in the code):
+- `events_microbe.py` reads the development design and the development LODO predictions
+  (`runs/microbe/cv/lodo/<model>.parquet`).
+- `microbe_event_maps.py` reads:
+  - the development event run (`runs/microbe/events/events_dev_<M*>_lodo.json`);
+  - `cv/lodo/tier0_best_choice.json`;
+  - the registry's development results (the stronger genus model per event target);
+  - the current candidate, for M*'s name and, as provenance only, its sha256.
+
+**State, read between 02:14:28Z and 02:16:15Z:**
+- The event run is running; it started at 02:13:35Z.
+- P:reserve pre-fit is complete (361 of 361). P:timeout stood at 351 of 361 before its job 7.
+- G:timeout is at 112 of 209 states, and its forests are still to run. It is the long pole: one chain, one slot,
+  roughly 13–27 states per 1.75 h job.
+
+### E70 — `2c07deed365e` PASS; the maps file; the lead's pre-freeze items R-a, R-b, N-4, N-6, N-7 (logged 2026-12-09T03:29:37Z)
+
+**Lead (2026-12-09).**
+- `2c07deed365e` PASSED its quick-verify (`reviews/microbe_neon_r1_verify_20261208.md`) and is stamped, row
+  `d21c5c54e61a` (registry 03:26:54Z). Probes A–D fail on `8f8499946f6a` and pass on `2c07deed365e`.
+- **Before the freeze:**
+  - **R-a.** The rehearsal checks content. In `base` every status list is empty, with one r2 row per route and
+    target with ≥ 10 labels. In each edge scenario, exactly the edited target is in the status lists.
+  - **R-b.** The rehearsal records the code that ran: `TL.scoring_code_sha256()` at run time, refused if it
+    differs from the candidate's, and a copy of the script in the work folder.
+  - **N-4** (next pin). Every scoring module is imported before the claim, and the scoring-code hash is re-checked
+    immediately before scoring, refused on mismatch. Both are tested.
+  - **N-6.** State files record UTC with an offset.
+  - **N-7.** Every time in the log comes from `date`. E67–E69 are corrected below.
+  - **The look window.** From the claim to `mark_scored` the lead holds edits to shared files (`sentinel/`,
+    `scripts/eval/`) for every workstream. M3 tells the lead 30 minutes before the claim.
+- **Order:**
+  1. the maps file;
+  2. the pre-fit closure;
+  3. the candidate;
+  4. the next pin (N-4, N-6), with a quick-verify;
+  5. the six-scenario rehearsal with R-a and R-b;
+  6. the freeze inputs.
+
+**Done.**
+- **The development event run** ended rc=0 at 02:43:24Z (status line).
+  - Seven events: E5b, E4a and E2c are inferential; E4a_t12, E1a_grab, E1_do5 and E3a_turb are descriptive.
+  - Every climatology is the L2-logistic.
+  - 217 rows under `microbe_events_dev`.
+  - Output `runs/microbe/events/events_dev_ens_ridge_v4clr+xgb_v4clr_lodo.json`, sha256 `82d25602c51e…`.
+- **Order step 1, the maps file,** was written once by `scripts/eval/microbe_event_maps.py` (`date` 03:28:31Z →
+  03:28:34Z).
+  - `docs/preregistration/microbe_event_maps.json`, sha256
+    `2a03cddeadd404a455dacac17972214626838b7dd5f1da30365777617b938465`, 0444, row `62a6187faf5b`.
+  - Every model it names (`context_ridge`, `global_mean`, `rf_clr`, `xgb_clr`, `xgb_clr_tuned`) is one of the
+    candidate's comparators.
+
+**N-7 corrections.** The bounds are the `date` readings around each write.
+- E67 was written between 23:36:27Z and 23:39:42Z, and its closing block between 00:35:07Z and 00:35:54Z. It said
+  23:40Z and 00:45Z.
+- E68 was written between 02:14:07Z and 02:14:28Z. It said 02:20Z, then 02:15Z.
+- E69 was written, and its state read, between 02:14:28Z and 02:16:15Z. It said 02:17Z.
+- Inside E67: "at 00:30Z" becomes "read just after 00:29:53Z", and "at 00:24Z" becomes "checked immediately before
+  the events-queue line of 00:24:35Z".
+- From now on every time in the log or handoff is taken by `date` in the same command that writes it.
+
+**M3 note on the order.** The N-4/N-6 pin changes the scoring code, so a candidate generated before it carries a
+stale `scoring_code_sha256`, which R-b would refuse. The candidate is therefore regenerated after that pin's verify
+and before the rehearsal.
+
+### E71 — R-a and R-b in the rehearsal; N-4 and N-6 prepared; testlook.py is shared with the England pin (logged 2026-12-09T03:36:36Z)
+
+**R-a and R-b** (`scripts/eval/microbe_look_rehearsal.py`, not pinned; sha256 `83a351c1cc0c810072fa3769d34ca10f7329fae00b4d40c3ebac57a3e4ad9680`, logged in every result
+row).
+- **R-a.** Each scenario now also passes `content_checks`:
+  - exactly one r2 row for each route and target with at least 10 labels in the scenario's own tables, and for
+    each GEO target with at least 10 labels;
+  - every sensitivity row unless its target is listed, and every event row unless its event is listed;
+  - each status list holds EXACTLY the scenario's edited target or route (all empty in `base`), with
+    `targets_not_logged` and `sensitivity_failed` always empty.
+  - The confirmatory-target and GEO-short scenarios keep 12 labels with only 4 outside the time match, so exactly
+    their target appears.
+  - A scorer that dropped every R² now fails.
+- **R-b.**
+  - `TL.scoring_code_sha256()` is taken at the start and at the end. The run is refused (SystemExit) unless the
+    start hash equals the candidate's, and every scenario fails if the end hash differs.
+  - The candidate must carry its `scoring_code_sha256` (no fallback).
+  - A copy of the script is kept in the work folder.
+  - Per scenario, the real registry gets `scenario_pass` (1/0) and `decision_rows_written`.
+
+**N-4 and N-6, prepared and not installed** (scratch `n4_overlay`; changes `testlook.py` and
+`microbe_final.py`; tests in `tests/test_microbe_testlook.py`).
+- **N-4.**
+  - `TL.preload_scoring_modules()` imports every `sentinel` module of the scoring import closure (41 modules,
+    2.6 s in a clean interpreter). It never imports the TabPFN library or torch, which a test checks.
+  - `microbe_final.main` calls it FIRST, before the freeze's hash check and before the claim.
+  - `TL.recheck_scoring_code(fr)` runs immediately before `score` on both the claim and the rescore paths, and
+    refuses on a mismatch with no scoring row.
+- **N-6.** `claimed`, `saved`, `scored` and `aborted` are recorded as UTC with an offset (`TL._utc`).
+- **Tests.** 5 new tests; testlook 12 passed on the new code. All 5 fail on `2c07deed365e` (scratch
+  `n4_before`): there is no preload or recheck, and the times are naive local times. The full NEON suite is
+  running on the scratch copy.
+- **The candidate.** This pin changes the scoring-code hash, so the candidate must be (re)generated after it.
+  Otherwise R-b refuses the rehearsal.
+
+**Finding (M3): `sentinel/models/microbe/testlook.py` is in the ENGLAND pin `889ac6dba6e1`** (60 files; it
+pinned `a8def2a45a31`).
+- `testlook_ea.py` imports it (`TL._excl_write`). The NEON I-05 fixes changed it (`bc91f7f24588`, 23:35:51Z;
+  then `2c07deed365e`), so the England pin has not matched since then. It is the only differing file.
+- No England job is running. But `microbe_ea_prefit.py` refuses unless the latest `code_pin_ea` row matches, so
+  the next England pin must re-pin `testlook.py`, after N-4 and N-6.
+- I-08's two files (`feecbc87…`, `72e0e7f4…`) are unchanged.
+- `testlook_ea.py` records the same naive local times (N-6), which belongs to the next England pin.
+- (2026-12-09T03:37:26Z) The rehearsal script now calls the look's N-4 steps as the look does: `TL.preload_scoring_modules()`
+  first, and `TL.recheck_scoring_code(fr)` before each `score`. It therefore runs only after the N-4/N-6 pin.
+  Its sha256 is now `6bb7dd6128afc0a474ed721685d77761951549c09f412c89c9156efab19dab45`, which supersedes the one above; the run logs its own.
+
+### E72 — NEON pin `0d9282d717af` (lead N-4, N-6) installed for the quick-verify (logged 2026-12-09T04:32:23Z)
+
+**Lead (Decision 1).** Install the N-4/N-6 pin as soon as the full NEON suite passes, by the clean procedure. The
+reviewer quick-verifies it while G finishes, including:
+- the 5 new testlook tests failing on `2c07deed365e`;
+- the 41-module pre-import;
+- the pre-scoring hash re-check.
+Then the closure, the candidate, the R-a/R-b rehearsal and the freeze inputs. From now on every edit is checked
+against every pin that includes the file, and each pin it invalidates is flagged at the time.
+
+**Tests.**
+- The full NEON suite on the scratch copy `n4_overlay`: 76 passed (3325 s, ended by 04:31:53Z). It covered
+  testlook, i05, event_maps, prefit_look, dev06, prefit_extra and ssb_scoring.
+- Fails-before on `2c07deed365e` (scratch `n4_before`): all 5 new tests fail.
+
+**Pins covering the four files** (`testlook.py`, `microbe_final.py`, `microbe_code_pin.py`,
+`tests/test_microbe_testlook.py`), checked at 04:31:59Z:
+- the NEON pin `2c07deed365e`, which matched and is superseded by this pin;
+- **the England pin `889ac6dba6e1`, which lists `testlook.py` and is already stale (E71). FLAGGED: this
+  install changes `testlook.py` again, and the next England pin re-pins it.**
+
+**Install.**
+- launchers 1688757, 1688747 and 1688748 (the G chain) were paused at 04:32:03Z;
+- the only running job was G (5375 s old, past its pin check);
+- the four files were installed at 04:32:03Z, byte-equal to the tested copy;
+- pin **`0d9282d717af`** was registered at 04:32:04Z: 45 files, all matching. It supersedes `2c07deed365e`, with
+  `8f8499946f6a`, `bc91f7f24588` and `1aee8a9083b4` named as before;
+- the launchers were resumed at 04:32:05Z.
+- Between `2c07deed365e` and `0d9282d717af` only those four files changed.
+
+### E73 — England pin `82c9d633ba4f` (the shared testlook.py, N-6, Z-1 to Z-6) for the quick-verify (logged 2026-12-09T04:54:05Z)
+
+**Lead (Decision 2).** A new England pin after N-4/N-6. It carries the changed `testlook.py` dependency, the N-6 UTC
+fix in `testlook_ea.py`, and Z-1 to Z-6 of the England re-check (`reviews/microbe_ea_dev06_recheck_20261208.md`,
+E65). Each item gets a test that fails on `889ac6dba6e1`. The same reviewer quick-verifies it. No England pre-fit
+runs before it is stamped. The I-08 approval is unaffected.
+
+**Changes** (scratch `ea_overlay`, built on the installed N-4/N-6 `testlook.py`):
+- **N-6:** `testlook_ea.py` writes `claimed`, `aborted`, `saved` and `scored` as `TL._utc()`.
+- **Z-1:** the `look_not_scored` row (`microbe_ea_final.score_failed`) carries `label_text`.
+- **Z-4:** `microbe_ea/models.py` loses the dead `TabPFNState`, `_tabpfn_X`, `fit_tabpfn`,
+  `tabpfn_features` and `predict_tabpfn`. `predict_any` refuses a TabPFN state by its name, before any state
+  type. `tabpfn_pin.py` stays (deviations 05 §4).
+- **Z-5:** the driver's docstring now says every prediction was made before the claim and that TabPFN is used
+  nowhere.
+- **Z-6:** `microbe_round3_deviations_06_lead_rulings.md` is in the England pin's file list.
+- **Z-2 and Z-3** are tests only:
+  - Z-2: the prediction script refuses TabPFN in the ids names, in a manifest unit, and for a GPU unit, before any
+    prediction;
+  - Z-3: the X-1 count test gains a "-inf" cell on a log10 head, which counts as labelled.
+- `counts.py` and `microbe_ea_counts_only.py` are untouched (`72e0e7f4…`, `feecbc87…`).
+
+**Tests.**
+- All 119 England tests pass on the new code (1083 s).
+- On `889ac6dba6e1` (scratch `ea_before`: the pinned 60 files, with `testlook.py` at `a8def2a45a31`), 7
+  FAIL: N-6 (2), Z-1, Z-4, Z-5, Z-6, and the `dev06` refusal test, whose state is now refused by name.
+- Z-2 (3 cases) and Z-3 PASS on `889ac6dba6e1`, because that code was already right; these are test gaps. They
+  FAIL under the reviewer's own mutations, applied in scratch `ea_mut` only:
+  - PD8 (the refusal removed): "the prediction step was reached";
+  - RN2 (`count_cells` without the head): `B: 2 != 3`.
+
+**Pins covering the edited files** (checked at the install): only the England pin `889ac6dba6e1`, superseded here.
+No NEON or R3-A pin lists them. No lane was paused, because no running job checks these files.
+
+**Install.**
+- The seven files were installed at 04:53:42Z, byte-equal to the tested copy.
+- England pin **`82c9d633ba4f`** was registered at 04:53:43Z: 61 files, all matching. It supersedes
+  `889ac6dba6e1`, `962f5f4cc605` and `7fd106a8af3b`, and pins `testlook.py` at `798479180d8c` (the N-4/N-6
+  version, as in the NEON pin `0d9282d717af`).
+- The NEON pin `0d9282d717af` still matches all 45 of its files.
+
+### E74 — NEON pin `0d9282d717af` PASS and stamped; the order to the freeze; one post-look item (logged 2026-12-09T04:55:01Z)
+
+**Lead.**
+- `0d9282d717af` (N-4/N-6) PASSED its quick-verify (`reviews/microbe_neon_n4_verify_20261209.md`) and is
+  stamped, row `83bba4cc1218` (registry 04:54:14Z).
+- The rehearsal script (`6bb7dd61…`), with R-a and R-b, is accepted, sha-logged. The England pin `82c9d633ba4f`
+  is with the reviewer.
+- **The order:**
+  1. finish G, then the closure;
+  2. the candidate, regenerated under `0d9282d717af`;
+  3. the six-scenario rehearsal;
+  4. the freeze inputs to the lead;
+  5. 30 minutes' notice before the claim, for the edit hold on shared files.
+- **Post-look item.** The dead TabPFN branches (`baselines.py:291`, `v4mr.py:385`) pull
+  `chemtox.tabpfn_model` into the scoring closure, although TabPFN itself is never imported. They are removed at
+  the first pin AFTER the NEON look, not before, because removing them now would change the scoring hash again.
+
+**Closure mechanics** (`scripts/eval/microbe_prefit_close.py`).
+- It takes every part's pre-fit lock, so it cannot start while the G job holds `G:timeout`.
+- It builds its lists from a regenerated candidate probe, then checks coverage (R1), pins (R2) and training rows
+  (R4), and rehearses every state (R3).
+- Run order: first without `--close` (checks only, writes nothing), then `--close` once.
+
+**State.** G:timeout stood at 137 of 209 at the end of its job 2 (04:34:52Z). Job 3 started at 04:34:52Z.
+
+### E75 — England pin `82c9d633ba4f` PASS and stamped; E-1 to E-3 before the England FREEZE; a scoring-hash flag (logged 2026-12-09T05:14:14Z)
+
+**Lead.**
+- `82c9d633ba4f` PASSED (`reviews/microbe_ea_pin_verify_20261209.md`) and is stamped, row `ba0cc0fcbb15`
+  (registry 05:12:13Z). It supersedes `889ac6dba6e1`. The England pre-fit may run under it or later, and I-08 is
+  unaffected.
+- **Before the England FREEZE,** in an England pin with tests and a quick-verify:
+  - **E-1:** pre-import every England scoring module at the start, before the hash check and the claim. The edit
+    hold applies during the England look too. England has no rescore path, so the pre-scoring hash re-check
+    RECORDS a mismatch, in the look record and on the decision row, instead of refusing.
+  - **E-2:** R-1-style validation. Every row of a family is computed and checked before the first is written, and
+    no non-finite row is logged: it becomes a status entry on the decision row.
+  - **E-3:** a `mark_scored` fallback that always marks the look, writing the error if the summary fails.
+- The NEON order is unchanged.
+
+**FLAG (M3, found while planning E-1 to E-3).** The scoring-code hashes are pins too, and `pin_impact.py` now
+reports them.
+- `sentinel/models/microbe/testlook_ea.py` is inside the NEON scoring hash, through `testlook.FROZEN_GLOBS`
+  (`sentinel/models/microbe/*.py`; 68 files).
+- The England pin install at 04:53:42Z changed it (N-6), so the NEON scoring hash moved after `0d9282d717af` was
+  registered.
+- No recorded NEON hash was invalidated: the candidate will be regenerated after the closure and records the hash
+  then. I did not flag this at the time; my check covered code-pin rows only.
+- **From the NEON candidate to the NEON look, no file in the NEON scoring set may change.**
+- E-1 to E-3 will therefore be built ONLY in `scripts/eval/microbe_ea_final.py` (England driver; England hash only)
+  and its tests. `testlook_ea.py` and `testlook.py` stay untouched.
+
+### E76 — England pin `59cf14484b09` (lead E-1, E-2, E-3) for the quick-verify (logged 2026-12-09T05:33:30Z)
+
+**Changes.** Only `scripts/eval/microbe_ea_final.py` (the England driver) and its tests, plus the pin script's
+text. These sit in the England scoring hash and pin only; NOT in the NEON scoring hash or the NEON pin (E75).
+- **E-1.**
+  - `preload_scoring_modules()` imports every `sentinel` module of the import closure of
+    `testlook_ea.ENTRY_POINTS`. It never imports the TabPFN library or torch (tested in a clean interpreter).
+  - `main` calls it right after the `python -I` check, before `load_freeze`'s hash check and before the claim.
+  - Immediately before scoring, `recheck_scoring_code(fr)` records {freeze, now, match} as
+    `fr["_scoring_code_recheck"]`. It is written to RESULTS.json and SCORED.json (the summary) and onto the
+    decision row `h3_added_claims` (via the facts), and onto `look_not_scored` if scoring fails. A mismatch is
+    RECORDED, never refused.
+  - The lead's edit hold covers the England look too (docstring).
+- **E-2.** `log_rows` builds every row and checks it (`testlook.check_rows`) before the first is written.
+  - A non-finite value is never logged; it is listed in `rows_not_logged` on `h3_added_claims`.
+  - A part whose rows cannot be built or checked logs none; it is listed in `parts_not_logged`, with a
+    `part_not_scored` row.
+  - The decision row is always written, and RESULTS.json is serialised with `default=str`.
+- **E-3.** `mark_scored_always` marks the look scored. If the summary cannot be serialised, its error is written
+  instead (`_excl_write` serialises before it creates the file). It is used by `main` and `score_failed`.
+
+**Tests.**
+- All England tests pass on the new code: 123 (843 s).
+- The 4 new tests all fail on `82c9d633ba4f` (scratch `ea2_before`):
+  - E-1 preload: not there;
+  - E-1 order and record: no preload;
+  - E-2: `KeyError: 'vs'` after the first rows were written, i.e. a partial look;
+  - E-3: no fallback.
+- One existing test (`e11`) stubs `score(fr, look)`, so the re-check travels in the freeze record rather than as
+  an argument.
+
+**Pins covering the edited files:** the England code pin `82c9d633ba4f` (superseded) and the England scoring hash
+(no England FREEZE yet, so nothing recorded is invalidated). No NEON pin or hash, no R3-A pin.
+
+**Install.** The three files were installed at 05:33:14Z, byte-equal to the tested copy. England pin
+**`59cf14484b09`** was registered at 05:33:15Z: 61 files, all matching. It supersedes `82c9d633ba4f`. The NEON
+pin `0d9282d717af` still matches. I-08's files are unchanged.
+
+### E77 — England pin `3f283c380f95` (E-1 re-verify: the re-check never raises); NEON refusal path; the wider edit hold (logged 2026-12-09T05:56:06Z)
+
+**Fault (reviewer, `59cf14484b09`).** `main` ran the pre-scoring re-check after the seal and outside the try that
+calls `score_failed`. If the hash could not be computed (a closure file deleted, or left unparseable mid-edit), the
+look died with no score, no `look_not_scored` row and no SCORED.json. England has no rescore path.
+
+**Fix.**
+- `recheck_scoring_code` never raises. It returns `{freeze, now: None, match: False, error: "<type>: <message>"}`,
+  which reaches RESULTS.json, SCORED.json and the decision row as a recorded mismatch.
+- The call now sits inside the same try as `score`, so any failure there routes to `score_failed` and
+  `mark_scored_always`.
+
+**Tests.**
+- All England tests pass on the fix: 126 (915 s). The reviewer's probe (`eaprobe/test_e1_recheck_probe.py`, 2
+  cases) also passes there.
+- Adopted as tests: the probe (2 cases) and a unit test that the re-check never raises.
+- On `59cf14484b09` (scratch `ea3_before`): the 3 new tests and the reviewer's probe as written (2 cases) all
+  fail. Total: 5 failed.
+
+**Install.** `microbe_ea_final.py`, `microbe_ea_code_pin.py` and `tests/test_microbe_ea_final.py` were installed at
+05:55:37Z. England pin **`3f283c380f95`** was registered at 05:55:39Z: 61 files, all matching. It supersedes
+`59cf14484b09`.
+- Pins touched: the England code pin and the England scoring hash. The driver is not in the NEON scoring set.
+- The pin landed BEFORE the NEON candidate, which is not yet written (G is still running).
+- The NEON pin `0d9282d717af` still matches.
+
+**NEON refusal path** (answer to the lead). A NEON re-check refusal does NOT route to a failure record or to
+`mark_scored`. This is by design.
+- In `microbe_final.main`, `TL.recheck_scoring_code(fr)` runs after the seal, outside any try. On a mismatch it
+  raises ProtectedDataError. A hash that cannot be computed raises the raw error (e.g. SyntaxError).
+- Either way the look is left sealed and unscored. No scoring row, no SCORED.json, only the setup rows
+  `look_claimed` and `predictions_sealed`.
+- That keeps `--rescore-from-saved` open (`assert_no_scoring_rows` ignores the setup metrics) once the files are
+  restored. Marking the look scored would close the rescore for good.
+- What is missing is an audit record of the refusal. A refusal row would have to be a setup metric, which means a
+  change to `testlook.py` (NEON scoring set) and a new NEON pin BEFORE the candidate. Left to the lead.
+
+**Wider edit hold (lead).** All 68 NEON scoring files and all 57 England scoring files are frozen from the moment the
+NEON candidate is written until BOTH looks are scored.
+- `pin_impact.py` flags any file in either set.
+- While the marker `sentinel_runs/microbe/round3/EDIT_HOLD_ACTIVE` exists, it refuses (exit 3). M3 creates the
+  marker when it writes the candidate.
+
+### E78 — the NEON refusal audit row: NEON pin `52334f124db3` with England re-pin `028af755c1c1`, in one step (logged 2026-12-09T07:07:16Z)
+
+**Lead.**
+- Yes to the audit row, as a NEON pin before the candidate. England pin `3f283c380f95` PASSED and is stamped,
+  row `ef8d1ef3cbfb`.
+- Any edit to `testlook.py` needs a matching England re-pin in the same step. Both land before the NEON
+  candidate.
+
+**Change** (`testlook.py` and the one call in `microbe_final.main`).
+- `recheck_scoring_code(freeze, root, look)` refuses on a mismatch AND on a hash that cannot be computed. Before
+  that it was a raw error, e.g. SyntaxError.
+- With `look` it first writes one `scoring_refused` row. It holds the reason (`mismatch` / `hash error`),
+  expected, actual and error.
+- `scoring_refused` joins `SETUP_METRICS`, so `assert_no_scoring_rows` ignores it and `--rescore-from-saved`
+  stays open. There is no scoring row and no `mark_scored`.
+- A failed audit write never stops the refusal.
+- England keeps its own `SETUP_METRICS`, so its guard is unchanged.
+- **Why not a NEON-only file:** the metric must be in `testlook.SETUP_METRICS` for the rescore guard to ignore it,
+  so `testlook.py` had to change.
+
+**Tests** (`tests/test_microbe_testlook.py`).
+- A mismatch, and an unparseable entry-point file: each writes one audit row, keeps the look sealed and unscored,
+  writes no SCORED.json, and `assert_no_scoring_rows` passes.
+- A failed audit write still refuses.
+- The N-4 driver test now also checks the audit row and that `mark_scored` is never called.
+- On `0d9282d717af` all 5 fail (scratch `ra_before`).
+- On the new code, NEON and England-look tests: 139 passed (4082 s): testlook, i05, event_maps, prefit_look, dev06,
+  prefit_extra, ea_testlook, ea_final, ssb_scoring.
+
+**Install, one step.**
+- The G launchers were paused at the boundary; the one running G job was past its check.
+- The four NEON files were installed at 07:06:59Z, and NEON pin **`52334f124db3`** was registered at 07:06:59Z: 45
+  files, all matching. It supersedes `0d9282d717af`.
+- The launchers were resumed at 07:07:00Z.
+- Then the England pin script was installed, and England pin **`028af755c1c1`** was registered at 07:07:02Z: 61
+  files, all matching. It supersedes `3f283c380f95`.
+- Both pin `testlook.py` at `80d828ca76a4`. No edit hold was active, because no candidate exists yet. G stood at
+  148 of 209.
+
+### E79 — `52334f124db3` and `028af755c1c1` PASS and are stamped; the scoring hashes are set (logged 2026-12-09T07:32:31Z)
+
+**Lead.**
+- NEON `52334f124db3` and England `028af755c1c1` PASSED (`reviews/microbe_neon_refusal_row_verify_20261209.md`)
+  and are stamped, row `83e32ddba4e0`. They supersede `0d9282d717af` and `3f283c380f95`.
+- **The scoring hashes are NEON `0aa7c626…` and England `201aa7d1…`.** M3 confirmed both from
+  `testlook.scoring_code_sha256()` and `testlook_ea.scoring_code_sha256()` at 2026-12-09T07:32:31Z.
+- No more pins on either scoring set until both looks are scored, unless a review finds a blocker.
+- **The order:**
+  1. G;
+  2. the closure;
+  3. the NEON candidate under `52334f124db3`, raising
+     `sentinel_runs/microbe/round3/EDIT_HOLD_ACTIVE` at that moment;
+  4. the six-scenario rehearsal;
+  5. the freeze inputs to the lead.
+
+**Candidate step (to run).**
+- Check both hashes still read `0aa7c626…` and `201aa7d1…`; if either differs, stop and report.
+- Write the candidate and touch the marker in the same command. Record the candidate's `scoring_code_sha256`
+  (must be `0aa7c626…`) and its `code_pin_row` (must be `52334f124db3`).
+
+**State.** G:timeout stood at 148 of 209 at its last job end; job 4 started at 06:18:38Z.
+
+### E80 — resume after the stop of 2026-12-09: G stopped on the disk guard; hashes intact (logged 2026-12-14T09:07:20Z)
+
+**From command output, at 2026-12-14T09:07:20Z.**
+- **G:timeout main phase: DONE** (209 of 209; status line 2026-12-09T12:19:49Z).
+- **G:timeout forest phase: STOPPED by the disk guard.** After job 4 (2026-12-09T18:40:05Z, 257 of 323 states) the
+  chain wrote "lane G:timeout stopped: 70 GB free". The guard refuses when free − 6 GB margin < 65 GB. The launcher
+  then ended rc=3 "without completion" (18:40:29Z).
+  - **66 forest states remain** (`context_rf` and `rf_clr_tuned` family). Their states average 35–45 MB, so about
+    3 GB is still to write.
+- **Scoring hashes: exactly as stamped.**
+  - NEON `0aa7c626ad4cd62ed5e250432fcd93e4e806b5535376f22b469fba4629d82dd3`.
+  - England `201aa7d187435c7531abfca525abca9060f20c37bb5476e3abf1fc1523095344`.
+  - Pin rows `52334f124db3` (45 files) and `028af755c1c1` (61 files) both match the tree.
+- **Host:** load 0.06. Free disk was 63 GB. Deleting M3's own scratch code copies (test logs kept under scratch
+  `m3_logs/`) brought it to 64 GB.
+
+**Not relaunched.** At 64 GB the stamped rule stops M3 jobs (below 65 GB), and the chain's own guard needs 71 GB.
+Finishing G would take free space to about 61 GB, one above the floor. More lanes would not help: the pre-fit runs
+one process per part (flock), and G:timeout is the only unfinished part.
+
+**Needs the lead:** either free disk to about 75 GB, or a ruling to run the last 66 forest states (~3 GB) below 65 GB.
+
+### E81 — G forest relaunched under the lead's 61 GB floor (logged 2026-12-14T09:09:40Z)
+
+**Lead ruling (2026-12-14).** The last 66 G forest states (about 3 GB) run under a floor of 61 GB free, stopping at a
+state boundary below it. This applies to G only; the 65 GB guard stays for everything else. The lead freed space to
+66 GB.
+
+**Launcher.** `sentinel_runs/microbe/round3/g_forest_61.sh` is a new file; `prefit_chain.sh` is unchanged.
+- It runs the same job as the chain's forest phase (`microbe_prefit.py --part G:timeout`, no skip list), under the
+  stamped pin `52334f124db3`, which the job checks at its start.
+- Jobs are 0.5 h. Free space is checked before each job, and every 20 s by a watchdog that stops the job if it falls
+  below 61 GB. A stopped job loses only its unit in progress.
+- Load rule as before: start below 60, stop above 80.
+
+**State.** Started 2026-12-14T09:08:33Z at 66 GB free, from 257 of 323 states. Status lines go to
+`prefit_G_timeout_forest.status`.

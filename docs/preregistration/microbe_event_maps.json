@@ -1,0 +1,780 @@
+{
+ "events": {
+  "E1_do5": {
+   "climatology": {
+    "C": 0.1,
+    "code": "E1_do5",
+    "coef": [
+     -0.5545247833720732,
+     -0.556784797442226,
+     -0.6262627677166522,
+     -0.5123036097386214,
+     -0.29809727504621203,
+     -0.03850119421367539,
+     -0.20975242330846497,
+     0.19070574072873708
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -2.917274544343578,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.07688020400997486,
+     -0.033332507920998254,
+     38.74292137682176,
+     -97.31768544142626,
+     791.9521238179018,
+     0.8301610541727672,
+     0.0527086383601757,
+     0.1171303074670571
+    ],
+    "n_fit": 683,
+    "n_pos_fit": 48,
+    "prevalence": 0.07027818448023426,
+    "scale": [
+     0.7010803785500717,
+     0.7081417096014407,
+     10.074603918714258,
+     20.228791702602724,
+     875.6927724036516,
+     0.37549124930885425,
+     0.22345119780925835,
+     0.32157549430845755
+    ]
+   },
+   "models": {
+    "context_ridge": {
+     "code": "E1_do5",
+     "fit_sha256": "2604b61e80ed7740f14a5520a0837753794debc231b4c93134d1f24a6aa5c5be",
+     "n_fit": 683,
+     "n_pos_fit": 48,
+     "platt": {
+      "a": 0.3491791281263105,
+      "b": -1.4471859748135847
+     },
+     "sigma": 2.0166974611085355,
+     "space": "linear",
+     "target": "do"
+    },
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E1_do5",
+     "fit_sha256": "ff85ed079e418f73ea85f6f27ba78f06503ab2c200ff2eb44bfe057d994aa553",
+     "n_fit": 683,
+     "n_pos_fit": 48,
+     "platt": {
+      "a": 0.7755161010730973,
+      "b": -0.07481504151987949
+     },
+     "sigma": 1.8613952399766158,
+     "space": "linear",
+     "target": "do"
+    },
+    "rf_clr": {
+     "code": "E1_do5",
+     "fit_sha256": "ddf845604d9afa13f8cfc827ac6c573894c4094bf2271d3cee08b4e732f702fe",
+     "n_fit": 683,
+     "n_pos_fit": 48,
+     "platt": {
+      "a": 1.0040055998275066,
+      "b": 0.7007489671075954
+     },
+     "sigma": 1.8602338361630737,
+     "space": "linear",
+     "target": "do"
+    },
+    "xgb_clr": {
+     "code": "E1_do5",
+     "fit_sha256": "fcbcfb608377d315e088449a700fe7033eac168ba733cb955bfc06b54356a35e",
+     "n_fit": 683,
+     "n_pos_fit": 48,
+     "platt": {
+      "a": 0.7527666893924232,
+      "b": -0.16011239363099175
+     },
+     "sigma": 1.8476498112606259,
+     "space": "linear",
+     "target": "do"
+    }
+   },
+   "prevalence": 0.07027818448023426,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "299fa4f731a7",
+    "tier0 (5.1a)": "context_ridge"
+   },
+   "target": "do"
+  },
+  "E1a_grab": {
+   "climatology": {
+    "C": 1.0,
+    "code": "E1a_grab",
+    "coef": [
+     -1.2017788761440589,
+     -1.0721883263881042,
+     -0.9032100774530168,
+     -0.8569133457702023,
+     -0.40088125852050527,
+     0.0810558367599731,
+     -0.5153365042359153,
+     0.26344292737543584
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -4.631366367655555,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.07688020400997486,
+     -0.033332507920998254,
+     38.74292137682176,
+     -97.31768544142626,
+     791.9521238179018,
+     0.8301610541727672,
+     0.0527086383601757,
+     0.1171303074670571
+    ],
+    "n_fit": 683,
+    "n_pos_fit": 20,
+    "prevalence": 0.029282576866764276,
+    "scale": [
+     0.7010803785500717,
+     0.7081417096014407,
+     10.074603918714258,
+     20.228791702602724,
+     875.6927724036516,
+     0.37549124930885425,
+     0.22345119780925835,
+     0.32157549430845755
+    ]
+   },
+   "models": {
+    "context_ridge": {
+     "code": "E1a_grab",
+     "fit_sha256": "691f09e8c7d60d95459997aee364a909ba63cc5767905c2606d1fa219a1bf81c",
+     "n_fit": 683,
+     "n_pos_fit": 20,
+     "platt": {
+      "a": 4373564.220226073,
+      "b": -662999.9863694388
+     },
+     "sigma": 2.0166974611085355,
+     "space": "linear",
+     "target": "do"
+    },
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E1a_grab",
+     "fit_sha256": "062d3545d4da663abdc0b873fad101b95ae07f343b2d3b57da7c281bdcdbe09b",
+     "n_fit": 683,
+     "n_pos_fit": 20,
+     "platt": {
+      "a": 5325208.388512358,
+      "b": -662999.9802639789
+     },
+     "sigma": 1.8613952399766158,
+     "space": "linear",
+     "target": "do"
+    },
+    "rf_clr": {
+     "code": "E1a_grab",
+     "fit_sha256": "b864e09ba939e8ee5b1562f62630e2d4d8ec9cb8beb7ba9e32362094ac59769c",
+     "n_fit": 683,
+     "n_pos_fit": 20,
+     "platt": {
+      "a": 1.0467021027689307,
+      "b": 2.2351960825615302
+     },
+     "sigma": 1.8602338361630737,
+     "space": "linear",
+     "target": "do"
+    },
+    "xgb_clr": {
+     "code": "E1a_grab",
+     "fit_sha256": "bb66491b214dac3a4bd2aac3aa5d782753f861207429fe9ffaf8712d374c1124",
+     "n_fit": 683,
+     "n_pos_fit": 20,
+     "platt": {
+      "a": 0.7895793893921091,
+      "b": 0.7262318145915488
+     },
+     "sigma": 1.8476498112606259,
+     "space": "linear",
+     "target": "do"
+    }
+   },
+   "prevalence": 0.029282576866764276,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "299fa4f731a7",
+    "tier0 (5.1a)": "context_ridge"
+   },
+   "target": "do"
+  },
+  "E2c": {
+   "climatology": {
+    "C": 0.01,
+    "code": "E2c",
+    "coef": [
+     0.0826772267690661,
+     0.039124054786182465,
+     -0.06486575244512345,
+     0.022927274187233806,
+     -0.35459131880548495,
+     0.2117117541220552,
+     -0.22236670044679724,
+     -0.0974681944999898
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -0.5802754360280661,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.08314962776454345,
+     -0.03730147857576201,
+     38.84307778763444,
+     -97.39810036437152,
+     808.3493645236916,
+     0.8315068493150685,
+     0.04794520547945205,
+     0.12054794520547946
+    ],
+    "n_fit": 730,
+    "n_pos_fit": 268,
+    "prevalence": 0.36712328767123287,
+    "scale": [
+     0.7012316653102669,
+     0.7070847827307419,
+     9.951103921060982,
+     20.00727979362553,
+     887.3647313211256,
+     0.37430363190490007,
+     0.21365032822578772,
+     0.32560119488757416
+    ]
+   },
+   "models": {
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E2c",
+     "fit_sha256": "8d48b6c4a02ad49b44fad3e52747ad4ae2e98480cc3688c5401ccb3ff31fed0a",
+     "n_fit": 730,
+     "n_pos_fit": 268,
+     "platt": {
+      "a": 2.0083109131659356,
+      "b": 0.04716063952132665
+     },
+     "sigma": 0.25874574418501384,
+     "space": "log10",
+     "target": "log_sc"
+    },
+    "global_mean": {
+     "code": "E2c",
+     "fit_sha256": "6ff85de4519e2462e5f8b6d0b39b088cffe93aaf6c5cf0886831c799615664a4",
+     "n_fit": 730,
+     "n_pos_fit": 268,
+     "platt": {
+      "a": -33.796100559928604,
+      "b": -25.323226747623004
+     },
+     "sigma": 0.5914031672729121,
+     "space": "log10",
+     "target": "log_sc"
+    },
+    "rf_clr": {
+     "code": "E2c",
+     "fit_sha256": "522ae46f8ed4dde3045d5000cd9d0d7ed7fb89363fb00705b7476d5afe5a7c33",
+     "n_fit": 730,
+     "n_pos_fit": 268,
+     "platt": {
+      "a": 1.931828403477038,
+      "b": 0.47535792322026105
+     },
+     "sigma": 0.3346876601009278,
+     "space": "log10",
+     "target": "log_sc"
+    },
+    "xgb_clr_tuned": {
+     "code": "E2c",
+     "fit_sha256": "9dd31def7177ec2c989c8c7d91d6ca1432dcf2f23fc5e73398ca11fcdd1b4876",
+     "n_fit": 730,
+     "n_pos_fit": 268,
+     "platt": {
+      "a": 1.8927396864565702,
+      "b": 0.17765783859088985
+     },
+     "sigma": 0.28997939906760756,
+     "space": "log10",
+     "target": "log_sc"
+    }
+   },
+   "prevalence": 0.36712328767123287,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr_tuned",
+    "strongest_row": "ff1e7c83cdbc",
+    "tier0 (5.1a)": "global_mean"
+   },
+   "target": "log_sc"
+  },
+  "E3a_turb": {
+   "climatology": {
+    "C": 0.01,
+    "code": "E3a_turb",
+    "coef": [
+     -0.012571954454764845,
+     -0.10334334257433798,
+     -0.012339729551776838,
+     0.06295932564964758,
+     -0.06989577202534009,
+     -0.006269104392879438,
+     -0.011127509896638904,
+     0.014430688050784181
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -3.237727739059651,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.07386295317409147,
+     -0.07460424186846683,
+     38.62150501804497,
+     -96.09628100213203,
+     778.7613447116531,
+     0.8259541984732824,
+     0.04885496183206107,
+     0.1251908396946565
+    ],
+    "n_fit": 655,
+    "n_pos_fit": 25,
+    "prevalence": 0.03816793893129771,
+    "scale": [
+     0.7034037399979263,
+     0.7029947716733411,
+     9.7083148224131,
+     19.70230159918554,
+     868.3995419950439,
+     0.3791488632419195,
+     0.21556473398134668,
+     0.3309351799842449
+    ]
+   },
+   "models": {
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E3a_turb",
+     "fit_sha256": "4cc6e617970a72326cfdbcb9d7b5f1044b2cfd32813637e693c01300b4d2723c",
+     "n_fit": 655,
+     "n_pos_fit": 25,
+     "platt": {
+      "a": 0.36112243062627003,
+      "b": -1.7651344531245265
+     },
+     "sigma": 0.5712370985741799,
+     "space": "log10",
+     "target": "log_turb"
+    },
+    "global_mean": {
+     "code": "E3a_turb",
+     "fit_sha256": "6945aed5bae6a333cc7d00d2f7d908503c3b9072ca26e1b4afb9e5b443dca300",
+     "n_fit": 655,
+     "n_pos_fit": 25,
+     "platt": {
+      "a": -3.130673493659556,
+      "b": -14.21489244397095
+     },
+     "sigma": 0.6680805273472651,
+     "space": "log10",
+     "target": "log_turb"
+    },
+    "rf_clr": {
+     "code": "E3a_turb",
+     "fit_sha256": "a281da060b6999b6aefabf2e93509615759a590488778e47cded9217721df7ad",
+     "n_fit": 655,
+     "n_pos_fit": 25,
+     "platt": {
+      "a": 0.4153406488689385,
+      "b": -1.6019571962498709
+     },
+     "sigma": 0.591471292195757,
+     "space": "log10",
+     "target": "log_turb"
+    },
+    "xgb_clr": {
+     "code": "E3a_turb",
+     "fit_sha256": "835563e7ddf45366b5e27f8f3d7c40a0ba2aa032cdc1655fcce81fcf46807d04",
+     "n_fit": 655,
+     "n_pos_fit": 25,
+     "platt": {
+      "a": 0.38461507912619375,
+      "b": -1.6938638004357554
+     },
+     "sigma": 0.5828951578946721,
+     "space": "log10",
+     "target": "log_turb"
+    }
+   },
+   "prevalence": 0.03816793893129771,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "d1b9247b7184",
+    "tier0 (5.1a)": "global_mean"
+   },
+   "target": "log_turb"
+  },
+  "E4a": {
+   "climatology": {
+    "C": 0.01,
+    "code": "E4a",
+    "coef": [
+     0.039363669181674124,
+     0.011410079563251,
+     0.012783050924326255,
+     -0.016618831052815128,
+     -0.062366840067898034,
+     -0.06821247592223957,
+     -0.009825132220519488,
+     0.08311612120538009
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -2.3400936887717285,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.12143048756817346,
+     -0.06662935312118778,
+     38.183624616129144,
+     -95.9281620277366,
+     655.8254452623087,
+     0.6954314720812182,
+     0.08883248730964467,
+     0.21573604060913706
+    ],
+    "n_fit": 394,
+    "n_pos_fit": 35,
+    "prevalence": 0.08883248730964467,
+    "scale": [
+     0.6955714319322144,
+     0.7049791097568505,
+     9.66349203498855,
+     19.007007339626046,
+     768.1679042439403,
+     0.4602244449398242,
+     0.2845018040505652,
+     0.41133198440120017
+    ]
+   },
+   "models": {
+    "context_ridge": {
+     "code": "E4a",
+     "fit_sha256": "cef7efd68d830fe4d14be6649f0523d1fadb1be6ede6f03320f801c029442189",
+     "n_fit": 394,
+     "n_pos_fit": 35,
+     "platt": {
+      "a": -0.034146527677875974,
+      "b": -2.4138725247597987
+     },
+     "sigma": 0.6689187723599656,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E4a",
+     "fit_sha256": "3bd8e667f38b158a57cc99daa04c80bb0d682b08a89052bb032822965c4ee25b",
+     "n_fit": 394,
+     "n_pos_fit": 35,
+     "platt": {
+      "a": 0.6726994460983322,
+      "b": -0.556463829613461
+     },
+     "sigma": 0.6083374405100367,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "rf_clr": {
+     "code": "E4a",
+     "fit_sha256": "d6a6587b1a6baf1dd9e347af70bc49a5b111c09651ed22040e673f198036db35",
+     "n_fit": 394,
+     "n_pos_fit": 35,
+     "platt": {
+      "a": 0.6229265360733135,
+      "b": -0.6217983704323288
+     },
+     "sigma": 0.609556237933961,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "xgb_clr": {
+     "code": "E4a",
+     "fit_sha256": "f9391306e23a79535497c5fe3257d7720c329be0354cdbd602a0acd8c3e19c5b",
+     "n_fit": 394,
+     "n_pos_fit": 35,
+     "platt": {
+      "a": 0.6271925057107985,
+      "b": -0.6093353865199834
+     },
+     "sigma": 0.6008754565553197,
+     "space": "log10",
+     "target": "log_chla"
+    }
+   },
+   "prevalence": 0.08883248730964467,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "20fe0fb3917b",
+    "tier0 (5.1a)": "context_ridge"
+   },
+   "target": "log_chla"
+  },
+  "E4a_t12": {
+   "climatology": {
+    "C": 0.01,
+    "code": "E4a_t12",
+    "coef": [
+     0.021788095515646512,
+     -0.04060595497547536,
+     0.007731734467718759,
+     -0.011579604314401292,
+     -0.10954600885593116,
+     -0.18513257009447096,
+     0.044207534142964924,
+     0.17656156005113227
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -1.657503526205281,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.12143048756817346,
+     -0.06662935312118778,
+     38.183624616129144,
+     -95.9281620277366,
+     655.8254452623087,
+     0.6954314720812182,
+     0.08883248730964467,
+     0.21573604060913706
+    ],
+    "n_fit": 394,
+    "n_pos_fit": 66,
+    "prevalence": 0.16751269035532995,
+    "scale": [
+     0.6955714319322144,
+     0.7049791097568505,
+     9.66349203498855,
+     19.007007339626046,
+     768.1679042439403,
+     0.4602244449398242,
+     0.2845018040505652,
+     0.41133198440120017
+    ]
+   },
+   "models": {
+    "context_ridge": {
+     "code": "E4a_t12",
+     "fit_sha256": "a35f7677056e1bf4601dcfcdee03e80c64e8dcdd980419ea77499658ea23ad10",
+     "n_fit": 394,
+     "n_pos_fit": 66,
+     "platt": {
+      "a": 0.5382250364898651,
+      "b": -0.6372209374484995
+     },
+     "sigma": 0.6689187723599656,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E4a_t12",
+     "fit_sha256": "4bc5e28e48a34eeaaf48f92550f0523c45d1785b99b3bfca87dbd57d96d23919",
+     "n_fit": 394,
+     "n_pos_fit": 66,
+     "platt": {
+      "a": 1.0514844812246513,
+      "b": 0.3602646935173082
+     },
+     "sigma": 0.6083374405100367,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "rf_clr": {
+     "code": "E4a_t12",
+     "fit_sha256": "82979ac4da9ed87fbad02f18ea820d2e1606f87ca82208709f523fd8a5ad0527",
+     "n_fit": 394,
+     "n_pos_fit": 66,
+     "platt": {
+      "a": 0.9011436062607647,
+      "b": 0.1920454930213827
+     },
+     "sigma": 0.609556237933961,
+     "space": "log10",
+     "target": "log_chla"
+    },
+    "xgb_clr": {
+     "code": "E4a_t12",
+     "fit_sha256": "10a85b417dee03a2bf86546f60aa082c17f6c863040b82b9415facb35cb1f9fd",
+     "n_fit": 394,
+     "n_pos_fit": 66,
+     "platt": {
+      "a": 0.8783527736890827,
+      "b": 0.14358794749165707
+     },
+     "sigma": 0.6008754565553197,
+     "space": "log10",
+     "target": "log_chla"
+    }
+   },
+   "prevalence": 0.16751269035532995,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "20fe0fb3917b",
+    "tier0 (5.1a)": "context_ridge"
+   },
+   "target": "log_chla"
+  },
+  "E5b": {
+   "climatology": {
+    "C": 0.01,
+    "code": "E5b",
+    "coef": [
+     -0.015117041382424007,
+     -0.17061957089605612,
+     -0.08176142304926243,
+     0.038181233895258945,
+     -0.09500933517766225,
+     -0.13024738393907495,
+     -0.04435157979267523,
+     0.17362741037605922
+    ],
+    "features": "features.context_features: sin/cos DOY, latitude, longitude, elevation, aquatic type",
+    "fill": {
+     "elevation": 502.0,
+     "latitude": 39.094218,
+     "longitude": -96.623887
+    },
+    "intercept": -1.485960036361987,
+    "kind": "l2_logistic",
+    "mean": [
+     -0.07725790076962312,
+     -0.039150449306612,
+     40.34099901478268,
+     -100.27970125225774,
+     744.1694170451225,
+     0.7945900253592562,
+     0.052409129332206254,
+     0.1530008453085376
+    ],
+    "n_fit": 1183,
+    "n_pos_fit": 226,
+    "prevalence": 0.19103972950126796,
+    "scale": [
+     0.6968472699083321,
+     0.7119707442897196,
+     11.242515198354255,
+     22.086458556013255,
+     790.7336507423407,
+     0.40400088732430883,
+     0.2228506506493654,
+     0.3599883145928684
+    ]
+   },
+   "models": {
+    "ens_ridge_v4clr+xgb_v4clr": {
+     "code": "E5b",
+     "fit_sha256": "aed3fd966b40c24d7a85eb9ca9ab70073af307c485962c6b4dc37854fbe505fe",
+     "n_fit": 1183,
+     "n_pos_fit": 226,
+     "platt": {
+      "a": 1.074730301480252,
+      "b": 0.07537952125497353
+     },
+     "sigma": 0.41523136245361153,
+     "space": "log10",
+     "target": "log_tp"
+    },
+    "global_mean": {
+     "code": "E5b",
+     "fit_sha256": "de3efe56e34147af3155f8bb2f0c60af89d03dbcbca60b16f193ee2e4bd1103a",
+     "n_fit": 1183,
+     "n_pos_fit": 226,
+     "platt": {
+      "a": -16.384463279557565,
+      "b": -27.32352945219695
+     },
+     "sigma": 0.5150356679272812,
+     "space": "log10",
+     "target": "log_tp"
+    },
+    "rf_clr": {
+     "code": "E5b",
+     "fit_sha256": "b4e04aa7486a7c3c33653d534883295f7d99126be0fb88b0382613c3ffd1fb54",
+     "n_fit": 1183,
+     "n_pos_fit": 226,
+     "platt": {
+      "a": 1.200401935736287,
+      "b": 0.32383238038011297
+     },
+     "sigma": 0.4311970064554231,
+     "space": "log10",
+     "target": "log_tp"
+    },
+    "xgb_clr": {
+     "code": "E5b",
+     "fit_sha256": "9a13ae3ea164a0590831cf524a037d9b83701d04b820a61845660fce1e6aead8",
+     "n_fit": 1183,
+     "n_pos_fit": 226,
+     "platt": {
+      "a": 1.0306517393633132,
+      "b": 0.018554836545689655
+     },
+     "sigma": 0.42470210515324575,
+     "space": "log10",
+     "target": "log_tp"
+    }
+   },
+   "prevalence": 0.19103972950126796,
+   "roles": {
+    "bss_reference": "climatology (5.2, 6)",
+    "rf_genus (5.1b)": "rf_clr",
+    "strongest_community (5.1c)": "xgb_clr",
+    "strongest_row": "dd9aa4468904",
+    "tier0 (5.1a)": "global_mean"
+   },
+   "target": "log_tp"
+  }
+ },
+ "model": "ens_ridge_v4clr+xgb_v4clr",
+ "source": {
+  "candidate_sha256": "40c2f2ff36f075022f9f4789c692c4f498bab8d6980caa0a28a87f8efb1abb28",
+  "path": "microbe/events/events_dev_ens_ridge_v4clr+xgb_v4clr_lodo.json",
+  "sha256": "82d25602c51eaa6e044ff469fa3c5887112135e31b38fc047cdc369c5cd2a395"
+ }
+}

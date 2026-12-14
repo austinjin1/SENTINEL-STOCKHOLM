@@ -14,6 +14,8 @@ import hashlib
 import importlib.util
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -406,11 +408,13 @@ def test_x1_a_cell_counts_as_labelled_only_if_it_parses_to_a_finite_number():
     censored "<0.01" kept a head confirmatory that the scorer would see as missing."""
     from sentinel.models.microbe_ea import counts as CN
 
-    linked = pd.DataFrame({"tn": ["1.2", "NA", "<0.01", " ", "inf", "3", "0.5", None]},
-                          index=[f"r{i}" for i in range(8)])
-    group = {f"r{i}": ("A" if i < 4 else "B") for i in range(8)}
+    linked = pd.DataFrame({"tn": ["1.2", "NA", "<0.01", " ", "inf", "3", "0.5", None, "-inf"]},
+                          index=[f"r{i}" for i in range(9)])
+    group = {f"r{i}": ("A" if i < 4 else "B") for i in range(9)}
     lab, nonnum = CN.count_cells(linked, {"log_no3": "tn"}, group)
-    assert lab == {"log_no3": {"A": 1, "B": 2}}                   # 1.2 | 3, 0.5
+    # England re-check Z-3: a "-inf" cell on a log10 head is floored by the scorer, so it counts as labelled (this
+    # fails if count_cells drops the head, the reviewer's probe RN2)
+    assert lab == {"log_no3": {"A": 1, "B": 3}}                   # 1.2 | 3, 0.5, -inf
     assert nonnum == {"log_no3": {"A": 2, "B": 1}}                # NA, <0.01 | inf
     labelled = CN.decisions({"n_linked": 10, "labelled_by_head_group": {"log_tp": {g: 12 for g in "ABCDEFGHIJ"}}},
                             10, ["log_tp"])
@@ -494,3 +498,232 @@ def test_dev06_a_freeze_listing_tabpfn_is_refused(world):
     fr["comparators"][h] = fr["comparators"][h] + ["tabpfn_clr"]
     with pytest.raises(EA.ProtectedDataError, match="TabPFN"):
         FIN.check_lists_against_ids(fr, ids)
+
+
+# --------------------------------------------------------------------------- England re-check Z-1, Z-2, Z-5, Z-6
+def test_z1_the_look_not_scored_row_carries_the_label_text(tmp_path, monkeypatch):
+    """England re-check Z-1 (fails on 889ac6dba6e1): the row written when scoring fails after the seal is a scoring
+    row, so it carries the N-3 label text like every other one."""
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")
+    monkeypatch.setattr(EA, "mark_scored", lambda look, summary: None)
+    FIN.score_failed({"_sha256": "f" * 64}, "M3E/test", "the label file could not be linked")
+    rows = [json.loads(x) for x in paths.REGISTRY_PATH.read_text().splitlines() if x.strip()]
+    assert [r["metric"] for r in rows] == ["look_not_scored"]
+    assert rows[0]["extra"]["label_text"] == FIN.LABEL_TEXT
+
+
+@pytest.mark.parametrize("where", ["ids_names", "manifest_unit", "gpu_unit"])
+def test_z2_the_prediction_script_refuses_tabpfn_before_any_prediction(tmp_path, monkeypatch, where):
+    """England re-check Z-2: the prediction script's own TabPFN refusal now has a test. The refusal was already in
+    889ac6dba6e1, so this passes there. It FAILS when the refusal is removed (the reviewer's probe PD8), because the
+    script then reaches the prediction step, which is stubbed here to raise."""
+    spec = importlib.util.spec_from_file_location("microbe_ea_predict_z2", REPO / "scripts/eval/microbe_ea_predict.py")
+    PR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(PR)
+    monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path / "runs")
+    monkeypatch.setattr(PR.EP, "code_pin", lambda *a, **k: {"id": "pin"})
+    monkeypatch.setattr(EA, "load_ids", lambda *a, **k: {})
+    monkeypatch.setattr(PR, "block_from_closed", lambda *a, **k: {})
+    monkeypatch.setattr(LK, "closed_record", lambda *a, **k: {})
+    monkeypatch.setattr(LK, "verify_pinned", lambda *a, **k: {})
+    names = {"f": ["xgb_clr", "tabpfn_clr" if where == "ids_names" else "rf_clr"]}
+    monkeypatch.setattr(PR, "names_from_ids", lambda ids: names)
+    unit = {"model": "tabpfn_v4clr" if where == "manifest_unit" else "xgb_clr"}
+    monkeypatch.setattr(LK, "load_manifests", lambda block: {"P": {"units": {"u": unit}}})
+    monkeypatch.setattr(LK, "needs_gpu", lambda mans: where == "gpu_unit")
+
+    def reached(*a, **k):
+        raise AssertionError("the prediction step was reached: TabPFN was not refused")
+
+    monkeypatch.setattr(PR, "TrainingRun", reached)
+    with pytest.raises(SystemExit, match="TabPFN is used nowhere"):
+        PR.main(["--version", "vtest"])
+
+
+def test_z5_the_driver_docstring_says_tabpfn_is_used_nowhere():
+    """England re-check Z-5 (fails on 889ac6dba6e1, whose docstring said TabPFN's in-context fit ran)."""
+    assert "in-context fit ran" not in FIN.__doc__ and "TabPFN is used nowhere" in FIN.__doc__
+
+
+def test_z6_the_england_pin_carries_the_deviations_06_rulings():
+    """England re-check Z-6 (fails on 889ac6dba6e1)."""
+    spec = importlib.util.spec_from_file_location("microbe_ea_code_pin_z6", REPO / "scripts/eval/microbe_ea_code_pin.py")
+    CP = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(CP)
+    assert "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md" in CP.CODE
+
+
+# --------------------------------------------------------------------------- lead E-1, E-2, E-3 (before the England FREEZE)
+E_LOOK = "M3E/test"
+
+
+class _NullRun:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def metric(self, *a, **k):
+        pass
+
+    def note(self, *a, **k):
+        pass
+
+
+def test_e1_the_england_preload_imports_every_scoring_module_and_never_tabpfn(tmp_path):
+    """Lead E-1 (fails on 82c9d633ba4f: no preload). In a clean interpreter, every ``sentinel`` module of the England
+    scoring closure is imported, and never the TabPFN library or torch."""
+    probe = tmp_path / "ea_preload_probe.py"
+    probe.write_text(
+        "import importlib.util, json, sys\n"
+        f"spec = importlib.util.spec_from_file_location('fin', {str(REPO / 'scripts/eval/microbe_ea_final.py')!r})\n"
+        "fin = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(fin)\n"
+        "from sentinel.models.microbe import testlook as TL\n"
+        "names = fin.preload_scoring_modules()\n"
+        "want = sorted({r[:-3].replace('/', '.').removesuffix('.__init__')\n"
+        "               for r in TL.import_closure(fin.EA.CODE_ROOT, fin.EA.ENTRY_POINTS)\n"
+        "               if r.startswith('sentinel/') and r.endswith('.py')})\n"
+        "print(json.dumps({'names': names, 'want': want, 'missing': [n for n in want if n not in sys.modules],\n"
+        "                  'heavy': [m for m in sys.modules if m.split('.')[0] in ('tabpfn', 'torch')]}))\n")
+    out = subprocess.run([sys.executable, "-B", str(probe)], capture_output=True, text=True, cwd=str(REPO),
+                         env={**os.environ, "PYTHONPATH": str(REPO)}, timeout=900)
+    assert out.returncode == 0, out.stderr[-2000:]
+    rec = json.loads(out.stdout.strip().splitlines()[-1])
+    assert rec["names"] == rec["want"] and len(rec["want"]) > 10
+    assert rec["missing"] == [] and rec["heavy"] == []
+
+
+def test_e1_main_preloads_first_and_records_a_changed_code_hash_without_refusing(monkeypatch):
+    """Lead E-1 (fails on 82c9d633ba4f). The driver imports every England scoring module first, before the freeze's
+    hash check and the claim. Immediately before scoring it re-checks the hash. A mismatch is passed to the scoring
+    (for the decision row) and written into the look record, and scoring goes on: England has no rescore path."""
+    from sentinel.models.microbe_ea import counts as CN
+
+    calls, got = [], {}
+    fr = {"looks": {E_LOOK: {}}, "scoring_code_sha256": "f" * 64, "_sha256": "e" * 64}
+
+    def rec(name, value=None):
+        def f(*a, **k):
+            calls.append(name)
+            return value
+        return f
+
+    monkeypatch.setattr(FIN, "require_isolated", rec("isolated"))
+    monkeypatch.setattr(FIN, "preload_scoring_modules", rec("preload", []))
+    monkeypatch.setattr(EA, "load_freeze", rec("load_freeze", fr))
+    for name in ("verify_data_pins", "verify_artifacts", "claim"):
+        monkeypatch.setattr(EA, name, rec(name, {}))
+    monkeypatch.setattr(EA, "load_ids", rec("load_ids", {}))
+    for name in ("check_freeze", "check_lists_against_ids", "check_states", "check_ids", "install_signal_abort",
+                 "predict_and_seal"):
+        monkeypatch.setattr(FIN, name, rec(name, {"counts": {}}))
+    monkeypatch.setattr(FIN, "check_predictions", rec("check_predictions", ("pdir", {})))
+    monkeypatch.setattr(CN, "check_against", rec("check_against", {}))
+    monkeypatch.setattr(runlog, "TrainingRun", lambda *a, **k: _NullRun())
+    monkeypatch.setattr(EA, "scoring_code_sha256", lambda *a, **k: calls.append("code_hash") or "0" * 64)
+
+    def score(fr, look):
+        calls.append("score")
+        got["recheck"] = fr.get("_scoring_code_recheck")
+        return {"rows": 1, "errors": [], "scoring_code_recheck": got["recheck"]}
+
+    monkeypatch.setattr(FIN, "score", score)
+    monkeypatch.setattr(EA, "mark_scored", lambda look, summary: got.setdefault("marked", summary))
+    assert FIN.main([]) == 0
+    order = [calls.index(c) for c in ("isolated", "preload", "load_freeze", "claim", "code_hash", "score")]
+    assert order == sorted(order)
+    assert got["recheck"] == {"freeze": "f" * 64, "now": "0" * 64, "match": False}
+    assert got["marked"]["scoring_code_recheck"]["match"] is False
+
+
+def test_e2_every_row_is_checked_first_and_a_non_finite_row_is_a_status(tmp_path, monkeypatch):
+    """Lead E-2 (fails on 82c9d633ba4f: rows were written one by one, so a part that could not be built, or a
+    non-finite TON label, left a partial look). Every row is built and checked first. The secondary part that cannot
+    be built logs nothing, gets a ``part_not_scored`` row and is listed on the decision row. The non-finite TON label
+    is never logged: it is listed on the decision row. Every other row is written."""
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")
+    fr = {"_sha256": "f" * 64, "ids_sha256": "e" * 64, "models": {"P": {"candidate": "cand"}}}
+    good = {"candidate": "cand", "rho": 0.4, "n": 30, "ci_low": 0.1, "ci_high": 0.6, "r2": 0.1,
+            "r2_group_centred": 0.05, "confirmatory": True, "claim": True, "vs": {}, "described": {}}
+    res = {"confirmatory_effective": ["log_sc", "ph"], "comparative_claims_allowed": True,
+           "added": {"log_sc": dict(good), "ph": dict(good, claim=False)},
+           "secondary": {"P:x": {"log_sc": {"candidate": "x", "rho": 0.2}}},     # no "vs": this part cannot be built
+           "ton": {"head": "log_no3", "n_tests": 2,
+                   "models": {"cand": dict(good, label=float("nan"), vs={"ref": {"better_than": True}})}}}
+    FIN.log_rows(fr, E_LOOK, res, {}, {"n_runs": 40})
+    rows = [json.loads(x) for x in paths.REGISTRY_PATH.read_text().splitlines() if x.strip()]
+    assert all(np.isfinite(r["value"]) for r in rows)
+    names = [r["metric"] for r in rows]
+    dec = [r for r in rows if r["metric"] == "h3_added_claims"]
+    assert len(dec) == 1 and dec[0]["value"] == 1.0
+    assert dec[0]["extra"]["parts_not_logged"] == ["secondary"]
+    assert [k for k in dec[0]["extra"]["rows_not_logged"] if k.startswith("ton_label|h3_ton_label")]
+    assert "h3_ton_label" not in names and names.count("spearman_rho") == 3             # 2 added + the TON candidate
+    assert [r["extra"]["part"] for r in rows if r["metric"] == "part_not_scored"] == ["secondary"]
+
+
+def test_e3_the_look_is_always_marked_scored(tmp_path, monkeypatch):
+    """Lead E-3 (fails on 82c9d633ba4f): a summary that cannot be serialised still marks the look scored, with its
+    error, and leaves no half-written file."""
+    monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path / "runs")
+    FIN.mark_scored_always(E_LOOK, {"rows": 3, "odd": {("tuple", "key"): 1}})
+    rec = json.loads((EA.look_dir(E_LOOK) / "SCORED.json").read_text())
+    assert "summary_not_serialisable" in rec and rec["summary_keys"] == ["odd", "rows"]
+
+
+def test_e1_the_recheck_never_raises_and_records_why():
+    """E-1 re-verify (fails on 59cf14484b09): a hash that cannot be computed is a recorded mismatch, not an error."""
+    import unittest.mock as um
+
+    with um.patch.object(EA, "scoring_code_sha256", side_effect=SyntaxError("invalid syntax")):
+        rec = FIN.recheck_scoring_code({"scoring_code_sha256": "f" * 64})
+    assert rec["match"] is False and rec["now"] is None and rec["error"].startswith("SyntaxError")
+
+
+@pytest.mark.parametrize("fault", [FileNotFoundError("sentinel/eval/metrics.py"), SyntaxError("invalid syntax")],
+                         ids=["file_deleted", "file_unparseable"])
+def test_e1_probe_a_recheck_that_cannot_hash_still_scores_the_look(monkeypatch, fault):
+    """The reviewer's E-1 probe (scratch eaprobe/test_e1_recheck_probe.py), adopted; fails on 59cf14484b09, where the
+    re-check ran after the seal outside the try, so the look died with no score, no failure row and no SCORED.json."""
+    from sentinel.models.microbe_ea import counts as CN
+
+    calls, got = [], {}
+    fr = {"looks": {E_LOOK: {}}, "scoring_code_sha256": "f" * 64, "_sha256": "e" * 64}
+
+    def rec(name, value=None):
+        def f(*a, **k):
+            calls.append(name)
+            return value
+        return f
+
+    monkeypatch.setattr(FIN, "require_isolated", rec("isolated"))
+    monkeypatch.setattr(FIN, "preload_scoring_modules", rec("preload", []))
+    monkeypatch.setattr(EA, "load_freeze", rec("load_freeze", fr))
+    for name in ("verify_data_pins", "verify_artifacts", "claim"):
+        monkeypatch.setattr(EA, name, rec(name, {}))
+    monkeypatch.setattr(EA, "load_ids", rec("load_ids", {}))
+    for name in ("check_freeze", "check_lists_against_ids", "check_states", "check_ids", "install_signal_abort",
+                 "predict_and_seal"):
+        monkeypatch.setattr(FIN, name, rec(name, {"counts": {}}))
+    monkeypatch.setattr(FIN, "check_predictions", rec("check_predictions", ("pdir", {})))
+    monkeypatch.setattr(CN, "check_against", rec("check_against", {}))
+    monkeypatch.setattr(runlog, "TrainingRun", lambda *a, **k: _NullRun())
+
+    def hash_fails(*a, **k):
+        calls.append("code_hash")
+        raise fault
+
+    def score(fr, look):
+        calls.append("score")
+        got["recheck"] = fr.get("_scoring_code_recheck")
+        return {"rows": 1, "errors": [], "scoring_code_recheck": got["recheck"]}
+
+    monkeypatch.setattr(EA, "scoring_code_sha256", hash_fails)
+    monkeypatch.setattr(FIN, "score", score)
+    monkeypatch.setattr(EA, "mark_scored", lambda look, summary: got.setdefault("marked", summary))
+    assert FIN.main([]) == 0
+    assert calls.index("code_hash") < calls.index("score")
+    assert got["recheck"]["match"] is False and got["recheck"]["error"].startswith(type(fault).__name__)
+    assert got["marked"]["scoring_code_recheck"]["match"] is False

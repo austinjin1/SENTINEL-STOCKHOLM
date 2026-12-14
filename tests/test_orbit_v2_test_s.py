@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import hashlib
 import importlib.util
+import inspect
 import json
 import pickle
 from pathlib import Path
@@ -202,6 +203,13 @@ def sandbox(M, world, tmp_path, monkeypatch):
     monkeypatch.setattr(LK, "registry_rows", lambda exp, **k: len(rows["look"]) + len(rows["score"]))
     monkeypatch.setattr(LK, "scoring_rows", lambda exp: len(rows["score"]))
     monkeypatch.setattr(LK, "control_row", lambda exp, metric: any(r["metric"] == metric for r in rows["look"]))
+    v1f = tmp_path / "FREEZE_orbit.json"                     # the v1 freeze's checkpoint list (O20 / R-17 check)
+    v1f.write_text(json.dumps({"satwq_checkpoints": world["cand"]["artifacts"]["v1"]["satwq_checkpoints"]}))
+    monkeypatch.setattr(LK, "V1_FREEZE_FILE", v1f)
+    parity_calls = []
+    monkeypatch.setattr(M, "v1_parity", lambda tab, run=M.V1_COMPARE_RUN, **k: parity_calls.append(len(tab)) or
+                        {"run": run, "n_common_rows": len(tab), "max_abs_diff_log10": {"v1": 0.0}})
+    rows["_v1_parity_calls"] = parity_calls
     return rows
 
 
@@ -251,6 +259,21 @@ def test_reference_scenes_disjoint_flag_and_primary_cell_rule(world):
     assert (d[(dev.head(50)["role"] == "train").to_numpy()] < 1e-6).all() and np.isfinite(d).all()
 
 
+def test_ntu_class_is_ntu_plus_aquacorr_unspecified_o33(M):
+    """O33: the R-18 NTU-class endpoint holds the NTU family AND AquaCorr-unspecified rows; the comparator script's
+    NTU-only ``ntu_class`` is not the look's rule."""
+    cls = ["NTU", "unspecified", "FNU", "mixed", ""]
+    df = pd.DataFrame({"row_id": list("abcde"), "turbidity_unit_class": cls})
+    want = [True, True, False, False, False]
+    assert list(M.ntu_class(df)) == want
+    assert list(M.ntu_class(df[["row_id"]], df)) == want                    # the dry run's development table
+    assert list(M.S.ntu_class(df)) == [True, False, False, False, False]    # the old rule drops unspecified
+    with pytest.raises(SystemExit, match="R-18"):
+        M.ntu_class(df[["row_id"]])
+    src = inspect.getsource(M.predict_and_seal)
+    assert '"ntu_class": ntu_class(df, ntu_base)' in src and "S.ntu_class" not in src
+
+
 # ------------------------------------------------------------------------------------------ model predictions
 
 def test_v1_ensemble_and_single_networks_are_the_v1_routine(M, world):
@@ -292,7 +315,8 @@ def test_arm_networks_reproduce_the_stored_validation_predictions(M, world):
 def test_dry_run_seals_scores_and_registers_nothing(M, world, sandbox):
     assert M.main(["--dry-run", "t1", "--candidate", str(world["candidate"]), "--n-boot", str(N_BOOT)]) == 0
     d = paths.RUNS_ROOT / "orbit" / LK.DRYRUN_ROOT / "t1" / "M2S_test"
-    assert sandbox == {"look": [], "score": []}                            # no registry row of any kind
+    assert sandbox["look"] == [] and sandbox["score"] == []               # no registry row of any kind
+    assert len(sandbox["_v1_parity_calls"]) == 1                            # Q5: v1 parity is part of the dry run
     assert not (paths.RUNS_ROOT / "orbit" / LK.ROOT).exists()
     for f in ("TEST_LOOK.json", "PREDICTIONS_SAVED.json", "SCORED.json", "predictions/SHA256SUMS",
               "predictions/cell_valxany_lake.parquet", "predictions/cell_valxany_nonlake.parquet",
@@ -320,7 +344,10 @@ def test_dry_run_seals_scores_and_registers_nothing(M, world, sandbox):
     assert not dc["in_holm_family"].any() and set(dc["model"].dropna()) == {"cmpd:global_median"}
     assert set(dc["stratum"]) == {"all", "small_lake"} and set(dc["cell"]) <= set(M.DRY_CELLS.values())
     s = json.loads((d / "scores" / "summary.json").read_text())
-    assert s["dry_run"] == "t1" and s["assumed"] == ["test_s_primary_cell = all_rows", "every endpoint confirmatory"]
+    assert s["dry_run"] == "t1" and s["assumed"] == ["test_s_primary_cell = all_rows", "every endpoint confirmatory",
+                                                     "no endpoint under-powered (R-18b)"]
+    assert s["notes"] == list(M.NOTES) and s["parity"]["v1"]["n_common_rows"] > 0
+    assert s["n_skipped_cells"] >= 0 and s["r6_labels_removed"] == []
     assert s["descriptive_block"] == {"rule": CL.DESCRIPTIVE_BLOCK, "models": list(LK.DESCRIPTIVE_MODELS),
                                       "sealed": ["global_median"], "claim_comparator": False,
                                       "in_holm_family": False}
@@ -329,7 +356,7 @@ def test_dry_run_seals_scores_and_registers_nothing(M, world, sandbox):
     assert s["scope"] == "unseen lakes, archive years 2015–2023, scenes shared with training"
     assert s["n_labels"] == 0                                              # untrained networks beat no comparator
     e = pd.read_csv(d / "scores" / "endpoints.csv")
-    assert set(e["analysis"]) == {"primary", "sensitivity"} and set(e["family"]) == set(CL.FAMILIES)
+    assert set(e["analysis"]) == {"primary", "sensitivity", "sensitivity_r9c"} and set(e["family"]) == set(CL.FAMILIES)
     assert not e["comparator"].astype(str).str.contains("global_median").any()     # no descriptive in a family
     p = e[(e["analysis"] == "primary") & (e["family"] == "H1-S")]
     assert len(p) == 2 * 4 and np.isfinite(p["diff"]).all() and not p["label"].any()                 # untrained
@@ -362,20 +389,54 @@ def test_dry_run_stops_before_the_claim_on_a_changed_artifact(M, world, sandbox,
 
 # ----------------------------------------------------------------------------------------------- real path
 
-def _freeze(world, primary="scene_disjoint"):
+from sentinel.models.orbit import guard as M_G1  # noqa: E402
+
+
+def _scene_flags(world, drop: int = 0, swap_cell: bool = False, value: int | None = None) -> Path:
+    """The split report's keys-only flag file for the synthetic Test-S rows: scene-disjoint on about two thirds of
+    the rows, R-9c on a smaller subset; ``drop`` leaves rows out (an unflagged row)."""
+    df = _rows(1, role_test=True)[0]
+    bnum = df["block"].str[2:].astype(int).to_numpy()
+    cell = np.where(df["in_lake"].to_numpy(bool), LK.CELL_LAKE, LK.CELL_NONLAKE)
+    f = pd.DataFrame({"row_id": df["row_id"].astype(str), "cell": cell, "scene_disjoint": (bnum % 3 != 0).astype(int),
+                      "scene_disjoint_r9c": (bnum % 6 == 1).astype(int)}).sort_values("row_id").iloc[drop:]
+    if swap_cell:
+        f["cell"] = np.where(f["cell"] == LK.CELL_LAKE, LK.CELL_NONLAKE, LK.CELL_LAKE)
+    if value is not None:
+        f.iloc[0, f.columns.get_loc("scene_disjoint")] = value
+    p = world["root"] / f"scene_flags_{drop}_{int(swap_cell)}_{value}.csv"
+    p.write_text(f.to_csv(index=False, lineterminator="\n"))
+    return p
+
+
+def _freeze(world, primary="scene_disjoint", drop: int = 0, **flag_kw):
     ps = {f: {t: {"status": "primary" if f == "H1-S" else "confirmatory"} for t in v["targets"]}
           for f, v in CL.FAMILIES.items()}
     ps["H2-S"]["tss"]["status"] = "descriptive"
-    return {**world["cand"], "_sha256": "f" * 64, "_path": "/x/FREEZE_orbit_S.json", "data_version": "dev_vXm",
-            "scoring_code_sha256": "c" * 64, "test_s_primary_cell": primary, "power_status": ps}
+    z = {"under_powered": False, "mde80": {"mdn_b": 5.0}, "val_gain": {"mdn_b": 10.0}}
+    up = {f: {t: {arm: dict(z) for arm in CL.FAMILIES[f]["arms"]} for t in v} for f, v in ps.items()}
+    up["H2-S"]["tss"]["v2"] = {"under_powered": True, "mde80": {"mdn_b": 20.0}, "val_gain": {"mdn_b": 10.0}}
+    flags = _scene_flags(world, drop, **flag_kw)
+    art = {**world["cand"]["artifacts"], "scene_flags": str(flags)}
+    w = {**world["cand"]["weights_sha256"], "scene_flags": hashlib.sha256(flags.read_bytes()).hexdigest()}
+    env = {**M_G1.environment_pin(["numpy"]), "rule": "test"}
+    return {**world["cand"], "artifacts": art, "weights_sha256": w, "_sha256": "f" * 64, "environment": env,
+            "_path": "/x/FREEZE_orbit_S.json", "data_version": "dev_vXm", "scoring_code_sha256": "c" * 64,
+            "test_s_primary_cell": primary, "power_status": ps, "under_powered": up}
 
 
 class _Loader:
     def __init__(self, fail=False):
-        self.fail, self.calls = fail, 0
+        self.fail, self.calls, self.prepared = fail, 0, 0
 
-    def load(self, freeze):
+    def prepare(self, freeze):                                             # keys only, before the claim
+        assert not LK.open_claims(freeze["_sha256"])
+        self.prepared += 1
+        return "keys"
+
+    def load(self, freeze, prepared=None):
         self.calls += 1
+        assert prepared == "keys" and self.prepared == 1
         LK.require_open_claim(freeze)                                      # the loader's own gate
         if self.fail:
             raise RuntimeError("chip store unreadable")
@@ -395,7 +456,7 @@ def test_real_look_refused_without_freeze_flag_or_loader(M, world, sandbox, monk
     monkeypatch.setattr(M, "LOADER", "sentinel.models.orbit_v2.no_such_loader")
     with pytest.raises(SystemExit, match="nothing was claimed"):
         M.main(["--allow-test"])
-    assert sandbox == {"look": [], "score": []} and not (paths.RUNS_ROOT / "orbit").exists()
+    assert sandbox["look"] == [] and sandbox["score"] == [] and not (paths.RUNS_ROOT / "orbit").exists()
 
 
 def test_real_look_on_synthetic_test_rows_runs_once(M, world, sandbox, monkeypatch):
@@ -412,7 +473,16 @@ def test_real_look_on_synthetic_test_rows_runs_once(M, world, sandbox, monkeypat
     assert tab["scene_disjoint"].any() and not tab["scene_disjoint"].all()
     s = json.loads((d / "SCORED.json").read_text())
     assert s["primary_cell"] == "scene_disjoint" and s["scope"].endswith("scene-disjoint")
-    assert s["n_hypotheses"]["H2-S"] == 4 and s["under_powered"]["H2-S"] == ["tss"]              # divisor stays 6
+    assert s["n_hypotheses"]["H2-S"] == 4 and s["not_confirmatory"]["H2-S"] == ["tss"]           # divisor stays 6
+    assert s["under_powered"]["H2-S"] == [["tss", "v2"]] and s["under_powered"]["H1-S"] == []    # R-18b per endpoint
+    e9 = pd.read_csv(d / "scores" / "endpoints.csv")
+    r9 = e9[(e9["analysis"] == "sensitivity_r9c") & (e9["family"] == "H1-S") & (e9["arm"] == "v2")]
+    assert (r9["n"] == int(((tab["target"] == "chla") & tab["scene_disjoint_r9c"]).sum())).all()  # R-9c column
+    assert tab["scene_disjoint_r9c"].any() and (tab["scene_disjoint"] | ~tab["scene_disjoint_r9c"]).all()
+    skips = [r for r in sandbox["score"] if r["metric"] == "n_skipped_cells"]
+    assert len(skips) == 1 and sandbox["score"][-1]["metric"] == "n_skipped_cells"               # E1: one, last
+    assert skips[0]["value"] == len(skips[0]["extra"]["skipped"])
+    assert all(np.isfinite(r["value"]) for r in sandbox["score"])
     assert s["n_registry_rows"] == len(sandbox["score"]) > 20
     e = pd.read_csv(d / "scores" / "endpoints.csv")
     p = e[(e["analysis"] == "primary") & (e["family"] == "H1-S") & (e["arm"] == "v2")]
@@ -464,7 +534,10 @@ def test_rescore_from_saved_scores_a_look_that_stopped_after_sealing(M, world, s
     assert (d / "PREDICTIONS_SAVED.json").is_file() and not (d / "ABORTED.json").exists() and not sandbox["score"]
     monkeypatch.setattr(M, "score", real)
     class _Never:                                                      # resolving the loader is harmless; reading is not
-        def load(self, freeze):
+        def prepare(self, freeze):                                     # keys only, before the claim
+            return None
+
+        def load(self, freeze, prepared=None):
             raise AssertionError("protected rows are read a second time")
 
     monkeypatch.setattr(M, "protected_loader", _Never)
@@ -474,3 +547,201 @@ def test_rescore_from_saved_scores_a_look_that_stopped_after_sealing(M, world, s
     assert (d / "SCORED.json").is_file() and len(sandbox["score"]) > 20
     with pytest.raises(ProtectedDataError):
         M.main(["--allow-test", "--rescore-from-saved"])
+
+
+# ------------------------------------------------------------------------------------- wiring (2026-12-14)
+
+def test_real_look_refuses_an_unflagged_row_inside_the_claim_and_a_changed_flag_file_before_it(M, world, sandbox,
+                                                                                               monkeypatch):
+    monkeypatch.setattr(LK, "verify_data_pins", lambda fz: {})
+    monkeypatch.setattr(CL, "N_BOOT", N_BOOT)
+    fz = _freeze(world)
+    fz["weights_sha256"]["scene_flags"] = "0" * 64
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: fz)
+    loaders = []
+
+    def new_loader():
+        loaders.append(_Loader())
+        return loaders[-1]
+    monkeypatch.setattr(M, "protected_loader", new_loader)
+    with pytest.raises(SystemExit, match="scene_flags"):
+        M.main(["--allow-test"])
+    assert sum(x.calls for x in loaders) == 0 and sandbox["look"] == []   # stopped before the claim
+    fz2 = _freeze(world)
+    del fz2["artifacts"]["scene_flags"]
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: fz2)
+    with pytest.raises(SystemExit, match="no artifacts.scene_flags"):
+        M.main(["--allow-test"])
+    assert sum(x.calls for x in loaders) == 0 and sandbox["look"] == []
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: _freeze(world, drop=3))
+    with pytest.raises(SystemExit, match="no scene flag"):
+        M.main(["--allow-test"])
+    assert sum(x.calls for x in loaders) == 1 and [r["metric"] for r in sandbox["look"]][-1] == "look_aborted"
+
+
+def test_v1_checkpoint_list_must_equal_the_v1_freeze(M, world, sandbox, monkeypatch, tmp_path):
+    v1f = tmp_path / "FREEZE_orbit_other.json"
+    v1f.write_text(json.dumps({"satwq_checkpoints": world["cand"]["artifacts"]["v1"]["satwq_checkpoints"][::-1]}))
+    monkeypatch.setattr(LK, "V1_FREEZE_FILE", v1f)
+    with pytest.raises(SystemExit, match="satwq_checkpoints"):
+        M.main(["--dry-run", "t9", "--candidate", str(world["candidate"]), "--n-boot", str(N_BOOT)])
+    assert not (paths.RUNS_ROOT / "orbit").exists()
+
+
+def test_conformal_artifact_is_hash_checked(M, world, sandbox, tmp_path):
+    cand = json.loads(world["candidate"].read_text())
+    c = tmp_path / "conformal.json"
+    c.write_text(json.dumps({"v1": {}, "v2": {}}))
+    cand["artifacts"]["conformal"] = str(c)
+    cand["weights_sha256"]["conformal"] = "0" * 64
+    f = tmp_path / "cand.json"
+    f.write_text(json.dumps(cand))
+    with pytest.raises(SystemExit, match="artifacts.conformal"):
+        M.main(["--dry-run", "t8", "--candidate", str(f), "--n-boot", str(N_BOOT)])
+    assert not (paths.RUNS_ROOT / "orbit").exists()
+
+
+def test_r6_last_clause_withdraws_labels_when_all_rows_are_primary(M, world, sandbox, monkeypatch):
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: _freeze(world, primary="all_rows"))
+    monkeypatch.setattr(LK, "verify_data_pins", lambda fz: {})
+    monkeypatch.setattr(CL, "N_BOOT", N_BOOT)
+    calls = []
+    real = M.LX.r6_labels
+
+    def spy(primary, sd, cell):
+        calls.append((cell, sorted(sd)))
+        return real(primary, sd, cell)
+    monkeypatch.setattr(M.LX, "r6_labels", spy)
+    monkeypatch.setattr(M, "protected_loader", lambda: _Loader())
+    assert M.main(["--allow-test"]) == 0
+    assert calls == [("all_rows", sorted(CL.FAMILIES))]                   # the scene-disjoint families are passed
+    s = json.loads((paths.RUNS_ROOT / "orbit" / LK.ROOT / "M2S_test" / "SCORED.json").read_text())
+    assert s["scope"].endswith("scenes shared with training")
+
+
+def test_v1_parity_bound_is_1e_4_with_count_max_and_p999(M, tmp_path, monkeypatch):
+    real = M.v1_parity
+    monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path)
+    d = tmp_path / "orbit" / M.V1_COMPARE_RUN
+    d.mkdir(parents=True)
+    rows = pd.DataFrame({"target": ["chla", "chla", "secchi"], "row_id": ["a", "b", "a"]})
+    vals = {c: [0.1, 0.2, 0.3] for c in M.V1_PARITY_COLS}
+    pd.DataFrame({**rows, "cell": "valxany_lake", **vals}).to_parquet(d / "val_row_preds.parquet")
+    tab = pd.DataFrame({**rows, **{M.V1_PARITY_COLS[c]: v for c, v in vals.items()}})
+    assert M.V1_PARITY_TOL == 1e-4 and M.V1_PARITY_TOL_SAME_DEVICE == 1e-6 and M.V1_STORED_DEVICE is None
+    rec = real(tab, device="cuda")
+    assert rec["n_common_rows"] == 3 and max(rec["max_abs_diff_log10"].values()) == 0.0
+    assert set(rec["p999_abs_diff_log10"]) == set(M.V1_PARITY_COLS.values()) and not rec["same_device_bound_applied"]
+    ok = tab.copy()
+    ok.loc[1, "v1@s2"] += 5e-5                                             # within 1e-4 across devices
+    r2 = real(ok, device="cuda")
+    assert 4e-5 < r2["max_abs_diff_log10"]["v1@s2"] <= 1e-4 and r2["n_over_tolerance"]["v1@s2"] == 0
+    with pytest.raises(SystemExit, match="v1@s2"):                         # same device established: 1e-6 bound
+        real(ok, device="cuda", stored_device="cuda")
+    bad = tab.copy()
+    bad.loc[1, "v1"] += 2e-4
+    with pytest.raises(SystemExit, match="over 0.0001"):
+        real(bad, device="cuda")
+    with pytest.raises(SystemExit, match="no common row"):
+        real(tab.assign(row_id=["x", "y", "z"]))
+
+
+def test_scene_flag_file_refuses_another_cell_and_a_non_binary_flag(M, world, sandbox, monkeypatch):
+    monkeypatch.setattr(LK, "verify_data_pins", lambda fz: {})
+    monkeypatch.setattr(CL, "N_BOOT", N_BOOT)
+    monkeypatch.setattr(M, "protected_loader", lambda: _Loader())
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: _freeze(world, value=2))
+    with pytest.raises(SystemExit, match="not 0/1"):
+        M.main(["--allow-test"])
+    assert sandbox["look"] == []                                           # before the claim
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: _freeze(world, swap_cell=True))
+    with pytest.raises(SystemExit, match="another Test-S cell"):
+        M.main(["--allow-test"])
+
+
+def test_an_r6_withdrawn_label_leaves_every_label_output(M, world, sandbox, monkeypatch):
+    """Review 2026-12-14 F-3 (L5): a primary label whose scene-disjoint point estimate does not favour the arm is
+    removed from summary.labels, n_labels and the registry labels row."""
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: _freeze(world, primary="all_rows"))
+    monkeypatch.setattr(LK, "verify_data_pins", lambda fz: {})
+    monkeypatch.setattr(CL, "N_BOOT", N_BOOT)
+    monkeypatch.setattr(M, "protected_loader", lambda: _Loader())
+    real, n = CL.all_families, []
+
+    def forced(tab, *a, **k):
+        out = real(tab, *a, **k)
+        n.append(1)
+        e = out["H1-S"]["endpoints"]["chla", "v2"]
+        if len(n) == 1:                                                    # the primary cell: force a label
+            e["label"] = True
+            out["H1-S"]["labels"] = [("chla", "v2")]
+        elif len(n) == 2:                                                  # the scene-disjoint subset: not favoured
+            for c in e["pairs"]:
+                e["pairs"][c]["diff"] = 1.0
+        return out
+    monkeypatch.setattr(CL, "all_families", forced)
+    assert M.main(["--allow-test"]) == 0
+    s = json.loads((paths.RUNS_ROOT / "orbit" / LK.ROOT / "M2S_test" / "SCORED.json").read_text())
+    assert s["labels"]["H1-S"] == [] and s["n_labels"] == 0
+    assert [(r["target"], r["arm"]) for r in s["r6_labels_removed"]] == [("chla", "v2")]
+    lab = [r for r in sandbox["score"] if r["metric"] == "n_labels"]
+    assert len(lab) == 1 and lab[0]["value"] == 0.0 and lab[0]["extra"]["labels"]["H1-S"] == []
+    e = pd.read_csv(paths.RUNS_ROOT / "orbit" / LK.ROOT / "M2S_test" / "scores" / "endpoints.csv")
+    assert not e[(e["analysis"] == "primary") & (e["target"] == "chla") & (e["arm"] == "v2")]["label"].any()
+
+
+def test_v1_parity_refuses_a_column_with_no_finite_pair(M, tmp_path, monkeypatch):
+    monkeypatch.setattr(paths, "RUNS_ROOT", tmp_path)
+    d = tmp_path / "orbit" / M.V1_COMPARE_RUN
+    d.mkdir(parents=True)
+    rows = pd.DataFrame({"target": ["chla", "chla"], "row_id": ["a", "b"]})
+    vals = {c: [np.nan, np.nan] for c in M.V1_PARITY_COLS}
+    pd.DataFrame({**rows, "cell": "valxany_lake", **vals}).to_parquet(d / "val_row_preds.parquet")
+    tab = pd.DataFrame({**rows, **{M.V1_PARITY_COLS[c]: v for c, v in vals.items()}})
+    with pytest.raises(SystemExit, match="no finite pair"):
+        M.v1_parity(tab, device="cpu")
+
+
+def test_dry_run_with_a_flag_file_in_the_candidate_checks_it_and_computes_flags(M, world, sandbox, tmp_path):
+    """The real candidate names artifacts.scene_flags (Test-S ids only); a dry run on validation rows must verify the
+    file and then use the computed dry-run flags, never refuse every validation row (2026-12-14 dry run)."""
+    cand = json.loads(world["candidate"].read_text())
+    flags = _scene_flags(world)
+    cand["artifacts"]["scene_flags"] = str(flags)
+    cand["weights_sha256"]["scene_flags"] = hashlib.sha256(flags.read_bytes()).hexdigest()
+    f = tmp_path / "cand_flags.json"
+    f.write_text(json.dumps(cand))
+    assert M.main(["--dry-run", "t7", "--candidate", str(f), "--n-boot", str(N_BOOT)]) == 0
+    s = json.loads((paths.RUNS_ROOT / "orbit" / LK.DRYRUN_ROOT / "t7" / "M2S_test" / "scores" / "summary.json")
+                   .read_text())
+    assert s["dry_run"] == "t7"
+    cand["weights_sha256"]["scene_flags"] = "0" * 64
+    f.write_text(json.dumps(cand))
+    with pytest.raises(SystemExit, match="scene_flags"):
+        M.main(["--dry-run", "t6", "--candidate", str(f), "--n-boot", str(N_BOOT)])
+
+
+def test_real_look_refuses_a_changed_environment_before_the_claim(M, world, sandbox, monkeypatch):
+    """Freeze review 2026-12-14 F-1: the look verifies the third-party environment pin before the claim."""
+    fz = _freeze(world)
+    fz["environment"] = {**fz["environment"], "python": "0.0.0"}
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: fz)
+    monkeypatch.setattr(LK, "verify_data_pins", lambda f: {})
+    loader = _Loader()
+    monkeypatch.setattr(M, "protected_loader", lambda: loader)
+    with pytest.raises(ProtectedDataError, match="environment"):
+        M.main(["--allow-test"])
+    assert loader.calls == 0 and loader.prepared == 0 and sandbox["look"] == []
+
+
+def test_real_look_refuses_an_incomplete_r18b_entry_before_the_claim(M, world, sandbox, monkeypatch):
+    """Review F-2 (G3) / R-1: the look's own completeness check runs before the claim."""
+    fz = _freeze(world)
+    del fz["under_powered"]["H1-S"]["chla"]["v2"]
+    monkeypatch.setattr(LK, "load_freeze", lambda *a, **k: fz)
+    monkeypatch.setattr(LK, "verify_data_pins", lambda f: {})
+    loader = _Loader()
+    monkeypatch.setattr(M, "protected_loader", lambda: loader)
+    with pytest.raises(SystemExit, match="missing"):
+        M.main(["--allow-test"])
+    assert loader.calls == 0 and sandbox["look"] == []

@@ -48,7 +48,6 @@ import hashlib
 import json
 import os
 import socket
-import time
 from pathlib import Path
 
 from sentinel.core import paths
@@ -340,7 +339,7 @@ def claim(look: str, freeze: dict) -> dict:
     _verify_label_pin(freeze)                                  # before the claim: a bad pin never burns the look
     rec = {"look": look, "freeze_file": freeze["_path"], "freeze_sha256": fsha,
            "scoring_code_sha256": freeze["scoring_code_sha256"], "ids_sha256": freeze["ids_sha256"],
-           "label_sha256": freeze["label_file"]["sha256"], "claimed": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "label_sha256": freeze["label_file"]["sha256"], "claimed": TL._utc(),
            "pid": os.getpid(), "host": socket.gethostname()}
     try:
         TL._excl_write(look_dir(look) / "TEST_LOOK.json", rec)
@@ -395,7 +394,7 @@ def abort(look: str, reason: str) -> None:
         raise ProtectedDataError(f"{look}: predictions are sealed — use --rescore-from-saved, not abort")
     try:
         TL._excl_write(look_dir(look) / "ABORTED.json",
-                       {"aborted": time.strftime("%Y-%m-%dT%H:%M:%S"), "reason": reason[-4000:]})
+                       {"aborted": TL._utc(), "reason": reason[-4000:]})
     except FileExistsError as e:
         raise ProtectedDataError(f"{look}: already aborted") from e
     _log(look, "look_aborted", 1.0, reason=reason[-500:])
@@ -437,7 +436,7 @@ def seal_predictions(look: str, freeze: dict) -> dict:
         with os.fdopen(fd, "w") as fh:
             fh.write(_sums_text(sums))
     digest = sha_file(sp)
-    rec = {"dir": str(d), "n_files": len(files), "sha256sums": digest, "saved": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    rec = {"dir": str(d), "n_files": len(files), "sha256sums": digest, "saved": TL._utc()}
     sealed_rows = [r for r in test_rows() if r.get("metric") == "predictions_sealed"]
     if len(sealed_rows) > 1 or (sealed_rows and (sealed_rows[0].get("extra") or {}).get("sha256sums") != digest):
         raise ProtectedDataError(f"{look}: {len(sealed_rows)} sealed rows already exist and do not match this digest")
@@ -477,6 +476,6 @@ def check_sealed(look: str) -> Path:
 
 def mark_scored(look: str, summary: dict) -> None:
     try:
-        TL._excl_write(look_dir(look) / "SCORED.json", {"scored": time.strftime("%Y-%m-%dT%H:%M:%S"), **summary})
+        TL._excl_write(look_dir(look) / "SCORED.json", {"scored": TL._utc(), **summary})
     except FileExistsError as e:
         raise ProtectedDataError(f"{look}: already marked scored") from e

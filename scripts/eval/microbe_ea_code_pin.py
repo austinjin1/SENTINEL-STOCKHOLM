@@ -49,6 +49,7 @@ CODE = (
     "tests/test_ea_biofilm.py", "docs/preregistration/microbe_round3_deviations_05.md",
     "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208.md", "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md",
     "docs/preregistration/microbe_round3_deviations_06.md",
+    "docs/preregistration/microbe_round3_deviations_06_lead_rulings.md",     # England re-check Z-6 (provenance)
     "tests/test_microbe_ea_150_loss.py",
     "tests/test_microbe_ea_design.py",
     "tests/test_microbe_ea_final.py",
@@ -125,11 +126,20 @@ def main(argv=None) -> int:
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin_ea", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/ea_prefit",
                          extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
-                                "fixes": "no TabPFN anywhere (deviations 05, row 59f169e2047d; ruling rev1, row "
-                                         "646092e919b2; deviations 06: replacement baselines, N-3 label text); "
-                                         "re-check N-2, N-3, N-5; earlier X-1..X-4, X-5, E9",
-                                "supersedes": "962f5f4cc605; 7fd106a8af3b"},
-                         notes="M3 England code-pin entry: no TabPFN (deviations 05/06) and N-2/N-3/N-5 (pre-review).")
+                                "fixes": "re-pins the shared testlook.py (the NEON refusal audit row; England keeps its "
+                                         "own SETUP_METRICS, so its guard is unchanged); earlier: "
+                                         "E-1 re-verify: the pre-scoring re-check never raises (a hash that cannot be "
+                                         "computed is a recorded mismatch with its error) and sits inside the try "
+                                         "that routes to score_failed / mark_scored_always; earlier: "
+                                         "lead E-1 (every England scoring module imported before the hash check and "
+                                         "the claim; the scoring-code hash re-checked just before scoring and a "
+                                         "mismatch RECORDED, not refused), E-2 (every row checked before the first "
+                                         "is written; no non-finite row; statuses on the decision row), E-3 "
+                                         "(mark_scored_always); all in scripts/eval/microbe_ea_final.py, outside the "
+                                         "NEON scoring hash; earlier: the shared testlook.py, N-6, Z-1..Z-6 "
+                                         "(82c9d633ba4f, stamped ba0cc0fcbb15)",
+                                "supersedes": "3f283c380f95; 59cf14484b09; 82c9d633ba4f; 889ac6dba6e1; 962f5f4cc605; 7fd106a8af3b"},
+                         notes="M3 England code-pin entry: the shared testlook.py re-pinned (pre-review).")
         print("registered", row["id"])
     return 0
 

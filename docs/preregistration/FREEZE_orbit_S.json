@@ -1,0 +1,1068 @@
+{
+ "artifacts": {
+  "comparators": {
+   "root": "orbit/v2/comparators/base"
+  },
+  "conformal": "orbit/v2/conformal/conformal_orbitv2_dev_v5m.json",
+  "scene_flags": "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/orbit_testS_scene_flags_dev_v5m.csv",
+  "v1": {
+   "blend_with": null,
+   "fitted_baselines": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/baselines_dev_v5/fitted_baselines.pkl",
+   "satwq_checkpoints": [
+    "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s0/model.pt",
+    "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s1/model.pt",
+    "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s2/model.pt",
+    "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s3/model.pt",
+    "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/satwq_v5_noaug_ssl3_s4/model.pt"
+   ]
+  },
+  "v2": {
+   "arm": "a0",
+   "root": "orbit/v2"
+  }
+ },
+ "authorised": "2026-12-14",
+ "authorised_by": "Lead authorisation 2026-12-14: M2S/test (Test-S) freeze for arms v1 (frozen headline) and v2 = A0, on candidate 55930518 after the independent freeze review PASS WITH FIXES and its re-check PASS (orbit_v2_m2s_freeze_review_20261214.md), power status as stamped (3d929d5e78e7; H1-S chl-a only confirmatory, Secchi/TSS/turbidity descriptive), Test-S lock aa6e349af192, O19 pin e59f3078bfd9. Single look; R-22 applies; Test-L only after this look is sealed. | M2S/test freeze of candidate 55930518c319\u2026 after the independent freeze review (orbit_v2_m2s_freeze_review_20261214.md, sha256 1987f4785f5e\u2026); M2S O19 script 77a66b16daf7\u2026 pinned in row e59f3078bfd9; the look runs only from the commit carrying this FREEZE and not before the lead's go",
+ "binding_counts": {
+  "all": {
+   "chla": {
+    "n": 2820,
+    "n_blocks": 171,
+    "n_waterbodies": 559
+   },
+   "secchi": {
+    "n": 6563,
+    "n_blocks": 173,
+    "n_waterbodies": 872
+   },
+   "tss": {
+    "n": 977,
+    "n_blocks": 117,
+    "n_waterbodies": 203
+   },
+   "turbidity": {
+    "n": 1410,
+    "n_blocks": 105,
+    "n_waterbodies": 217
+   }
+  },
+  "small_lake": {
+   "chla": {
+    "n": 680,
+    "n_blocks": 99,
+    "n_waterbodies": 252
+   },
+   "secchi": {
+    "n": 2095,
+    "n_blocks": 104,
+    "n_waterbodies": 436
+   },
+   "tss": {
+    "n": 163,
+    "n_blocks": 48,
+    "n_waterbodies": 76
+   },
+   "turbidity": {
+    "n": 246,
+    "n_blocks": 57,
+    "n_waterbodies": 99
+   }
+  }
+ },
+ "candidate_sha256": "55930518c319cd6b479b8973ef74432e609d921774cd46790ed61328268d0116",
+ "comparators": {
+  "claim": [
+   "mdn_b",
+   "gbm",
+   "knn",
+   "mdn_b+gbm",
+   "season_loc_gbm",
+   "trophic_ols"
+  ],
+  "descriptive": [
+   "global_median",
+   "index_opt",
+   "mdn_gloria",
+   "mdn_official"
+  ],
+  "fit_scheme": "base",
+  "root": "orbit/v2/comparators/base",
+  "selection_sha256": "e8b8d63c54b33ffb418b5dfd26a64599aeacf59746f24c79c80a5ac6013449b2",
+  "sha256sums": "11cd2682cf1f76516b1214298811ab0647ccff43a1a8c2951da9308238ee4dcd"
+ },
+ "config_sha256": {
+  "configs/orbit_v2/a0.yaml": "0acd6e7ccea8158c296ddb9c062d94a1dc24f45b97086c0fe82cd6a65b332f7a"
+ },
+ "created": "2026-12-14T12:25:04+00:00",
+ "data_manifest_sha256": "e6807cac8266af8baef3395010b20a58348b4f778ebfdad6d659cc1f091332a0",
+ "data_pins": {
+  "aquacorr_tables": {
+   "bytes": 40029309,
+   "content_sha256": "45e59b337444629839957ea3dbddf39bf9ba45577634aa35e29e4abf089f09d5",
+   "loader_dir_rel": "aquacorr_global",
+   "n_files": 2,
+   "patterns": [
+    "s2_chip_requests.parquet",
+    "s2_chip_plan.parquet"
+   ]
+  },
+  "chips_aquacorr": {
+   "bytes": 4639014244,
+   "content_sha256": "128c9ddde5a4476eb429c28e45094ddf752db855c1b61f9073b349967384dafb",
+   "loader_dir_rel": "s2_chips/aquacorr",
+   "n_files": 421,
+   "patterns": [
+    "index.parquet",
+    "index/*",
+    "layers.json",
+    "shards/*"
+   ]
+  },
+  "chips_wqp": {
+   "bytes": 7510625698,
+   "content_sha256": "d47d9c7069ca96161de21506198832f87c02207cc32e9fff6a9d7990ac0c3bac",
+   "loader_dir_rel": "s2_chips/wqp",
+   "n_files": 422,
+   "patterns": [
+    "index.parquet",
+    "index/*",
+    "layers.json",
+    "shards/*"
+   ]
+  },
+  "context_store_pin": {
+   "bytes": 1076121,
+   "content_sha256": "35c476dbd384b65f5f696af6739b26af16b062d2606e47689e237478cd5e58ab",
+   "loader_dir_rel": "RUNS:orbit/cache/dev_v5m/context_store_pin",
+   "n_files": 2,
+   "patterns": [
+    "chips.parquet",
+    "pin.json"
+   ]
+  },
+  "gloria_srf": {
+   "bytes": 4728,
+   "content_sha256": "6c13af1760d42cf2503d6410524b30562939352fb4c7b4bb90d7d47e7f702658",
+   "loader_dir_rel": "gloria",
+   "n_files": 1,
+   "patterns": [
+    "srf_info.parquet"
+   ]
+  },
+  "hydrolakes": {
+   "bytes": 818283053,
+   "content_sha256": "a22fc90137faa447132cdaa44c401f7e22d519d9242f6e2fa9a1f68287aadd4a",
+   "loader_dir_rel": "hydrolakes",
+   "n_files": 1,
+   "patterns": [
+    "hydrolakes_na_eu.parquet"
+   ]
+  },
+  "hydrolakes_manifest": {
+   "bytes": 1695,
+   "content_sha256": "cd241ac4a224d19c22238cc8645f50da8566f7e998447780e3676ac492c8c3e6",
+   "loader_dir_rel": "MANIFESTS:",
+   "n_files": 1,
+   "patterns": [
+    "hydrolakes.json"
+   ]
+  },
+  "lake_cache": {
+   "bytes": 1398479,
+   "content_sha256": "3e0c54d5bc8a52b6295bbae8b473e96e29733b8619de44934c9c882e0469b1f9",
+   "loader_dir_rel": "RUNS:orbit/cache",
+   "n_files": 1,
+   "patterns": [
+    "lake_assign_v3_*.parquet"
+   ]
+  },
+  "m7_keys_list": {
+   "bytes": 9167,
+   "content_sha256": "6f4df37b3387cad005fb9733e493ef7374ea7cacaf052cb639c6f101affc4dc7",
+   "loader_dir_rel": "RUNS:lite/counts_arch_v2",
+   "n_files": 1,
+   "patterns": [
+    "c2_teacher_scored_m2_test_lake_keys.csv"
+   ]
+  },
+  "mdn_official_weights": {
+   "bytes": 6297893,
+   "content_sha256": "7c831ba8d08c76ccc8dd19a0fb20bd40d224e4dc8dcec22168ec3eb207e13553",
+   "loader_dir_rel": "RAW:mdn_stream_weights/MSI/x2025",
+   "n_files": 21,
+   "patterns": [
+    "**/*"
+   ]
+  },
+  "wbd_huc12": {
+   "bytes": 3131890,
+   "content_sha256": "adbd62cd2f69f3b418e6c34b08ad4d4732e2bc26bff47a43be4ff3938d90e968",
+   "loader_dir_rel": "wbd_huc12",
+   "n_files": 1,
+   "patterns": [
+    "huc12.parquet"
+   ]
+  },
+  "wqp_discrete": {
+   "bytes": 2942339864,
+   "content_sha256": "e86d72103c04580b87817a56329c04273ae3b1cd57c586f7e3c78c4b32bcd52a",
+   "loader_dir_rel": "wqp_discrete",
+   "n_files": 50,
+   "patterns": [
+    "_stations.parquet",
+    "_qc_rejects.parquet",
+    "_unmapped.parquet",
+    "variable=*/data.parquet"
+   ]
+  },
+  "wqp_matchups": {
+   "bytes": 151486805,
+   "content_sha256": "f29d9f2266f3c22679bff3f3bbf6a2065bc601a283562f3d808fac57d44df1b8",
+   "loader_dir_rel": "",
+   "n_files": 6,
+   "patterns": [
+    "s2_wqp_matchups/samples.parquet",
+    "s2_wqp_matchups/matchups.parquet",
+    "s2_wqp_matchups_hist/samples.parquet",
+    "s2_wqp_matchups_hist/matchups.parquet",
+    "s2_wqp_matchups_2026/samples.parquet",
+    "s2_wqp_matchups_2026/matchups.parquet"
+   ]
+  },
+  "wqp_surface": {
+   "bytes": 124069469,
+   "content_sha256": "4efdb8d9ff997bc7ca20c7b7dadb72ccc930839255d11acddb2d5d1f1de34dc8",
+   "loader_dir_rel": "orbit_wqp_surface",
+   "n_files": 2,
+   "patterns": [
+    "surface_samples.parquet",
+    "surface_samples.meta.json"
+   ]
+  }
+ },
+ "data_pins_shared_with_v1_freeze": {
+  "aquacorr_tables": true,
+  "chips_aquacorr": true,
+  "chips_wqp": true,
+  "gloria_srf": true,
+  "hydrolakes": true,
+  "hydrolakes_manifest": true,
+  "lake_cache": true,
+  "mdn_official_weights": true,
+  "wbd_huc12": true,
+  "wqp_discrete": true,
+  "wqp_matchups": true,
+  "wqp_surface": true
+ },
+ "data_version": "dev_v5m",
+ "disclosures": [
+  "O27: R-14a deviation \u2014 the arms' first validation numbers were registered before the comparator validation rows.",
+  "O31: every selected MDN_B claim member is the joint head with a diagonal covariance per component (the released 2022 MSI MDN uses a full covariance); it was the strongest MDN_B member on validation for its target, so it is not a weakened comparator.",
+  "Secchi GBM round cap and clipped NDVI (rulings 08 disclosures).",
+  "U-1: Atlas review reading (a) (Atlas is killed; no Atlas model is scored at M2S).",
+  "units.py provenance note a462647d917b; orbitv2_units.py run with git_dirty=true (O28).",
+  "Events omitted at M2S (O16 extends, O30 F2; no per-network calibrated event probabilities frozen); the MDN_B interval comparison is dropped; the E7 expanded comparator set is omitted (O30 F3).",
+  "v1/v2 censored-row P(y \u2264 DL) is reported as the share of mixture-median predictions \u2264 DL, not the mixture CDF.",
+  "The ISO8601 parsing defect in orbitv2_testS_keycounts.py affected only the 2026-11-10 preview counts, which decided nothing.",
+  "Binding counts: the lock's keys-only per-target counts x the dev_v5m validation label-survival rate per target and source (Q1 rule b); AquaCorr chl-a survives at 0.075 (WQP preference), so the binding chl-a count is almost all WQP rows.",
+  "H2-S Secchi, TSS and turbidity are descriptive under R-18 as written (stamp 3d929d5e78e7); Secchi's binding MDE80 (21.45) is set by location kNN alone."
+ ],
+ "environment": {
+  "distributions": {
+   "PyYAML": {
+    "modules": [
+     "yaml"
+    ],
+    "record_sha256": "c6767b180f59be8feab615e58837508a1e923ff856582989688248d0f4a5951f",
+    "version": "6.0.3"
+   },
+   "charset-normalizer": {
+    "modules": [
+     "charset_normalizer"
+    ],
+    "record_sha256": "d26fb32cf5f68db3273290beccae6bd6e840ee4d52de96975a0232cc6dcfbb64",
+    "version": "3.5.2"
+   },
+   "cloudpickle": {
+    "modules": [
+     "cloudpickle"
+    ],
+    "record_sha256": "99673ca23b64c3e102bad5e8f4361520424120f4c5316347c6c299795b2ad3fd",
+    "version": "3.1.2"
+   },
+   "dill": {
+    "modules": [
+     "dill"
+    ],
+    "record_sha256": "6d5a23146477f99cc1c582ff13ca0e8bb47a96c62103712bd3f725dc4bf4532c",
+    "version": "0.4.1"
+   },
+   "geopandas": {
+    "modules": [
+     "geopandas"
+    ],
+    "record_sha256": "aab0ddc3e2547dd345a1337dd35aa782bc5420f8aab74a333c40016b8416f8e7",
+    "version": "1.2.0"
+   },
+   "h5py": {
+    "modules": [
+     "h5py"
+    ],
+    "record_sha256": "6dc4811ab2d6e13b3803737021c5aec9c083a0ae699880768ce2f1a5a3ea1c6c",
+    "version": "3.12.1"
+   },
+   "joblib": {
+    "modules": [
+     "joblib"
+    ],
+    "record_sha256": "a77b6d0136afb30f8c62758f2c1177a5d1a63f50e1dfeeb83bc6ffa638f54392",
+    "version": "1.6.0"
+   },
+   "lightgbm": {
+    "modules": [
+     "lightgbm"
+    ],
+    "record_sha256": "8047b617cb9686082770554197adf838085b553c217f6833d3d923a59db60e7e",
+    "version": "4.7.0"
+   },
+   "narwhals": {
+    "modules": [
+     "narwhals"
+    ],
+    "record_sha256": "22a17cc07eec117ef4a42517724d16754c9ddd1e2c2b80691e5cae52ca29dbe5",
+    "version": "2.27.1"
+   },
+   "numpy": {
+    "modules": [
+     "numpy"
+    ],
+    "record_sha256": "189939e8862500fb2a8e72d18459ff6d9b76e9bd2e0619dac03e404eab9b29c3",
+    "version": "2.2.6"
+   },
+   "nvidia-ml-py": {
+    "modules": [
+     "pynvml"
+    ],
+    "record_sha256": "ff4fae4647199a0f75343580977db94c7c21e48743370841bfbb3a1c2268ad61",
+    "version": "13.615.71"
+   },
+   "pandas": {
+    "modules": [
+     "pandas"
+    ],
+    "record_sha256": "b2da65c4a85de0b65f55f6d4f232d5fdde9cb1a6b87ab8d6dbddff322f03cd6c",
+    "version": "2.3.3"
+   },
+   "psutil": {
+    "modules": [
+     "psutil"
+    ],
+    "record_sha256": "cdc0fdcbe823c0533785085d41a002e8d67d4ea338515edb4d063e74062e8d07",
+    "version": "7.2.2"
+   },
+   "pyarrow": {
+    "modules": [
+     "pyarrow"
+    ],
+    "record_sha256": "5ca5422cd99616ddf3d1986b35b64fc23b632a8eeebceaa2ad04638fcdf3c969",
+    "version": "26.0.0"
+   },
+   "python-dateutil": {
+    "modules": [
+     "dateutil"
+    ],
+    "record_sha256": "353ab52c3af487208fd0fa2312437db3c8281e7425fa18a7e8288b136f6bd20a",
+    "version": "3.0.0"
+   },
+   "pytz": {
+    "modules": [
+     "pytz"
+    ],
+    "record_sha256": "fbf337adff78ba1e7030b69c7d2ca0aea7f3656331aefca1626dee8ad7c867de",
+    "version": "2026.5"
+   },
+   "rich": {
+    "modules": [
+     "rich"
+    ],
+    "record_sha256": "b253cb94ac41b7a4eb8952946328587372b1fb2d624b263221218b9bbccb4342",
+    "version": "15.0.0"
+   },
+   "scikit-learn": {
+    "modules": [
+     "sklearn"
+    ],
+    "record_sha256": "088d5489c122004658af3b0b6b6a9ce845a81492ea66439a1c537c6e9756e7aa",
+    "version": "1.9.1"
+   },
+   "scipy": {
+    "modules": [
+     "scipy"
+    ],
+    "record_sha256": "b8ea386fea9f83a6696fb52817f71582fb1174192a306225bc87ea13177b1b64",
+    "version": "1.17.1"
+   },
+   "shapely": {
+    "modules": [
+     "shapely"
+    ],
+    "record_sha256": "82938264b35f27f98ef86a8c644af58c6fb91627d90a5826fe02f981a5cc87bc",
+    "version": "2.2.0"
+   },
+   "six": {
+    "modules": [
+     "six"
+    ],
+    "record_sha256": "b4da9e24e598662bf65a3e2314bf54cb7d88a8cb29e42b5dfcb50d6bb746b777",
+    "version": "1.17.0"
+   },
+   "threadpoolctl": {
+    "modules": [
+     "threadpoolctl"
+    ],
+    "record_sha256": "544f4211948b2d113d61032732b27c6933504d394e66789b03184b28f5fef29f",
+    "version": "3.7.0"
+   },
+   "torch": {
+    "modules": [
+     "torch",
+     "torchgen"
+    ],
+    "record_sha256": "bc7ae687de90c040998059e5364cfb2128846b600727ab6d65252b63f4b58991",
+    "version": "2.7.1+cu118"
+   },
+   "tqdm": {
+    "modules": [
+     "tqdm"
+    ],
+    "record_sha256": "cf5c8808e714781ff5bb1b09dd064c66e4e422a2b2f18679870e112a2b3197fd",
+    "version": "4.70.1"
+   },
+   "typing_extensions": {
+    "modules": [
+     "typing_extensions"
+    ],
+    "record_sha256": "bef8a87e9866f1a161c8eb7a1b1c1af3a2d81b6cecf39368228972c0078d1988",
+    "version": "4.16.0"
+   }
+  },
+  "probe_modules": [
+   "cloudpickle",
+   "cython_runtime",
+   "dateutil",
+   "dill",
+   "numpy",
+   "pandas",
+   "pyarrow",
+   "pynvml",
+   "pytz",
+   "six",
+   "torch",
+   "torchgen",
+   "tqdm",
+   "typing_extensions"
+  ],
+  "python": "3.11.17",
+  "rule": "re-review F-6 (v1 rule), freeze review 2026-12-14 F-1: version and RECORD sha256 of every distribution with a module in the M2S look's runtime import set (fresh interpreter: orbitv2_test_s.py, orbit_v2.testrows, the comparator bundle, one v1 and one v2 network) or guard.ENV_FLOOR, plus every module of the v1 freeze's pin (a superset: prediction may load more than imports do); verified by the look before the claim (guard.verify_environment)"
+ },
+ "look": "M2S/test",
+ "m7_keys_sha256": "4786aa121eb673ced502d487fb4af714fff37027677677048d2024c960cfc699",
+ "notes": [
+  "Events omitted at M2S/test: O16 extends to M2S (O30 F2); no per-network calibrated event probabilities are frozen; the R-13a refits are not owed (lead ruling 2026-12-14).",
+  "The MDN_B interval comparison of \u00a76.4 is dropped (lead ruling 2026-12-14); intervals are reported for v1 and v2 only.",
+  "The E7 expanded comparator set is omitted (Atlas killed; O30 F3).",
+  "v1/v2 censored-row P(y \u2264 DL) is reported as the share of mixture-median predictions \u2264 DL, not the mixture CDF."
+ ],
+ "power_record": {
+  "dir": "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/v2/orbit_power_S_dev_v5m",
+  "sha256": {
+   "power_S.csv": "e63be1e75eaac84192cc40c0dc1a6a31a7d4ae437da113b00603558d07e728d3",
+   "status.json": "b6f105f594544499948b47b0c61dfc1873984f581431bbd5c02f6dec8c228843"
+  },
+  "stamp_row": "3d929d5e78e7",
+  "val_rows_sha256": "a948487e9e27ad974a935c447bad2351657c45d992eba3e75893f68ea0d0fde0"
+ },
+ "power_status": {
+  "H1-S": {
+   "chla": {
+    "alpha_min": 0.025,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 35.10767010685344,
+    "holm_divisor": 2,
+    "n_blocks_test": 171,
+    "n_test_rows": 2820,
+    "n_val_rows": 1376,
+    "reason": "no gate (amendment \u00a76.2)",
+    "status": "primary",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxval_lake"
+   }
+  },
+  "H2-S": {
+   "secchi": {
+    "alpha_min": 0.008333333333333333,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 21.453957503209754,
+    "holm_divisor": 6,
+    "n_blocks_test": 173,
+    "n_test_rows": 6563,
+    "n_val_rows": 2313,
+    "reason": "binding MDE80 > 15 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxval_lake"
+   },
+   "tss": {
+    "alpha_min": 0.008333333333333333,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 136.0743028131965,
+    "holm_divisor": 6,
+    "n_blocks_test": 117,
+    "n_test_rows": 977,
+    "n_val_rows": 1432,
+    "reason": "binding MDE80 > 15 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxany_lake"
+   },
+   "turbidity": {
+    "alpha_min": 0.008333333333333333,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 142.50223709658752,
+    "holm_divisor": 6,
+    "n_blocks_test": 105,
+    "n_test_rows": 1410,
+    "n_val_rows": 1709,
+    "reason": "binding MDE80 > 15 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxany_lake"
+   }
+  },
+  "TrackN": {
+   "doc": {
+    "alpha_min": 0.016666666666666666,
+    "arms": [],
+    "holm_divisor": 3,
+    "reason": "A1 failed its kill criterion: comparators only (amendment \u00a72.7)",
+    "status": "no SENTINEL claim"
+   },
+   "tn": {
+    "alpha_min": 0.016666666666666666,
+    "arms": [],
+    "holm_divisor": 3,
+    "reason": "A1 failed its kill criterion: comparators only (amendment \u00a72.7)",
+    "status": "no SENTINEL claim"
+   },
+   "tp": {
+    "alpha_min": 0.016666666666666666,
+    "arms": [],
+    "holm_divisor": 3,
+    "reason": "A1 failed its kill criterion: comparators only (amendment \u00a72.7)",
+    "status": "no SENTINEL claim"
+   }
+  },
+  "small_lakes": {
+   "chla": {
+    "alpha_min": 0.0015625,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 83.04436340537444,
+    "holm_divisor": 32,
+    "n_blocks_test": 99,
+    "n_test_rows": 680,
+    "n_val_rows": 457,
+    "own_gate": "descriptive",
+    "reason": "family status set by chla (amendment \u00a71.7): binding MDE80 > 10 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxval_lake"
+   },
+   "secchi": {
+    "alpha_min": 0.0015625,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 44.418622799734074,
+    "holm_divisor": 32,
+    "n_blocks_test": 104,
+    "n_test_rows": 2095,
+    "n_val_rows": 852,
+    "own_gate": "descriptive",
+    "reason": "family status set by chla (amendment \u00a71.7): binding MDE80 > 10 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxval_lake"
+   },
+   "tss": {
+    "alpha_min": 0.0015625,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 60.70897542393356,
+    "holm_divisor": 32,
+    "n_blocks_test": 48,
+    "n_test_rows": 163,
+    "n_val_rows": 236,
+    "own_gate": "descriptive",
+    "reason": "family status set by chla (amendment \u00a71.7): binding MDE80 > 10 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxany_lake"
+   },
+   "turbidity": {
+    "alpha_min": 0.0015625,
+    "arms": [
+     "v1",
+     "v2"
+    ],
+    "binding_arm": "v1",
+    "binding_comparator": "knn",
+    "binding_mde80": 50.26015218563534,
+    "holm_divisor": 32,
+    "n_blocks_test": 57,
+    "n_test_rows": 246,
+    "n_val_rows": 463,
+    "own_gate": "descriptive",
+    "reason": "family status set by chla (amendment \u00a71.7): binding MDE80 > 10 MdSA points",
+    "status": "descriptive",
+    "underpowered_arms": [
+     "v1",
+     "v2"
+    ],
+    "val_cell": "valxany_lake"
+   }
+  }
+ },
+ "records": {
+  "a1_kill_row": "77cd2faf8442",
+  "code_pin_stamp_row": "e63da0118a7e",
+  "comparator_code_pin_row": "b472c113eef3",
+  "conformal_and_power_prediction_table_reproduction": {
+   "record": "sentinel_runs/orbit/v2/power_input/val_preds_repro_conformal_meta_20261214.json",
+   "reproduced_by": "scripts/eval/orbitv2_conformal.py 4ea15c10 with the look d45b0e30, 2026-12-14 05:56 dry run (byte-identical table and offsets 36563d4a; review of the power input P-1 resolved)",
+   "sha256": "0d64c73ad23509140b717bc30bdfe5f29ff3c9088bb435928004217a65f333f6",
+   "table": "sentinel_runs/orbit/v2/power_input/val_preds_orbitv2_dev_v5m.parquet"
+  },
+  "k2_passed_row": "1f4fd095dbd3",
+  "o34_correction_row": "79969aab6b86",
+  "power_stamp_row": "3d929d5e78e7",
+  "reviews": [
+   "docs/preregistration/reviews/orbit_v2_testrows_review_20261209.md",
+   "docs/preregistration/reviews/orbit_v2_m2s_wiring_review_20261214.md",
+   "docs/preregistration/reviews/orbit_r3_power_input_review_20261214.md",
+   "docs/preregistration/reviews/orbit_v2_m2s_freeze_review_20261214.md"
+  ],
+  "test_s_lock": {
+   "file": "docs/preregistration/orbit_testS_lock_20261209.json",
+   "registry_row": "346b4cded788",
+   "stamp_row": "aa6e349af192"
+  },
+  "units_provenance_note_row": "a462647d917b",
+  "v2_selection_row": "156efb5319a9"
+ },
+ "scene_rule": {
+  "decision_counts": {
+   "block_share": 0.8333333333333334,
+   "min_block_share": 0.8,
+   "min_row_share": 0.6,
+   "n_blocks": 180,
+   "n_blocks_scene_disjoint": 150,
+   "n_rows": 5497,
+   "n_rows_scene_disjoint": 3018,
+   "row_share": 0.549026741859196
+  },
+  "flags_file": "docs/preregistration/orbit_testS_scene_flags_dev_v5m.csv",
+  "flags_sha256": "dc6d87c5f888d9bd7d3b179d0fe732f971a0850ae0eee0c33379175322b4f3b8",
+  "label_words": "scenes shared with training",
+  "split_report": "docs/preregistration/orbit_split_report_dev_v5m.json",
+  "split_report_sha256": "a32520bd016a0657c714257f681c98d267fa82f6b9c385d9b11bff29291a328e"
+ },
+ "scoring_code_sha256": "2d34f5583dbf1a7110113ce665470c700ff78647b28ff643b4d2bf7d14fa040f",
+ "sealed_models": {
+  "comparators": [
+   "mdn_b",
+   "gbm",
+   "knn",
+   "mdn_b+gbm",
+   "season_loc_gbm",
+   "trophic_ols"
+  ],
+  "descriptive": [
+   "global_median",
+   "index_opt",
+   "mdn_gloria",
+   "mdn_official"
+  ],
+  "track_n": false,
+  "v1_networks": 5,
+  "v2": true
+ },
+ "split_sha256": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32",
+ "ssl_pretrain_sha256": {
+  "v1_pretrained_02e9809811963990f689.pt": "372fe37bee9d5922d945bcd39e678c7b8c3ed93be6a2b71bdea05a038731b273",
+  "v1_pretrained_23c708ba5db153a20fed.pt": "028fd3f12eb45215f78bb34749e067742d23224e570a0441b91e3f08e330340e",
+  "v1_pretrained_278e9eec8d1237d8560b.pt": "6cce0de733af73415e13f7aaa89edbeb3c9995f0f25a9b3b2ac79fae8e54fbb2",
+  "v1_pretrained_2a45d8b79bf72aa3403a.pt": "b061e0e28a6d6f31bcf7dc8987a0648dff988d641f7e2b24e9c47979c6c617e9",
+  "v1_pretrained_36b6d82ab4a0b1b6473c.pt": "ae6ca3410b29f39b360da29367f655d9da01af54b1b026b25e367bb4bb70e0bd",
+  "v1_pretrained_48b9458cd750fde5ef11.pt": "36b241e069e4979e5639206703e046d989f98041ab11987e3bec3203f86cff4e",
+  "v1_pretrained_94c0ae525776c89c92ec.pt": "5d568709f9a1298ddb7133cb140c4a03820a39f34b6ab9082468dfdaa20996fc",
+  "v1_pretrained_9bbaaf510dcadf91efb9.pt": "08980e6ee31dabf4611ee617ed7d1bc4ff2494e72b628f1a321298427608cd2f",
+  "v1_pretrained_a69f92206f0275671785.pt": "d38ded68c2f0baf91ce0a53bccdc57523edb95780ca86a82736a003390cc999a"
+ },
+ "stamped_sha256": {
+  "docs/preregistration/orbit_arch_v2_amendment.md": "5001373da42652926c6ea4a84028ac46628aa0e6d8b6e99380244417aeb8df8a",
+  "docs/preregistration/orbit_arch_v2_lead_rulings.md": "0a554541e465cc5dd5e778049a8a2d74d7bff1fa8bc14d0e90d88f6457b81761"
+ },
+ "status": "FROZEN",
+ "test_s_primary_cell": "all_rows",
+ "time_ordering": "No M2/test or M2U/test output entered any v2 decision: A0's base block was filled and A0 trained after the M2/test claim, and the v2 selection (A1 kill not passed, v2 = A0) applied the stamped rule to validation numbers only. Every ruling made after the v1 results only narrows and rests on the stamped texts or on counts. M2L/test (Test-L) runs only after the M2S seal; no Test-S result informs any Test-L decision.",
+ "under_powered": {
+  "H1-S": {
+   "chla": {
+    "v1": {
+     "mde80": {
+      "gbm": 10.06849576944208,
+      "knn": 35.10767010685344,
+      "mdn_b": 8.798672655832608,
+      "mdn_b+gbm": 8.30093598652979
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.225826034224347,
+      "knn": 71.11026782990568,
+      "mdn_b": -0.5023685260817601,
+      "mdn_b+gbm": 0.6748424633097798
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 10.374722576151916,
+      "knn": 33.579247548473894,
+      "mdn_b": 9.00282291883081,
+      "mdn_b+gbm": 8.596056928610038
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 3.8364322992965327,
+      "knn": 70.72087409497786,
+      "mdn_b": -0.8917622610095748,
+      "mdn_b+gbm": 0.2854487283819651
+     }
+    }
+   }
+  },
+  "H2-S": {
+   "secchi": {
+    "v1": {
+     "mde80": {
+      "gbm": 2.6800470705516752,
+      "knn": 21.453957503209757,
+      "mdn_b": 2.711291753395249,
+      "mdn_b+gbm": 2.6243495319052554
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.825492623755711,
+      "knn": 50.02601026788196,
+      "mdn_b": 4.02897694246187,
+      "mdn_b+gbm": 2.5102490983709664
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 2.6408841578150137,
+      "knn": 21.103310979276184,
+      "mdn_b": 2.940076135244317,
+      "mdn_b+gbm": 2.827336487856128
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.029637027502009,
+      "knn": 49.230154671628256,
+      "mdn_b": 3.2331213462081685,
+      "mdn_b+gbm": 1.7143935021172645
+     }
+    }
+   },
+   "tss": {
+    "v1": {
+     "mde80": {
+      "gbm": 23.576982225723533,
+      "knn": 136.0743028131965,
+      "mdn_b": 9.936475589930046,
+      "mdn_b+gbm": 8.104947140632717
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.969879987076389,
+      "knn": 79.88463647865427,
+      "mdn_b": 0.5769526907555971,
+      "mdn_b+gbm": -1.106477830586421
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 20.2961886059508,
+      "knn": 132.76812718009413,
+      "mdn_b": 12.566730663405073,
+      "mdn_b+gbm": 7.005587776972142
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.355777237359696,
+      "knn": 79.27053372893758,
+      "mdn_b": -0.037150058961096,
+      "mdn_b+gbm": -1.720580580303114
+     }
+    }
+   },
+   "turbidity": {
+    "v1": {
+     "mde80": {
+      "gbm": 9.546797768071444,
+      "knn": 142.50223709658752,
+      "mdn_b": 23.860463756319117,
+      "mdn_b+gbm": 6.518383389221028
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 3.035472186570871,
+      "knn": 105.65333624731473,
+      "mdn_b": -3.4566875654300304,
+      "mdn_b+gbm": 0.5289962620994757
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 8.160818048609688,
+      "knn": 140.39294589078173,
+      "mdn_b": 25.517914391721103,
+      "mdn_b+gbm": 7.150284827482295
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 2.696208081983272,
+      "knn": 105.31407214272711,
+      "mdn_b": -3.7959516700176295,
+      "mdn_b+gbm": 0.1897321575118766
+     }
+    }
+   }
+  },
+  "small_lakes": {
+   "chla": {
+    "v1": {
+     "mde80": {
+      "gbm": 25.677014154978615,
+      "knn": 83.04436340537444,
+      "mdn_b": 18.88877711911422,
+      "mdn_b+gbm": 19.56692573719813
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 3.0766441821803667,
+      "knn": 88.34892903517253,
+      "mdn_b": -5.786420753777449,
+      "mdn_b+gbm": -3.0370399622236235
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 25.381617431150044,
+      "knn": 80.6733200374418,
+      "mdn_b": 17.568046965587005,
+      "mdn_b+gbm": 18.920592834054187
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": -0.2424087802092458,
+      "knn": 85.02987607278291,
+      "mdn_b": -9.105473716167062,
+      "mdn_b+gbm": -6.356092924613236
+     }
+    }
+   },
+   "secchi": {
+    "v1": {
+     "mde80": {
+      "gbm": 5.131448169110772,
+      "knn": 44.41862279973408,
+      "mdn_b": 5.243300584461521,
+      "mdn_b+gbm": 4.516263324718928
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 6.913375538262521,
+      "knn": 62.48356037382743,
+      "mdn_b": 3.2867814071633177,
+      "mdn_b+gbm": 2.750325386933873
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 5.158602247542172,
+      "knn": 43.392854426810935,
+      "mdn_b": 5.553557203746666,
+      "mdn_b+gbm": 5.0302967857104655
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 6.175381931530442,
+      "knn": 61.74556676709536,
+      "mdn_b": 2.5487878004312385,
+      "mdn_b+gbm": 2.0123317802017944
+     }
+    }
+   },
+   "tss": {
+    "v1": {
+     "mde80": {
+      "gbm": 19.72522815804117,
+      "knn": 60.70897542393356,
+      "mdn_b": 18.61509443134172,
+      "mdn_b+gbm": 16.43867610587368
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 1.7601433174729877,
+      "knn": 26.61491449413573,
+      "mdn_b": 3.4096774238474623,
+      "mdn_b+gbm": 0.2001217379491677
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 18.276997245233783,
+      "knn": 59.14275721866733,
+      "mdn_b": 16.35698987788127,
+      "mdn_b+gbm": 15.527725962014888
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 3.716259355600961,
+      "knn": 28.571030532263705,
+      "mdn_b": 5.365793461975436,
+      "mdn_b+gbm": 2.156237776077141
+     }
+    }
+   },
+   "turbidity": {
+    "v1": {
+     "mde80": {
+      "gbm": 15.022543656020732,
+      "knn": 50.26015218563534,
+      "mdn_b": 18.208405499853143,
+      "mdn_b+gbm": 10.971244408004736
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 4.342651341523293,
+      "knn": 64.31522895552206,
+      "mdn_b": 1.623250269804295,
+      "mdn_b+gbm": 0.2449332505239425
+     }
+    },
+    "v2": {
+     "mde80": {
+      "gbm": 17.291480950373174,
+      "knn": 48.24898300591341,
+      "mdn_b": 19.27996332364319,
+      "mdn_b+gbm": 12.500996134989
+     },
+     "under_powered": true,
+     "val_gain": {
+      "gbm": 3.284480823548577,
+      "knn": 63.25705843754734,
+      "mdn_b": 0.5650797518295789,
+      "mdn_b+gbm": -0.8132372674507735
+     }
+    }
+   }
+  }
+ },
+ "v1_freeze_sha256": "81ccfa2ac6518873993a37c7f435a14316ebd40b50e47ef7f4f04ddecc897347",
+ "v1_weights_sha256": {
+  "conformal_orbit": "8d0f758d9687e53fea05b3b65b2107776c76f4ec2dfb3c1ffe254b5375346543",
+  "conformal_orbit_track_u": "de6ab9490eab858b71db80cc6bbbf5680ff4783c473848f1dde246898bb5d631",
+  "events_orbit": "4cd9c77c241e6a8a7a00616d244fcfcdd85e18f9d96442420d3a00f5b6d0192a",
+  "events_orbit_track_u": "c60b6e03ce9ae5c896035561c0680bbfea6a28532799df944c21fefff79465d1",
+  "fitted_baselines": "276999050a1b327037858c32e3f02207ad35f0499496327b6bc04d58b98aeeda",
+  "fitted_baselines_track_u": "7b8b0cd2c4991ece9fe92220002459757fd5219fb817b5af876f5fe51ae70219",
+  "satwq_v5_noaug_ssl3_s0": "fae6854660b09cf0185eda5b846597a139b9bd9d12bbf56849da31cffc617c0e",
+  "satwq_v5_noaug_ssl3_s1": "4cece908869ca489feb7ec51901b9373e73514d9a1e3476100be1f20a1929b46",
+  "satwq_v5_noaug_ssl3_s2": "23ba5159ff482419fbebb0b75c37ca16da4edba802b081ce1c60d8fb7ea3fa27",
+  "satwq_v5_noaug_ssl3_s3": "92326a474dd50ffa5cffdcea1282f9cc5c7851b77b7dcfc8e0f111a51239769d",
+  "satwq_v5_noaug_ssl3_s4": "98bb02a8459bc7913cd21937867b90e963a93841bbaa3cf07abc523be92c4c2e",
+  "satwq_v5_noaug_ssl3_trackU_s0": "b1d3a4e66b942c9495031c3f1f6807a71df2b64be32a6e69c1619744983bd799",
+  "satwq_v5_noaug_ssl3_trackU_s1": "4c1775cd3f83de77143b850c348cd99f11a495b3f247f30e7c4323c96d053a1e",
+  "satwq_v5_noaug_ssl3_trackU_s2": "2cb2ac1427ec00f638cd0760a6aaa4e3946ad55fb2140e3417e71ecb8628a9cd",
+  "satwq_v5_noaug_ssl3_trackU_s3": "eed94b66c6bcc65a9bb30af231a101d1104bafd78cc1660d40c09bcab5ef1e10",
+  "satwq_v5_noaug_ssl3_trackU_s4": "3b6d0f4c60d8a303aeb40ab6b0d80b14989efe721cc38cd9d6bb51ba939dd98b"
+ },
+ "weights_sha256": {
+  "comparators": "11cd2682cf1f76516b1214298811ab0647ccff43a1a8c2951da9308238ee4dcd",
+  "conformal": "36563d4af4f6963035cab9c1a5c809e032354547525d06497a89bcddea607834",
+  "scene_flags": "dc6d87c5f888d9bd7d3b179d0fe732f971a0850ae0eee0c33379175322b4f3b8",
+  "v2@u0i0": "17e1392830736854beef5b10c70a331357387fad07aa5baaa770a5da0214f4da",
+  "v2@u0i1": "0984d273c1689b7a1a76f6502b352bb9df09ddd377bb39615783a4b832c98d78",
+  "v2@u0i2": "01b9c2398642cbb4870eeb66955fc2a92234ad0be5689faed4d214e3ebfd2e11",
+  "v2@u1i0": "df4ba136ecf728589e044122567cb4a8b62f9120f7c73de57f02aee092248fb5",
+  "v2@u1i1": "11476b304ced39a184c1b70b734b2293b6ab4dc32625b097a587ead4b124359d",
+  "v2@u1i2": "bd781d08a7d93b418c8c6978f3947898b6a83579ead650cbc6492424dfd5332c",
+  "v2@u2i0": "bd0544010650d83dcb7bb7d6b0be0eb312c7acbf4421e10b58fa6a228017c0d5",
+  "v2@u2i1": "f5ee0e40142546ad2b3147543aa2db0752ff752b6f7107e4ccd03f5d69c0380a",
+  "v2@u2i2": "d12de1362242ec4e2fc4f25bca88bec56137eb1d2803842525a729ef0973e160"
+ }
+}

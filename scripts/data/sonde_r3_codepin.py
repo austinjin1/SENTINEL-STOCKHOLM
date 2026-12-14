@@ -49,6 +49,8 @@ V2_UNGUARDED = ["sentinel/models/sonde/gbm.py", "sentinel/models/sonde/features.
 SHARED = ["sentinel/core/runlog.py", "sentinel/core/manifest.py", "sentinel/data/sonde_hourly.py",
           "sentinel/data/sonde_daily.py", "sentinel/data/sources/usgs_legacy.py",
           "sentinel/models/sonde/chronos_ft.py"]
+CHRONOS2_HF = paths.RUNS_ROOT / "hf_cache" / "hub" / "models--amazon--chronos-2"   # sonde.chronos.HF_CACHE
+CHRONOS2_REV = "29ec3766d36d6f73f0696f85560a422f50e8498c"
 DATA = {
     "sentinel_runs/sonde/v2_step1/pred_hf.npz": paths.RUNS_ROOT / "sonde" / "v2_step1" / "pred_hf.npz",
     "sentinel_runs/sonde/v2_step1/gbm_boosters/ (content aggregate)":
@@ -64,6 +66,13 @@ DATA = {
         paths.PROCESSED / "catchment" / "streamcat_sites.parquet",
     "manifests/sonde_hourly_round3.json (round-3 snapshot, after finalize)": paths.MANIFESTS / "sonde_hourly_round3.json",
     "processed/gefs_points/MANIFEST_extract.json": paths.processed("gefs_points") / "MANIFEST_extract.json",
+    # Entry 21 (entry-20 re-check, low note 1): the Chronos-2 weights that load_pipeline reads, i.e. the project HF
+    # cache's only snapshot of amazon/chronos-2. These are data pins only, not Chronos-relevant pins
+    # (CHRONOS_VERIFY_PINS), so the per-site files written under 1856406ea41a stay accepted.
+    "hf_cache amazon/chronos-2 refs/main": CHRONOS2_HF / "refs" / "main",
+    "hf_cache amazon/chronos-2 snapshot config.json": CHRONOS2_HF / "snapshots" / CHRONOS2_REV / "config.json",
+    "hf_cache amazon/chronos-2 snapshot model.safetensors":
+        CHRONOS2_HF / "snapshots" / CHRONOS2_REV / "model.safetensors",
     "processed/sonde_hourly_round3/site_list.json": paths.processed("sonde_hourly_round3") / "site_list.json",
     "docs/preregistration/sonde_ea_split.json": REPO / "docs" / "preregistration" / "sonde_ea_split.json",
     "sentinel_runs/sonde/round3/tier_manifests/ (D-10, train/val-role non-reserved files; aggregate)":

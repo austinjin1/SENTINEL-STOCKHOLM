@@ -1,4 +1,57 @@
-# Handoff — M3 SENTINEL-Microbe (updated 2026-12-08 23:25Z; round 3)
+# Handoff — M3 SENTINEL-Microbe (updated 2026-12-09T07:32:31Z by `date`; round 3)
+
+## Status at 2026-12-09T07:32:31Z (log E79)
+
+- **Stamped (row `83e32ddba4e0`):** NEON `52334f124db3` and England `028af755c1c1`. The scoring hashes are NEON `0aa7c626…` and England `201aa7d1…`.
+- **No more pins on either scoring set** until both looks are scored, unless a review finds a blocker.
+- **Next:**
+  1. G finishes (148 of 209);
+  2. `microbe_prefit_close.py` checks only, then `--close`;
+  3. check both hashes, write the candidate (`code_pin_row` `52334f124db3`, `scoring_code_sha256` `0aa7c626…`) and touch `sentinel_runs/microbe/round3/EDIT_HOLD_ACTIVE` in the same command;
+  4. the rehearsal;
+  5. the freeze inputs;
+  6. 30 minutes' notice before the claim.
+
+## Status at 2026-12-09T05:33:39Z (newest first; logs E68–E76)
+
+- **2026-12-09T07:07:21Z (E78): NEON pin `52334f124db3`** (the refusal audit row `scoring_refused`) and **England re-pin `028af755c1c1`** (the same `testlook.py`) were registered together and go to the reviewer for a quick-verify. Both supersede the stamped `0d9282d717af` (`83bba4cc1218`) and `3f283c380f95` (`ef8d1ef3cbfb`). The NEON candidate is written under `52334f124db3` once that pin is stamped.
+- **2026-12-09T05:56:11Z (E77):** England pin **`3f283c380f95`** (the E-1 re-check never raises) supersedes `59cf14484b09` and goes to the reviewer for a quick-verify. **EDIT HOLD:** when the NEON candidate is written, create `sentinel_runs/microbe/round3/EDIT_HOLD_ACTIVE`. From then until BOTH looks are scored, none of the 68 NEON or 57 England scoring files may change (`pin_impact.py` exits 3).
+- **England pins (earlier):** `82c9d633ba4f` is stamped (`ba0cc0fcbb15`). **`59cf14484b09`** (E-1, E-2, E-3) was registered
+  at 05:33:15Z and goes to the reviewer for a quick-verify before the England FREEZE.
+- **NEON order (unchanged):**
+  1. G:timeout finishes (137 of 209 at its last job end; a background waiter watches the G launcher, pid 1688748);
+  2. `microbe_prefit_close.py` with checks only, then `--close`;
+  3. the candidate under `0d9282d717af`;
+  4. the six-scenario rehearsal;
+  5. the freeze inputs to the lead;
+  6. 30 minutes' notice before the claim.
+- **Scoring hashes are pins too (E75).**
+  - The NEON scoring hash covers `sentinel/models/microbe/*.py` (that includes `testlook_ea.py`), configs, and
+    more: 68 files.
+  - From the NEON candidate to the NEON look, NONE of them may change.
+  - Run `pin_impact.py` (session scratchpad) before every edit. It now reports both scoring hashes.
+- **Post-look item:** remove the dead TabPFN branches (`baselines.py:291`, `v4mr.py:385`) at the first pin after the
+  NEON look.
+- **I-08:** still not runnable. Its files are unchanged.
+
+## Status written between the `date` readings 2026-12-09T00:35:07Z and 00:35:54Z (log E67; time corrected, N-7)
+
+- **I-05 review (FAIL) fixed. NEON pin `8f8499946f6a`** (registered 00:03:20Z, 45 files) goes to the same reviewer.
+  - `bc91f7f24588` and `1aee8a9083b4` were registered only to keep the lanes running; they are not for review.
+  - Tests on the final code: 20 + 32 passed.
+  - On the `17109135a345` code, all 10 new tests fail. The scratch evidence is in
+    `$SCRATCH/m3_i05_before/before.log`, where `$SCRATCH` is the session scratchpad.
+  - Do NOT edit any NEON file until the re-check returns. If you must, re-register the pin before the next lane
+    job start.
+- **Event run re-queued** under `8f8499946f6a` (`events_queue.sh`, begun 00:24:35Z, waiting on the P chains
+  651782 and 651783).
+  - It counts only if the pin passes.
+  - Run `microbe_event_maps.py` only after the verify PASS and after the run ends.
+- **D6-2 re-fit:** P:timeout 57 of 57 bitwise; P:reserve running (18 of 57 bitwise at 00:30Z).
+  - `prefit_g_now.sh` restarts when it ends.
+- **DG-A** part a: 23 of 57 after job 7; job 8 started 23:39Z.
+- **I-08** is still not runnable: no ids file and 0 `label_pinned` rows. Its files are unchanged (`feecbc87…`,
+  `72e0e7f4…`).
 
 ## Status at 2026-12-08 23:25Z (newest first; log E66)
 

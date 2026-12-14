@@ -47,6 +47,7 @@ import argparse
 import json
 import os
 import pickle
+import re
 import resource
 import sys
 import time
@@ -56,7 +57,7 @@ import numpy as np
 import pandas as pd
 
 from sentinel.core import paths
-from sentinel.core.registry import log_result
+from sentinel.core.registry import file_sha256, log_result
 from sentinel.core.runlog import TrainingRun
 from sentinel.models.bioassess import bioset_ma as MA
 from sentinel.models.bioassess import fdata as FD
@@ -78,7 +79,14 @@ FA_ONLY = ("ma_full_st",)                                 # #9 is scored on F-A 
 # candidate gate stays closed until each has stored predictions. No TabPFN model is in any list (lead ruling
 # e84863dd805e and its revision 646092e919b2). MEMLM (authors' code) is required on the targets of the cells
 # confirmatory at G4 (ruling 1; final ruling M-2, row 16cb265461d0; elsewhere "not compared, reason: cost").
-MEMLM_REFS = ("memlm_authors",)
+MEMLM_REFS = ("memlm_authors", "memlm_authors_dia", "memlm_authors_2a")
+# Lead rulings B7 and B7a (2026-12-08; review item B7; addendum_18): MEMLM's invertebrate, diatom-trained (i) and
+# two-assemblage (ii) variants, chosen per target by the selection score like WA-PLS2's and kNN-MAT's (rulings §2.3).
+# A D-4 per-form name is a record of the form measurement, never a comparator (review B1).
+FORM_NAME_RE = re.compile(r"^memlmc?_authors(_dia|_2a)?__(proportion|hellinger)$")
+# On the F-MA stratum (F-A scored rows with an attached diatom operation), the diatom-trained variants are also
+# reported as named comparators (rulings §2.3).
+DIATOM_TRAINED = ("wapls2_dia", "knn_mat_dia", "memlm_authors_dia")
 # Final lead ruling on MEMLM / MEMLMc cost (2026-12-08, row 16cb265461d0), M-1: MEMLMc is not compared on any cell.
 # The table writes this list with the required references, and every claim's text names it (`CLAIM_TEXTS`).
 NOT_COMPARED = {"memlmc_authors": "cost (lead ruling M-1, row 16cb265461d0): measured 5.75 six-thread job-hours per "
@@ -91,24 +99,31 @@ CLAIM_TEXTS = (
     "tabular model not used for this task, was excluded by project decision.",
     "MEMLMc (the authors' learned-taxon variant) was not compared, for cost: measured 5.75 job-hours per fit, "
     "projected 900–2,450 job-hours per track.",
+    "Non-published baselines were not compared, by project decision.",      # lead ruling cd0b3e328877 (addendum_20)
 )
-REQUIRED_REFS = {
-    "F-A": ("pool_mean", "month_clim", "rf_geography", "nearest_station", "wapls2", "knn_mat",
-            "wapls2_dia", "wapls2_2a", "knn_mat_dia", "knn_mat_2a",
-            "rf__community", "rf__cctx", "gbm__community", "gbm__cctx", "lgbm_full_tuned__community",
-            "lgbm_full_tuned__cctx", "lgbm_full_tuned_2a__cctx", "f_rf_member", "f_lgbm_member",
-            "idx_delivered_ols", "idx_delivered_ols_geo", "idx_delivered_rf", "idx_delivered_rf_geo",
-            "bioinfer", "mo_rf__community", "mo_rf__cctx", "region_offset", "region_offset_cv"),
-    "F-Z": ("pool_mean", "month_clim", "rf_geography", "nearest_station", "wapls2", "knn_mat",
-            "wapls2_dia", "wapls2_2a", "knn_mat_dia", "knn_mat_2a",
-            "idx_ols", "idx_ols_geo", "idx_rf", "idx_rf_geo",
-            "rf__community", "rf__coords", "rf__nocoords",
-            "gbm__community", "gbm__coords", "gbm__nocoords", "lgbm_full_tuned__community",
-            "lgbm_full_tuned__coords", "lgbm_full_tuned__nocoords", "lgbm_full_tuned_2a__coords",
-            "lgbm_full_tuned_2a__nocoords", "b2_rf_zs", "b2_lgbm_zs", "bioinfer", "mo_rf__community", "mo_rf__coords",
-            "mo_rf__nocoords", "region_offset", "region_offset_cv"),
+# Lead rulings of 2026-12-09 on the user's decision ("don't do that comparison then, focus on our models and pushing
+# them to SOTA, just compare with published models"; rows cd0b3e328877 and da4d6bb7c3a4; addendum_20): the
+# confirmatory comparators are the published methods only, as the lead confirmed them (citations verbatim). Every
+# other reference model is dropped with no further fitting; its stored rows are descriptive only and reach no gate,
+# label or Holm family.
+PUBLISHED = {
+    "memlm_authors": "MEMLM, authors' code (Sun, Holden & Birks 2024; Zenodo 13138593)",
+    "memlm_authors_dia": "MEMLM, authors' code, diatom-trained variant (B7/B7a)",
+    "memlm_authors_2a": "MEMLM, authors' code, two-assemblage variant (B7/B7a)",
+    "wapls2": "WA-PLS2 (ter Braak & Juggins 1993)",
+    "wapls2_dia": "WA-PLS2, diatom-trained variant",
+    "wapls2_2a": "WA-PLS2, two-assemblage variant",
+    "knn_mat": "kNN-MAT (Overpeck, Webb & Prentice 1985, Quaternary Research 23:87-108)",
+    "knn_mat_dia": "kNN-MAT, diatom-trained variant",
+    "knn_mat_2a": "kNN-MAT, two-assemblage variant",
+    "bioinfer": "bio.infer 1.3.6 (Yuan 2007, J. Stat. Softw. 22(3))",
 }
-REQUIRED_REFS["F-T"] = REQUIRED_REFS["F-A"]
+PUBLISHED_REFS = ("wapls2", "knn_mat", "wapls2_dia", "wapls2_2a", "knn_mat_dia", "knn_mat_2a", "bioinfer")
+# The B1 members stay as fixed components of our ensembles #6 `ens_f` / #8 `ens_zs` and of the matched controls
+# (ruling da4d6bb7c3a4, 1): fitted only as those need, never comparators.
+ENSEMBLE_MEMBERS = {"F-A": FV.MEMBERS_F, "F-T": FV.MEMBERS_F, "F-Z": FV.MEMBERS_B2}
+REQUIRED_REFS = {k: PUBLISHED_REFS + ENSEMBLE_MEMBERS[k] for k in ("F-A", "F-T", "F-Z")}
+LABEL = "best among the published methods for this task"
 CANDIDATE_PREFIXES = ("ma_", "ens_", "fxr_", "fzr_")       # BioSet-MA, its ensembles and their matched controls
 # Item-6 single ML baselines per track (protocol §8 item 6, the F-Z input sets of ruling (a); amendment §3.6:
 # `lgbm_full_tuned` is eligible for "the three strongest singles"). Variants, once ruled, are chosen per target.
@@ -140,7 +155,7 @@ POOL_CHANGE = {"F-A": "@fr", "F-T": "@fr", "F-Z": "@nrsa"}
 COMBINE_GAIN = 0.01
 # Named comparators whose variant is chosen per target on French development, seed 0 (§8 "Comparator variants").
 FAMILIES = {"wapls2": ("wapls2", "wapls2_dia", "wapls2_2a"), "knn_mat": ("knn_mat", "knn_mat_dia", "knn_mat_2a"),
-            "region_offset": REGION_OFFSET}
+            "region_offset": REGION_OFFSET, "memlm": MEMLM_REFS}
 R_ENV = Path("/home/bcheng/miniconda3/envs/rbioinfer")      # bio.infer 1.3.6, as in M5-X
 BIOINFER_R = paths.REPO_ROOT / "scripts" / "eval" / "bioassess_x_bioinfer.R"   # its generic `taxonomy` / `fold` modes
 
@@ -393,7 +408,7 @@ def stage_refs(a) -> int:
     return 0
 
 
-def predict_unit(a, model: str, D, TB, tr, te, todo, g) -> tuple[dict, dict]:
+def predict_unit(a, model: str, D, TB, tr, te, todo, g, te_regions=None) -> tuple[dict, dict]:
     """Predictions of one reference for the targets ``todo`` on the rows ``te``, fitted on the pool ``tr``. Returns
     ({target: predictions}, {target: info with `parity`}). Per-target learners go through `fdev.fit_predict`; the
     multi-output RF fits once on every target column with >= 50 labelled rows; bio.infer runs in R."""
@@ -402,7 +417,7 @@ def predict_unit(a, model: str, D, TB, tr, te, todo, g) -> tuple[dict, dict]:
     if model == "bioinfer":
         return _bioinfer_unit(a, D, tr, te, todo, g)
     flags = FV.parse_variant(model)[1] if FV.is_variant(model) else frozenset()
-    rd = region_descriptors(D, TB, tr, te, g) if "+rd" in flags else None
+    rd = region_descriptors(D, TB, tr, te, g, te_regions) if "+rd" in flags else None
     aux = aux_features(a, D, TB, model, tr, te, g) if "+aux" in flags else None
     preds, info = {}, {}
     for t in todo:
@@ -440,9 +455,11 @@ def aux_features(a, D, TB, model: str, tr, te, g) -> pd.DataFrame:
     return A
 
 
-def region_descriptors(D, TB, tr, te, g) -> pd.DataFrame:
+def region_descriptors(D, TB, tr, te, g, te_regions=None) -> pd.DataFrame:
     """The 20 region descriptors (§8 item 9; `fregion`) of the pool rows (their training pseudo-region's other rows)
-    and of the scored rows (their region unit's other scored rows, the candidates' mirror rule)."""
+    and of the scored rows (their region unit's other scored rows, the candidates' mirror rule). ``te_regions``: the
+    rows to predict are held-out pool rows (the region-offset model's out-of-fold refits, review B3), so they take
+    their own pseudo-region's other rows, not a region unit."""
     from sentinel.models.bioassess import fregion as RG
 
     split = FS.split_units(paths_split())
@@ -450,8 +467,11 @@ def region_descriptors(D, TB, tr, te, g) -> pd.DataFrame:
     regions = RG.training_pseudo_regions(S, tr, seed=0)
     RD = RG.RegionDescriptors().fit(TB, tr, regions)
     d_tr = RD.row_descriptors(TB, tr, regions.reindex(tr).to_numpy(object), seed=0)
-    d_te = RD.row_descriptors(TB, te, S.loc[te, "fold"].astype(str).to_numpy(object), seed=0,
-                              region_index=split["k_of"])
+    if te_regions is not None:
+        d_te = RD.row_descriptors(TB, te, pd.Series(te_regions).astype(str).to_numpy(object), seed=0)
+    else:
+        d_te = RD.row_descriptors(TB, te, S.loc[te, "fold"].astype(str).to_numpy(object), seed=0,
+                                  region_index=split["k_of"])
     return pd.DataFrame(np.vstack([d_tr, d_te]), index=pd.Index(tr).append(pd.Index(te)))
 
 
@@ -758,17 +778,154 @@ def _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, 
 
 
 # ------------------------------------------------------------------------------------------------ table
-def stored(track: str, model: str, units, targets) -> pd.DataFrame | None:
-    """Stored predictions of a model over ``units`` with every target column, or None if any is missing. F-Z
-    references are stored once (unit `all`)."""
+def _unit_frames(track: str, model: str, units) -> list | None:
+    """The stored unit files of a model (F-Z: the one file of unit `all`), or None if any is missing."""
     if track == "F-Z" and pred_file(track, model, ALL).exists():
-        P = pd.read_parquet(pred_file(track, model, ALL))
+        return [pd.read_parquet(pred_file(track, model, ALL))]
+    fs = [pred_file(track, model, g) for g in units]
+    if not all(f.exists() for f in fs):
+        return None
+    return [pd.read_parquet(f) for f in fs]
+
+
+def stored(track: str, model: str, units, targets) -> pd.DataFrame | None:
+    """Stored predictions of a model over ``units`` with every target column in EVERY unit's file (review B4), or
+    None. F-Z references are stored once (unit `all`)."""
+    parts = _unit_frames(track, model, units)
+    if parts is None or not all(t in P.columns for P in parts for t in targets):
+        return None
+    return pd.concat(parts)
+
+
+def stored_targets(track: str, model: str, units, targets) -> pd.DataFrame | None:
+    """Per-target loading (review B1, B2): the model's stored predictions on the targets that every unit's file
+    holds, which may be a subset of ``targets`` (MEMLM on its confirmatory targets; a planned variant on its planned
+    targets). None if it holds none."""
+    parts = _unit_frames(track, model, units)
+    if parts is None:
+        return None
+    have = [t for t in targets if all(t in P.columns for P in parts)]
+    return pd.concat([P[have] for P in parts]) if have else None
+
+
+def fz_kill_file() -> Path:
+    """The UK design's F-Z kill rule (amendment §5), written by `bioassess_f_ukdev.py table --candidates`."""
+    return FV.UKDEV_DIR / "fz_kill_rule.json"
+
+
+def bioinfer_flags(track: str, units, targets) -> dict:
+    """Review B8: per target, from the units' sidecars (`pred_info.csv` of bio.infer's R `fold` mode; per unit and
+    target the last stored part counts, as it wrote the stored column): `n_mean_filled`, the scored rows bio.infer
+    itself set to the training mean because nothing was inferable (summed over the units on which it modelled a
+    taxon), and `units_no_taxon`, the units on which it modelled no taxon (`n_taxa_modelled` == 0), where every row is
+    the training mean. bio.infer is refused there (`load_references`)."""
+    last = {}
+    if track == "F-Z" and pred_file(track, "bioinfer", ALL).exists():
+        fs = [(ALL, pred_file(track, "bioinfer", ALL))]
     else:
-        fs = [pred_file(track, model, g) for g in units]
-        if not all(f.exists() for f in fs):
-            return None
-        P = pd.concat([pd.read_parquet(f) for f in fs])
-    return P if all(t in P.columns for t in targets) else None
+        fs = [(g, pred_file(track, "bioinfer", g)) for g in units]
+    for g, f in fs:
+        side = f.with_suffix(".json")
+        if not side.exists():
+            continue
+        for part in json.loads(side.read_text()).get("parts", []):
+            for t, inf in (part.get("info") or {}).items():
+                b = (inf or {}).get("bioinfer") or {}
+                if t in targets and b:
+                    last[(g, t)] = b
+    out = {}
+    for (g, t), b in sorted(last.items()):
+        o = out.setdefault(t, {"n_mean_filled": 0, "units_no_taxon": []})
+        if float(b.get("n_taxa_modelled", 0) or 0) == 0:
+            o["units_no_taxon"].append(g)
+        else:
+            o["n_mean_filled"] += int(float(b.get("n_mean_filled", 0) or 0))
+    return out
+
+
+def bioinfer_claim_texts(flags: dict) -> list[str]:
+    """Review B8: the claim-text sentences on bio.infer's own training-mean fills and refusals, per target."""
+    out = []
+    for t, fl in sorted(flags.items()):
+        s = (f"bio.infer, {t}: {fl['n_mean_filled']} scored rows took bio.infer's own training-mean fill (no "
+             f"inferable taxon)")
+        if fl["units_no_taxon"]:
+            s += (f"; on unit(s) {', '.join(fl['units_no_taxon'])} it modelled no taxon and was refused there (those "
+                  f"rows are counted as missing and filled with the unit's training mean, as for any missing "
+                  f"prediction)")
+        out.append(s + ".")
+    return out
+
+
+def load_references(track: str, units, targets, te, S, keep_candidate) -> tuple[dict, dict]:
+    """The stored predictions of the track's models on the rows ``te``, per target (review B1, B2, B4): each model on
+    the targets that every unit's file holds; never a D-4 form record (B1); a candidate only if
+    ``keep_candidate(name)``. bio.infer (review B8): on a unit where it modelled no taxon its rows are set missing;
+    a target on which it is refused on every unit is dropped. Returns (predictions, bio.infer flags)."""
+    root = OUT / "pred" / track
+    names = sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
+    preds = {}
+    for m in names:
+        if m.startswith(CANDIDATE_PREFIXES) and not keep_candidate(m):
+            continue                                      # no candidate is read unless asked for
+        if FORM_NAME_RE.match(m):
+            continue                                      # a D-4 form record, never a comparator (review B1)
+        P = stored_targets(track, m, units, targets)
+        if P is not None:
+            preds[m] = P.reindex(te)
+    flags = bioinfer_flags(track, units, targets)
+    if "bioinfer" in preds:
+        P = preds["bioinfer"]
+        unit_of = (np.full(len(te), ALL, object) if track == "F-Z" and pred_file(track, "bioinfer", ALL).exists()
+                   else S.loc[te, "fold"].astype(str).to_numpy(object))
+        for t, fl in flags.items():
+            if t in P.columns and fl["units_no_taxon"]:
+                P.loc[np.isin(unit_of, fl["units_no_taxon"]), t] = np.nan
+                if not np.isfinite(P[t].to_numpy(float)).any():
+                    P.drop(columns=t, inplace=True)        # refused on every unit: not a comparator for t
+        if P.shape[1] == 0:
+            del preds["bioinfer"]
+    return preds, flags
+
+
+def check_plan(track: str, units, targets, te, S, Y, region, fill) -> None:
+    """Review B5 (G5): the stored variant plan must be the plan of the current references table, recomputed here from
+    the stored reference predictions (no candidate is read)."""
+    preds, _ = load_references(track, units, targets, te, S, lambda m: False)
+    rows, _ = score_models(preds, Y, te, region, fill, targets)
+    T = pd.DataFrame(rows, columns=["model", "target", "selection_component"] if not rows else None)
+    now = variant_plan(T, track, targets, "tuned", variant_plan(T, track, targets, "combos"))
+    old = json.loads((OUT / f"variant_plan_{track}.json").read_text())
+    if {k: sorted(v) for k, v in now["runs"].items()} != {k: sorted(v) for k, v in old["runs"].items()}:
+        raise SystemExit(f"G5: the stored variant plan of {track} is not the plan of the current references table; "
+                         f"run 'variant-plan' again (both phases) and its runs")
+
+
+def memlm_missing_all(units) -> list[str]:
+    """Lead ruling B7 (row 3e6181336374), order: no French candidate number is read until MEMLM's chosen variant
+    exists on every confirmatory cell. The variant is chosen per target among the three, so all three must be stored
+    on every confirmatory target of every track."""
+    out = []
+    for k in F.TRACKS:
+        conf = confirmatory_targets(k)
+        out += [f"{k}:{m}" for m in MEMLM_REFS if conf and stored(k, m, units, conf) is None]
+    return out
+
+
+def spec_sha256(track: str) -> str | None:
+    f = OUT / f"strongest_ensemble_{track}.json"
+    return file_sha256(f) if f.exists() else None
+
+
+def region_offset_stale(track: str, units) -> list[str]:
+    """Review B3: region-offset unit files whose sidecar does not record the current strongest-ensemble spec."""
+    cur, bad = spec_sha256(track), []
+    for n in REGION_OFFSET:
+        for g in units:
+            side = pred_file(track, n, g).with_suffix(".json")
+            if side.exists() and json.loads(side.read_text()).get("spec_sha256") != cur:
+                bad.append(f"{n}/{g}")
+    return bad
 
 
 def confirmatory_targets(track: str) -> list[str]:
@@ -781,38 +938,48 @@ def confirmatory_targets(track: str) -> list[str]:
 
 
 def missing_references(track: str, units, targets) -> list[str]:
-    """G5: the required references of the track without stored predictions for every unit and target; then MEMLM on
-    the confirmatory targets (this reads the G4 power file and refuses without it). MEMLMc is not compared (M-1)."""
-    miss = [m for m in REQUIRED_REFS[track] + tuple(single_variants(track)) if stored(track, m, units, targets) is None]
+    """G5 (addendum_20, published comparators only): the track's published comparators and the B1 members of its
+    ensembles without stored predictions for every unit and target; then MEMLM's three variants on the confirmatory
+    targets of EVERY track (lead ruling B7's order; this reads the G4 power file and refuses without it). MEMLMc is
+    not compared (M-1). The item-6 variant plan and the region-offset model are dropped, so G5 asks for neither."""
+    miss = [m for m in REQUIRED_REFS[track] if stored(track, m, units, targets) is None]
     if miss:
         return miss
-    plan_f = OUT / f"variant_plan_{track}.json"
-    if not plan_f.exists():
-        return [f"variant plan of {track} (run 'variant-plan' after the single changes are stored)"]
-    plan = json.loads(plan_f.read_text())
-    if set(plan.get("phases", [])) != {"combos", "tuned"}:
-        return [f"variant plan of {track}: phases {sorted(plan.get('phases', []))} of ['combos', 'tuned']"]
-    miss = [m for m, ts in plan["runs"].items() if stored(track, m, units, ts) is None]
-    if miss:
-        return miss
-    conf = confirmatory_targets(track)
-    return [m for m in MEMLM_REFS if conf and stored(track, m, units, conf) is None]
+    return memlm_missing_all(units)
+
+
+def comparator_set_text() -> str:
+    """The comparator set, named in full in every claim (ruling cd0b3e328877, 4)."""
+    return "Comparator set: " + "; ".join(PUBLISHED.values()) + ". MEMLMc was not compared (cost)."
+
+
+def role_of(model: str) -> str:
+    """addendum_20: "candidate" (BioSet-MA, its ensembles and matched controls), "published" (a confirmatory
+    comparator), "member" (a B1 member of #6 / #8) or "descriptive" (a dropped reference's stored rows)."""
+    if model.startswith(CANDIDATE_PREFIXES):
+        return "candidate"
+    if model in PUBLISHED:
+        return "published"
+    if model in FV.MEMBERS_F + FV.MEMBERS_B2:
+        return "member"
+    return "descriptive"
 
 
 def listed_singles(preds: dict, sc: dict, targets) -> dict:
-    """The listed single comparators in their chosen variants (§8): every item-6 family, WA-PLS2 and kNN-MAT
-    (assemblage variants), the simple baselines, the index regressions, bio.infer and MEMLM (MEMLMc is not compared,
-    M-1). Returns their predictions, for the swap partner of the matched controls."""
-    fam_preds, _ = chosen_families(preds, sc, targets)
-    out = dict(fam_preds)
-    for f, mem in (("wapls2", FAMILIES["wapls2"]), ("knn_mat", FAMILIES["knn_mat"])):
-        have = [v for v in mem if v in sc]
-        if have:
-            out[f] = pd.DataFrame({t: preds[max(have, key=lambda v: sc[v][t]["selection_component"])][t]
-                                   for t in targets})
-    for m in FV.SIMPLE + FV.INDEX_MODELS + FV.FRANCE_ONLY + ("bioinfer",) + MEMLM_REFS:
-        if m in preds:
-            out[m] = preds[m][list(targets)]
+    """The published single comparators in their chosen variants (addendum_20): WA-PLS2, kNN-MAT and MEMLM, each
+    chosen per target among its variants that hold the target, and bio.infer. They are the swap pool of the matched
+    controls; a dropped reference never is (ruling da4d6bb7c3a4, 7)."""
+    out = {}
+    for f in ("wapls2", "knn_mat", "memlm"):              # per target, the variant chosen among those holding it
+        P = {}
+        for t in targets:
+            have = sorted(v for v in FAMILIES[f] if v in sc and t in sc[v])
+            if have:
+                P[t] = preds[max(have, key=lambda v: (float(sc[v][t]["selection_component"]), -have.index(v)))][t]
+        if P:
+            out[f] = pd.DataFrame(P)
+    if "bioinfer" in preds:
+        out["bioinfer"] = preds["bioinfer"][[t for t in targets if t in preds["bioinfer"].columns]]
     return out
 
 
@@ -823,7 +990,7 @@ def score_models(preds: dict, Y: pd.DataFrame, te, region, fill, targets) -> tup
 
     rows, sc = [], {}
     for m, P in sorted(preds.items()):
-        for t in targets:
+        for t in [t for t in targets if t in P.columns]:    # per target: a model is scored on the targets it holds
             y, p = Y.loc[te, t].to_numpy(float), P[t].to_numpy(float)
             miss = ~np.isfinite(p) & np.isfinite(y)
             p = np.where(np.isfinite(p), p, np.array([fill[g][t] for g in region]))
@@ -848,9 +1015,14 @@ def chosen_families(preds: dict, sc: dict, targets) -> tuple[dict, dict]:
     out, chosen = {}, {}
     for f, mem in fams.items():
         mem = sorted(mem)
-        pick = {t: max(mem, key=lambda v: (float(sc[v][t]["selection_component"]), -mem.index(v))) for t in targets}
-        out[f] = pd.DataFrame({t: preds[pick[t]][t] for t in targets})
-        chosen[f] = pick
+        pick = {}
+        for t in targets:                                 # review B2: among the variants that hold the target
+            have = [v for v in mem if t in sc[v]]
+            if have:
+                pick[t] = max(have, key=lambda v: (float(sc[v][t]["selection_component"]), -mem.index(v)))
+        if pick:
+            out[f] = pd.DataFrame({t: preds[v][t] for t, v in pick.items()})
+            chosen[f] = pick
     return out, chosen
 
 
@@ -869,10 +1041,15 @@ def baseline_ensembles(track: str, preds: dict, sc: dict, targets) -> tuple[dict
             continue
         P, mem = pd.DataFrame(index=preds[avail[0]].index), {}
         for t in targets:
-            best = sorted(avail, key=lambda m: (-float(sc[m][t]["r2"]), m))[:3]     # ties: name order
+            have = [m for m in avail if t in sc[m]]
+            if len(have) < 3:
+                continue
+            # lead ruling B6 (row ecbe4739dc25): ranked on the selection score, the mean of pooled R² and r2_anomaly
+            best = sorted(have, key=lambda m: (-float(sc[m][t]["selection_component"]), m))[:3]   # ties: name order
             P[t] = sum(preds[m][t] for m in best) / 3.0
             mem[t] = best
-        out[name], members[name] = P, mem
+        if mem:
+            out[name], members[name] = P, mem
     return out, members
 
 
@@ -895,40 +1072,40 @@ def stage_table(a) -> int:
             raise SystemExit(f"G5: candidates not scored; references without stored predictions: {missing}")
         if not FV.cost_probes_logged():
             raise SystemExit("amendment §3.3: the MEMLM / MEMLMc cost goes to the lead before any candidate number")
+        if a.track == "F-Z" and not fz_kill_file().exists():              # review B11: C-FZ is fixed first (§9.4)
+            raise SystemExit(f"G5: the F-Z kill rule of the UK design is not computed yet ({fz_kill_file()})")
     te = scored_rows(S)
     region = S.loc[te, "fold"].astype(str).to_numpy()
     fill = {}
     for g in units:
         tr = F.training_ids(S, a.track, None if a.track == "F-Z" else g, "dev")
         fill[g] = {t: float(np.nanmean(Y.loc[tr, t].to_numpy(float))) for t in targets}
-    root = OUT / "pred" / a.track
-    names = sorted(p.name for p in root.iterdir() if p.is_dir()) if root.is_dir() else []
-    preds = {}
-    for m in names:
-        if m.startswith(CANDIDATE_PREFIXES) and not a.candidates:
-            continue                                      # no candidate is read without --candidates
-        P = stored(a.track, m, units, targets)
-        if P is not None:
-            preds[m] = P.reindex(te)[targets]
+    # per target (review B1, B2, B4); no D-4 form record; bio.infer refused where it modelled no taxon (B8)
+    preds, bio_flags = load_references(a.track, units, targets, te, S, lambda m: a.candidates)
     rows, sc = score_models(preds, Y, te, region, fill, targets)
-    fam_preds, fam_choice = chosen_families(preds, sc, targets)          # item-6 comparators in their chosen variants
-    _, fam_sc = score_models(fam_preds, Y, te, region, fill, targets)
-    bens, members = baseline_ensembles(a.track, fam_preds, fam_sc, targets)
-    r2, s2 = score_models(bens, Y, te, region, fill, targets)
-    rows += r2
-    sc.update(s2)
-    chosen = {f: {t: max(sorted(v for v in mem if v in sc), key=lambda v: sc[v][t]["selection_component"])
-                  for t in targets} for f, mem in FAMILIES.items() if any(v in sc for v in mem)}
-    ro = [v for v in REGION_OFFSET if v in sc]
-    if ro:                                                # 2026-11-10T23:51Z: one variant, higher mean pooled R²
-        best = max(ro, key=lambda v: float(np.mean([sc[v][t]["r2"] for t in targets])))
-        chosen["region_offset"] = {t: best for t in targets}
-    chosen.update(fam_choice)
-    (OUT / f"chosen_variants_{a.track}.json").write_text(json.dumps(chosen, indent=1))   # §8: per target, seed 0
-    if bens:                                              # the strongest baseline ensemble: the selection score (lead)
-        strongest = {t: max(sorted(bens), key=lambda n: float(sc[n][t]["selection_component"])) for t in targets}
-        (OUT / f"strongest_ensemble_{a.track}.json").write_text(json.dumps(
-            {t: {"name": n, "members": members[n][t]} for t, n in strongest.items()}, indent=1))
+    for r in rows:                                        # review B8: bio.infer's own fills and refusals, tabled
+        if r["model"] == "bioinfer" and r["target"] in bio_flags:
+            r["bioinfer_n_mean_filled"] = int(bio_flags[r["target"]]["n_mean_filled"])
+            r["bioinfer_units_no_taxon"] = ";".join(bio_flags[r["target"]]["units_no_taxon"])
+    chosen = {}
+    for f in ("wapls2", "knn_mat", "memlm"):              # per target among the variants that hold it (review B2)
+        mem = FAMILIES[f]
+        pick = {}
+        for t in targets:
+            have = sorted(v for v in mem if v in sc and t in sc[v])
+            if have:
+                pick[t] = max(have, key=lambda v: (float(sc[v][t]["selection_component"]), -have.index(v)))
+        if pick:
+            chosen[f] = pick
+    if not a.candidates:                                  # the references table's products (a candidates run never
+        (OUT / f"chosen_variants_{a.track}.json").write_text(json.dumps(chosen, indent=1))   # rewrites them)
+    if a.track == "F-A" and not a.candidates:            # rulings §2.3: the F-MA stratum, diatom variants named
+        fma = te[S.loc[te, "diatom_key"].notna().to_numpy()]
+        if len(fma):
+            sub = {m: P.reindex(fma) for m, P in preds.items() if not m.startswith(CANDIDATE_PREFIXES)}
+            rows_fma, _ = score_models(sub, Y, fma, S.loc[fma, "fold"].astype(str).to_numpy(), fill, targets)
+            pd.DataFrame([{"stratum": "F-MA", "named_diatom_trained": r["model"] in DIATOM_TRAINED, **r}
+                          for r in rows_fma]).to_csv(OUT / "fdev_table_F-MA.csv", index=False)
     if a.candidates and a.track == "F-Z":                 # #8 and its matched controls (P2: no selection)
         if "ma_zs" in preds and all(m in preds for m in FV.MEMBERS_B2):
             extra = {"ens_zs": sum(preds[m] for m in ("ma_zs",) + FV.MEMBERS_B2) / 3.0}
@@ -936,7 +1113,8 @@ def stage_table(a) -> int:
             _, ssc = score_models(single, Y, te, region, fill, targets)
             pool_preds = {**single, **{m: preds[m] for m in FV.MEMBERS_B2}}
             ctrl, chosen = FV.rule_controls(FV.MEMBERS_B2, pool_preds, {m: {t: ssc[m][t]["selection_component"]
-                                                                            for t in targets} for m in single},
+                                                                            for t in targets if t in ssc[m]}
+                                                                        for m in single},
                                             eligible=list(single))
             extra.update(fzr_noset=ctrl["noset"], fzr_swap=ctrl["swap"])
             r3, s3 = score_models(extra, Y, te, region, fill, targets)
@@ -947,10 +1125,13 @@ def stage_table(a) -> int:
     if T.empty:
         log("nothing to table yet")
         return 0
+    T["role"] = [role_of(m) for m in T["model"]]        # addendum_20: only "published" rows compare
     T.insert(0, "track", a.track)
     T.to_csv(OUT / f"fdev_table_{a.track}{'_candidates' if a.candidates else ''}.csv", index=False)
-    (OUT / f"not_compared_{a.track}.json").write_text(json.dumps(
-        {"not_compared": NOT_COMPARED, "claim_texts": list(CLAIM_TEXTS)}, indent=1))   # M-1, N-3 (addendum_14)
+    (OUT / f"not_compared_{a.track}.json").write_text(json.dumps(                     # M-1, N-3 (addendum_14);
+        {"not_compared": NOT_COMPARED, "label": LABEL, "comparator_set": comparator_set_text(),   # addendum_20
+         "claim_texts": list(CLAIM_TEXTS) + [comparator_set_text()] + bioinfer_claim_texts(bio_flags),
+         "bioinfer": bio_flags}, indent=1))                                           # bio.infer's fills (B8)
     log("\n" + T.pivot(index="model", columns="target", values="selection_component").round(4).to_string())
     if a.log_registry:
         for r in rows:
@@ -962,7 +1143,11 @@ def stage_table(a) -> int:
                                config={"track": a.track, "seed": 0}, data_manifests=DATA,
                                notes="Round 3, French development, seed 0. PRE-REVIEW (P3-1).",
                                extra={"n_missing_filled": r["n_missing_filled"], "rmse": r["rmse"],
-                                      "spearman": r["spearman"], **F.pre_review_extra(sha)})
+                                      "spearman": r["spearman"],
+                                      **({"bioinfer_n_mean_filled": r["bioinfer_n_mean_filled"],
+                                          "bioinfer_units_no_taxon": r["bioinfer_units_no_taxon"]}
+                                         if "bioinfer_n_mean_filled" in r else {}),
+                                      **F.pre_review_extra(sha)})
     return 0
 
 
@@ -1012,6 +1197,8 @@ def variant_plan(T: pd.DataFrame, track: str, targets, phase: str, plan: dict | 
 
 def stage_variant_plan(a) -> int:
     """`variant-plan --track T --phase combos|tuned`, after `table` has scored the runs so far (seed 0)."""
+    raise SystemExit("dropped (lead rulings cd0b3e328877 / da4d6bb7c3a4, addendum_20): the item-6 variant protocol and "
+                     "the region-offset model belonged to the non-published references")
     sha = guard(a)
     D, form = load_design(a.track)
     if form != "labelled":
@@ -1030,12 +1217,23 @@ def stage_variant_plan(a) -> int:
     return 0
 
 
+def oof_pool(model: str, trf, nrsa) -> pd.Index:
+    """The out-of-fold refit pool of a region-offset member: the fold's training rows, plus the NRSA rows for an "@nrsa"
+    member (F-Z), so that every member is refitted on the pool that made its stored predictions (`pool_and_test`: UK +
+    NRSA for "@nrsa"). Review of addendum_18 (addendum_18a): the UK-only refit weakened such a member."""
+    if FV.is_variant(model) and FV.variant_pool(model) == "nrsa":
+        return pd.Index(trf).append(pd.Index(nrsa))
+    return pd.Index(trf)
+
+
 def stage_region_offset(a) -> int:
     """`region-offset --track T`: the region-offset baseline ensemble (protocol §8 item 9; comparator table §6 and its
     2026-11-10T23:51Z line), after `table` has named the strongest baseline ensemble per target. Per pool and target:
     out-of-fold residuals of that ensemble on the training rows (its members refitted on 4 of 5 folds grouped by
     pseudo-region, seed 0), their pseudo-region means, the ridge on the region descriptors (α = 10 and α by CV), and,
     for each scored row, the ensemble's stored prediction plus the offset of its own descriptor."""
+    raise SystemExit("dropped (lead rulings cd0b3e328877 / da4d6bb7c3a4, addendum_20): the item-6 variant protocol and "
+                     "the region-offset model belonged to the non-published references")
     from sentinel.models.bioassess import fledger as LG
     from sentinel.models.bioassess import fregion as RG
 
@@ -1057,14 +1255,22 @@ def stage_region_offset(a) -> int:
     deadline = time.monotonic() + 60.0 * a.max_minutes
     for pu in pools:
         scored = units if pu is None else [pu]
-        if all(pred_file(a.track, n, u).exists() for n in REGION_OFFSET for u in scored):
-            continue
+        cur = spec_sha256(a.track)
+        if all(pred_file(a.track, n, u).exists() and json.loads(pred_file(a.track, n, u).with_suffix(".json")
+               .read_text()).get("spec_sha256") == cur for n in REGION_OFFSET for u in scored):
+            continue                                      # done for the current spec (review B3)
         if time.monotonic() > deadline:
             log("time limit reached; run again to resume")
             return 3
         t0, ru0 = time.time(), resource.getrusage(resource.RUSAGE_SELF)
         tr = F.training_ids(S, a.track, pu, "dev")
         F.assert_fit_ids(tr, S, a.track, pu, "dev")
+        nrsa = pd.Index([])                               # the NRSA rows of an "@nrsa" member's pool (F-Z only)
+        if a.track == "F-Z" and any(FV.is_variant(m) and FV.variant_pool(m) == "nrsa"
+                                    for v in spec.values() for m in v["members"]):
+            ext = F.training_ids(S, a.track, pu, "dev", extra=("nrsa",))
+            F.assert_fit_ids(ext, S, a.track, pu, "dev", extra=("nrsa",))
+            nrsa = ext.difference(tr)
         regions = RG.training_pseudo_regions(S, tr, seed=0)
         folds = RG.oof_folds(regions)
         RD = RG.RegionDescriptors().fit(TB, tr, regions)
@@ -1080,7 +1286,12 @@ def stage_region_offset(a) -> int:
                 tef = lab[(folds.reindex(lab) == f).to_numpy()]
                 if len(tef) == 0:
                     continue
-                P = [predict_unit(a, m, D, TB, trf, tef, [t], f"oof{f}")[0][t] for m in mem]
+                # review B3: every held-out pool row of the fold is predicted, so that a "+rd" member's region context
+                # is its own pseudo-region's other rows (not a region unit; UK rows have none); scored on ``tef``
+                ctx = tr[(folds.reindex(tr) == f).to_numpy()]
+                P = [pd.Series(np.asarray(predict_unit(a, m, D, TB, oof_pool(m, trf, nrsa), ctx, [t], f"oof{f}",
+                                                       te_regions=regions.reindex(ctx))[0][t], float), index=ctx)
+                     .reindex(tef).to_numpy(float) for m in mem]
                 oof.loc[tef] = np.mean(P, axis=0)
             resid = Y.loc[lab, t] - oof
             rmean = resid.groupby(regions.reindex(lab).to_numpy()).mean().dropna()
@@ -1104,6 +1315,7 @@ def stage_region_offset(a) -> int:
             P.to_parquet(f)
             f.with_suffix(".json").write_text(json.dumps({
                 "track": a.track, "model": n, "unit": u, "pool": pu, "seed": 0, "info": info, "cpu_seconds": cpu,
+                "spec_sha256": spec_sha256(a.track),     # review B3: G5 checks it against the current spec
                 "six_thread_job_hours": cpu / 6.0 / 3600.0, "seconds": time.time() - t0, **F.pre_review_extra(sha)},
                 default=str))
         led.entry(f"{a.track}/region_offset/{pu or ALL}")
@@ -1112,6 +1324,13 @@ def stage_region_offset(a) -> int:
 
 
 TIE = 0.002                                                   # protocol §9.5: scores within 0.002 are a tie
+
+
+def g6_comparators(models) -> list[str]:
+    """G6's "best single comparator" (ruling da4d6bb7c3a4, 4): the published comparators only."""
+    return sorted(m for m in set(models) if m in PUBLISHED)
+
+
 G6_GAP = 0.02
 SINGLE_MA = ("ma_inv", "ma_full", "ma_full_rc", "ma_full_noattn")   # #1-#4' (G6: "best BioSet-MA single model")
 TWO_ASSEMBLAGE = ("ma_full", "ma_full_rc")                    # C-single and the ens_f member: #2 or #3 (amendment §1.1)
@@ -1141,11 +1360,11 @@ def decisions(tables: dict, targets: dict) -> dict:
     """The development decisions of F-A / F-T from the two candidate tables (protocol §9.3, §9.5, gates G6 and G7;
     amendment §1.1-§2, rulings part 2 / R12). ``tables``: track -> table rows; ``targets``: track -> final targets.
 
-    * G7, per track: #3 >= #2 and >= the region-offset baseline ensemble (the variant with the higher mean development
-      pooled R²) on mean development pooled R². #3 is eligible on a track only if G7 passes there, and as the ens_f
-      member only if it passes on both tracks.
-    * G6, on F-A: the best of #1-#4' per target is more than 0.02 below the best single comparator (the comparators
-      actually run, R12) on the selection component for >= 4 of 6 targets, scaled as ceil(4 n / 6) for n final
+    * G7, per track: #3 >= #2 on mean development pooled R² (ruling da4d6bb7c3a4, 3: the region-offset ensemble is
+      gone). #3 is eligible on a track only if G7 passes there, and as the ens_f member only if it passes on both
+      tracks.
+    * G6, on F-A: the best of #1-#4' per target is more than 0.02 below the best published comparator (ruling
+      da4d6bb7c3a4, 4) on the selection component for >= 4 of 6 targets, scaled as ceil(4 n / 6) for n final
       targets. If it fires, C-single has no candidate on F-A or F-T.
     * C-single per track: #2 or #3 (if eligible), the higher selection score; a tie (0.002) goes to #2.
     * ens_f member: #2 or #3 (if eligible on both tracks), the higher mean of the F-A and F-T selection scores; ties as
@@ -1155,13 +1374,10 @@ def decisions(tables: dict, targets: dict) -> dict:
     sel = {k: selection_scores(T, targets[k]) for k, T in tables.items()}
     for k, T in tables.items():
         r2 = mean_r2(T, targets[k])
-        ro = max((r2.get(n, -np.inf) for n in REGION_OFFSET), default=-np.inf)
-        rc, full = r2.get("ma_full_rc", np.nan), r2.get("ma_full", np.nan)
-        out["g7"][k] = {"pass": bool(np.isfinite(rc) and rc >= full and rc >= ro), "ma_full_rc": rc,
-                        "ma_full": full, "region_offset_best": ro}
+        rc, full = r2.get("ma_full_rc", np.nan), r2.get("ma_full", np.nan)     # ruling da4d6bb7c3a4, 3: "#3 >= #2"
+        out["g7"][k] = {"pass": bool(np.isfinite(rc) and rc >= full), "ma_full_rc": rc, "ma_full": full}
     T = tables["F-A"]
-    comp = T[~T["candidate"] & ~T["model"].isin(list(BENS["F-A"]) + list(TOP3["F-A"]) + list(REGION_OFFSET))
-             & T["target"].isin(targets["F-A"])]
+    comp = T[T["model"].isin(g6_comparators(T["model"].unique())) & T["target"].isin(targets["F-A"])]
     best_c = comp.groupby("target")["selection_component"].max()
     ma = T[T["model"].isin(SINGLE_MA) & T["target"].isin(targets["F-A"])]
     best_m = ma.groupby("target")["selection_component"].max()
@@ -1210,19 +1426,11 @@ def stage_decide(a) -> int:
     for k in ("F-A", "F-T"):
         fill = {g: {t: float(np.nanmean(Y.loc[F.training_ids(S, k, g, "dev"), t].to_numpy(float)))
                     for t in targets[k]} for g in units}
-        preds = {}
-        root = OUT / "pred" / k
-        names = sorted(p_.name for p_ in root.iterdir() if p_.is_dir()) if root.is_dir() else []
-        for m in names:
-            if m.startswith(CANDIDATE_PREFIXES) and m != dec["ens_f_member"]:
-                continue
-            P = stored(k, m, units, targets[k])
-            if P is not None:
-                preds[m] = P.reindex(te)[targets[k]]
+        preds, _ = load_references(k, units, targets[k], te, S, lambda m: m == dec["ens_f_member"])   # B1, B2, B8
         sc_rows, sc = score_models(preds, Y, te, region, fill, targets[k])
         single = listed_singles(preds, sc, targets[k])
         _, ssc = score_models(single, Y, te, region, fill, targets[k])
-        dev = {m: {t: ssc[m][t]["selection_component"] for t in targets[k]} for m in single}
+        dev = {m: {t: ssc[m][t]["selection_component"] for t in targets[k] if t in ssc[m]} for m in single}
         ctrl, chosen = FV.rule_controls(FV.MEMBERS_F, {**single, **{m: preds[m] for m in FV.MEMBERS_F}}, dev,
                                         eligible=list(single))
         extra = {"fxr_noset": ctrl["noset"], "fxr_swap": ctrl["swap"]}

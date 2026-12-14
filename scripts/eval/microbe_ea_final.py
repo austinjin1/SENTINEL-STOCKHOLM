@@ -23,8 +23,8 @@ authorised_by). It reads the downloaded label file, so it runs only under ``pyth
 5. ``label_file``, read once, before any scoring row.
 6. Scoring rows, then ``mark_scored``. After the seal, ``BaseException`` is recorded as ``look_not_scored`` (E11).
 
-**Nothing is fitted or predicted inside the claim.** TabPFN's in-context fit ran with every other prediction in the
-pre-claim step, from the pinned package and checkpoint (E3, E4).
+**Nothing is fitted or predicted inside the claim.** Every prediction was made in the pre-claim step, from the pinned
+states (E3, E4). TabPFN is used nowhere (deviations 05 and 06; the no-TabPFN rulings; England re-check Z-5).
 
 **Rows (deviations 03 §2.4).** Every scoring row has:
 - workstream ``M3-microbe``, experiment ``M3E/test``, a split beginning ``M3E/test/``;
@@ -44,6 +44,17 @@ Every row carries the binding H3 sentence of dev02 §4.4.
 
 **Failures after the seal.** The guard cannot rescore a sealed look from another process. A part that fails here is
 recorded as ``part_not_scored``, with its error, and the other parts are still scored.
+
+**Before the England FREEZE (lead E-1 to E-3).**
+- **E-1.** Every England scoring module (the import closure of ``testlook_ea.ENTRY_POINTS``) is imported FIRST,
+  before the freeze's hash check and the claim; the lead's edit hold on shared files covers the England look too.
+  The scoring-code hash is re-checked immediately before scoring. England has no rescore path, so a mismatch is
+  RECORDED (in ``SCORED.json`` and ``RESULTS.json``, and on the decision row ``h3_added_claims``), not refused.
+- **E-2.** Every row is built and checked (``testlook.check_rows``) before the first is written. A row whose value is
+  not finite is never logged: it is listed on the decision row (``rows_not_logged``). A part whose rows cannot be
+  built or checked logs none, and is listed there too (``parts_not_logged``), with a ``part_not_scored`` row.
+- **E-3.** ``mark_scored_always`` marks the look scored whatever happens. If the summary cannot be serialised, the
+  error is written instead.
 """
 
 from __future__ import annotations
@@ -115,6 +126,47 @@ def clean(x):
 
 def _fin(v):
     return None if v is None or not math.isfinite(float(v)) else float(v)
+
+
+def preload_scoring_modules() -> list[str]:
+    """Lead E-1: import every ``sentinel`` module of the England scoring code's import closure (the guard's entry
+    points, ``testlook_ea.ENTRY_POINTS``) before the hash check and the claim. Python never re-reads an imported module,
+    so an edit to a shared file during the look cannot change the code that scores it. Returns the module names."""
+    import importlib
+
+    from sentinel.models.microbe import testlook as TL
+
+    names = []
+    for rel in TL.import_closure(EA.CODE_ROOT, EA.ENTRY_POINTS):
+        if rel.startswith("sentinel/") and rel.endswith(".py"):
+            mod = rel[:-3].replace("/", ".")
+            mod = mod[: -len(".__init__")] if mod.endswith(".__init__") else mod
+            importlib.import_module(mod)
+            names.append(mod)
+    return sorted(names)
+
+
+def recheck_scoring_code(fr: dict) -> dict:
+    """Lead E-1: the scoring-code hash, re-checked immediately before scoring. England has no rescore path, so a
+    mismatch is RECORDED (the look record and the decision row) and scoring goes on. It NEVER raises (E-1 re-verify):
+    a hash that cannot be computed (a closure file deleted, or left unparseable by an edit during the look) is
+    recorded as a mismatch with its error."""
+    try:
+        now = EA.scoring_code_sha256()
+    except Exception as e:                                   # noqa: BLE001 — recorded, never raised
+        return {"freeze": fr.get("scoring_code_sha256"), "now": None, "match": False,
+                "error": f"{type(e).__name__}: {e}"}
+    return {"freeze": fr.get("scoring_code_sha256"), "now": now, "match": now == fr.get("scoring_code_sha256")}
+
+
+def mark_scored_always(look: str, summary: dict) -> None:
+    """Lead E-3: the look is always marked scored. ``testlook._excl_write`` serialises before it creates the file, so
+    a summary that cannot be serialised leaves no file, and its error is written in its place."""
+    try:
+        json.dumps(summary, default=str)
+    except (TypeError, ValueError) as e:
+        summary = {"summary_not_serialisable": f"{type(e).__name__}: {e}", "summary_keys": sorted(map(str, summary))}
+    EA.mark_scored(look, summary)
 
 
 # ------------------------------------------------------------------------------------------------ before the claim
@@ -385,58 +437,80 @@ def score_parts(fr: dict, Y: pd.DataFrame, groups: pd.Series, pred: dict, seeds:
 
 
 def log_rows(fr: dict, look: str, res: dict, err: dict, facts: dict) -> list:
+    """Lead E-2: every row is built and checked before the first is written; no non-finite row is ever logged. A row
+    whose value is not finite, and a part whose rows cannot be built or checked, are listed on the decision row
+    ``h3_added_claims``, which is always written (with a ``part_not_scored`` row per failed part)."""
     from sentinel.core.registry import log_result
+    from sentinel.models.microbe import testlook as TL
 
-    ids = []
     base = {"freeze_sha256": fr["_sha256"], "ids_sha256": fr["ids_sha256"], "statement": STATEMENT,
             "label_text": LABEL_TEXT}
+    not_logged, part_failed = {}, {}
 
-    def row(model, metric, value, split, *, target=None, ci=None, n=None, extra=None):
-        r = log_result(workstream=EA.WORKSTREAM, experiment=look, model=model, metric=metric, value=float(value),
-                       target=target, split=split, n=n, ci_low=_fin(ci[0]) if ci else None,
-                       ci_high=_fin(ci[1]) if ci else None, ci_method=CI_METHOD if ci else None,
-                       data_manifests=DATA_MANIFESTS, notes=STATEMENT, extra=clean({**base, **(extra or {})}))
-        ids.append(r["id"])
+    def row(model, metric, value, split, *, target=None, ci=None, n=None, extra=None) -> dict:
+        return dict(workstream=EA.WORKSTREAM, experiment=look, model=model, metric=metric, value=value,
+                    target=target, split=split, n=n, ci_low=_fin(ci[0]) if ci else None,
+                    ci_high=_fin(ci[1]) if ci else None, ci_method=CI_METHOD if ci else None,
+                    data_manifests=DATA_MANIFESTS, notes=STATEMENT, extra=clean({**base, **(extra or {})}))
 
-    def rho_row(model, rec, split, target, extra):
+    def rho_row(model, rec, split, target, extra) -> dict:
         if rec.get("rho") is None or not math.isfinite(float(rec["rho"])):
-            row(model, "rho_not_estimable", float(rec.get("n") or 0), split, target=target,
-                extra={**extra, "reason": "fewer than 3 finite label-prediction pairs or a constant column"})
-        else:
-            row(model, "spearman_rho", rec["rho"], split, target=target, ci=(rec["ci_low"], rec["ci_high"]),
-                n=rec["n"], extra={**extra, "r2": rec["r2"], "r2_group_centred": rec["r2_group_centred"]})
+            return row(model, "rho_not_estimable", float(rec.get("n") or 0), split, target=target,
+                       extra={**extra, "reason": "fewer than 3 finite label-prediction pairs or a constant column"})
+        return row(model, "spearman_rho", rec["rho"], split, target=target, ci=(rec["ci_low"], rec["ci_high"]),
+                   n=rec["n"], extra={**extra, "r2": rec["r2"], "r2_group_centred": rec["r2_group_centred"]})
+
+    def part(name, build) -> list:
+        try:
+            rows = build()
+        except Exception:
+            part_failed[name] = traceback.format_exc()[-2000:]
+            return []
+        keep = []
+        for r in rows:
+            if TL.finite(r["value"]):
+                keep.append(r)
+            else:
+                not_logged[f"{name}|{r['metric']}|{r['model']}|{r.get('target')}"] = f"value not finite ({r['value']!r})"
+        try:
+            TL.check_rows(keep)
+        except Exception:
+            part_failed[name] = traceback.format_exc()[-2000:]
+            return []
+        return keep
 
     added = res.get("added") or {}
-    if isinstance(added, dict) and "status" not in added:
-        for h, rec in added.items():
-            rho_row(rec["candidate"], rec, SPLIT["added"], h,
-                    {"role": "candidate", "confirmatory": rec["confirmatory"], "claim": rec["claim"],
-                     "demoted_by_counts": rec.get("demoted_by_counts"), "vs": rec["vs"],
-                     "described": rec.get("described")})
-    for key, sec in (res.get("secondary") or {}).items():
-        for h, rec in sec.items():
-            rho_row(rec["candidate"], rec, SPLIT["secondary"], h, {"role": "secondary (descriptive)", "vs": rec["vs"]})
+    is_added = isinstance(added, dict) and "status" not in added
     ton = res.get("ton")
-    if ton:
-        for mname, rec in ton["models"].items():
-            rho_row(mname, rec, SPLIT["ton"], ton["head"],
-                    {"role": "primary" if mname == fr["models"]["P"]["candidate"] else "secondary (descriptive)",
-                     "label": rec["label"], "n_tests_holm": ton["n_tests"], "vs": rec["vs"],
-                     "described": ton.get("described")})
-    for h, rec in (res.get("sensitivity") or {}).items():
-        rho_row(rec["candidate"], rec, SPLIT["sensitivity"], h, {"role": "descriptive sensitivity", "vs": rec["vs"]})
-    n_claims = sum(bool(r.get("claim")) for r in added.values()) if "status" not in added else 0
-    row("microbe_ea_look", "h3_added_claims", n_claims, SPLIT["summary"],
-        extra={"claimed": sorted(h for h, r in added.items() if r.get("claim")) if "status" not in added else [],
-               "confirmatory_effective": res["confirmatory_effective"],
-               "comparative_claims_allowed": res["comparative_claims_allowed"], **facts})
-    if ton:
-        row("microbe_ea_look", "h3_ton_label", float(ton["models"][fr["models"]["P"]["candidate"]]["label"]),
-            SPLIT["summary"], extra={"better_than": {r: v["better_than"] for r, v in
-                                                      ton["models"][fr["models"]["P"]["candidate"]]["vs"].items()}})
-    for part, e in err.items():
-        row("microbe_ea_look", "part_not_scored", 1.0, SPLIT["summary"], extra={"part": part, "error": e[-3000:]})
-    return ids
+    rows = part("added", lambda: [rho_row(rec["candidate"], rec, SPLIT["added"], h, {
+        "role": "candidate", "confirmatory": rec["confirmatory"], "claim": rec["claim"],
+        "demoted_by_counts": rec.get("demoted_by_counts"), "vs": rec["vs"], "described": rec.get("described")})
+        for h, rec in added.items()] if is_added else [])
+    rows += part("secondary", lambda: [rho_row(rec["candidate"], rec, SPLIT["secondary"], h, {
+        "role": "secondary (descriptive)", "vs": rec["vs"]})
+        for key, sec in (res.get("secondary") or {}).items() for h, rec in sec.items()])
+    rows += part("ton", lambda: [rho_row(mname, rec, SPLIT["ton"], ton["head"], {
+        "role": "primary" if mname == fr["models"]["P"]["candidate"] else "secondary (descriptive)",
+        "label": rec["label"], "n_tests_holm": ton["n_tests"], "vs": rec["vs"], "described": ton.get("described")})
+        for mname, rec in ton["models"].items()] if ton else [])
+    rows += part("sensitivity", lambda: [rho_row(rec["candidate"], rec, SPLIT["sensitivity"], h, {
+        "role": "descriptive sensitivity", "vs": rec["vs"]}) for h, rec in (res.get("sensitivity") or {}).items()])
+    rows += part("ton_label", lambda: [row("microbe_ea_look", "h3_ton_label",
+                                           ton["models"][fr["models"]["P"]["candidate"]]["label"], SPLIT["summary"],
+                                           extra={"better_than": {r: v["better_than"] for r, v in ton["models"][
+                                               fr["models"]["P"]["candidate"]]["vs"].items()}})] if ton else [])
+    try:
+        claimed = sorted(h for h, r in added.items() if r.get("claim")) if is_added else []
+    except Exception:
+        claimed, part_failed["claims"] = [], traceback.format_exc()[-2000:]
+    for p, e in {**err, **part_failed}.items():
+        rows.append(row("microbe_ea_look", "part_not_scored", 1.0, SPLIT["summary"], extra={"part": p, "error": e[-3000:]}))
+    rows.append(row("microbe_ea_look", "h3_added_claims", float(len(claimed)), SPLIT["summary"],
+                    extra={"claimed": claimed, "confirmatory_effective": res.get("confirmatory_effective"),
+                           "comparative_claims_allowed": res.get("comparative_claims_allowed"),
+                           "rows_not_logged": not_logged, "parts_not_logged": sorted(part_failed), **facts}))
+    TL.check_rows(rows)                    # every row of the look, checked before the first is written
+    return [log_result(**r)["id"] for r in rows]
 
 
 def oov_summary(d: Path, runs) -> dict:
@@ -461,6 +535,7 @@ def score(fr: dict, look: str) -> dict:
 
     d = EA.check_sealed(look)
     EA.assert_no_scoring_rows(look)
+    recheck = fr.get("_scoring_code_recheck")         # lead E-1: set by main immediately before scoring
     meta = json.loads((d / "predicted.json").read_text())
     runs = meta["runs"]
     lab = EA.label_file(look, fr)                      # the only access to the labels, before any scoring row
@@ -474,12 +549,14 @@ def score(fr: dict, look: str) -> dict:
     res, err = score_parts(fr, Y, groups, pred, seeds, n_lab)
     facts = {"label_read": read_rep, "label_link": link_rep, "n_runs": len(runs),
              "n_groups": int(groups.nunique()), "device": meta.get("device"),
-             "oov_share": oov_summary(d, runs)}                  # X-4: in RESULTS.json and the summary row
+             "oov_share": oov_summary(d, runs),                  # X-4: in RESULTS.json and the summary row
+             "scoring_code_recheck": recheck}                    # E-1: recorded, never refused
     row_ids = log_rows(fr, look, res, err, facts)
     out = {"facts": facts, "results": res, "errors": err, "row_ids": row_ids, "statement": STATEMENT,
            "label_text": LABEL_TEXT}
-    (EA.look_dir(look) / "RESULTS.json").write_text(json.dumps(clean(out), indent=1))
-    return {"rows": len(row_ids), "errors": sorted(err), "results_file": str(EA.look_dir(look) / "RESULTS.json")}
+    (EA.look_dir(look) / "RESULTS.json").write_text(json.dumps(clean(out), indent=1, default=str))
+    return {"rows": len(row_ids), "errors": sorted(err), "results_file": str(EA.look_dir(look) / "RESULTS.json"),
+            "scoring_code_recheck": recheck}
 
 
 def score_failed(fr: dict, look: str, error: str) -> None:
@@ -488,10 +565,13 @@ def score_failed(fr: dict, look: str, error: str) -> None:
     registry must show the failure."""
     from sentinel.core.registry import log_result
 
+    recheck = fr.get("_scoring_code_recheck")         # lead E-1
     log_result(workstream=EA.WORKSTREAM, experiment=look, model="microbe_ea_look", metric="look_not_scored",
                value=1.0, split=SPLIT["summary"], data_manifests=DATA_MANIFESTS, notes=STATEMENT,
-               extra={"error": error[-3000:], "freeze_sha256": fr["_sha256"]})
-    EA.mark_scored(look, {"status": "failed", "error": error[-3000:]})
+               extra={"error": error[-3000:], "freeze_sha256": fr["_sha256"],
+                      "label_text": LABEL_TEXT,           # England re-check Z-1: every scoring row carries N-3
+                      "scoring_code_recheck": recheck})
+    mark_scored_always(look, {"status": "failed", "error": error[-3000:], "scoring_code_recheck": recheck})
 
 
 def main(argv=None) -> int:
@@ -501,6 +581,7 @@ def main(argv=None) -> int:
     ap.add_argument("--look", default=LOOK, choices=EA.LOOKS)
     a = ap.parse_args(argv)
     require_isolated()
+    preload_scoring_modules()             # lead E-1: every England scoring module in memory before the hash check
     fr = EA.load_freeze()                 # lead-written; code hash, ids freeze, design facts and label pin checked
     EA.verify_data_pins(fr)               # before the claim: a mismatch never burns the look
     EA.verify_artifacts(fr)
@@ -525,12 +606,13 @@ def main(argv=None) -> int:
         except BaseException:          # incl. KeyboardInterrupt / SystemExit: the claim is closed, never left open
             EA.abort(a.look, traceback.format_exc())
             raise
-        try:
+        try:                           # E-1 re-verify: the re-check sits inside the try, so any failure is recorded
+            fr["_scoring_code_recheck"] = recheck_scoring_code(fr)   # just before scoring; recorded, not refused
             summary = score(fr, a.look)
         except BaseException:          # E11: incl. KeyboardInterrupt/SystemExit/SIGTERM; no rescore exists
             score_failed(fr, a.look, traceback.format_exc())
             raise
-        EA.mark_scored(a.look, summary)
+        mark_scored_always(a.look, summary)       # lead E-3
         run.metric("rows_logged", summary["rows"])
         run.note(f"parts not scored: {summary['errors'] or 'none'}")
     print(json.dumps(summary, indent=1))

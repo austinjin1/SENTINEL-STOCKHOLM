@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 
 from test_bioassess_f_fdev_runner import R, _designs, _label, _ns, _split  # noqa: E402,F401  (fixture and helpers)
+SUPERSEDED_A20 = ("superseded by the published-comparators-only rulings of 2026-12-09 (rows cd0b3e328877, "
+                  "da4d6bb7c3a4; addendum_20): the model or stage this test covers is dropped")
+
 
 
 # ------------------------------------------------------------------------------------------------ delivered indices
@@ -231,6 +234,7 @@ def test_region_offset_ridge_and_alpha_choice():
     assert np.allclose(RG.offset_fit_predict(desc.iloc[:1], resid.iloc[:1], q)[0], 0.0)     # < 2 regions: no offset
 
 
+@pytest.mark.skip(reason=SUPERSEDED_A20)
 def test_table_forms_item7_ensembles_and_region_offset_runs(R, tmp_path):
     from sentinel.models.bioassess import ftrack as F
 
@@ -243,9 +247,10 @@ def test_table_forms_item7_ensembles_and_region_offset_runs(R, tmp_path):
     assert "bens_top3" in set(T["model"])                                  # three item-6 singles are stored
     assert not [m for m in T["model"] if "tabpfn" in m]                    # no TabPFN ensemble (e84863dd805e)
     spec = json.loads((R.OUT / "strongest_ensemble_F-A.json").read_text())
-    for t, v in spec.items():
-        r2 = T[(T["target"] == t) & T["model"].isin(v["members"])]["r2"]
-        others = T[(T["target"] == t) & T["model"].isin(R.ITEM6["F-A"]) & ~T["model"].isin(v["members"])]["r2"]
+    for t, v in spec.items():        # ranked on the selection score (lead ruling B6, row ecbe4739dc25; addendum_18)
+        r2 = T[(T["target"] == t) & T["model"].isin(v["members"])]["selection_component"]
+        others = T[(T["target"] == t) & T["model"].isin(R.ITEM6["F-A"]) & ~T["model"].isin(v["members"])][
+            "selection_component"]
         assert len(v["members"]) == 3 and (others.empty or r2.min() >= others.max())
     assert R.stage_region_offset(_ns(track="F-A", units="G1")) == 0
     for n in R.REGION_OFFSET:
@@ -268,6 +273,7 @@ def _table(scores: dict, targets, r2_shift: dict | None = None):
     return pd.DataFrame(rows)
 
 
+@pytest.mark.skip(reason=SUPERSEDED_A20)
 def test_decisions_g6_g7_c_single_member_and_switches(R):
     tg = {"F-A": [f"a{i}" for i in range(6)], "F-T": [f"b{i}" for i in range(6)]}
     base = {"rf__cctx": 0.30, "lgbm_full_tuned__cctx": 0.32, "region_offset": 0.31, "region_offset_cv": 0.305,

@@ -731,8 +731,19 @@ def codepin_path(key: str, repo=None) -> Path:
     return repo / key
 
 
+TEST_CODEPIN = "f" * 64                       # the tests' placeholder pin (their code-pin guard is stubbed)
+_REAL_REGISTRY = paths.REGISTRY_PATH.resolve()   # the repository registry, fixed at import
+
+
 def pre_review_extra(codepin_sha256: str) -> dict:
-    """The fields every pre-review development row carries (P3-1 step 3)."""
+    """The fields every pre-review development row carries (P3-1 step 3).
+
+    Review R18-1 (addendum_18a): every M5-F registry row takes its code pin from here, so the tests' placeholder pin
+    (all f) is refused unless the registry is a test sandbox, i.e. ``paths.REGISTRY_PATH`` is redirected away from
+    the repository registry. A test can then never write a row into the real registry."""
+    if codepin_sha256 == TEST_CODEPIN and Path(paths.REGISTRY_PATH).resolve() == _REAL_REGISTRY:
+        raise StampError("refusing the all-f test code pin outside a test sandbox: redirect paths.REGISTRY_PATH "
+                         "(review R18-1)")
     return {"pre_review": True, "codepin_sha256": codepin_sha256, "not_final_until": NOT_FINAL}
 
 

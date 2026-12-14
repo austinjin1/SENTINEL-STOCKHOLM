@@ -284,8 +284,14 @@ def _rnned_kw():
     return {k: r[k] for k in ("hidden_size", "rnn_layers", "dropout")}
 
 
+# The TFT loads its batches synchronously (lead, 2026-12-08). In the cost smokes (entries 16 and 17), background
+# loading made it slower, not faster:
+# - s/step 2.38 -> 2.57 (P1) and 2.77 -> 3.15 (P2);
+# - prediction 15.8 -> 16.4 and 19.2 -> 22.4 s per 1,000 rows.
+# A likely cause is that the loader threads hold the GIL against the library's Python-heavy forward. Results are bitwise
+# the same either way (rulings 05 S5-2). The RNN-ED keeps the default of 2 threads.
 _TFT_TRAIN = {**PAPER_SCHEDULE, **_COMMON, "lr": TABLE_S2["tft"]["learning_rate"],
-              "clip": TABLE_S2["tft"]["gradient_clip_val"]}
+              "clip": TABLE_S2["tft"]["gradient_clip_val"], "loader_threads": 0}
 _RNN_TRAIN = {**PAPER_SCHEDULE, **_COMMON, "lr": RNN_LIBRARY_DEFAULTS["learning_rate"],
               "clip": TABLE_S2["rnned"]["gradient_clip_val"]}
 CONFIGS = {

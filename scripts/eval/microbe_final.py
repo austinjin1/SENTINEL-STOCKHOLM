@@ -120,7 +120,6 @@ def predict_and_seal(fr: dict, look: str) -> None:
 
 
 def score(fr: dict, look: str) -> dict:
-    from sentinel.core.registry import log_result
     from sentinel.eval.bootstrap import holm_bonferroni
     from sentinel.models.microbe import evaluate as E
     from sentinel.models.microbe.design import TARGET_NAMES, add_targets
@@ -182,23 +181,22 @@ def score(fr: dict, look: str) -> dict:
         passed[f"{route}|{t}"] = bool(rec["vs"]) and all(v.get("holm_both") for v in rec["vs"].values())
     hm3 = {r: sum(v for k, v in passed.items() if k.startswith(r)) for r in ("timeout", "reserve")}
     # protocol §2.2 (I-05 review I5-1): the registered sensitivity analysis without the ±24 h time-matched grab
-    # chemistry, computed in this single pass (the labels are never re-read); descriptive
+    # chemistry, computed in this single pass (the labels are never re-read). It is DESCRIPTIVE: it runs inside
+    # ``TL.descriptive_sensitivity`` when the rows are built below, so it can never stop the H-M3 family (I-05
+    # re-review R-1 item 3).
     from sentinel.models.microbe import seed_rule as SR
 
-    sens = {}
-    for route in ("timeout", "reserve"):
+    def route_sensitivity(route):
         P = {nm: pd.read_parquet(d / f"{route}__{nm}.parquet") for nm in [m["name"]] + list(m["comparators"])}
         refs_t = {t: [r for r in (m["pass_refs"][t] if isinstance(m["pass_refs"], dict) else m["pass_refs"])
                       if r in P] for t in GRAB}
-        sens[route] = SR.time_match_sensitivity(S, P, m["name"], refs_t, GRAB)
+        return SR.time_match_sensitivity(S, P, m["name"], refs_t, GRAB)
     # deviations 02: the candidate against each target's strongest simple baseline (Holm across the (route, target)
     # hypotheses, site and domain units). A label is eligible only with a pass here as well; log_tn, log_doc and
     # log_no3 are descriptive.
     from sentinel.models.microbe import prefit_extra as PX
 
     recs = {}
-    from sentinel.models.microbe import seed_rule as SR
-
     for route in ("timeout", "reserve"):
         f = d / f"{route}__ssb.parquet"
         if not f.is_file():
@@ -245,33 +243,45 @@ def score(fr: dict, look: str) -> dict:
         rec["label_eligible"] = bool(passed[f"{route}|{t}"] and (ssb.get((route, t)) or {}).get("holm_both")
                                      and rec["b4"]["pass"])
     lab = m["name"]
+    # I-05 re-review R-1, applied to H-M3: every row is built and checked before the first is logged
+    # (``TL.log_family``). No NaN row is ever logged: a target without a finite R² is listed on the decision row
+    # (``hm3_targets_passing``), and so is each sensitivity record without an estimate, and any sensitivity failure.
+    base = {"workstream": TL.WORKSTREAM, "experiment": look, "model": lab, "data_manifests": ["microbe_wq", "microbe_wq_v1"]}
+    rows, not_logged = [], {}
     for (route, t), rec in res.items():
-        log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="r2", value=rec["r2"], target=t,
-                   ci_low=rec["ci"]["ci_low"], ci_high=rec["ci"]["ci_high"], ci_method="cluster bootstrap B=2000, unit=site",
-                   split=f"M3/test/{route}", n=rec["n"], data_manifests=["microbe_wq", "microbe_wq_v1"],
-                   extra={"vs": rec["vs"], "passes_all_refs": passed[f"{route}|{t}"], "n_hypotheses": n_hyp,
-                          "vs_strongest_simple_baseline": rec["vs_ssb"], "b4_seeds": rec["b4"],
-                          "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
-                          "label_text": TL.LABEL_TEXT})
-    for route, by_t in sens.items():                 # I5-1: descriptive rows of the time-match sensitivity
-        for t, rec in by_t.items():
-            log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="r2_sens_no_time_match",
-                       value=rec.get("r2", float("nan")), target=t, split=f"M3/test/{route}/sens_no_time_match",
-                       n=rec.get("n"), data_manifests=["microbe_wq", "microbe_wq_v1"],
-                       extra={**rec, "descriptive": True, "rule": "protocol §2.2 sensitivity (chem_match != 'time')",
-                              "label_text": TL.LABEL_TEXT, "freeze_sha256": fr["_sha256"]})
-    log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="hm3_targets_passing",
-               value=float(max(hm3.values())), split="M3/test", data_manifests=["microbe_wq", "microbe_wq_v1"],
-               extra={"by_route": hm3, "pass": any(v >= 2 for v in hm3.values()), "passed": passed,
-                      "label_text": TL.LABEL_TEXT})
+        if not TL.finite(rec["r2"]):
+            not_logged[f"{route}|{t}"] = f"R² not finite ({rec['r2']!r})"
+            continue
+        rows.append(dict(base, metric="r2", value=rec["r2"], target=t, ci_low=rec["ci"]["ci_low"],
+                         ci_high=rec["ci"]["ci_high"], ci_method="cluster bootstrap B=2000, unit=site",
+                         split=f"M3/test/{route}", n=rec["n"],
+                         extra={"vs": rec["vs"], "passes_all_refs": passed[f"{route}|{t}"], "n_hypotheses": n_hyp,
+                                "vs_strongest_simple_baseline": rec["vs_ssb"], "b4_seeds": rec["b4"],
+                                "label_eligible": rec["label_eligible"], "freeze_sha256": fr["_sha256"],
+                                "label_text": TL.LABEL_TEXT}))
+    sens, sens_not_est, sens_failed = {}, {}, {}
+    for route in ("timeout", "reserve"):             # I5-1: descriptive rows of the time-match sensitivity
+        sens[route], sr, ne, failed = TL.descriptive_sensitivity(
+            lambda route=route: route_sensitivity(route),
+            lambda sn, route=route: TL.sensitivity_rows(sn, base, f"M3/test/{route}/sens_no_time_match", {
+                "rule": "protocol §2.2 sensitivity (chem_match != 'time')", "freeze_sha256": fr["_sha256"]}))
+        rows += sr
+        sens_not_est.update({f"{route}|{t}": v for t, v in ne.items()})
+        if failed:
+            sens_failed[route] = failed
+    rows.append(dict(base, metric="hm3_targets_passing", value=float(max(hm3.values())), split="M3/test",
+                     extra={"by_route": hm3, "pass": any(v >= 2 for v in hm3.values()), "passed": passed,
+                            "label_text": TL.LABEL_TEXT, "targets_not_logged": not_logged,
+                            "sensitivity_not_estimable": sens_not_est, "sensitivity_failed": sens_failed}))
     eligible = sorted(f"{r}|{t}" for (r, t), rec in res.items() if rec["label_eligible"])
-    log_result(workstream=TL.WORKSTREAM, experiment=look, model=lab, metric="hm3_label_eligible", value=float(len(eligible)),
-               split="M3/test", data_manifests=["microbe_wq", "microbe_wq_v1"],
-               extra={"eligible": eligible, "descriptive_targets": list(SR.DESCRIPTIVE),
-                      "rule": "an H-M3 pass, a Holm pass over the strongest simple baseline (deviations 02) and "
-                              "every seed against every comparator seed (ruling B4)", "label_text": TL.LABEL_TEXT})
+    rows.append(dict(base, metric="hm3_label_eligible", value=float(len(eligible)), split="M3/test",
+                     extra={"eligible": eligible, "descriptive_targets": list(SR.DESCRIPTIVE),
+                            "rule": "an H-M3 pass, a Holm pass over the strongest simple baseline (deviations 02) and "
+                                    "every seed against every comparator seed (ruling B4)", "label_text": TL.LABEL_TEXT}))
+    TL.log_family(rows)
     summary = {"hm3_by_route": hm3, "hm3_pass": any(v >= 2 for v in hm3.values()), "label_eligible": eligible,
-               "sensitivity_no_time_match": sens, "label_text": TL.LABEL_TEXT}
+               "sensitivity_no_time_match": sens, "sensitivity_not_estimable": sens_not_est,
+               "sensitivity_failed": sens_failed, "targets_not_logged": not_logged, "label_text": TL.LABEL_TEXT}
     if fr.get("model_geo"):          # H-GEO rows after the H-M3 rows; a GEO failure never fails the primary look
         try:
             if geo_labels is None:
@@ -299,8 +309,9 @@ def score_events(fr: dict, look: str, d: Path, S: pd.DataFrame) -> dict:
     - each event gets its status (``ME.event_status``);
     - Holm and the claims follow ``ME.holm_and_claims``: both units, ΔBrier < 0.
     Rows are logged per event and per comparator for both units (ΔBrier and ΔAUPRC), under the look's own
-    experiment. The full record is returned into ``SCORED.json``."""
-    from sentinel.core.registry import log_result
+    experiment, and one decision row (``events_claims``) holds every claim and every status. All rows are checked
+    before the first is written, and no NaN row is logged (I-05 re-review R-1). The full record is returned into
+    ``SCORED.json``."""
     from sentinel.eval import events as EV
     from sentinel.events import microbe as ME
 
@@ -339,25 +350,43 @@ def score_events(fr: dict, look: str, d: Path, S: pd.DataFrame) -> dict:
         out[code] = rec
     ME.holm_and_claims(out)
     base = {"freeze_sha256": fr["_sha256"], "label_text": TL.LABEL_TEXT, "events_protocol": "§5, §6"}
+    row0 = {"workstream": TL.WORKSTREAM, "experiment": look, "model": m["name"], "split": f"{look}/events/timeout",
+            "data_manifests": ["microbe_wq"]}
+    # I-05 re-review R-1: all rows built and checked, then logged together. No NaN row is ever logged: a Brier or
+    # ΔBrier that is not finite (e.g. an event without scorable rows) is listed on the family's decision row
+    # (``events_claims``), which is always written.
+    rows, not_logged = [], {}
     for code, rec in out.items():
         mm = rec["models"][m["name"]]
         br = mm["domain"]["brier"]
-        log_result(workstream=TL.WORKSTREAM, experiment=look, model=m["name"], metric=f"{code}_brier",
-                   value=br["point"], ci_low=br["ci_low"], ci_high=br["ci_high"], split=f"{look}/events/timeout",
-                   ci_method="cluster bootstrap B=2000, unit=domain", data_manifests=["microbe_wq"],
-                   extra={**base, "status": rec["status"], "power_flag": rec["power_flag"], "n": rec["n"],
-                          "n_pos": rec["n_pos"], "auprc": {u: mm[u]["auprc"] for u in mm},
-                          "brier_site": mm["site"]["brier"], "bss_vs_climatology": {u: mm[u].get("bss") for u in mm}})
+        if TL.finite(br["point"]):
+            rows.append(dict(row0, metric=f"{code}_brier", value=br["point"], ci_low=br["ci_low"],
+                             ci_high=br["ci_high"], ci_method="cluster bootstrap B=2000, unit=domain",
+                             extra={**base, "status": rec["status"], "power_flag": rec["power_flag"], "n": rec["n"],
+                                    "n_pos": rec["n_pos"], "auprc": {u: mm[u]["auprc"] for u in mm},
+                                    "brier_site": mm["site"]["brier"],
+                                    "bss_vs_climatology": {u: mm[u].get("bss") for u in mm}}))
+        else:
+            not_logged[f"{code}_brier"] = f"Brier not finite ({br['point']!r}); n={rec['n']}"
         for c, pr in rec["paired"].items():
             db = pr["domain"]["delta_brier"]
-            log_result(workstream=TL.WORKSTREAM, experiment=look, model=m["name"], metric=f"{code}_delta_brier_vs_{c}",
-                       value=db["diff"], ci_low=db["ci_low"], ci_high=db["ci_high"], split=f"{look}/events/timeout",
-                       ci_method="paired cluster bootstrap B=2000, units domain and site", data_manifests=["microbe_wq"],
-                       extra={**base, "status": rec["status"], "claim": pr["claim"],
-                              "domain": {k: pr["domain"][k] for k in ("delta_brier", "delta_auprc")} | {
-                                  "holm_reject": pr["domain"].get("holm_reject")},
-                              "site": {k: pr["site"][k] for k in ("delta_brier", "delta_auprc")} | {
-                                  "holm_reject": pr["site"].get("holm_reject")}})
+            if not TL.finite(db["diff"]):
+                not_logged[f"{code}_delta_brier_vs_{c}"] = f"ΔBrier not finite ({db['diff']!r})"
+                continue
+            rows.append(dict(row0, metric=f"{code}_delta_brier_vs_{c}", value=db["diff"], ci_low=db["ci_low"],
+                             ci_high=db["ci_high"], ci_method="paired cluster bootstrap B=2000, units domain and site",
+                             extra={**base, "status": rec["status"], "claim": pr["claim"],
+                                    "domain": {k: pr["domain"][k] for k in ("delta_brier", "delta_auprc")} | {
+                                        "holm_reject": pr["domain"].get("holm_reject")},
+                                    "site": {k: pr["site"][k] for k in ("delta_brier", "delta_auprc")} | {
+                                        "holm_reject": pr["site"].get("holm_reject")}}))
+    claims = {code: {c: bool(pr.get("claim")) for c, pr in rec["paired"].items()} for code, rec in out.items()}
+    rows.append(dict(row0, metric="events_claims", value=float(sum(v for cl in claims.values() for v in cl.values())),
+                     extra={**base, "claims": claims, "rows_not_logged": not_logged,
+                            "status": {code: rec["status"] for code, rec in out.items()},
+                            "power_flag": {code: rec["power_flag"] for code, rec in out.items()},
+                            "rule": "a claim needs both units Holm-rejected and a negative ΔBrier (protocol §6; I5-3)"}))
+    TL.log_family(rows)
     return {"status": "scored", "events": out, "label_text": TL.LABEL_TEXT}
 
 
@@ -409,6 +438,7 @@ def main(argv=None):
     ap.add_argument("--look", default="M3/test", choices=TL.LOOKS)
     ap.add_argument("--rescore-from-saved", action="store_true")
     a = ap.parse_args(argv)
+    TL.preload_scoring_modules()          # lead N-4: every scoring module is in memory BEFORE the hash check and claim
     fr = TL.load_freeze()                 # lead-written freeze only; code hash checked
     TL.verify_data_pins(fr)               # before the claim: a mismatch never burns the look
     TL.verify_artifacts(fr)
@@ -430,6 +460,7 @@ def main(argv=None):
         except BaseException:          # incl. KeyboardInterrupt / SystemExit: the claim is closed, never left open
             TL.abort(a.look, traceback.format_exc())
             raise
+    TL.recheck_scoring_code(fr, look=a.look)   # lead N-4: the hash again just before scoring; a refusal is audited
     summary = score(fr, a.look)
     TL.mark_scored(a.look, summary)
     print(json.dumps(summary, indent=1, default=str))

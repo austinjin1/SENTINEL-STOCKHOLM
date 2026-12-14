@@ -40,6 +40,8 @@ def M(monkeypatch, tmp_path):
     monkeypatch.setattr(mod, "OUT", tmp_path / "fdev" / "memlm")
     monkeypatch.setattr(runlog, "TRAINING_LOG_MD", tmp_path / "TRAINING_LOG.md")
     monkeypatch.setattr(runlog, "TRAINING_LOG_JSONL", tmp_path / "training_runs.jsonl")
+    from sentinel.core import paths                                    # review R18-1 (addendum_18a): a sandboxed
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")   # registry, never the real one
     monkeypatch.setattr(LG, "Process", _Ledger)
     from sentinel.models.bioassess import ftrack as F                  # design provenance (addendum_17) is tested in
     monkeypatch.setattr(F, "assert_design_codes", lambda info, *a, **k: {})   # test_bioassess_r3_a17; toys lack it
@@ -112,8 +114,11 @@ def test_memlm_runs_the_authors_code_and_refuses_changed_inputs(M):
 
 
 def test_choose_form_takes_the_stronger_form_by_its_own_score(M, monkeypatch, tmp_path):
+    from sentinel.core import registry
     from sentinel.models.bioassess import ftrack as F
 
+    rows = []                                             # review R18-1 (addendum_18a): the D-4 rows are collected,
+    monkeypatch.setattr(registry, "log_result", lambda **k: rows.append(k))   # never written to a registry
     R = M._R
     D, _ = _inputs(R)
     Dl = _label(R, D, _split(tmp_path / "split.json", units=("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8")))
@@ -127,6 +132,7 @@ def test_choose_form_takes_the_stronger_form_by_its_own_score(M, monkeypatch, tm
     assert M.cmd_choose_form(_ns(track="F-A", targets="ph__pm30d")) == 0
     rec = json.loads((M.OUT / "chosen_form_memlm.json").read_text())
     assert rec["form"] == "hellinger"
+    assert sorted(r["model"] for r in rows) == ["memlm_authors__hellinger", "memlm_authors__proportion"]
     for g in ("G1", "G2"):
         a = pd.read_parquet(R.pred_file("F-A", "memlm_authors", g))
         b = pd.read_parquet(R.pred_file("F-A", "memlm_authors__hellinger", g))

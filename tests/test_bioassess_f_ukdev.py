@@ -367,7 +367,7 @@ def test_r5_table_refuses_candidates(monkeypatch):
     with pytest.raises((SystemExit, F.StampError)):          # refused before any prediction is read (G4 first)
         R.stage_table(types.SimpleNamespace(candidates=True, seed=0, log_registry=False, codepin_sha="f" * 64,
                                             threads=1))
-    assert set(R.UK_REFERENCES_R3) >= {"b2_lgbm_zs", "lgbm_full_tuned_2a__nocoords"}
+    assert set(R.UK_REFERENCES_R3) == {"wapls2", "knn_mat", "b2_rf_zs", "b2_lgbm_zs"}   # addendum_20
     assert not [m for m in R.UK_REFERENCES_R3 if "tabpfn" in m]          # lead ruling e84863dd805e
 
 
@@ -553,7 +553,7 @@ def test_a13_fz_kill_rule_counts_targets_against_single_comparators():
     rows = []
     for t, (m7, rf, ens) in zip(tg, [(0.30, 0.33, 0.90), (0.30, 0.31, 0.90), (0.30, 0.40, 0.90)]):
         rows += [{"model": "ma_zs", "target": t, "candidate": True, "selection_component": m7},
-                 {"model": "rf__nocoords", "target": t, "candidate": False, "selection_component": rf},
+                 {"model": "wapls2", "target": t, "candidate": False, "selection_component": rf},   # a20
                  {"model": "ens_zs", "target": t, "candidate": True, "selection_component": ens},
                  {"model": "fzr_swap", "target": t, "candidate": False, "selection_component": ens}]
     k = R.fz_kill_rule(pd.DataFrame(rows), tg)

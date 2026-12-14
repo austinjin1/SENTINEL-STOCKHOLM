@@ -46,7 +46,6 @@ import hashlib
 import json
 import os
 import socket
-import time
 from pathlib import Path
 
 from sentinel.core import paths
@@ -73,7 +72,7 @@ TEST_EXPERIMENTS = ("M3/test", "M3/test_b", "microbe_test", "microbe_events_test
 # the experiments that belong to each look, legacy names included (I-05 review I5-5: claims are per look)
 LOOK_EXPERIMENTS = {"M3/test": ("M3/test", "microbe_test", "microbe_events_test"),
                     "M3/test_b": ("M3/test_b", "microbe_test_b")}
-SETUP_METRICS = ("look_claimed", "predictions_sealed", "look_aborted")
+SETUP_METRICS = ("look_claimed", "predictions_sealed", "look_aborted", "scoring_refused")  # + the audit row
 # Scoring entry points: their sentinel.* import closure is hashed (plus package __init__ files).
 ENTRY_POINTS = ("scripts/eval/microbe_final.py", "scripts/eval/events_microbe.py", "sentinel/events/microbe.py",
                 "sentinel/models/microbe/testlook.py")
@@ -143,6 +142,59 @@ def frozen_files(root: Path | None = None) -> list[str]:
     for g in FROZEN_GLOBS:
         files |= {str(f.relative_to(root)) for f in root.glob(g) if f.is_file()}
     return sorted(files)
+
+
+def _utc() -> str:
+    """Lead N-6: every state file records UTC with its offset (``2026-12-09T03:28:34+00:00``), never naive local
+    time."""
+    import datetime as _dt
+
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def preload_scoring_modules(root: Path | None = None) -> list[str]:
+    """Lead N-4: import every ``sentinel`` module of the scoring code's import closure (:func:`import_closure`)
+    BEFORE the claim. Python never re-reads an imported module, so an edit to a shared file during the look cannot
+    change the code that scores it. Returns the module names."""
+    import importlib
+
+    root = Path(root) if root else paths.REPO_ROOT
+    names = []
+    for rel in import_closure(root):
+        if not (rel.startswith("sentinel/") and rel.endswith(".py")):
+            continue
+        mod = rel[:-3].replace("/", ".")
+        mod = mod[: -len(".__init__")] if mod.endswith(".__init__") else mod
+        importlib.import_module(mod)
+        names.append(mod)
+    return sorted(names)
+
+
+def recheck_scoring_code(freeze: dict, root: Path | None = None, look: str | None = None) -> str:
+    """Lead N-4: the scoring-code hash, re-checked immediately before scoring. A mismatch, or a hash that cannot be
+    computed (a closure file deleted, or left unparseable), refuses: nothing is scored, no scoring row exists, the look
+    is not marked scored, and once the files are restored ``--rescore-from-saved`` can score the sealed look.
+
+    With ``look``, the refusal is audited first (lead, 2026-12-09): one ``scoring_refused`` row, a SETUP metric, so
+    ``assert_no_scoring_rows`` ignores it and the rescore stays open. It holds the reason (``mismatch`` or
+    ``hash error``), the expected and actual hashes and the error text. If writing it fails, the refusal still
+    propagates."""
+    expected = freeze.get("scoring_code_sha256")
+    try:
+        now, err = scoring_code_sha256(root), None
+    except Exception as e:                                    # noqa: BLE001 — refused below, with the error
+        now, err = None, f"{type(e).__name__}: {e}"
+    if err is None and now == expected:
+        return now
+    reason = "hash error" if err else "mismatch"
+    if look is not None:
+        try:
+            _log(look, "scoring_refused", 1.0, reason=reason, expected=expected, actual=now, error=err)
+        except Exception:                                     # noqa: BLE001 — the refusal must not depend on its audit
+            pass
+    raise ProtectedDataError(f"scoring refused ({reason}): the scoring code is not the freeze's "
+                             f"({str(now)[:12]} is not {str(expected)[:12]}{'; ' + err if err else ''}). Restore the "
+                             f"files, then --rescore-from-saved")
 
 
 def scoring_code_sha256(root: Path | None = None) -> str:
@@ -281,6 +333,89 @@ def _log(look, metric, value, **extra):
                split=f"{look} single pass", config={"look": look}, extra=extra, data_manifests=["microbe_wq"])
 
 
+def finite(v) -> bool:
+    """True when ``v`` is a number that ``log_result`` may log: present, numeric and finite."""
+    import math
+
+    try:
+        return v is not None and math.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def check_rows(rows: list[dict]) -> None:
+    """I-05 re-review R-1, items 1-2: check every row of a family before the first one is written.
+
+    Each row is the keyword set of ``registry.log_result``. A row passes when:
+    - it binds to the signature (no missing or unknown keyword);
+    - its value is finite (a NaN or non-finite row is never logged; ``log_result`` refuses NaN);
+    - ``ci_low``, ``ci_high`` and ``n`` convert as ``log_result`` converts them;
+    - it serialises as ``log_result`` writes it (``json.dumps(..., default=str)``; e.g. a tuple dict key fails).
+    The first failing row raises, and nothing has been written."""
+    import inspect
+
+    from sentinel.core.registry import log_result
+
+    sig = inspect.signature(log_result)
+    for r in rows:
+        sig.bind(**r)
+        if not finite(r["value"]):
+            raise ValueError(f"family not logged: {r['experiment']} {r['metric']} {r.get('target')} "
+                             f"has value {r['value']!r}")
+        for k in ("ci_low", "ci_high"):
+            if r.get(k) is not None:
+                float(r[k])
+        if r.get("n") is not None:
+            int(r["n"])
+        json.dumps(r, default=str)
+
+
+def log_family(rows: list[dict]) -> int:
+    """I-05 re-review R-1: a family's rows are all built and checked (:func:`check_rows`) before the first one is
+    logged, so a late fault cannot leave a partial family. Any failure stops the family with nothing logged."""
+    from sentinel.core.registry import log_result
+
+    check_rows(rows)
+    for r in rows:
+        log_result(**r)
+    return len(rows)
+
+
+def sensitivity_rows(sens: dict, base: dict, split: str, extra: dict) -> tuple[list[dict], dict]:
+    """The rows of the time-match sensitivity (I-05 review I5-1), for :func:`log_family`.
+
+    Each target whose sensitivity is estimable gets one descriptive ``r2_sens_no_time_match`` row. A target without
+    enough rows has a ``status`` and no R². It gets no row and is returned in the second value, for the family's
+    decision row to carry. ``log_result`` refuses a NaN value, so before the I-05 re-review such a target stopped the
+    family part way. The rows are checked here too, so that a descriptive row can never stop the family later."""
+    rows, not_est = [], {}
+    for t, rec in sens.items():
+        if not finite(rec.get("r2")):
+            not_est[t] = rec.get("status") or "R² not finite"
+            continue
+        rows.append(dict(base, metric="r2_sens_no_time_match", value=float(rec["r2"]), target=t, split=split,
+                         n=rec.get("n"), extra={**rec, **extra, "descriptive": True, "label_text": LABEL_TEXT}))
+    check_rows(rows)
+    return rows, not_est
+
+
+def descriptive_sensitivity(compute, rows_of) -> tuple[dict, list[dict], dict, str | None]:
+    """I-05 re-review R-1, item 3: a descriptive analysis never stops a confirmatory family's decision rows.
+
+    ``compute()`` returns the sensitivity record {target: rec}; ``rows_of(sens)`` returns its checked rows and the
+    targets without an estimate (:func:`sensitivity_rows`). Any exception in either is caught: the family then gets
+    no sensitivity rows, and the error text is returned for the family's decision row.
+    Returns (sens, rows, not_estimable, failed)."""
+    import traceback
+
+    try:
+        sens = compute()
+        rows, not_est = rows_of(sens)
+        return sens, rows, not_est, None
+    except Exception:
+        return {}, [], {}, traceback.format_exc()[-1500:]
+
+
 # --------------------------------------------------------------------------- claim / access
 def look_dir(look: str) -> Path:
     if look not in LOOKS:
@@ -289,10 +424,13 @@ def look_dir(look: str) -> Path:
 
 
 def _excl_write(p: Path, rec: dict) -> None:
+    """Write once (O_EXCL, 0444). The record is serialised BEFORE the file is created (I-05 re-review R-1), so a
+    record that cannot be serialised leaves no half-written file that could never be rewritten."""
+    text = json.dumps(rec, indent=1, default=str)
     p.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o444)
     with os.fdopen(fd, "w") as fh:
-        json.dump(rec, fh, indent=1, default=str)
+        fh.write(text)
 
 
 def claim(look: str, freeze: dict) -> dict:
@@ -307,7 +445,7 @@ def claim(look: str, freeze: dict) -> dict:
             if st["claimed"] and not (st["scored"] or st["aborted"]):
                 raise ProtectedDataError(f"{other} is claimed and not yet scored or aborted: one look at a time")
     rec = {"look": look, "freeze_file": freeze["_path"], "freeze_sha256": freeze["_sha256"],
-           "scoring_code_sha256": freeze["scoring_code_sha256"], "claimed": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "scoring_code_sha256": freeze["scoring_code_sha256"], "claimed": _utc(),
            "pid": os.getpid(), "host": socket.gethostname()}
     try:
         _excl_write(look_dir(look) / "TEST_LOOK.json", rec)
@@ -407,7 +545,7 @@ def require_claim_for_root(root, id_file: str, id_col: str = "sample_id") -> str
 def abort(look: str, reason: str) -> None:
     if _state(look)["sealed"]:
         raise ProtectedDataError(f"{look}: predictions are sealed — use --rescore-from-saved, not abort")
-    _excl_write(look_dir(look) / "ABORTED.json", {"aborted": time.strftime("%Y-%m-%dT%H:%M:%S"), "reason": reason[-4000:]})
+    _excl_write(look_dir(look) / "ABORTED.json", {"aborted": _utc(), "reason": reason[-4000:]})
     _log(look, "look_aborted", 1.0, reason=reason[-500:])
 
 
@@ -430,7 +568,7 @@ def seal_predictions(look: str) -> dict:
     fd = os.open(sp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o444)
     with os.fdopen(fd, "w") as fh:
         fh.write("".join(f"{s}  {n}\n" for n, s in sums.items()))
-    rec = {"dir": str(d), "n_files": len(files), "sha256sums": sha_file(sp), "saved": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    rec = {"dir": str(d), "n_files": len(files), "sha256sums": sha_file(sp), "saved": _utc()}
     _excl_write(look_dir(look) / "PREDICTIONS_SAVED.json", rec)      # test access closes here
     _log(look, "predictions_sealed", float(len(files)), sha256sums=rec["sha256sums"])
     return rec
@@ -462,7 +600,16 @@ def check_sealed(look: str) -> Path:
 
 
 def mark_scored(look: str, summary: dict) -> None:
-    _excl_write(look_dir(look) / "SCORED.json", {"scored": time.strftime("%Y-%m-%dT%H:%M:%S"), **summary})
+    """Marks the look scored, once. Every row is logged by then, so a summary that cannot be serialised must never
+    leave the look unmarked (it could then be neither marked nor rescored): its error is written instead
+    (I-05 re-review R-1)."""
+    rec = {"scored": _utc(), **summary}
+    try:
+        json.dumps(rec, default=str)
+    except (TypeError, ValueError) as e:
+        rec = {"scored": rec["scored"], "summary_not_serialisable": f"{type(e).__name__}: {e}",
+               "summary_keys": sorted(map(str, summary))}
+    _excl_write(look_dir(look) / "SCORED.json", rec)
 
 
 def record_event_track_not_run(look: str, err: str) -> None:

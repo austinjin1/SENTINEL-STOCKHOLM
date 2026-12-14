@@ -11,8 +11,10 @@ Each test fails on NEON pin 17109135a345.
 | I5-5 | claims per look |
 | I5-6 | the governing files verified and listed |
 | info | a missing listed artefact is refused |
+| R-1 (re-review) | a family's rows are all checked before the first is logged; a sensitivity without an estimate gets no row |
 
-I5-3 is in `tests/test_microbe_event_maps.py`; the end-to-end rows are in `tests/test_microbe_ssb_scoring.py`.
+I5-3 is in `tests/test_microbe_event_maps.py`; the end-to-end rows are in `tests/test_microbe_ssb_scoring.py`. The R-1
+end-to-end tests are in the same two files.
 SYNTHETIC files only; the registry, runs root and freeze directory are under tmp_path."""
 
 import hashlib
@@ -161,3 +163,74 @@ def test_i5_1_the_sensitivity_drops_only_the_time_matched_rows():
                                     n_boot=200)["log_tp"]
     assert out["n_time_matched_excluded"] == 12 and out["n"] == 48
     assert out["r2"] > 0.5 and out["vs"]["ref"]["diff"] > 0                # the time-matched rows are excluded
+
+
+# ------------------------------------------------------------------------------------------------ R-1 (re-review)
+def _row(metric, value, **kw):
+    return dict({"workstream": TL.WORKSTREAM, "experiment": "M3/test", "model": "cand", "metric": metric,
+                 "value": value, "split": "M3/test/geo"}, **kw)
+
+
+@pytest.mark.parametrize("bad", [{"value": float("nan")}, {"value": float("inf")}, {"value": None},
+                                 {"n": float("nan")}, {"oops": 1}, {"extra": {("tuple", "key"): 1}}],
+                         ids=["nan_value", "inf_value", "no_value", "nan_n", "unknown_keyword", "not_serialisable"])
+def test_r1_log_family_checks_every_row_before_it_logs_any(sandbox, bad):
+    """I-05 re-review R-1 items 1-2: a fault in the LAST row of a family (a non-finite value, a field that does not
+    convert, a row that does not serialise) stops it before the first row is written."""
+    rows = [_row("r2", 0.5, target="a"), _row("r2", 0.4, target="b"), _row("hgeo_targets_passing", 1.0)]
+    rows[-1] = {**rows[-1], **bad}
+    with pytest.raises((ValueError, TypeError)):
+        TL.log_family(rows)
+    assert not paths.REGISTRY_PATH.exists()
+    assert TL.log_family(rows[:2]) == 2 and len(paths.REGISTRY_PATH.read_text().splitlines()) == 2
+
+
+def test_r1_a_sensitivity_target_without_an_estimate_gets_no_row(sandbox):
+    """I-05 re-review R-1: a target whose sensitivity has too few rows is returned for the summary row, not logged as a
+    NaN row (``log_result`` refuses NaN, which stopped the family part way)."""
+    sens = {"a": {"r2": 0.3, "n": 40, "n_time_matched_excluded": 5, "vs": {}},
+            "b": {"n_time_matched_excluded": 52, "status": "fewer than 10 rows without time-matched chemistry"}}
+    base = {"workstream": TL.WORKSTREAM, "experiment": "M3/test", "model": "cand"}
+    rows, not_est = TL.sensitivity_rows(sens, base, "M3/test/geo/sens_no_time_match", {"rule": "x"})
+    assert [r["target"] for r in rows] == ["a"] and not_est == {"b": sens["b"]["status"]}
+    assert rows[0]["extra"]["descriptive"] is True and rows[0]["extra"]["label_text"] == TL.LABEL_TEXT
+    assert TL.log_family(rows) == 1
+
+
+
+def test_r1_a_failing_sensitivity_is_recorded_and_never_raised():
+    """I-05 re-review R-1 item 3: a descriptive analysis never stops the family. A failure in the computation or in
+    its rows is returned as text for the decision row."""
+    def boom():
+        raise RuntimeError("sensitivity broke")
+
+    sens, rows, not_est, failed = TL.descriptive_sensitivity(boom, lambda sn: ([], {}))
+    assert (sens, rows, not_est) == ({}, [], {}) and "sensitivity broke" in failed
+    base = {"workstream": TL.WORKSTREAM, "experiment": "M3/test", "model": "cand"}
+    bad = {"a": {"r2": 0.3, "n": 40, "vs": {("tuple", "key"): 1}}}                  # a row that does not serialise
+    sens, rows, not_est, failed = TL.descriptive_sensitivity(
+        lambda: bad, lambda sn: TL.sensitivity_rows(sn, base, "M3/test/geo/sens_no_time_match", {}))
+    assert rows == [] and "keys must be" in failed
+    sens, rows, not_est, failed = TL.descriptive_sensitivity(
+        lambda: {"a": {"r2": 0.3, "n": 40}}, lambda sn: TL.sensitivity_rows(sn, base, "x", {}))
+    assert failed is None and [r["target"] for r in rows] == ["a"]
+
+
+def test_r1_scored_record_is_serialised_before_the_file_exists(tmp_path):
+    """I-05 re-review R-1: a write-once record that cannot be serialised leaves no half-written file behind."""
+    f = tmp_path / "SCORED.json"
+    with pytest.raises(TypeError):
+        TL._excl_write(f, {"x": {("tuple", "key"): 1}})
+    assert not f.exists()
+    TL._excl_write(f, {"x": 1})
+    assert json.loads(f.read_text()) == {"x": 1}
+
+
+def test_r1_a_summary_that_does_not_serialise_still_marks_the_look_scored(sandbox):
+    """I-05 re-review R-1: by ``mark_scored`` every row is logged, so the look must be marked scored even if the
+    summary cannot be serialised (fails on 8f8499946f6a: the write-once file was left half-written)."""
+    TL.mark_scored("M3/test", {"events": {("tuple", "key"): 1}, "hm3_pass": True})
+    rec = json.loads((TL.look_dir("M3/test") / "SCORED.json").read_text())
+    assert "summary_not_serialisable" in rec and rec["summary_keys"] == ["events", "hm3_pass"]
+    with pytest.raises(FileExistsError):
+        TL.mark_scored("M3/test", {})                                                # still written once

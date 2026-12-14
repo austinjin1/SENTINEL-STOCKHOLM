@@ -29,8 +29,13 @@ frozen network alone: its mixture median, without the ensemble's blend); ``v2``,
 (mixture medians of the pooled mixtures); ``track_n...`` likewise (§2.7; a copy of v2's when it is the same
 arm); ``cmp:<name>``; ``q|<model>|<level>`` mixture quantiles of v1 and v2.
 
-Not in this version (the freeze candidate cannot be written before they are): the event track (R-13a) and the
-MDN_B interval comparison.
+Omitted by lead rulings (2026-12-14; one-line notes in the record, ``NOTES``): the event track (O16 extends to M2S; no
+per-network calibrated event probabilities are frozen; R-13a refits not owed), the MDN_B interval comparison, and the
+E7 expanded comparator set (O30 F3).
+
+Lead rulings wired here (2026-12-14): the §1.6 / R-6 scene flags and the R-9c flags of the locked Test-S ids come
+from the keys-only flag file written by ``scripts/data/orbitv2_split_report_dev_v5m.py`` and pinned in the freeze
+(``artifacts.scene_flags``); R-6's last clause, R-18b and the E1 registration are in ``orbit_v2/lookextra.py``.
 """
 
 from __future__ import annotations
@@ -54,10 +59,12 @@ from sentinel.core.runlog import TrainingRun  # noqa: E402
 from sentinel.models.orbit import conformal as CF  # noqa: E402
 from sentinel.models.orbit import data as D  # noqa: E402
 from sentinel.models.orbit import evaluate as E  # noqa: E402
+from sentinel.models.orbit import guard as G1  # noqa: E402
 from sentinel.models.orbit import pipeline as PL  # noqa: E402
 from sentinel.models.orbit_v2 import arm as ARM  # noqa: E402
 from sentinel.models.orbit_v2 import claims as CL  # noqa: E402
 from sentinel.models.orbit_v2 import devm as DM  # noqa: E402
+from sentinel.models.orbit_v2 import lookextra as LX  # noqa: E402
 from sentinel.models.orbit_v2 import looks as LK  # noqa: E402
 from sentinel.models.orbit_v2 import testcells as TC  # noqa: E402
 from sentinel.models.orbit_v2 import train as TR  # noqa: E402
@@ -82,10 +89,28 @@ REAL_CELLS = {"lake": LK.CELL_LAKE, "nonlake": LK.CELL_NONLAKE}
 DRY_CELLS = {"lake": "valxany_lake", "nonlake": "valxany_nonlake"}
 ARM_MODELS = (LK.V2_MODEL, LK.TRACK_N_MODEL)
 PARITY_TOL = 2e-3            # log10; stored validation mixtures are float32
+# lead ruling Q5 (2026-12-14, fixed before the dry run): the v1 parity check confirms the code path, not bit-identity
+# across devices: |diff| <= 1e-4 log10 per (row, target) for v1 and each seed column; <= 1e-6 if the run is on the
+# same device as the stored predictions' run, applied only when that device is established
+V1_PARITY_TOL = 1e-4
+V1_PARITY_TOL_SAME_DEVICE = 1e-6
+# the stored predictions are the training runs' preds.npz (satwq_v5_noaug_ssl3_s*), read by orbit_compare.py; the
+# registry row and the run folders do not record the device: the same-device bound is not applied
+V1_STORED_DEVICE = None
+V1_COMPARE_RUN = "compare_satwq_v5_noaug_ssl3"      # registry row 903323f1393c (orbit_val_dev_v5)
+V1_PARITY_COLS = {"SENTINEL": LK.V1_MODEL, **{f"SENTINEL@SENTINEL_s{i}": f"{LK.V1_MODEL}@s{i}" for i in range(5)}}
+SCENE_FLAG_COLS = ("row_id", "cell", "scene_disjoint", "scene_disjoint_r9c")
+NOTES = ("Events omitted at M2S/test: O16 extends to M2S (O30 F2); no per-network calibrated event probabilities are "
+         "frozen; the R-13a refits are not owed (lead ruling 2026-12-14).",
+         "The MDN_B interval comparison of §6.4 is dropped (lead ruling 2026-12-14); intervals are reported for v1 "
+         "and v2 only.",
+         "The E7 expanded comparator set is omitted (Atlas killed; O30 F3).",
+         "v1/v2 censored-row P(y ≤ DL) is reported as the share of mixture-median predictions ≤ DL, not the mixture "
+         "CDF.")
 ROW_COLS = ("row_id", "block", "waterbody", "lat", "lon", "date", "role", "in_lake", "buffer_excluded", "added",
             "source", "platform", *TC.KEY_COLS)
-META_COLS = ("row_id", "block", "waterbody", "scene_disjoint", "small_lake", "ntu_class", "source", "year",
-             "n_context", "dist_train_km", "added")
+META_COLS = ("row_id", "block", "waterbody", "scene_disjoint", "scene_disjoint_r9c", "small_lake", "ntu_class",
+             "source", "year", "n_context", "dist_train_km", "added")
 
 
 def _log_result(**k):
@@ -129,6 +154,21 @@ def check_artifacts(freeze: dict) -> dict:
         raise SystemExit(f"sealed_models must name the claim comparators {sorted(S.CLAIM)}")
     for key, f in artifact_files(art):
         LK.verify_weights(freeze, key, f)
+    v1_frozen = json.loads(Path(LK.V1_FREEZE_FILE).read_text()).get("satwq_checkpoints") or []
+    if [str(resolve(c)) for c in art["v1"]["satwq_checkpoints"]] != [str(resolve(c)) for c in v1_frozen]:
+        raise SystemExit("artifacts.v1.satwq_checkpoints is not FREEZE_orbit.json's satwq_checkpoints (O20 / R-17)")
+    for key in ("conformal", "scene_flags"):
+        if art.get(key):
+            f = resolve(art[key])
+            want = freeze["weights_sha256"].get(key)
+            if not f.is_file() or want is None or LK._sha_file(f) != want:
+                raise SystemExit(f"artifacts.{key} {f} is missing or not at its frozen sha256")
+    dry = str(freeze.get("_sha256", "")).startswith("dryrun:")
+    if not art.get("scene_flags") and not dry:
+        raise SystemExit("the freeze names no artifacts.scene_flags (§1.6 / R-6 flags of the locked Test-S ids)")
+    flags = read_scene_flags(resolve(art["scene_flags"])) if art.get("scene_flags") else None
+    if dry:                     # validation rows carry no Test-S flag: the dry run checks the file, then computes
+        flags = None
     root = resolve(art["comparators"]["root"])
     if S.verify_sums(root) != freeze["weights_sha256"].get("comparators"):
         raise SystemExit(f"{root}: SHA256SUMS is not the frozen comparator set")
@@ -148,7 +188,41 @@ def check_artifacts(freeze: dict) -> dict:
     if len(set(schemes.values())) != 1:
         raise SystemExit(f"fit schemes differ: {schemes} (clarification 01, K-2)")
     return {"n_v1": n1, "has_track_n": bool(art.get(LK.TRACK_N_MODEL)), "fit_scheme": schemes["comparators"],
-            "bundle": bundle, "comparator_root": root}
+            "bundle": bundle, "comparator_root": root, "scene_flags": flags}
+
+
+def read_scene_flags(path: Path) -> pd.DataFrame:
+    """The keys-only flag file of the split report: one row per locked Test-S id (row_id, cell, scene_disjoint,
+    scene_disjoint_r9c), 0/1 flags. Read before the claim; refused unless its columns, values and ids are clean."""
+    f = pd.read_csv(path, dtype={"row_id": str, "cell": str})
+    if tuple(f.columns) != SCENE_FLAG_COLS:
+        raise SystemExit(f"{path}: columns {tuple(f.columns)} != {SCENE_FLAG_COLS}")
+    if f["row_id"].duplicated().any() or f["row_id"].isna().any():
+        raise SystemExit(f"{path}: duplicate or missing row ids")
+    for c in ("scene_disjoint", "scene_disjoint_r9c"):
+        if not f[c].isin([0, 1]).all():
+            raise SystemExit(f"{path}: {c} is not 0/1")
+        f[c] = f[c].astype(bool)
+    if not set(f["cell"]) <= set(LK.CELLS):
+        raise SystemExit(f"{path}: cells {sorted(set(f['cell']))} are not the Test-S cells")
+    return f
+
+
+def scene_flags_for(df: pd.DataFrame, flags: pd.DataFrame, row_cell: np.ndarray) -> tuple[np.ndarray, np.ndarray,
+                                                                                           dict]:
+    """(scene_disjoint, scene_disjoint_r9c) of each row by row id; refuses any row without a flag, and any row whose
+    flag names another Test-S cell than the row's (review 2026-12-14 F-4)."""
+    ix = flags.set_index("row_id")
+    rid = df["row_id"].astype(str)
+    missing = ~rid.isin(ix.index)
+    if missing.any():
+        raise SystemExit(f"{int(missing.sum())} rows have no scene flag (they are not locked Test-S ids)")
+    other = ix.loc[rid, "cell"].to_numpy(str) != np.asarray(row_cell, str)
+    if other.any():
+        raise SystemExit(f"{int(other.sum())} rows carry the scene flag of another Test-S cell")
+    sd, r9 = ix.loc[rid, "scene_disjoint"].to_numpy(bool), ix.loc[rid, "scene_disjoint_r9c"].to_numpy(bool)
+    return sd, r9, {"source": "scene_flags", "n": int(len(rid)), "n_scene_disjoint": int(sd.sum()),
+                    "n_scene_disjoint_r9c": int(r9.sum())}
 
 
 # ------------------------------------------------------------------------------------------- predictions
@@ -279,6 +353,20 @@ def long_tables(df: pd.DataFrame, feats: dict, cells: dict, preds: dict, meta: d
     return {c: pd.concat(v, ignore_index=True) for c, v in tabs.items()}
 
 
+def ntu_class(df: pd.DataFrame, base: pd.DataFrame | None = None) -> np.ndarray:
+    """True for rows whose turbidity value is of the NTU class (R-18 as ruled in O33: the NTU family plus
+    AquaCorr-unspecified, ``data.TURBIDITY_FIT_CLASSES``). The class comes from the row's own
+    ``turbidity_unit_class`` (the Test-S loader's), else from ``base`` by row id (the dry run's development table).
+    The comparator script's ``ntu_class`` (NTU only) is not used here."""
+    if "turbidity_unit_class" in df.columns:
+        cls = df["turbidity_unit_class"]
+    elif base is not None and "turbidity_unit_class" in base.columns:
+        cls = df["row_id"].astype(str).map(base.drop_duplicates("row_id").set_index("row_id")["turbidity_unit_class"])
+    else:
+        raise SystemExit("no turbidity unit class for the rows: the NTU-class endpoint cannot be formed (R-18)")
+    return cls.astype(str).isin(D.TURBIDITY_FIT_CLASSES).to_numpy()
+
+
 def predict_and_seal(freeze: dict, info: dict, rows, dev: pd.DataFrame, cells: dict, *, root: str, register: bool,
                      device, run=None, ntu_base=None) -> dict:
     """Step 3. ``rows`` = (table, pixels, features, context cache) holding the rows of every cell; ``dev``: the
@@ -293,10 +381,19 @@ def predict_and_seal(freeze: dict, info: dict, rows, dev: pd.DataFrame, cells: d
         use |= np.asarray(m, bool)
     cells = {c: np.asarray(m, bool)[use] for c, m in cells.items()}
     df, pix, feats = subset(df, pix, feats, use)
-    ref, ref_rec = TC.reference_scenes(dev, info["fit_scheme"])
-    disjoint, dj_rec = TC.scene_disjoint(TC.row_keys(df), ref)
-    meta = {"scene_disjoint": disjoint, "small_lake": S.small_lake(df), "ntu_class": S.ntu_class(df, ntu_base),
-            "dist_train_km": TC.dist_train_km(df, TC.train_points(dev))}
+    if info.get("scene_flags") is not None:                       # the look: pinned keys-only flags by row id
+        row_cell = np.full(len(df), "", object)
+        for c, m in cells.items():
+            row_cell[np.asarray(m, bool)] = c
+        disjoint, disjoint_r9c, dj_rec = scene_flags_for(df, info["scene_flags"], row_cell)
+        ref_rec = {"source": "artifacts.scene_flags"}
+    else:                                                         # DRY RUN ONLY: validation rows have no flags
+        ref, ref_rec = TC.reference_scenes(dev, info["fit_scheme"])
+        disjoint, dj_rec = TC.scene_disjoint(TC.row_keys(df), ref)
+        disjoint_r9c = disjoint.copy()
+        ref_rec = {**ref_rec, "dry_run_only": "fit+inner reference; the R-9c flag copies the scene flag"}
+    meta = {"scene_disjoint": disjoint, "scene_disjoint_r9c": disjoint_r9c, "small_lake": S.small_lake(df),
+            "ntu_class": ntu_class(df, ntu_base), "dist_train_km": TC.dist_train_km(df, TC.train_points(dev))}
     preds = {LK.V1_MODEL: predict_v1(art["v1"], df, pix, device)}
     nets = {}
     for model in ARM_MODELS:
@@ -412,8 +509,16 @@ def score(pred_dir: Path, freeze: dict, cells: dict, n_boot: int) -> dict:
     n1, has_tn = int(sm["v1_networks"]), bool(sm.get("track_n"))
     fam = CL.all_families(CL.primary_rows(lake, primary), ps, n1, has_track_n=has_tn, n_boot=n_boot)
     sens = CL.all_families(CL.primary_rows(lake, primary, sensitivity=True), ps, n1, has_track_n=has_tn, n_boot=n_boot)
+    kept, r6_removed = LX.r6_labels(fam, sens, primary)            # R-6 last clause (no-op if scene-disjoint)
+    for r in r6_removed:                                          # R-6 last clause: the label is withdrawn
+        fam[r["family"]]["endpoints"][r["target"], r["arm"]]["label"] = False
+    for name in fam:
+        fam[name]["labels"] = list(kept[name])
+    r9c = CL.all_families(lake[lake["scene_disjoint_r9c"].astype(bool)].reset_index(drop=True), ps, n1,
+                          has_track_n=has_tn, n_boot=n_boot)       # R-9c: added sensitivity, no role
     e1, m1 = flatten(fam, "primary")
     e2, m2 = flatten(sens, "sensitivity")
+    e3, m3 = flatten(r9c, "sensitivity_r9c")
     offsets = None
     if (freeze.get("artifacts") or {}).get("conformal"):
         offsets = json.loads(resolve(freeze["artifacts"]["conformal"]).read_text())
@@ -433,18 +538,28 @@ def score(pred_dir: Path, freeze: dict, cells: dict, n_boot: int) -> dict:
                "counts_sentence": CL.counts_sentence(fam), "n_boot": int(n_boot), "labels": labels,
                "n_labels": int(sum(len(v) for v in labels.values())),
                "n_hypotheses": {k: f["n_hypotheses"] for k, f in fam.items()},
-               "under_powered": {k: sorted({t for (t, _), e in f["endpoints"].items() if not e["confirmatory"]})
-                                 for k, f in fam.items()},
+               "not_confirmatory": {k: sorted({t for (t, _), e in f["endpoints"].items() if not e["confirmatory"]})
+                                    for k, f in fam.items()},
+               "under_powered": LX.under_powered(freeze, expected_endpoints(has_tn)),   # R-18b, as frozen
+               "r6_labels_removed": r6_removed, "notes": list(NOTES),
+               "nonlake_cell_scored": bool(nonlake.is_file()),
                "descriptive_block": {"rule": CL.DESCRIPTIVE_BLOCK, "models": list(LK.DESCRIPTIVE_MODELS),
                                      "sealed": sorted(sm.get("descriptive", [])), "claim_comparator": False,
                                      "in_holm_family": False}}
     return {"summary": summary,
-            "tables": {"endpoints": pd.concat([e1, e2], ignore_index=True),
-                       "members": pd.concat([m1, m2], ignore_index=True),
+            "tables": {"endpoints": pd.concat([e1, e2, e3], ignore_index=True),
+                       "members": pd.concat([m1, m2, m3], ignore_index=True),
                        "descriptive": pd.concat(desc, ignore_index=True),
                        "descriptive_comparators": pd.concat(dcmp, ignore_index=True),
                        "intervals": pd.concat(ints, ignore_index=True),
                        "censored": pd.concat(cen, ignore_index=True)}}
+
+
+def expected_endpoints(has_track_n: bool) -> dict:
+    """Every (family, target, arm) endpoint the look scores: the R-18b entry of the freeze must name exactly these
+    (review 2026-12-14 R-1). Track N endpoints only when a Track N arm is sealed (§2.7)."""
+    return {f: {t: list(v["arms"]) for t in v["targets"]} for f, v in CL.FAMILIES.items()
+            if f != "TrackN" or has_track_n}
 
 
 def write_scores(res: dict, out_dir: Path) -> None:
@@ -454,62 +569,78 @@ def write_scores(res: dict, out_dir: Path) -> None:
     PL.write_json(out_dir / "summary.json", res["summary"])
 
 
-def register_scores(res: dict, freeze: dict, cells: dict, out_dir: Path) -> int:
-    """Every reported number goes through the registry: endpoint scores, paired differences, labels, descriptive
-    scores."""
+def build_registration(res: dict, freeze: dict, cells: dict, out_dir: Path) -> LX.Registration:
+    """Every reported number, validated before anything is written or printed (E1 correction 2026-12-07 and
+    addendum 01): endpoint scores, paired differences (primary, scene-disjoint sensitivity, R-9c sensitivity),
+    labels, members, descriptive scores and intervals. A non-finite or undefined value becomes a declared skip in
+    the single ``n_skipped_cells`` row, never a number."""
     exp = LK.experiment(LOOK, freeze["data_version"])
     common = {"workstream": LK.WORKSTREAM, "experiment": exp, "data_manifests": [f"orbit_{freeze['data_version']}"],
               "artifacts": [str(out_dir)], "config": {"freeze_sha256": freeze["_sha256"]}}
+    reg = LX.Registration(common)
     ci = f"paired role-block bootstrap (B={res['summary']['n_boot']}, seed {CL.SEED}; +1-corrected p, R-17a)"
-    n, seen = 0, set()
+    seen = set()
     for r in res["tables"]["endpoints"].to_dict("records"):
-        if r["diff"] is None or not np.isfinite(r["diff"]):
-            continue
         cell = f"{LOOK} {cells['lake']} ({r['analysis']}: {res['summary']['primary_cell']}; {r['family']})"
+        where = f"{cell} / {r['target']} / {r['arm']} vs {r['comparator']}"
+        if r["diff"] is None or not np.isfinite(r["diff"]):
+            reg.skip("endpoint_not_evaluable", where, f"no common row with every model finite (n={r['n']})")
+            continue
         for model, val, base in ((r["arm"], r["mdsa_arm"], False), (CL.cmp_col(r["comparator"]), r["mdsa_comparator"], True)):
             if (cell, r["target"], model) not in seen:
                 seen.add((cell, r["target"], model))
-                _log_result(model=model, metric="mdsa", value=float(val), target=r["target"], split=cell,
-                            n=int(r["n"]), is_baseline=base, notes=f"status {r['status']}", **common)
-                n += 1
-        _log_result(model=r["arm"], metric=f"mdsa_diff_vs_{r['comparator']}", value=float(r["diff"]),
-                    ci_low=float(r["ci_low"]), ci_high=float(r["ci_high"]), ci_method=ci, target=r["target"],
-                    split=cell, n=int(r["n"]), notes=f"status {r['status']}; negative favours the arm",
-                    extra={k: r[k] for k in ("p_value", "p_holm", "rejected", "p_iu", "all_favour", "per_seed_passed",
-                                             "label", "n_blocks", "divisor", "confirmatory")}, **common)
-        n += 1
+                reg.add("endpoint_mdsa", where, model=model, metric="mdsa", value=val, target=r["target"],
+                        split=cell, n=int(r["n"]), is_baseline=base, notes=f"status {r['status']}")
+        reg.add("paired_diff", where, model=r["arm"], metric=f"mdsa_diff_vs_{r['comparator']}", value=r["diff"],
+                ci_low=r["ci_low"], ci_high=r["ci_high"], ci_method=ci, target=r["target"], split=cell,
+                n=int(r["n"]), notes=f"status {r['status']}; negative favours the arm"
+                                     + ("" if r["analysis"] == "primary" else "; sensitivity, no claim role"),
+                extra={k: r[k] for k in ("p_value", "p_holm", "rejected", "p_iu", "all_favour", "per_seed_passed",
+                                         "label", "n_blocks", "divisor", "confirmatory")})
     for r in res["tables"]["members"].to_dict("records"):
         if r["member"] != r["arm"] and r["analysis"] == "primary":
-            _log_result(model=r["member"], metric="mdsa", value=float(r["mdsa"]), target=r["target"], n=int(r["n"]),
-                        split=f"{LOOK} {cells['lake']} (primary: {res['summary']['primary_cell']}; {r['family']})",
-                        notes="single member (R-17); descriptive", **common)
-            n += 1
+            cell = f"{LOOK} {cells['lake']} (primary: {res['summary']['primary_cell']}; {r['family']})"
+            reg.add("member_mdsa", f"{cell} / {r['target']} / {r['member']}", model=r["member"], metric="mdsa",
+                    value=r["mdsa"], target=r["target"], n=int(r["n"]), split=cell,
+                    notes="single member (R-17); descriptive")
     d = res["tables"]["descriptive"]
     for r in (d[d["model"].notna()].to_dict("records") if len(d) else []):
-        _log_result(model=r["model"], metric="mdsa", value=float(r["mdsa"]), ci_low=float(r["mdsa_ci_low"]),
-                    ci_high=float(r["mdsa_ci_high"]), ci_method="role-block cluster bootstrap (percentile)",
-                    target=r["target"], split=f"{LOOK} {r['cell']} / {r['stratum']} (descriptive)",
-                    n=int(r["n_common"]), is_baseline=str(r["model"]).startswith(LK.COMPARATOR_PREFIX),
-                    notes="descriptive (§6.4)", **common)
-        n += 1
+        split = f"{LOOK} {r['cell']} / {r['stratum']} (descriptive)"
+        reg.add("descriptive_mdsa", f"{split} / {r['target']} / {r['model']}", model=r["model"], metric="mdsa",
+                value=r["mdsa"], ci_low=r["mdsa_ci_low"], ci_high=r["mdsa_ci_high"],
+                ci_method="role-block cluster bootstrap (percentile)", target=r["target"], split=split,
+                n=int(r["n_common"]), is_baseline=str(r["model"]).startswith(LK.COMPARATOR_PREFIX),
+                notes="descriptive (§6.4)")
     dc = res["tables"]["descriptive_comparators"]
     for r in (dc[dc["model"].notna()].to_dict("records") if len(dc) else []):
-        _log_result(model=r["model"], metric="mdsa", value=float(r["mdsa"]), ci_low=float(r["mdsa_ci_low"]),
-                    ci_high=float(r["mdsa_ci_high"]), ci_method="role-block cluster bootstrap (percentile)",
-                    target=r["target"], split=f"{LOOK} {r['cell']} / {r['stratum']} (descriptive block)",
-                    n=int(r["n_common"]), is_baseline=True, notes=CL.DESCRIPTIVE_BLOCK,
-                    extra={"block": "descriptive", "claim_comparator": False, "in_holm_family": False}, **common)
-        n += 1
+        split = f"{LOOK} {r['cell']} / {r['stratum']} (descriptive block)"
+        reg.add("descriptive_block_mdsa", f"{split} / {r['target']} / {r['model']}", model=r["model"],
+                metric="mdsa", value=r["mdsa"], ci_low=r["mdsa_ci_low"], ci_high=r["mdsa_ci_high"],
+                ci_method="role-block cluster bootstrap (percentile)", target=r["target"], split=split,
+                n=int(r["n_common"]), is_baseline=True, notes=CL.DESCRIPTIVE_BLOCK,
+                extra={"block": "descriptive", "claim_comparator": False, "in_holm_family": False})
     for r in res["tables"]["intervals"].to_dict("records"):
-        if r["n"]:
-            _log_result(model=r["model"], metric=f"coverage{r['level']}_{r['kind']}", value=float(r["coverage"]),
-                        target=r["target"], split=f"{LOOK} {r['cell']} (descriptive)", n=int(r["n"]),
-                        extra={"median_width_log10": r["median_width_log10"]}, notes="descriptive (§6.4)", **common)
-            n += 1
-    _log_result(model="orbit_v2_test_look", metric="n_labels", value=float(res["summary"]["n_labels"]),
-                split=f"{LOOK} labels", notes=res["summary"]["counts_sentence"] + "; " + res["summary"]["scope"],
-                extra={"labels": res["summary"]["labels"]}, **common)
-    return n + 1
+        split = f"{LOOK} {r['cell']} (descriptive)"
+        where = f"{split} / {r['target']} / {r['model']} / {r['level']} {r['kind']}"
+        if not r["n"]:
+            reg.skip("interval_empty", where, "no row with the interval columns")
+            continue
+        reg.add("interval_coverage", where, model=r["model"], metric=f"coverage{r['level']}_{r['kind']}",
+                value=r["coverage"], target=r["target"], split=split, n=int(r["n"]),
+                extra={"median_width_log10": r["median_width_log10"]}, notes="descriptive (§6.4)")
+    if not res["summary"].get("nonlake_cell_scored", True):
+        reg.skip("cell_empty", cells["nonlake"], "no sealed table for the non-lake cell")
+    reg.add("labels", f"{LOOK} labels", model="orbit_v2_test_look", metric="n_labels",
+            value=res["summary"]["n_labels"], split=f"{LOOK} labels",
+            notes=res["summary"]["counts_sentence"] + "; " + res["summary"]["scope"],
+            extra={"labels": res["summary"]["labels"], "r6_labels_removed": res["summary"]["r6_labels_removed"],
+                   "under_powered": res["summary"]["under_powered"], "notes": res["summary"]["notes"]})
+    return reg
+
+
+def register_scores(reg: LX.Registration) -> int:
+    """Step 5: the validated rows, then exactly one ``n_skipped_cells`` row (E1)."""
+    return reg.write(_log_result, model="orbit_v2_test_look", split=f"{LOOK} scoring")
 
 
 # ---------------------------------------------------------------------------------------------- dry run
@@ -531,6 +662,12 @@ def dry_freeze(candidate: Path, label: str, version: str) -> tuple[dict, list]:
         cand["power_status"] = {f: {t: {"status": "primary" if f == "H1-S" else "confirmatory"} for t in v["targets"]}
                                 for f, v in CL.FAMILIES.items()}
         assumed.append("every endpoint confirmatory")
+    if not isinstance(cand.get("under_powered"), dict) or not cand["under_powered"]:
+        z = {"under_powered": False, "mde80": {"dry_run": 0.0}, "val_gain": {"dry_run": 0.0}}
+        has_tn = bool((cand.get("sealed_models") or {}).get("track_n"))
+        cand["under_powered"] = {f: {t: {arm: dict(z) for arm in arms} for t, arms in ts.items()}
+                                 for f, ts in expected_endpoints(has_tn).items()}
+        assumed.append("no endpoint under-powered (R-18b)")
     return {**cand, "_sha256": f"dryrun:{label}", "_path": None, "data_version": version,
             "scoring_code_sha256": LK.scoring_code_sha256()}, assumed
 
@@ -572,15 +709,53 @@ def parity(art: dict, sealed: dict, info: dict) -> dict:
     out["comparators"] = {"n_rows": int(len(tab)), "max_abs_diff_log10": worst}
     if not len(tab) or not worst <= PARITY_TOL:
         raise SystemExit(f"comparators: predictions differ from val_rows.parquet by {worst:.4g} on {len(tab)} rows")
+    out[LK.V1_MODEL] = v1_parity(sealed["tables"][DRY_CELLS["lake"]], device=info.get("device"))
     return out
+
+
+def v1_parity(tab: pd.DataFrame, run: str = V1_COMPARE_RUN, device: str | None = None,
+              stored_device: str | None = V1_STORED_DEVICE) -> dict:
+    """Dry run only (lead ruling Q5, 2026-12-14): v1 and each frozen network as predicted here agree with the
+    stored v1 validation predictions of ``run`` (registry row 903323f1393c) on the common (row, target) pairs:
+    |diff| <= ``V1_PARITY_TOL`` everywhere, and <= ``V1_PARITY_TOL_SAME_DEVICE`` when ``device`` equals an
+    established ``stored_device``. Reports the common-row count, the max |diff| and its 99.9th percentile per
+    column; any row over the bound, a finiteness mismatch, or no common row refuses."""
+    stored = pd.read_parquet(paths.RUNS_ROOT / "orbit" / run / "val_row_preds.parquet",
+                             columns=["target", "row_id", *V1_PARITY_COLS])
+    stored = stored.drop_duplicates(["target", "row_id"])
+    m = tab.merge(stored, on=["target", "row_id"], how="inner", suffixes=("", "|stored"))
+    if not len(m):
+        raise SystemExit(f"v1 parity: no common row with {run}")
+    same = stored_device is not None and device is not None and str(device) == str(stored_device)
+    tol = V1_PARITY_TOL_SAME_DEVICE if same else V1_PARITY_TOL
+    rec = {"run": run, "n_common_rows": int(len(m)), "tolerance_log10": tol, "device": None if device is None
+           else str(device), "stored_device": stored_device, "same_device_bound_applied": bool(same),
+           "max_abs_diff_log10": {}, "p999_abs_diff_log10": {}, "n_over_tolerance": {}, "n_finite_pairs": {}}
+    for src, col in V1_PARITY_COLS.items():
+        a, b = m[col].to_numpy(float), m[src].to_numpy(float)
+        if (np.isfinite(a) != np.isfinite(b)).any():
+            raise SystemExit(f"v1 parity: {col} is finite on other rows than {run}'s {src}")
+        d = np.abs(a - b)[np.isfinite(a)]
+        rec["n_finite_pairs"][col] = int(len(d))
+        if not len(d):                                  # review 2026-12-14 F-2: nothing compared is not a pass
+            raise SystemExit(f"v1 parity: {col} has no finite pair with {run}'s {src} on {len(m)} common rows")
+        rec["max_abs_diff_log10"][col] = float(d.max())
+        rec["p999_abs_diff_log10"][col] = float(np.quantile(d, 0.999))
+        rec["n_over_tolerance"][col] = int((d > tol).sum())
+    bad = {c: n for c, n in rec["n_over_tolerance"].items() if n}
+    if bad:
+        raise SystemExit(f"v1 parity: rows over {tol:g} log10 against {run} ({bad}); max "
+                         f"{ {c: rec['max_abs_diff_log10'][c] for c in bad} } on {len(m)} common rows")
+    return rec
 
 
 # ------------------------------------------------------------------------------------------------- main
 
 def protected_loader():
     """The look's own row loader (written after the independent review of the development loader, R-21). Its
-    ``load(freeze)`` returns (table, pixels, features, context cache, record) in the dev_v5m format, holding
-    Test-S rows only, after C-1, read under the open claim."""
+    ``prepare(freeze)`` runs before the claim (keys only: the stamped lock and its exact re-run); its
+    ``load(freeze, prepared)`` returns (table, pixels, features, context cache, record) in the dev_v5m format,
+    holding Test-S rows only, after C-1, read under the open claim."""
     if importlib.util.find_spec(LOADER) is None:
         raise SystemExit(f"{LOADER} does not exist: the Test-S rows cannot be read; nothing was claimed")
     return importlib.import_module(LOADER)
@@ -616,13 +791,21 @@ def main(argv=None) -> int:
             raise SystemExit("the real look needs --allow-test")
         loader = None if a.rescore_from_saved else protected_loader()
         LK.verify_data_pins(freeze)
+        G1.verify_environment(freeze)          # freeze review 2026-12-14 F-1: the v1 rule (F-6), before the claim
+        # the loader's keys-only step (lock files and rows, exact re-run of the lock, pre-claim checks): no value
+        prepared = None if loader is None else loader.prepare(freeze)
     info = check_artifacts(freeze)
+    try:                                        # R-18b entry complete for the endpoints scored (R-1), before the claim
+        LX.under_powered(freeze, expected_endpoints(info["has_track_n"]))
+    except LX.LookRuleError as e:
+        raise SystemExit(str(e)) from e
     if a.gpu:
         PL.setup_gpu("orbit_v2_test_s")
     import torch
 
     torch.set_num_threads(2 if a.gpu else 6)
     device = torch.device("cuda" if a.gpu and torch.cuda.is_available() else "cpu")
+    info["device"] = str(device)
     name = f"orbit_v2_test_s/{'dryrun_' + a.dry_run if dry else 'M2S_test'}"
     with TrainingRun(LK.WORKSTREAM, name, config={"look": LOOK, "dry_run": a.dry_run, "n_boot": a.n_boot,
                                                     "freeze_sha256": freeze["_sha256"], "assumed": assumed},
@@ -635,7 +818,8 @@ def main(argv=None) -> int:
             base, _, _ = D.load_dev(DM.BASE_VERSION)
             dev_rows = DM.load(base=base)                           # development rows only (training guard)
             dev = dev_rows[0]
-            TC.reference_scenes(dev, info["fit_scheme"])            # fails here, not inside the claim
+            if info.get("scene_flags") is None:                     # dry run: computed flags (fail here, not
+                TC.reference_scenes(dev, info["fit_scheme"])        # inside the claim)
             LK.claim(LOOK, freeze, root=root, register=not dry)     # ---- step 2
             signal.signal(signal.SIGTERM, _terminate)
             try:                                                    # ---- step 3
@@ -643,7 +827,7 @@ def main(argv=None) -> int:
                     rows, ntu_base = dev_rows[:4], base
                     cmask = dry_cells(dev)
                 else:
-                    df, pix, feats, ctx_cache, rec = loader.load(freeze)
+                    df, pix, feats, ctx_cache, rec = loader.load(freeze, prepared)
                     LK.require_test_s_only(df, "Test-S rows")
                     if not rec.get("c1"):
                         raise SystemExit("the row loader did not record the C-1 exclusion")
@@ -661,11 +845,13 @@ def main(argv=None) -> int:
             res["summary"].update(dry_run=a.dry_run, assumed=assumed,
                                   parity=parity(freeze["artifacts"], sealed, info))
         out_dir = LK.look_dir(LOOK, root) / "scores"
+        reg = build_registration(res, freeze, cells, out_dir)       # E1: every value validated before any write
+        res["summary"]["n_skipped_cells"] = len(reg.skips)
         write_scores(res, out_dir)
         n_rows = 0
         if not dry:                                                 # ---- step 5
             LK.require_no_scores(LOOK, freeze)
-            n_rows = register_scores(res, freeze, cells, out_dir)
+            n_rows = register_scores(reg)
         LK.mark_scored(LOOK, {**res["summary"], "n_registry_rows": n_rows, "scores": str(out_dir)}, root)
         run.metric("n_labels", res["summary"]["n_labels"])
         run.note(res["summary"]["counts_sentence"] + f"; scores in {out_dir}"

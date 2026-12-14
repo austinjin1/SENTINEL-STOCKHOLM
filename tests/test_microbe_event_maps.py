@@ -181,3 +181,91 @@ def test_i5_3_the_look_takes_the_development_runs_status_holm_and_claim_steps(S,
     copy = json.loads(json.dumps({"E5b": out}, default=float))
     ME.holm_and_claims(copy)
     assert {c: v["claim"] for c, v in copy["E5b"]["paired"].items()} == {c: v["claim"] for c, v in out["paired"].items()}
+
+
+def test_r1_a_non_finite_event_row_is_a_status_and_the_decision_row_is_written(S, tmp_path, monkeypatch):
+    """I-05 re-review R-1 for the event family (fails on 8f8499946f6a: ``log_result`` refused the NaN row after the
+    Brier row and the earlier paired rows were written, and the family stopped part way). A paired ΔBrier that is not
+    finite in the LAST comparator is never logged. It is listed on the family's decision row (``events_claims``),
+    which is always written, and every other row is logged."""
+    from sentinel.events import microbe as ME
+
+    FIN = _load("microbe_final_ev_r1", "scripts/eval/microbe_final.py")
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")
+    monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)
+    dev, od, oof = _dev_run(S, tmp_path)
+    EMAP = _load("microbe_event_maps_r1", "scripts/eval/microbe_event_maps.py")
+    rec = EMAP.build(dev, MSTAR, {"log_tp": "context_ridge"}, {"log_tp": {"model": "rf_clr"}}, od)
+    (tmp_path / "maps.json").write_text(json.dumps(rec, default=float))
+    d = tmp_path / "pred"
+    d.mkdir()
+    for n in (MSTAR, "context_ridge", "rf_clr"):
+        oof["tier0_best" if n == "context_ridge" else n].to_parquet(d / f"timeout__{n}.parquet")
+    fr = {"model": {"name": MSTAR, "comparators": ["context_ridge", "rf_clr"]}, "event_maps": "maps.json",
+          "_sha256": "f" * 64}
+    real = ME.holm_and_claims
+    hit = {}
+
+    def late_fault(out):
+        real(out)
+        hit["c"] = list(out["E5b"]["paired"])[-1]
+        out["E5b"]["paired"][hit["c"]]["domain"]["delta_brier"]["diff"] = float("nan")
+
+    monkeypatch.setattr(ME, "holm_and_claims", late_fault)
+    out = FIN.score_events(fr, "M3/test", d, S)
+    rows = [json.loads(x) for x in paths.REGISTRY_PATH.read_text().splitlines() if x.strip()]
+    assert all(np.isfinite(r["value"]) for r in rows)
+    names = [r["metric"] for r in rows]
+    assert f"E5b_delta_brier_vs_{hit['c']}" not in names and "E5b_brier" in names
+    assert sum(m.startswith("E5b_delta_brier_vs_") for m in names) == len(out["events"]["E5b"]["paired"]) - 1
+    dec = [r for r in rows if r["metric"] == "events_claims"]
+    assert len(dec) == 1 and f"E5b_delta_brier_vs_{hit['c']}" in dec[0]["extra"]["rows_not_logged"]
+    assert set(dec[0]["extra"]["claims"]["E5b"]) == set(out["events"]["E5b"]["paired"])
+
+
+def test_r1_probe_d_an_event_with_no_scorable_test_row(S, tmp_path, monkeypatch):
+    """Reviewer probe D (scratch r1probe/test_r1_probe_events.py), adopted; fails on 8f8499946f6a. Two events are
+    frozen the way the maps writer freezes them (E4a on log_chla, E5b on log_tp; sorted keys, so E4a comes first).
+    At test every E5b label is missing, so E5b has n = 0 and its Brier point is NaN. Before the fix, ``log_result``
+    refused E5b_brier after E4a's rows were written, leaving a partial event family. Now nothing non-finite is
+    logged, E4a is complete, E5b is recorded as a status on the decision row, and the family completes."""
+    FIN = _load("microbe_final_probe_d", "scripts/eval/microbe_final.py")
+    EMAP = _load("microbe_event_maps_probe_d", "scripts/eval/microbe_event_maps.py")
+    monkeypatch.setattr(paths, "REGISTRY_PATH", tmp_path / "registry.jsonl")
+    monkeypatch.setattr(paths, "REPO_ROOT", tmp_path)
+    S = S.copy()
+    S["raw_chla_ugl"] = 10 ** S["log_chla"]
+    names = [MSTAR, "tier0_best", "rf_clr", "rf_clr_tuned", "xgb_clr", "xgb_clr_tuned"]
+    rng = np.random.default_rng(1)
+    oof = {n: pd.DataFrame({t: S[t] + rng.normal(0, 0.2 + 0.05 * i, len(S)) for t in ("log_tp", "log_chla")},
+                           index=S.index) for i, n in enumerate(names)}
+    od = tmp_path / "oof"
+    od.mkdir()
+    oof["tier0_best"].to_parquet(od / "tier0_best.parquet")
+    oof["tier0_best"].to_parquet(od / "context_ridge.parquet")
+    codes = ("E4a", "E5b")
+    dev = {"model": MSTAR, "comparators": names[1:],
+           "frozen_maps": {c: {n: ME.frozen_maps(S, oof[n], c) for n in names} for c in codes},
+           "frozen_climatology": {c: ME.frozen_climatology(S, S.index, c) for c in codes}}
+    rec = EMAP.build(dev, MSTAR, {"log_tp": "context_ridge", "log_chla": "context_ridge"},
+                     {"log_tp": {"model": "rf_clr"}, "log_chla": {"model": "rf_clr"}}, od)
+    EMAP.write_once(rec, tmp_path / "maps.json")                   # as the maps writer: sorted keys, E4a first
+    d = tmp_path / "pred"
+    d.mkdir()
+    test_ids = S.index[-40:]
+    for n in (MSTAR, "context_ridge", "rf_clr"):
+        oof["tier0_best" if n == "context_ridge" else n].loc[test_ids].to_parquet(d / f"timeout__{n}.parquet")
+    St = S.copy()
+    St.loc[test_ids, ["raw_tp_mgl", "log_tp"]] = np.nan              # E5b: no scorable test row
+    fr = {"model": {"name": MSTAR, "comparators": ["context_ridge", "rf_clr"]}, "event_maps": "maps.json",
+          "_sha256": "f" * 64}
+    out = FIN.score_events(fr, "M3/test", d, St)                    # the family completes: nothing raises
+    rows = [json.loads(x) for x in paths.REGISTRY_PATH.read_text().splitlines() if x.strip()]
+    assert all(np.isfinite(r["value"]) for r in rows), "a non-finite value was logged"
+    names_logged = [r["metric"] for r in rows]
+    assert "E4a_brier" in names_logged and not [m for m in names_logged if m.startswith("E5b_")]
+    assert out["events"]["E5b"]["n"] == 0
+    dec = [r for r in rows if r["metric"] == "events_claims"]
+    assert len(dec) == 1 and "E5b_brier" in dec[0]["extra"]["rows_not_logged"]
+    assert dec[0]["extra"]["status"]["E5b"] == out["events"]["E5b"]["status"]
+    assert not any(dec[0]["extra"]["claims"]["E5b"].values())                    # no claim without a scorable row

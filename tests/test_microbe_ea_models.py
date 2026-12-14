@@ -2,6 +2,8 @@
 # Part of SENTINEL v2
 """England-form model states (sentinel/models/microbe_ea/models.py). SYNTHETIC data only."""
 
+import types
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -113,8 +115,8 @@ def test_dev06_tabpfn_is_refused_everywhere(synth):
     for name in M.TABPFN:
         with pytest.raises(ValueError, match="TabPFN"):
             M.fit_any(name, d, tr, targets=TARGETS)
-        with pytest.raises(ValueError, match="TabPFN"):
-            M.predict_any(M.TabPFNState(name, {"clr": None}, 0, train={}), d, tr[:3])
+        with pytest.raises(ValueError, match="TabPFN"):              # refused by name (England re-check Z-4)
+            M.predict_any(types.SimpleNamespace(name=name), d, tr[:3])
 
 
 def test_combine_averages_members_and_aligns_seeds():
@@ -130,3 +132,8 @@ def test_combine_averages_members_and_aligns_seeds():
         M.combine("ens_ridge_x+missing", frames)
 
 
+def test_z4_the_dead_tabpfn_code_is_gone():
+    """England re-check Z-4 (fails on 889ac6dba6e1): the unreachable TabPFN functions and state are removed, so no
+    England path can reach TabPFN code. ``tabpfn_pin.py`` stays (deviations 05 §4)."""
+    for name in ("fit_tabpfn", "predict_tabpfn", "TabPFNState", "_tabpfn_X", "tabpfn_features"):
+        assert not hasattr(M, name), name

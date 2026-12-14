@@ -1,0 +1,2049 @@
+{
+ "alternative_reference_sets_no_role": {
+  "buffer_excluded_dev_rows_added": {
+   "decision": "all_rows",
+   "decision_counts": {
+    "block_share": 0.8333333333333334,
+    "min_block_share": 0.8,
+    "min_row_share": 0.6,
+    "n_blocks": 180,
+    "n_blocks_scene_disjoint": 150,
+    "n_rows": 5497,
+    "n_rows_scene_disjoint": 2948,
+    "row_share": 0.5362925231944697
+   }
+  },
+  "context_chips_referenced_by_rows_only": {
+   "decision": "all_rows",
+   "decision_counts": {
+    "block_share": 0.8333333333333334,
+    "min_block_share": 0.8,
+    "min_row_share": 0.6,
+    "n_blocks": 180,
+    "n_blocks_scene_disjoint": 150,
+    "n_rows": 5497,
+    "n_rows_scene_disjoint": 3018,
+    "row_share": 0.549026741859196
+   }
+  }
+ },
+ "censored_rows": {
+  "base_targets": "dev_v5m carries no censoring flag for chla, secchi, tss or turbidity: no censored-row count arises for H1-S, H2-S or the small-lake stratum",
+  "track_n": "reported after the claim (no keys-only Test-S count exists for TP, TN, DOC; Track N has no SENTINEL claim, O30 F7/F8)",
+  "track_n_validation_share_for_information": {
+   "doc": {
+    "n_val_rows_left_censored": 0,
+    "n_val_rows_quantified": 291,
+    "share_left_censored": 0.0
+   },
+   "tn": {
+    "n_val_rows_left_censored": 52,
+    "n_val_rows_quantified": 1917,
+    "share_left_censored": 0.026409344845099034
+   },
+   "tp": {
+    "n_val_rows_left_censored": 136,
+    "n_val_rows_quantified": 4336,
+    "share_left_censored": 0.03041144901610018
+   }
+  }
+ },
+ "columns_read": {
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/s2_chips/aquacorr/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "relative_orbit",
+   "request_key",
+   "sensing_time_utc",
+   "status"
+  ],
+  "/home/bcheng/STOCKHOLM/sentinel_data/processed/s2_chips/wqp/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "relative_orbit",
+   "request_key",
+   "sensing_time_utc",
+   "status"
+  ],
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/cache/dev_v5m/context/context_meta.parquet": [
+   "date",
+   "role",
+   "store",
+   "store_chip_id"
+  ],
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/cache/dev_v5m/table.parquet": [
+   "buffer_excluded",
+   "chip_id",
+   "chip_store",
+   "item_id",
+   "protected",
+   "role",
+   "row_id",
+   "sensing_time_utc"
+  ],
+  "/home/bcheng/STOCKHOLM/sentinel_runs/orbit/cache/dev_v5m/table.parquet [role == 'val' rows only]": [
+   "block",
+   "buffer_excluded",
+   "chla",
+   "doc",
+   "doc_cens",
+   "in_lake",
+   "lake_area_km2",
+   "role",
+   "row_id",
+   "secchi",
+   "source",
+   "tn",
+   "tn_cens",
+   "tp",
+   "tp_cens",
+   "tss",
+   "turbidity",
+   "turbidity_unit_class",
+   "waterbody"
+  ],
+  "[lock reader] PROCESSED:aquacorr_global/s2_chip_plan.parquet": [
+   "chip_request_key",
+   "match_kind"
+  ],
+  "[lock reader] PROCESSED:aquacorr_global/s2_chip_requests.parquet": [
+   "chip_request_key",
+   "chla_n_same_day",
+   "date_insitu",
+   "lat",
+   "lon",
+   "matchup_id",
+   "sdd_n_same_day",
+   "sensor",
+   "site_id",
+   "tss_n_same_day",
+   "turbidity_n_same_day"
+  ],
+  "[lock reader] PROCESSED:s2_chips/aquacorr/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "jrc_water_ok",
+   "offset_suspect",
+   "platform",
+   "qc_refl_p01_min",
+   "qc_water_b11_median",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high",
+   "scl_c3_cloud_medium",
+   "scl_c3_cloud_shadow",
+   "scl_c3_n_water",
+   "scl_c3_thin_cirrus",
+   "scl_chip_cloud_high",
+   "scl_chip_cloud_medium",
+   "scl_chip_thin_cirrus",
+   "sensing_time_utc",
+   "status"
+  ],
+  "[lock reader] PROCESSED:s2_chips/wqp/index/part-*.parquet": [
+   "chip_id",
+   "item_id",
+   "platform",
+   "request_key",
+   "sensing_time_utc",
+   "status"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups_2026/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups_2026/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups_hist/matchups.parquet": [
+   "chip_ok",
+   "date",
+   "jrc_water_ok",
+   "offset_suspect",
+   "point_key",
+   "request_key",
+   "rw3_B02",
+   "rw3_B11",
+   "scl_c3_cloud_high_chip",
+   "scl_c3_cloud_medium_chip",
+   "scl_c3_cloud_shadow_chip",
+   "scl_c3_n_water_chip",
+   "scl_c3_thin_cirrus_chip",
+   "win_same_day"
+  ],
+  "[lock reader] PROCESSED:s2_wqp_matchups_hist/samples.parquet": [
+   "date",
+   "jrc_water_ok",
+   "lat",
+   "lon",
+   "point_key",
+   "site_id",
+   "target"
+  ],
+  "[lock reader] RUNS:orbit/cache/lake_assign_v3_a6f462455a18.parquet": [
+   "hylak_id",
+   "lake_area_km2",
+   "lake_dist_m",
+   "lake_pour_lat",
+   "lake_pour_lon",
+   "near_dist_m",
+   "near_hylak_id",
+   "near_pour_lat",
+   "near_pour_lon",
+   "point_key"
+  ]
+ },
+ "context_availability": {
+  "method": "ESTIMATED: share of the val cell's labelled rows with 0, 1-5, 6 context dates (dev_v5m features.npz cidx) x the binding row count; nothing is counted on Test-S",
+  "strata": {
+   "all": {
+    "chla": {
+     "estimated_test_s_rows": {
+      "0": 734,
+      "1-5": 1591,
+      "6": 495
+     },
+     "n_val_rows": 4092,
+     "share": {
+      "0": 0.2602639296187683,
+      "1-5": 0.5640273704789834,
+      "6": 0.1757086999022483
+     }
+    },
+    "secchi": {
+     "estimated_test_s_rows": {
+      "0": 1569,
+      "1-5": 4087,
+      "6": 907
+     },
+     "n_val_rows": 8259,
+     "share": {
+      "0": 0.23901198692335635,
+      "1-5": 0.622714614360092,
+      "6": 0.13827339871655164
+     }
+    },
+    "tss": {
+     "estimated_test_s_rows": {
+      "0": 245,
+      "1-5": 413,
+      "6": 319
+     },
+     "n_val_rows": 1432,
+     "share": {
+      "0": 0.2506983240223464,
+      "1-5": 0.4231843575418994,
+      "6": 0.3261173184357542
+     }
+    },
+    "turbidity": {
+     "estimated_test_s_rows": {
+      "0": 351,
+      "1-5": 667,
+      "6": 391
+     },
+     "n_val_rows": 1709,
+     "share": {
+      "0": 0.24926857811585723,
+      "1-5": 0.473376243417203,
+      "6": 0.27735517846693974
+     }
+    }
+   },
+   "small_lake": {
+    "chla": {
+     "estimated_test_s_rows": {
+      "0": 254,
+      "1-5": 416,
+      "6": 10
+     },
+     "n_val_rows": 1367,
+     "share": {
+      "0": 0.37307973664959765,
+      "1-5": 0.612289685442575,
+      "6": 0.014630577907827359
+     }
+    },
+    "secchi": {
+     "estimated_test_s_rows": {
+      "0": 663,
+      "1-5": 1324,
+      "6": 108
+     },
+     "n_val_rows": 3205,
+     "share": {
+      "0": 0.31638065522620906,
+      "1-5": 0.6321372854914197,
+      "6": 0.0514820592823713
+     }
+    },
+    "tss": {
+     "estimated_test_s_rows": {
+      "0": 86,
+      "1-5": 77,
+      "6": 1
+     },
+     "n_val_rows": 236,
+     "share": {
+      "0": 0.5254237288135594,
+      "1-5": 0.4703389830508475,
+      "6": 0.00423728813559322
+     }
+    },
+    "turbidity": {
+     "estimated_test_s_rows": {
+      "0": 84,
+      "1-5": 154,
+      "6": 8
+     },
+     "n_val_rows": 463,
+     "share": {
+      "0": 0.3412526997840173,
+      "1-5": 0.6263498920086393,
+      "6": 0.032397408207343416
+     }
+    }
+   }
+  }
+ },
+ "counts_only": true,
+ "created": "2026-12-14T05:33:45",
+ "lock": {
+  "code_sha256_checked": [
+   "REPO:scripts/data/orbitv2_testS_lock.py",
+   "sentinel/data/chips.py",
+   "sentinel/data/sources/hydrolakes.py",
+   "sentinel/models/orbit/data.py",
+   "sentinel/models/orbit/features.py",
+   "sentinel/models/orbit/split.py",
+   "sentinel/models/orbit/testlook.py",
+   "sentinel/models/orbit_v2/devm.py",
+   "sentinel/models/orbit_v2/looks.py",
+   "sentinel/models/orbit_v2/m7keys.py"
+  ],
+  "inputs_sha256_checked": 16,
+  "sha256": {
+   "docs/preregistration/orbit_testS_ids_20261209.txt": "0ff374d7168dd9191bdd3fcc371f8bc842fd62fe1702e173659f5db442777e34",
+   "docs/preregistration/orbit_testS_lock_20261209.json": "48de012b01577f55bfa06b8c1b17addb2b4ba68182ede5e18639f40ed537cc14",
+   "docs/preregistration/orbit_testS_nonlake_ids_20261209.txt": "d82c47e41bd83063b94bee68bf8dce83004a3c1887f017795b719101f14bce0e"
+  },
+  "stamp_row": "aa6e349af192"
+ },
+ "mode": "write",
+ "name": "orbit_split_report_dev_v5m",
+ "r9c_sensing_date_relative_orbit": {
+  "all_rows_any_target": {
+   "block_share": 0.2534562211981567,
+   "n": 11291,
+   "n_blocks": 217,
+   "n_blocks_scene_disjoint": 55,
+   "n_rows": 11291,
+   "n_rows_scene_disjoint": 288,
+   "n_scene_disjoint": 288,
+   "n_without_key": 0,
+   "row_share": 0.02550704100611106
+  },
+  "decision": "all_rows",
+  "decision_counts": {
+   "block_share": 0.14444444444444443,
+   "min_block_share": 0.8,
+   "min_row_share": 0.6,
+   "n_blocks": 180,
+   "n_blocks_scene_disjoint": 26,
+   "n_rows": 5497,
+   "n_rows_scene_disjoint": 201,
+   "row_share": 0.036565399308713845
+  },
+  "per_target": {
+   "chla": {
+    "block_share": 0.14444444444444443,
+    "n_blocks": 180,
+    "n_blocks_scene_disjoint": 26,
+    "n_rows": 5497,
+    "n_rows_scene_disjoint": 201,
+    "n_without_key": 0,
+    "row_share": 0.036565399308713845
+   },
+   "secchi": {
+    "block_share": 0.2057142857142857,
+    "n_blocks": 175,
+    "n_blocks_scene_disjoint": 36,
+    "n_rows": 8735,
+    "n_rows_scene_disjoint": 116,
+    "n_without_key": 0,
+    "row_share": 0.013279908414424729
+   },
+   "tss": {
+    "block_share": 0.15267175572519084,
+    "n_blocks": 131,
+    "n_blocks_scene_disjoint": 20,
+    "n_rows": 1177,
+    "n_rows_scene_disjoint": 44,
+    "n_without_key": 0,
+    "row_share": 0.037383177570093455
+   },
+   "turbidity": {
+    "block_share": 0.1440677966101695,
+    "n_blocks": 118,
+    "n_blocks_scene_disjoint": 17,
+    "n_rows": 1695,
+    "n_rows_scene_disjoint": 49,
+    "n_without_key": 0,
+    "row_share": 0.028908554572271386
+   }
+  },
+  "reference_set": {
+   "key": "orbit",
+   "n_reference_keys": 6936,
+   "parts": {
+    "context_chips": {
+     "n_chips": 34972,
+     "n_keys": 4161,
+     "n_keys_new": 39,
+     "n_without_key": 0
+    },
+    "dev_rows": {
+     "n_chips": 53441,
+     "n_keys": 5045,
+     "n_keys_new": 5045,
+     "n_protected_or_buffer_left_out": 1940,
+     "n_table_rows": 55381,
+     "n_without_key": 0
+    },
+    "ssl_chips": {
+     "n_chips": 67288,
+     "n_keys": 5105,
+     "n_keys_new": 1852,
+     "n_without_key": 0
+    }
+   },
+   "rule": "R-6 (O30 F1; lead ruling 2026-12-14): non-protected, non-buffer dev_v5m rows of every role and year + their context chips + the SSL manifest chips"
+  },
+  "role": "none (R-9c): reported, no role in the rule; the look reports the subset as an added sensitivity"
+ },
+ "reference_set_inputs": {
+  "context_chips_without_index_row": 0,
+  "context_meta_sha256": "d86b38dcf8dcc1b41ef6cbc854c41bc2a7b28e4f6af32f4376eb095ed65298b1",
+  "dev_rows_without_relative_orbit": 0,
+  "dev_v5m_table_sha256": "12d687efc948b522f669e2d7b6384e08263aaf00ebf68574d8dbb30d40548512",
+  "n_context_cache_chips": 34972,
+  "n_context_chips_referenced_by_rows": 34972,
+  "n_ssl_chips": 67288,
+  "ssl_chips_without_index_row": 0,
+  "ssl_included_chip_ids_sha256": "f37b15d39e276089e27d4b1959a591c83a07beb2204fe4618c19eea6479cd870",
+  "ssl_manifest": "orbit_ssl_pixels_v1.json"
+ },
+ "scene_flags": {
+  "columns": [
+   "row_id",
+   "cell",
+   "scene_disjoint",
+   "scene_disjoint_r9c"
+  ],
+  "file": "docs/preregistration/orbit_testS_scene_flags_dev_v5m.csv",
+  "n_rows": 19975,
+  "n_scene_disjoint": {
+   "testxarchive_lake": 4813,
+   "testxarchive_nonlake": 4314
+  },
+  "n_scene_disjoint_r9c": {
+   "testxarchive_lake": 288,
+   "testxarchive_nonlake": 306
+  },
+  "sha256": "dc6d87c5f888d9bd7d3b179d0fe732f971a0850ae0eee0c33379175322b4f3b8"
+ },
+ "scene_rule_section_1_6": {
+  "all_rows_any_target": {
+   "block_share": 0.8617511520737328,
+   "n": 11291,
+   "n_blocks": 217,
+   "n_blocks_scene_disjoint": 187,
+   "n_rows": 11291,
+   "n_rows_scene_disjoint": 4813,
+   "n_scene_disjoint": 4813,
+   "n_without_key": 0,
+   "row_share": 0.4262687095917102
+  },
+  "decision": "all_rows",
+  "decision_counts": {
+   "block_share": 0.8333333333333334,
+   "min_block_share": 0.8,
+   "min_row_share": 0.6,
+   "n_blocks": 180,
+   "n_blocks_scene_disjoint": 150,
+   "n_rows": 5497,
+   "n_rows_scene_disjoint": 3018,
+   "row_share": 0.549026741859196
+  },
+  "per_target": {
+   "chla": {
+    "block_share": 0.8333333333333334,
+    "n_blocks": 180,
+    "n_blocks_scene_disjoint": 150,
+    "n_rows": 5497,
+    "n_rows_scene_disjoint": 3018,
+    "n_without_key": 0,
+    "row_share": 0.549026741859196
+   },
+   "secchi": {
+    "block_share": 0.8742857142857143,
+    "n_blocks": 175,
+    "n_blocks_scene_disjoint": 153,
+    "n_rows": 8735,
+    "n_rows_scene_disjoint": 3170,
+    "n_without_key": 0,
+    "row_share": 0.36290784201488263
+   },
+   "tss": {
+    "block_share": 0.7709923664122137,
+    "n_blocks": 131,
+    "n_blocks_scene_disjoint": 101,
+    "n_rows": 1177,
+    "n_rows_scene_disjoint": 751,
+    "n_without_key": 0,
+    "row_share": 0.6380628717077316
+   },
+   "turbidity": {
+    "block_share": 0.7627118644067796,
+    "n_blocks": 118,
+    "n_blocks_scene_disjoint": 90,
+    "n_rows": 1695,
+    "n_rows_scene_disjoint": 1136,
+    "n_without_key": 0,
+    "row_share": 0.6702064896755162
+   }
+  },
+  "reference_set": {
+   "key": "scene",
+   "n_reference_keys": 29458,
+   "parts": {
+    "context_chips": {
+     "n_chips": 34972,
+     "n_keys": 12907,
+     "n_keys_new": 1062,
+     "n_without_key": 0
+    },
+    "dev_rows": {
+     "n_chips": 53441,
+     "n_keys": 18226,
+     "n_keys_new": 18226,
+     "n_protected_or_buffer_left_out": 1940,
+     "n_table_rows": 55381,
+     "n_without_key": 0
+    },
+    "ssl_chips": {
+     "n_chips": 67288,
+     "n_keys": 19760,
+     "n_keys_new": 10170,
+     "n_without_key": 0
+    }
+   },
+   "rule": "R-6 (O30 F1; lead ruling 2026-12-14): non-protected, non-buffer dev_v5m rows of every role and year + their context chips + the SSL manifest chips"
+  },
+  "rule": "R-6 reference set; scene key (MGRS tile, sensing date) from the STAC item id; per-target cell = locked testxarchive_lake rows whose keys name the target (AquaCorr count column > 0 or WQP sample target name); scene-disjoint subset primary iff it keeps >= 60 % of the rows AND >= 80 % of the role blocks of the chl-a cell; decided from keys only"
+ },
+ "script_sha256": "0466ff0412c61149ccd181d5779e7c54f683323966bbe78b6a4553b9c24c451f",
+ "test_s_counts": {
+  "all": {
+   "all_rows": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 2639,
+      "n_blocks": 156,
+      "n_shrunk": 196,
+      "n_waterbodies": 579
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9644670050761421,
+      "rows_by_source": {
+       "aquacorr": 0.07462686567164178,
+       "wqp": 0.9179659390741185
+      },
+      "waterbodies": 0.8713910761154856
+     },
+     "shrunk_binding": {
+      "n": 2820,
+      "n_blocks": 171,
+      "n_expected": 2820.486952381293,
+      "n_waterbodies": 559,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 173,
+        "B_expected_independent": 171.38834748196354,
+        "binding": 171
+       },
+       "waterbodies": {
+        "A_unit_rate": 589,
+        "B_expected_independent": 559.6166507722429,
+        "binding": 559
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 2639,
+       "wqp": 2858
+      },
+      "n": 5497,
+      "n_blocks": 180,
+      "n_waterbodies": 676
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 2162,
+      "n_blocks": 96,
+      "n_shrunk": 63,
+      "n_waterbodies": 419
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.029250457038391225,
+       "wqp": 0.9889750424036831
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 6563,
+      "n_blocks": 173,
+      "n_expected": 6563.7724418364105,
+      "n_waterbodies": 872,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 173,
+        "B_expected_independent": 173.76213238086007,
+        "binding": 173
+       },
+       "waterbodies": {
+        "A_unit_rate": 872,
+        "B_expected_independent": 880.014940798935,
+        "binding": 872
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 2162,
+       "wqp": 6573
+      },
+      "n": 8735,
+      "n_blocks": 175,
+      "n_waterbodies": 883
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 93,
+      "n_blocks": 25,
+      "n_shrunk": 52,
+      "n_waterbodies": 26
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8943661971830986,
+      "rows_by_source": {
+       "aquacorr": 0.5652173913043478,
+       "wqp": 0.8534322820037106
+      },
+      "waterbodies": 0.875
+     },
+     "shrunk_binding": {
+      "n": 977,
+      "n_blocks": 117,
+      "n_expected": 977.6858110833266,
+      "n_waterbodies": 203,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 117,
+        "B_expected_independent": 125.06124986669792,
+        "binding": 117
+       },
+       "waterbodies": {
+        "A_unit_rate": 203,
+        "B_expected_independent": 218.82810103117026,
+        "binding": 203
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 93,
+       "wqp": 1084
+      },
+      "n": 1177,
+      "n_blocks": 131,
+      "n_waterbodies": 233
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 49,
+      "n_blocks": 16,
+      "n_shrunk": 1,
+      "n_waterbodies": 20
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.025,
+       "wqp": 0.856140350877193
+      },
+      "waterbodies": 0.8931034482758621
+     },
+     "shrunk_binding": {
+      "n": 1410,
+      "n_blocks": 105,
+      "n_expected": 1410.4320175438595,
+      "n_waterbodies": 217,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 105,
+        "B_expected_independent": 111.81197018980512,
+        "binding": 105
+       },
+       "waterbodies": {
+        "A_unit_rate": 217,
+        "B_expected_independent": 227.3764167348674,
+        "binding": 217
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 49,
+       "wqp": 1646
+      },
+      "n": 1695,
+      "n_blocks": 118,
+      "n_waterbodies": 243
+     }
+    }
+   },
+   "scene_disjoint": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 1385,
+      "n_blocks": 130,
+      "n_shrunk": 103,
+      "n_waterbodies": 322
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9644670050761421,
+      "rows_by_source": {
+       "aquacorr": 0.07462686567164178,
+       "wqp": 0.9179659390741185
+      },
+      "waterbodies": 0.8713910761154856
+     },
+     "shrunk_binding": {
+      "n": 1602,
+      "n_blocks": 137,
+      "n_expected": 1602.3965874632595,
+      "n_waterbodies": 335,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 144,
+        "B_expected_independent": 137.11609968925757,
+        "binding": 137
+       },
+       "waterbodies": {
+        "A_unit_rate": 352,
+        "B_expected_independent": 335.1756693126244,
+        "binding": 335
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 1385,
+       "wqp": 1633
+      },
+      "n": 3018,
+      "n_blocks": 150,
+      "n_waterbodies": 404
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 682,
+      "n_blocks": 73,
+      "n_shrunk": 19,
+      "n_waterbodies": 201
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.029250457038391225,
+       "wqp": 0.9889750424036831
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 2480,
+      "n_blocks": 151,
+      "n_expected": 2480.5187172005462,
+      "n_waterbodies": 561,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 151,
+        "B_expected_independent": 152.63807857910479,
+        "binding": 151
+       },
+       "waterbodies": {
+        "A_unit_rate": 567,
+        "B_expected_independent": 561.1165173755971,
+        "binding": 561
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 682,
+       "wqp": 2488
+      },
+      "n": 3170,
+      "n_blocks": 153,
+      "n_waterbodies": 574
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 49,
+      "n_blocks": 18,
+      "n_shrunk": 27,
+      "n_waterbodies": 18
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8943661971830986,
+      "rows_by_source": {
+       "aquacorr": 0.5652173913043478,
+       "wqp": 0.8534322820037106
+      },
+      "waterbodies": 0.875
+     },
+     "shrunk_binding": {
+      "n": 626,
+      "n_blocks": 90,
+      "n_expected": 626.8051141405178,
+      "n_waterbodies": 146,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 90,
+        "B_expected_independent": 94.70684465468598,
+        "binding": 90
+       },
+       "waterbodies": {
+        "A_unit_rate": 146,
+        "B_expected_independent": 153.80297339949834,
+        "binding": 146
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 49,
+       "wqp": 702
+      },
+      "n": 751,
+      "n_blocks": 101,
+      "n_waterbodies": 167
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 23,
+      "n_blocks": 9,
+      "n_shrunk": 0,
+      "n_waterbodies": 12
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.025,
+       "wqp": 0.856140350877193
+      },
+      "waterbodies": 0.8931034482758621
+     },
+     "shrunk_binding": {
+      "n": 953,
+      "n_blocks": 80,
+      "n_expected": 953.4592105263158,
+      "n_waterbodies": 155,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 80,
+        "B_expected_independent": 84.15908467411278,
+        "binding": 80
+       },
+       "waterbodies": {
+        "A_unit_rate": 155,
+        "B_expected_independent": 161.05287424190283,
+        "binding": 155
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 23,
+       "wqp": 1113
+      },
+      "n": 1136,
+      "n_blocks": 90,
+      "n_waterbodies": 174
+     }
+    }
+   }
+  },
+  "nonlake": {
+   "all_rows": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 3089,
+      "n_blocks": 30,
+      "n_shrunk": 150,
+      "n_waterbodies": 239
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8461538461538461,
+      "rows_by_source": {
+       "aquacorr": 0.048625792811839326,
+       "wqp": 0.8908478091781177
+      },
+      "waterbodies": 0.8713910761154856
+     },
+     "shrunk_binding": {
+      "n": 3881,
+      "n_blocks": 26,
+      "n_expected": 3881.966546642907,
+      "n_waterbodies": 252,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 27,
+        "B_expected_independent": 26.648614614463817,
+        "binding": 26
+       },
+       "waterbodies": {
+        "A_unit_rate": 252,
+        "B_expected_independent": 270.58720759252833,
+        "binding": 252
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 3089,
+       "wqp": 4189
+      },
+      "n": 7278,
+      "n_blocks": 33,
+      "n_waterbodies": 290
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 2647,
+      "n_blocks": 11,
+      "n_shrunk": 17,
+      "n_waterbodies": 150
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.0065237651444548,
+       "wqp": 0.9889750424036831
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 3959,
+      "n_blocks": 16,
+      "n_expected": 3959.3229253584523,
+      "n_waterbodies": 244,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 16,
+        "B_expected_independent": 16.988973728215235,
+        "binding": 16
+       },
+       "waterbodies": {
+        "A_unit_rate": 244,
+        "B_expected_independent": 246.42518463689822,
+        "binding": 244
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 2647,
+       "wqp": 3986
+      },
+      "n": 6633,
+      "n_blocks": 17,
+      "n_waterbodies": 247
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 155,
+      "n_blocks": 22,
+      "n_shrunk": 72,
+      "n_waterbodies": 58
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8943661971830986,
+      "rows_by_source": {
+       "aquacorr": 0.47058823529411764,
+       "wqp": 0.8534322820037106
+      },
+      "waterbodies": 0.875
+     },
+     "shrunk_binding": {
+      "n": 2180,
+      "n_blocks": 33,
+      "n_expected": 2180.0654807377496,
+      "n_waterbodies": 242,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 33,
+        "B_expected_independent": 34.517499009696195,
+        "binding": 33
+       },
+       "waterbodies": {
+        "A_unit_rate": 242,
+        "B_expected_independent": 257.83194242456483,
+        "binding": 242
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 155,
+       "wqp": 2469
+      },
+      "n": 2624,
+      "n_blocks": 38,
+      "n_waterbodies": 277
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 112,
+      "n_blocks": 16,
+      "n_shrunk": 2,
+      "n_waterbodies": 38
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.025,
+       "wqp": 0.8342709798406001
+      },
+      "waterbodies": 0.8275862068965517
+     },
+     "shrunk_binding": {
+      "n": 3330,
+      "n_blocks": 31,
+      "n_expected": 3330.7069385841537,
+      "n_waterbodies": 221,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 34,
+        "B_expected_independent": 31.1132709598366,
+        "binding": 31
+       },
+       "waterbodies": {
+        "A_unit_rate": 221,
+        "B_expected_independent": 250.30728867951012,
+        "binding": 221
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 112,
+       "wqp": 3989
+      },
+      "n": 4101,
+      "n_blocks": 39,
+      "n_waterbodies": 268
+     }
+    }
+   },
+   "scene_disjoint": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 1393,
+      "n_blocks": 28,
+      "n_shrunk": 67,
+      "n_waterbodies": 183
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8461538461538461,
+      "rows_by_source": {
+       "aquacorr": 0.048625792811839326,
+       "wqp": 0.8908478091781177
+      },
+      "waterbodies": 0.8713910761154856
+     },
+     "shrunk_binding": {
+      "n": 1856,
+      "n_blocks": 25,
+      "n_expected": 1856.5581302165526,
+      "n_waterbodies": 207,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 27,
+        "B_expected_independent": 25.456456824866834,
+        "binding": 25
+       },
+       "waterbodies": {
+        "A_unit_rate": 207,
+        "B_expected_independent": 217.15199119122042,
+        "binding": 207
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 1393,
+       "wqp": 2008
+      },
+      "n": 3401,
+      "n_blocks": 32,
+      "n_waterbodies": 238
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 1064,
+      "n_blocks": 11,
+      "n_shrunk": 6,
+      "n_waterbodies": 107
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.0065237651444548,
+       "wqp": 0.9889750424036831
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 1952,
+      "n_blocks": 15,
+      "n_expected": 1952.2551945217447,
+      "n_waterbodies": 194,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 15,
+        "B_expected_independent": 15.999876015900163,
+        "binding": 15
+       },
+       "waterbodies": {
+        "A_unit_rate": 194,
+        "B_expected_independent": 194.3926721739879,
+        "binding": 194
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 1064,
+       "wqp": 1967
+      },
+      "n": 3031,
+      "n_blocks": 16,
+      "n_waterbodies": 197
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 108,
+      "n_blocks": 19,
+      "n_shrunk": 50,
+      "n_waterbodies": 48
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8943661971830986,
+      "rows_by_source": {
+       "aquacorr": 0.47058823529411764,
+       "wqp": 0.8534322820037106
+      },
+      "waterbodies": 0.875
+     },
+     "shrunk_binding": {
+      "n": 1285,
+      "n_blocks": 30,
+      "n_expected": 1285.7400414711337,
+      "n_waterbodies": 203,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 30,
+        "B_expected_independent": 31.18590505486628,
+        "binding": 30
+       },
+       "waterbodies": {
+        "A_unit_rate": 203,
+        "B_expected_independent": 213.16755979540415,
+        "binding": 203
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 108,
+       "wqp": 1447
+      },
+      "n": 1555,
+      "n_blocks": 34,
+      "n_waterbodies": 232
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 70,
+      "n_blocks": 16,
+      "n_shrunk": 1,
+      "n_waterbodies": 30
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.025,
+       "wqp": 0.8342709798406001
+      },
+      "waterbodies": 0.8275862068965517
+     },
+     "shrunk_binding": {
+      "n": 1913,
+      "n_blocks": 29,
+      "n_expected": 1913.0648148148148,
+      "n_waterbodies": 185,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 33,
+        "B_expected_independent": 29.439399620512763,
+        "binding": 29
+       },
+       "waterbodies": {
+        "A_unit_rate": 185,
+        "B_expected_independent": 206.15415132309303,
+        "binding": 185
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 70,
+       "wqp": 2291
+      },
+      "n": 2361,
+      "n_blocks": 37,
+      "n_waterbodies": 224
+     }
+    }
+   }
+  },
+  "small_lake": {
+   "all_rows": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 640,
+      "n_blocks": 89,
+      "n_shrunk": 47,
+      "n_waterbodies": 259
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9516129032258065,
+      "rows_by_source": {
+       "aquacorr": 0.07462686567164178,
+       "wqp": 0.9179659390741185
+      },
+      "waterbodies": 0.8605769230769231
+     },
+     "shrunk_binding": {
+      "n": 680,
+      "n_blocks": 99,
+      "n_expected": 680.2397260519183,
+      "n_waterbodies": 252,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 101,
+        "B_expected_independent": 99.48673841612575,
+        "binding": 99
+       },
+       "waterbodies": {
+        "A_unit_rate": 267,
+        "B_expected_independent": 252.59726463350592,
+        "binding": 252
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 640,
+       "wqp": 689
+      },
+      "n": 1329,
+      "n_blocks": 107,
+      "n_waterbodies": 311
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 505,
+      "n_blocks": 53,
+      "n_shrunk": 7,
+      "n_waterbodies": 187
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.015065913370998116,
+       "wqp": 0.9845631367706082
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 2095,
+      "n_blocks": 104,
+      "n_expected": 2095.866699342814,
+      "n_waterbodies": 436,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 104,
+        "B_expected_independent": 105.56724805778357,
+        "binding": 104
+       },
+       "waterbodies": {
+        "A_unit_rate": 436,
+        "B_expected_independent": 440.0942797170062,
+        "binding": 436
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 505,
+       "wqp": 2121
+      },
+      "n": 2626,
+      "n_blocks": 106,
+      "n_waterbodies": 442
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 7,
+      "n_blocks": 4,
+      "n_shrunk": 3,
+      "n_waterbodies": 4
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8591549295774648,
+      "rows_by_source": {
+       "aquacorr": 0.5555555555555556,
+       "wqp": 0.8244274809160306
+      },
+      "waterbodies": 0.8559322033898306
+     },
+     "shrunk_binding": {
+      "n": 163,
+      "n_blocks": 48,
+      "n_expected": 163.00339270568278,
+      "n_waterbodies": 76,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 48,
+        "B_expected_independent": 52.69566033091433,
+        "binding": 48
+       },
+       "waterbodies": {
+        "A_unit_rate": 76,
+        "B_expected_independent": 81.65795596279078,
+        "binding": 76
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 7,
+       "wqp": 193
+      },
+      "n": 200,
+      "n_blocks": 57,
+      "n_waterbodies": 89
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 15,
+      "n_blocks": 6,
+      "n_shrunk": 0,
+      "n_waterbodies": 9
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.0,
+       "wqp": 0.856140350877193
+      },
+      "waterbodies": 0.8931034482758621
+     },
+     "shrunk_binding": {
+      "n": 246,
+      "n_blocks": 57,
+      "n_expected": 246.56842105263158,
+      "n_waterbodies": 99,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 57,
+        "B_expected_independent": 59.11494302922361,
+        "binding": 57
+       },
+       "waterbodies": {
+        "A_unit_rate": 99,
+        "B_expected_independent": 102.821617246086,
+        "binding": 99
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 15,
+       "wqp": 288
+      },
+      "n": 303,
+      "n_blocks": 64,
+      "n_waterbodies": 111
+     }
+    }
+   },
+   "scene_disjoint": {
+    "chla": {
+     "aquacorr_only": {
+      "n": 278,
+      "n_blocks": 70,
+      "n_shrunk": 20,
+      "n_waterbodies": 139
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9516129032258065,
+      "rows_by_source": {
+       "aquacorr": 0.07462686567164178,
+       "wqp": 0.9179659390741185
+      },
+      "waterbodies": 0.8605769230769231
+     },
+     "shrunk_binding": {
+      "n": 334,
+      "n_blocks": 72,
+      "n_expected": 334.69061982006497,
+      "n_waterbodies": 151,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 78,
+        "B_expected_independent": 72.37402235088562,
+        "binding": 72
+       },
+       "waterbodies": {
+        "A_unit_rate": 155,
+        "B_expected_independent": 151.41884093853923,
+        "binding": 151
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 278,
+       "wqp": 342
+      },
+      "n": 620,
+      "n_blocks": 82,
+      "n_waterbodies": 181
+     }
+    },
+    "secchi": {
+     "aquacorr_only": {
+      "n": 163,
+      "n_blocks": 38,
+      "n_shrunk": 2,
+      "n_waterbodies": 86
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.9897959183673469,
+      "rows_by_source": {
+       "aquacorr": 0.015065913370998116,
+       "wqp": 0.9845631367706082
+      },
+      "waterbodies": 0.9883227176220807
+     },
+     "shrunk_binding": {
+      "n": 746,
+      "n_blocks": 87,
+      "n_expected": 746.7854752780526,
+      "n_waterbodies": 272,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 87,
+        "B_expected_independent": 87.65795936099963,
+        "binding": 87
+       },
+       "waterbodies": {
+        "A_unit_rate": 273,
+        "B_expected_independent": 272.2766292960064,
+        "binding": 272
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 163,
+       "wqp": 756
+      },
+      "n": 919,
+      "n_blocks": 88,
+      "n_waterbodies": 277
+     }
+    },
+    "tss": {
+     "aquacorr_only": {
+      "n": 2,
+      "n_blocks": 2,
+      "n_shrunk": 1,
+      "n_waterbodies": 2
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8591549295774648,
+      "rows_by_source": {
+       "aquacorr": 0.5555555555555556,
+       "wqp": 0.8244274809160306
+      },
+      "waterbodies": 0.8559322033898306
+     },
+     "shrunk_binding": {
+      "n": 89,
+      "n_blocks": 34,
+      "n_expected": 89.32485156912638,
+      "n_waterbodies": 50,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 34,
+        "B_expected_independent": 36.276763676329345,
+        "binding": 34
+       },
+       "waterbodies": {
+        "A_unit_rate": 50,
+        "B_expected_independent": 52.79840298784336,
+        "binding": 50
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 2,
+       "wqp": 107
+      },
+      "n": 109,
+      "n_blocks": 40,
+      "n_waterbodies": 59
+     }
+    },
+    "turbidity": {
+     "aquacorr_only": {
+      "n": 7,
+      "n_blocks": 3,
+      "n_shrunk": 0,
+      "n_waterbodies": 6
+     },
+     "flags": [],
+     "rates": {
+      "blocks": 0.8931297709923665,
+      "rows_by_source": {
+       "aquacorr": 0.0,
+       "wqp": 0.856140350877193
+      },
+      "waterbodies": 0.8931034482758621
+     },
+     "shrunk_binding": {
+      "n": 139,
+      "n_blocks": 41,
+      "n_expected": 139.55087719298245,
+      "n_waterbodies": 69,
+      "unit_rules": {
+       "blocks": {
+        "A_unit_rate": 41,
+        "B_expected_independent": 41.84129872901963,
+        "binding": 41
+       },
+       "waterbodies": {
+        "A_unit_rate": 69,
+        "B_expected_independent": 70.91185642354174,
+        "binding": 69
+       }
+      }
+     },
+     "upper_bound": {
+      "by_source_rows": {
+       "aquacorr": 7,
+       "wqp": 163
+      },
+      "n": 170,
+      "n_blocks": 46,
+      "n_waterbodies": 78
+     }
+    }
+   }
+  }
+ },
+ "test_s_primary_cell": "all_rows",
+ "test_s_primary_counts": {
+  "all": {
+   "chla": {
+    "n": 2820,
+    "n_blocks": 171,
+    "n_waterbodies": 559
+   },
+   "secchi": {
+    "n": 6563,
+    "n_blocks": 173,
+    "n_waterbodies": 872
+   },
+   "tss": {
+    "n": 977,
+    "n_blocks": 117,
+    "n_waterbodies": 203
+   },
+   "turbidity": {
+    "n": 1410,
+    "n_blocks": 105,
+    "n_waterbodies": 217
+   }
+  },
+  "small_lake": {
+   "chla": {
+    "n": 680,
+    "n_blocks": 99,
+    "n_waterbodies": 252
+   },
+   "secchi": {
+    "n": 2095,
+    "n_blocks": 104,
+    "n_waterbodies": 436
+   },
+   "tss": {
+    "n": 163,
+    "n_blocks": 48,
+    "n_waterbodies": 76
+   },
+   "turbidity": {
+    "n": 246,
+    "n_blocks": 57,
+    "n_waterbodies": 99
+   }
+  }
+ },
+ "test_s_primary_counts_basis": "shrunk binding counts of the all_rows subset (rule b, lead ruling 2026-12-14)",
+ "test_s_value_columns_read": [],
+ "testcells_sha256": "2efc82bb34399aec72561af1c1e1d0dde2f53bb48a98c07d5ce58e0b77e557f8",
+ "track_n_counts": "not computed: the lock holds no Track N key rule, and orbitv2_power.py needs no Track N count when run with --no-track-n-arm (A1 failed its kill criterion, O30 F7/F8)",
+ "validation_survival": {
+  "cells": {
+   "all": "val role x not buffer x 2015-06-23..2023-12-31 x all",
+   "nonlake": "val role x not buffer x 2015-06-23..2023-12-31 x nonlake",
+   "small_lake": "val role x not buffer x 2015-06-23..2023-12-31 x small_lake"
+  },
+  "coverage": {
+   "n_dev_v5m_val_rows": 16848,
+   "n_dev_v5m_val_rows_not_among_rebuilt_key_rows": 0
+  },
+  "rates": {
+   "all": {
+    "chla": {
+     "blocks": {
+      "n_key_named": 197,
+      "n_with_labelled_row": 190,
+      "rate": 0.9644670050761421
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 3551,
+       "n_labelled": 265,
+       "rate": 0.07462686567164178
+      },
+      "wqp": {
+       "n_key_named": 4169,
+       "n_labelled": 3827,
+       "rate": 0.9179659390741185
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 4092,
+     "waterbodies": {
+      "n_key_named": 762,
+      "n_with_labelled_row": 664,
+      "rate": 0.8713910761154856
+     }
+    },
+    "secchi": {
+     "blocks": {
+      "n_key_named": 196,
+      "n_with_labelled_row": 194,
+      "rate": 0.9897959183673469
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 3282,
+       "n_labelled": 96,
+       "rate": 0.029250457038391225
+      },
+      "wqp": {
+       "n_key_named": 8254,
+       "n_labelled": 8163,
+       "rate": 0.9889750424036831
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 8259,
+     "waterbodies": {
+      "n_key_named": 942,
+      "n_with_labelled_row": 931,
+      "rate": 0.9883227176220807
+     }
+    },
+    "tss": {
+     "blocks": {
+      "n_key_named": 142,
+      "n_with_labelled_row": 127,
+      "rate": 0.8943661971830986
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 92,
+       "n_labelled": 52,
+       "rate": 0.5652173913043478
+      },
+      "wqp": {
+       "n_key_named": 1617,
+       "n_labelled": 1380,
+       "rate": 0.8534322820037106
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 1432,
+     "waterbodies": {
+      "n_key_named": 264,
+      "n_with_labelled_row": 231,
+      "rate": 0.875
+     }
+    },
+    "turbidity": {
+     "blocks": {
+      "n_key_named": 131,
+      "n_with_labelled_row": 117,
+      "rate": 0.8931297709923665
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 40,
+       "n_labelled": 1,
+       "rate": 0.025
+      },
+      "wqp": {
+       "n_key_named": 1995,
+       "n_labelled": 1708,
+       "rate": 0.856140350877193
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 1709,
+     "waterbodies": {
+      "n_key_named": 290,
+      "n_with_labelled_row": 259,
+      "rate": 0.8931034482758621
+     }
+    }
+   },
+   "nonlake": {
+    "chla": {
+     "blocks": {
+      "n_key_named": 39,
+      "n_with_labelled_row": 33,
+      "rate": 0.8461538461538461
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 2838,
+       "n_labelled": 138,
+       "rate": 0.048625792811839326
+      },
+      "wqp": {
+       "n_key_named": 3857,
+       "n_labelled": 3436,
+       "rate": 0.8908478091781177
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 3574,
+     "waterbodies": {
+      "n_key_named": 339,
+      "n_with_labelled_row": 305,
+      "rate": 0.8997050147492626
+     }
+    },
+    "secchi": {
+     "blocks": {
+      "n_key_named": 28,
+      "n_with_labelled_row": 28,
+      "rate": 1.0
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 2146,
+       "n_labelled": 14,
+       "rate": 0.0065237651444548
+      },
+      "wqp": {
+       "n_key_named": 3491,
+       "n_labelled": 3476,
+       "rate": 0.9957032368948725
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 3490,
+     "waterbodies": {
+      "n_key_named": 240,
+      "n_with_labelled_row": 240,
+      "rate": 1.0
+     }
+    },
+    "tss": {
+     "blocks": {
+      "n_key_named": 44,
+      "n_with_labelled_row": 40,
+      "rate": 0.9090909090909091
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 289,
+       "n_labelled": 136,
+       "rate": 0.47058823529411764
+      },
+      "wqp": {
+       "n_key_named": 2286,
+       "n_labelled": 1994,
+       "rate": 0.8722659667541557
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 2130,
+     "waterbodies": {
+      "n_key_named": 318,
+      "n_with_labelled_row": 295,
+      "rate": 0.9276729559748428
+     }
+    },
+    "turbidity": {
+     "blocks": {
+      "n_key_named": 40,
+      "n_with_labelled_row": 38,
+      "rate": 0.95
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 179,
+       "n_labelled": 27,
+       "rate": 0.15083798882681565
+      },
+      "wqp": {
+       "n_key_named": 4266,
+       "n_labelled": 3559,
+       "rate": 0.8342709798406001
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 3586,
+     "waterbodies": {
+      "n_key_named": 348,
+      "n_with_labelled_row": 288,
+      "rate": 0.8275862068965517
+     }
+    }
+   },
+   "small_lake": {
+    "chla": {
+     "blocks": {
+      "n_key_named": 124,
+      "n_with_labelled_row": 118,
+      "rate": 0.9516129032258065
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 1178,
+       "n_labelled": 94,
+       "rate": 0.07979626485568761
+      },
+      "wqp": {
+       "n_key_named": 1366,
+       "n_labelled": 1273,
+       "rate": 0.931918008784773
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 1367,
+     "waterbodies": {
+      "n_key_named": 416,
+      "n_with_labelled_row": 358,
+      "rate": 0.8605769230769231
+     }
+    },
+    "secchi": {
+     "blocks": {
+      "n_key_named": 129,
+      "n_with_labelled_row": 128,
+      "rate": 0.9922480620155039
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 1062,
+       "n_labelled": 16,
+       "rate": 0.015065913370998116
+      },
+      "wqp": {
+       "n_key_named": 3239,
+       "n_labelled": 3189,
+       "rate": 0.9845631367706082
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 3205,
+     "waterbodies": {
+      "n_key_named": 563,
+      "n_with_labelled_row": 557,
+      "rate": 0.9893428063943162
+     }
+    },
+    "tss": {
+     "blocks": {
+      "n_key_named": 71,
+      "n_with_labelled_row": 61,
+      "rate": 0.8591549295774648
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 36,
+       "n_labelled": 20,
+       "rate": 0.5555555555555556
+      },
+      "wqp": {
+       "n_key_named": 262,
+       "n_labelled": 216,
+       "rate": 0.8244274809160306
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 236,
+     "waterbodies": {
+      "n_key_named": 118,
+      "n_with_labelled_row": 101,
+      "rate": 0.8559322033898306
+     }
+    },
+    "turbidity": {
+     "blocks": {
+      "n_key_named": 66,
+      "n_with_labelled_row": 62,
+      "rate": 0.9393939393939394
+     },
+     "by_source": {
+      "aquacorr": {
+       "n_key_named": 23,
+       "n_labelled": 0,
+       "rate": 0.0
+      },
+      "wqp": {
+       "n_key_named": 536,
+       "n_labelled": 463,
+       "rate": 0.8638059701492538
+      }
+     },
+     "n_labelled_in_cell_rows_not_key_named": 0,
+     "n_labelled_val_rows_matched_to_cell": 463,
+     "waterbodies": {
+      "n_key_named": 138,
+      "n_with_labelled_row": 129,
+      "rate": 0.9347826086956522
+     }
+    }
+   }
+  },
+  "turbidity": "final label = dev_v5m `turbidity` (NTU class: NTU family + AquaCorr-unspecified; FNU and mixed moved out), O11/O33"
+ }
+}
