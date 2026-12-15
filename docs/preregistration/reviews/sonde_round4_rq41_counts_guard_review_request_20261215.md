@@ -47,7 +47,7 @@ revision, not carried over (m8a: revision 1's table had a driver size stale by 1
 Superseded: **revision 2** `a58379f1…e6a8`, `86800171…bb87`, `71e52c84…9e71` under pin v7 (row `49af78ae21ff`);
 **revision 1** `ec7c275a…e4ed`, `d70defb3…28ad`, `51197b58…6f69` under pin v5 (row `1b8e090db2fb`).
 
-**Tests: 65 of 65** (37 → 55 → 65 across the three revisions), pytest exit 0, **0 FAILED, 0 ERROR, 0 SKIPPED**,
+**Tests: 86 of 86** (37 → 55 → 65 → 76 → 82 → 86 across the six revisions), pytest exit 0, **0 FAILED, 0 ERROR, 0 SKIPPED**,
 counted per outcome from the `-rA` lines.
 
 Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v8.json` (0444) — see §8.
@@ -69,8 +69,8 @@ rows**, Approved values only.
 
 ## 4. Evidence
 
-**Tests: 65 of 65 pass in the repo tree** (37 → 55 → 65 across the three revisions), `pytest` exit code 0, **0 FAILED, 0
-ERROR, 0 SKIPPED**, denominator 65. Counted per outcome from the `-rA` lines, not from the progress dots.
+**Tests: 86 of 86 pass in the repo tree** (37 → 55 → 65 → 76 → 82 → 86 across the six revisions), `pytest` exit code 0, **0 FAILED, 0
+ERROR, 0 SKIPPED**, denominator 86. Counted per outcome from the `-rA` lines, not from the progress dots.
 
 **Per-item case counts, re-measured from the test ids (m8b: the previous table's per-row counts were wrong —
 item 1 was given as 6 cases and is 13, item 2 as 2 and is 6):**
@@ -236,6 +236,11 @@ mask each other are pinned by neither**, so mutant N3 — restoring the original
 all 55 tests. Both are now tightened to the single mechanism each test is named for:
 `r"found 1 hourly files for the 3 pinned sites, expected 3"` and `r"pinned site \d+ of 3 has no hourly file"`.
 
+**Superseded in revision 6 — see §4f.** The second of those two matchers named the per-site refusal, which has since
+been removed as the wrong behaviour, and the matcher helped hold it in place. Its replacement names the live
+end-of-run check. A matcher tightened onto a mechanism becomes a lock on that mechanism, which is a cost of tight
+matchers rather than an argument against them.
+
 **I told the lead that all six changed pre-existing tests were "a tightening, not a loosening". That was wrong.** One
 of the six was a loosened matcher, and it was half of the pair that let the revision-1 defect back in. The claim was
 made in good faith and it was wrong in precisely the place that mattered. Listing the six individually in §4a is what
@@ -374,12 +379,56 @@ construction.
 | primary HUC4 units | 114 |
 
 **The two population reductions are disjoint and must not be summed.** The excluded site is hourly-*present*, so it
-is not one of the 64 hourly-absent sites. Primary goes 644 → 643 by this ruling; separately, 585 of those 643 are
+is not one of the 64 hourly-absent sites. Primary goes 644 → 643 by this ruling; separately, **584** of those 643 are
 hourly-reachable.
 
 **Open, recorded, not acted on:** a block keyed on US HUC4 units contains one Canadian site. That is a
 list-construction question, it does not block this route, and the pinned list has not been touched — it is 0444 and
 pinned inside `reserved.py` at `6200a77cbdb0bb79…`.
+
+---
+
+## 4f. Revision 6 — the premise in a second place (review 4, `279de603…67e18`, FAIL)
+
+**The defect.** The null-HUC4 ruling corrected the *snapshot's* expected count. **The per-site loop's refusal on a
+missing file was never reconciled, and it fires after the ledger write.** Against the real block the guard would
+have: passed its expectation check at 665 → written its ledger line → refused at the first of the 64 hourly-absent
+sites → returned nothing. **The single authorised run spent on nothing** — the exact failure mode the ruling was
+written to prevent, four lines further down. Worse, the refusal quoted ruling M2, whose premise that ruling's own
+erratum had declared false. One premise, two code paths, one of them reconciled.
+
+**The fix.** A pinned site with no hourly file is now **skipped**, because 64 of the 729 are absent by record, not by
+loss. The end-of-run `n_read != n_expect` check becomes the guard, comparing against the manifest's 665.
+
+**That check was described in this brief as a provably equivalent mutant. That claim is now WITHDRAWN.** It was
+unreachable only *because* the loop raised; with the loop skipping, `n_read` can differ from `n_expect` and mutant
+M20 is killable. `test_a_file_vanishing_between_the_snapshot_and_the_read_is_caught_by_the_live_backstop` kills it.
+The stale comment also asserted `len(ordered) == len(sites) == n_expect`, which reads 729 == 729 == 665 and is
+false; it is replaced.
+
+**The finding under the finding, which matters more than the ten lines.** No test caught this because the `block`
+fixture always wrote `n_files = len(SITES)` for every tier — **the one shape the real block does not have.** 82
+passing tests could not express a block with recorded absences. A new `short_block` fixture gives the real shape
+(3 pinned sites, 2 hourly files, manifest recording 2) and four tests use it:
+
+| test | what it pins |
+|---|---|
+| `test_a_recorded_absence_is_skipped_and_the_run_completes` | the run returns counts instead of spending the authorisation on nothing |
+| `test_the_ledger_records_exactly_one_run_and_the_counts_came_back` | the run is spent, and returns something for it |
+| `test_a_file_missing_BEYOND_the_recorded_absences_is_still_refused` | recorded absences pass; a genuine loss on top does not |
+| `test_a_file_vanishing_between_the_snapshot_and_the_read_…` | the backstop is live, and kills M20 |
+
+**Tests 82 → 86**, enumerated per outcome: 86 PASSED, 0 FAILED, 0 ERROR, 0 SKIPPED.
+
+**Arithmetic corrections accepted, including one of mine.** My "585 of those 643" was off by one: **584 of 643**. The
+excluded site is hourly-present, so it is *one of* the 585; removing it from 644 removes it from the 585 too. The
+lead's stamped **585 of 644** is the pre-exclusion frame and stands. I mixed frames — a post-exclusion denominator
+with a pre-exclusion numerator — which is precisely the error my own disjointness warning was about. Verified
+independently before accepting it.
+
+**The matcher that helped freeze this.** The C2 matcher pressed for in review 2 named the per-site refusal, so it
+held the superseded branch in place. Its replacement names the one live mechanism, still with no alternation: the C2
+lesson stands, two guards that mask each other are pinned by neither.
 
 ---
 

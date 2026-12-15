@@ -479,11 +479,11 @@ def test_f1_a_file_that_vanishes_only_during_the_loop_is_refused_not_skipped(blo
         return real_stat(p, *a, **k)
     monkeypatch.setattr(NC, "snapshot", snap)
     monkeypatch.setattr(os, "stat", fake_stat)
-    # C2 (review 2): the matcher names the ONE mechanism this test is for -- the per-site wrapper refusing a file
-    # that is present to both snapshots but absent to the read loop, by index. The alternation it used to carry
-    # ("has no hourly file|expects 3") let mutant N4 -- turning that refusal back into `continue` -- survive, because
-    # the end-of-run count comparison would then satisfy the matcher instead.
-    with pytest.raises(NC.CountsRefused, match=r"pinned site \d+ of 3 has no hourly file"):
+    # Revision 6: the per-site refusal this matcher named is GONE -- a pinned site with no hourly file is an
+    # expected state and is skipped -- so the live mechanism is the end-of-run n_read check. The matcher names that
+    # one mechanism, still with no alternation: the C2 lesson stands, two guards that mask each other are pinned by
+    # neither. It was this matcher, pressed for in review 2, that helped freeze the superseded refusal in place.
+    with pytest.raises(NC.CountsRefused, match=r"read 2 hourly files but the sha-pinned site list expects 3"):
         NC.count_block(**block["kw"])
 
 
@@ -616,6 +616,86 @@ def test_a_declared_exclusion_that_has_gone_away_is_also_refused(block):
     sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
     with pytest.raises(NC.CountsRefused, match="declares 1"):
         NC.check_huc4_assignable(sites, block["root"], declared={"n": 1, "state": "British Columbia"})
+
+
+# --------------------------------------------------- the REAL BLOCK'S SHAPE: fewer hourly files than pinned sites
+@pytest.fixture
+def short_block(block):
+    """The shape the real block has and the `block` fixture never had: **fewer hourly files than pinned sites**.
+
+    Review 4's finding under the finding. `block` always wrote ``n_files = len(SITES)`` for every tier, so 82 passing
+    tests could not express a block with recorded absences, and the per-site loop's refusal on a missing file --
+    which fires AFTER the ledger write -- was invisible to all of them. Here one of the three pinned sites has no
+    hourly file and the manifest records 2, exactly as the real block records 665 for 729.
+    """
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    os.chmod(sites_dir / "99000003.parquet", 0o600)
+    (sites_dir / "99000003.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    man = block["root"] / "manifest.json"
+    m = json.loads(man.read_text())
+    m["n_files"]["hourly"] = 2                     # BY RECORD, not by loss
+    man.write_text(json.dumps(m))
+    return block
+
+
+def test_a_recorded_absence_is_skipped_and_the_run_completes(short_block):
+    """The defect: the run used to pass its expectation check at 2, write the ledger line, then refuse at the
+    absent site and return nothing -- spending the single authorised run on nothing."""
+    r = NC.count_block(**short_block["kw"])
+    assert r["n_hourly_files_expected"] == 2
+    assert r["n_files_read"] == 2
+    assert r["n_pinned_sites"] == 3
+    assert not any(s == "99000003" for (s, _v) in r["per_site_var"]), "the absent site produced counts"
+    assert {s for (s, _v) in r["per_site_var"]} == {"99000001", "99000002"}
+
+
+def test_the_ledger_records_exactly_one_run_and_the_counts_came_back(short_block):
+    """The run is spent, and this time it returns something for it."""
+    NC.count_block(**short_block["kw"])
+    lines = short_block["kw"]["ledger"].read_text().splitlines()
+    assert len(lines) == 1
+    with pytest.raises(NC.CountsRefused, match="already made under this authorisation"):
+        NC.count_block(**short_block["kw"])
+
+
+def test_a_file_missing_BEYOND_the_recorded_absences_is_still_refused(short_block):
+    """The recorded absences pass; a genuine loss on top of them does not. The manifest says 2, one more goes."""
+    sites_dir = short_block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    os.chmod(sites_dir / "99000002.parquet", 0o600)
+    (sites_dir / "99000002.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    with pytest.raises(NC.CountsRefused, match=r"found 1 hourly files for the 3 pinned sites, expected 2"):
+        NC.count_block(**short_block["kw"])
+
+
+def test_a_file_vanishing_between_the_snapshot_and_the_read_is_caught_by_the_live_backstop(short_block,
+                                                                                           monkeypatch):
+    """With recorded absences skipped, the end-of-run n_read check is LIVE: it is what catches a mid-run loss.
+    This is the mutant M20 that survived as 'equivalent' in revisions 2-5; it is killable now."""
+    real_stat, state = os.stat, {"phase": "pre"}
+    real_snap = NC.snapshot
+
+    def snap(r, s, **k):
+        # The phase must flip BEFORE real_snap runs, or the second snapshot stats under "loop" and sees the file
+        # hidden too -- which refuses at the snapshot instead of at the backstop this test is for.
+        if state["phase"] == "loop":
+            state["phase"] = "post"
+        out = real_snap(r, s, **k)
+        if state["phase"] == "pre":
+            state["phase"] = "loop"
+        return out
+
+    def fake_stat(p, *a, **k):
+        if state["phase"] == "loop" and str(p).endswith("hourly/sites/99000002.parquet"):
+            raise FileNotFoundError(p)             # present to both snapshots, absent to the read loop
+        return real_stat(p, *a, **k)
+    monkeypatch.setattr(NC, "snapshot", snap)
+    monkeypatch.setattr(os, "stat", fake_stat)
+    with pytest.raises(NC.CountsRefused, match=r"read 1 hourly files but the sha-pinned site list expects 2"):
+        NC.count_block(**short_block["kw"])
 
 
 def test_the_huc4_preflight_ignores_a_site_with_no_hourly_file(block):
