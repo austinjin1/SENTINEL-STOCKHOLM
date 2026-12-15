@@ -251,3 +251,120 @@ Neither is in a scoring set or in the candidate's governing list.
   - The old candidate copy is kept 0444 at `sentinel_runs/microbe/round3/candidate_5edcf3b3_predicted_from.json`.
 - **Relaunched.** `round3/rehearsal_reuse2_6h.sh` (6 h cap, 65 GB watchdog) runs `--reuse 20261214T210739Z`.
   The work folder is `look_rehearsal/20261215T044112Z`.
+
+### E93 — scoring half 6/6 on candidate 9c8482e4048e; item-5 checks pass; full hold raised; writer dry run clean (logged 2026-12-15T06:49:56Z)
+
+- **Rehearsal** (`look_rehearsal/20261215T044112Z`).
+  - The status file has it begun 2026-12-15T04:41:09Z and ended at 06:48:41Z with rc=0.
+  - The config records:
+    - `candidate_sha256` `9c8482e4…`;
+    - code at the start `20343b04…`;
+    - script `14c19dac…`;
+    - `reuse_candidate` `5edcf3b3…`, with all five prediction inputs equal.
+  - Scenario pass rows in the real registry, each with `decision_rows_written` = 4:
+
+    | Scenario | Pass row |
+    |---|---|
+    | base | `b4c50805d950` |
+    | grab_target_under_10 | `4ec9def2772a` |
+    | sparse_confirmatory_target | `8780cec190f1` |
+    | route_time_matched | `b375c37009c1` |
+    | geo_short_sensitivity | `e3ac0147595c` |
+    | event_without_rows | `1a44865bc7dd` |
+- **Item 5** (a read-only check over each sandbox registry; all six OK).
+  - `hm3_targets_passing`: `holm.m` = 16, and `holm.roles` equals `hm3_roles(candidate, tier0_best_choice)`
+    (4 roles × 8 targets: tier0, rf_genus, xgb_genus, fusion).
+  - Every per-target H-M3 `r2` row's `vs` covers exactly that target's role models. Each entry carries the right
+    `role` and `holm_m` = 16.
+  - `hgeo_targets_passing`: `holm.m` = 8, with 8 GEO decision rows.
+  - The edge scenarios record the missing hypotheses in `hypotheses_not_scored` and `filled_as_not_rejected` for
+    every role and unit, with m still 16:
+    - grab_target_under_10: timeout/reserve log_doc;
+    - event_without_rows: timeout/reserve do.
+- **SSB family (ruling 3).**
+  - Finite site and domain p are present for 14 of 16 H-M3 rows (the 2 descriptive) and 8 of 8 GEO rows in base,
+    sparse_confirmatory_target, route_time_matched and geo_short_sensitivity.
+  - grab_target_under_10 and event_without_rows have 12 of 14. These are the cases where ruling 3's recompute of
+    `label_eligible` (m fixed at 14) would apply at the look.
+- **Full hold raised** at 2026-12-15T06:49:56Z: the `RELEASED` lines are removed from `EDIT_HOLD_ACTIVE`.
+  - `pin_impact` now refuses (rc=3) `microbe_final.py`, `geo_look.py` and `seed_rule.py`.
+  - `microbe_code_pin.py` is in no scoring set, but it is a candidate artifact, so `verify_artifacts` covers it.
+- **Writer dry run** (`microbe_write_freeze.py`, rc=0, nothing written). Hashes 20343b04… / 6f2c66da…, candidate
+  9c8482e4…, data pins ok, artifacts ok, governing 31.
+- **Commit.** HEAD `5d16f2a` already holds the candidate `9c8482e4…`, the harness `14c19dac…` and E92. This
+  entry needs one more commit before the freeze.
+
+### E94 — the ruling-3 recompute written before the freeze; tests; sent for review (logged 2026-12-15T06:54:02Z)
+
+- **Lead.** `--reuse-candidate` is ACCEPTED. The ruling-3 recompute must exist before the freeze, because a method
+  chosen after seeing test p-values is not allowed.
+- **`scripts/eval/microbe_ssb_label_eligible.py`** (new; in no scoring set; sha256
+  `221001c528268b51cafd1fddc93497c2ace7d8898324d98a69aeb4fbebde42ed`).
+  - It reads only the look's per-target `r2` decision rows: `M3/test/{timeout,reserve}` and `M3/test/geo`.
+  - From those rows it reads only these fields: `vs_strongest_simple_baseline` (`p_site`, `p_domain`, `diff`),
+    `passes_all_refs`, `b4_seeds.pass` and the scorer's `label_eligible`.
+  - The families are fixed by the protocol: H-M3 has 14 keys (2 routes × the targets outside
+    `seed_rule.DESCRIPTIVE`) and H-GEO has 8.
+  - Holm runs per unit with `holm_bonferroni` at α = 0.05. A missing row or a non-finite p enters at 1.
+  - The rule is `label_eligible` = passes_all_refs AND SSB holm_both (fixed m, diff > 0) AND b4 pass.
+  - Refusals: duplicate decision rows, rows from two freezes, no rows, and a second row for the same look and freeze.
+  - Output: one row, `label_eligible_ssb_m_fixed`, split `<look>/ssb_m_fixed`, inside TrainingRun. It cites
+    ruling row `190e5cf3ed91` and the ruling file, and records the scorer's values and every difference.
+    `--dry-run` logs nothing.
+- **`tests/test_microbe_ssb_label_eligible.py`** (new; sha256 `eb5f9ebcfb8f4b58bf6069a00317b40d2a6fd360dc0667faea1b1c8f5df6b205`).
+  11 of 11 pass and none are skipped.
+  - Synthetic rows:
+    - p = 0.004 on 12 of 14 is not rejected at m = 14, although it would be at m = 12, and 0.0035 is rejected;
+    - NaN enters at 1;
+    - the rule still needs refs, B4 and diff > 0;
+    - descriptive targets are outside the family;
+    - the refusals hold;
+    - `main` logs one row, opens no data file and refuses a second row.
+  - Sandbox `20261215T044112Z`:
+    - **base** equals the scorer, both in `label_eligible` and in the per-hypothesis SSB `holm_both`;
+    - **grab_target_under_10** and **event_without_rows** equal an independent Holm at m = 14 over the logged p
+      (12 finite), and the filled keys are exactly the missing log_doc and do pairs.
+  - **Mutation check.** With the fill to 1 removed (variable m), 5 tests fail.
+  - On these rehearsal (development) data no hypothesis is eligible in any scenario, so the sandbox tests check
+    agreement, not a change of outcome. The synthetic tests carry the fixed-m difference.
+- The scoring hashes are unchanged: `20343b04…` / `6f2c66da…`.
+- **Next.** The reviewer's quick check, then the lead's stamp. The script sha goes into the FREEZE through
+  `--pending-resolved`.
+
+### E95 — review PASS WITH FIXES on the ruling-3 recompute; F-a, F-b and F-c applied (logged 2026-12-15T06:56:49Z)
+
+- **Reviewer (a1aa64feeb8b6793f).** Items (a) to (e) hold. There is one must-fix, F-a, and two test-strength fixes,
+  F-b and F-c.
+- **F-a.** `--out-registry` is removed, so the script writes only to the registry it read; a sandbox's row cannot
+  reach the project registry. On the project registry, a non-dry run also needs two things:
+  - the decision rows' `freeze_sha256` equals the sha256 of `FREEZE_microbe.json`;
+  - the look's `SCORED.json` exists.
+  New test `test_f_a_…`: `--out-registry` is refused, and a project-registry run without the written FREEZE is
+  refused and writes nothing.
+- **F-b.** New `test_f_b_…`: a complete family with mixed p (some rejected, some not, a negative diff, a failed
+  B4). The fixed-m result equals `holm_bonferroni` over the same finite p, per hypothesis and unit, and the test
+  asserts that the case discriminates (0 < rejections < 14).
+- **F-c.** New `test_f_c_…`: two rows are present with NaN p, at p = 0.004. Nothing is rejected at m = 14. A
+  mutant that drops NaN but fills only missing rows fails this test and the older NaN test.
+- **Not changed.** `--look M3/test_b` refuses, because the scorer's splits are `M3/test/…`. This is to be
+  settled before Test-B.
+- **Tests:** 14 of 14 pass.
+- **New sha256s:**
+  - script `f53caf63cf52dc3084a110523c91ed0341041594b9e9fb3770e6a4a554235292`
+  - tests `fee91c99f8ceb95ed5e259afb8641651cb0bd9432f898825795bb8f0f7ee4e47`
+- **Scoring hashes:** unchanged, `20343b04…` / `6f2c66da…`.
+
+### E96 — re-check PASS on the ruling-3 recompute (logged 2026-12-15T06:57:55Z)
+
+- **Reviewer (a1aa64feeb8b6793f).** PASS: F-a, F-b and F-c are closed.
+  - Reviewed shas: script `f53caf63…`, tests `fee91c99…`.
+  - The reviewer's mutants fail: the NaN-drop mutant fails `test_f_c`, and an always-False `label_eligible`
+    fails `test_f_b`.
+  - Tests: 14 of 14 pass.
+  - The scoring hashes are still `20343b04` / `6f2c66da`.
+- **Minor, non-blocking, not changed** (so that the reviewed sha holds):
+  - there is no test for a written FREEZE without `SCORED.json`;
+  - a hard link to the project registry would bypass the `resolve()` check.
+- **Not changed:** the Test-B split naming, to be settled before Test-B.
+- **Next.** The lead stamps the script, then the FREEZE. `--pending-resolved` carries the script sha
+  `f53caf63cf52dc3084a110523c91ed0341041594b9e9fb3770e6a4a554235292`.
