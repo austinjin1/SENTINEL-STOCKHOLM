@@ -965,3 +965,20 @@ look orchestration when it arrives (`bioassess_f_final.main`, still refusing to 
    `python -O` it is the only check, and evaluating it before the label rewrite means a future edit that makes the
    state reachable raises instead of being silently relabelled. This sits beside rule 4 ("assert the value, not its
    presence, in every record that carries it"): both are about tests that confirm the author's own code path.
+
+7. **A guard written as a substring scan refuses the text that declares the guard** (addendum_24; the lead's erratum,
+   row `1eab9fdf3377`). The candidate's own prohibition field must state the phrase it forbids. When a record must
+   state its own prohibition: pin that field by **equality** to its constant and exclude it from the scan by an
+   **enumerated** list, never by a pattern that could grow, and **remove** it from the scanned copy rather than
+   masking it. Corollary, learned the same day: a record that must *identify* a barred string should **name its
+   location and describe it**, not reproduce it — my first draft quoted the superseded descriptor and the record
+   tripped its own scan.
+8. **Patch where the value is built, not where it looks like it is built** (addendum_24, C1). My first build-level
+   test planted a barred phrase by patching `candidates_block`, but `build` sets `cands["novelty"]` itself, so the
+   poison was overwritten and the test passed while testing nothing — green over a dead guard. Before trusting a
+   negative test, confirm the fault it simulates actually reaches the code under test. This is the third instance of
+   rule 4's fault class in one week (the a21a stage that never ran, the a22 checkpoint sidecar, this one).
+9. **A test that passes on both the old and the new tree discriminates nothing** (the lead, on the 8-of-9 count in
+   addendum_24). Report such a test as what it is — an invariant that must keep holding — and never let its presence
+   inflate a failing-before count. State what it checks (presence and mode) and what actually enforces the property
+   (the pin).

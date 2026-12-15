@@ -1,0 +1,176 @@
+--- /tmp/claude-1016/-home-bcheng-STOCKHOLM/4c0df831-a4a3-41a8-a0fd-040c4840b90f/scratchpad/amendment_v3_pinned.md	2026-12-15 09:48:52.109431184 -0500
++++ docs/preregistration/sonde_round4_amendment.md	2026-12-15 10:42:50.597394256 -0500
+@@ -2,7 +2,8 @@
+ 
+ **Author:** the M1 workstream agent (AI-assisted).
+ 
+-**Status:** P3-1 pre-review, revision 3 after the reviewer's confirmation with conditions
++**Status:** P3-1 pre-review, revision 4 (the lead's ruling on the revision-3 review, M-1..M-6), after the reviewer's
++confirmation with conditions
+ (`reviews/sonde_round4_amendment_confirm_20261215.md`). It is pinned by `sonde_round4_code_pins_v3.json`. Next come the independent reviewer's
+ confirmation and then the lead's stamp. **No G-0 number exists. Nothing in this file has been run on folds 2 or 3.**
+ 
+@@ -76,12 +77,20 @@
+ - cells by site class, and streams only.
+ 
+ **Exact G.**
+-- The exact G (HUC4 units with scorable +72 h rows, Approved values only, counts only) is computed by a script under
+-  `scripts/` and registered as a counts row **before any round-4 fit** (ruling 01, B1).
++- **The bound definition (lead ruling on F1–F4, 2026-12-15, fixed before any count was computed): G is the number of
++  HUC4 units with at least 30 scorable +72 h rows**, Approved values only, counts only. That is the rule the gate
++  statistic scores by (§7), so the unit is defined by the rule it is scored by.
++- It is computed by a script under `scripts/` and registered as a counts row **before any round-4 fit** (ruling 01,
++  B1). The script refuses to run unless the lead authorisation record names `g_definition`, so the binding cannot be
++  supplied after a count is seen.
++- The two other readings considered (≥ 1 scorable +72 h row; round-3's planning rule of ≥ 395 observed hourly-days
++  with an issue window > 0.25 yr) **may be computed and registered, each marked "descriptive, not the bound
++  definition of G"**. They are not hidden and they are not live alternatives.
+ - §2.6 then applies mechanically: T needs G ≥ 34, SC G ≥ 36, DO G ≥ 53, or the variable is descriptive and leaves the
+   Holm family before the look.
+-- **Blocked on access:** the block's tiers are mode 000. Only `integrity.parquet` is readable, and it holds per-site row
+-  counts, first/last timestamps and per-column non-null counts. It has no per-day index, no design-B window and no
++- **Blocked on access:** the per-site files are mode 000 and the `sites/` directory of each tier is 0300 (the tier
++  directories themselves are 0775; lead erratum `ed19854a69e4`). Only `integrity.parquet` is readable, and it holds
++  per-site row counts, first/last timestamps and per-column non-null counts. It has no per-day index, no design-B window and no
+   approval codes. The exact G therefore needs a counts-only read of the locked files: the `time_utc` index, `<var>_n`
+   and the `_prov` approval columns, never a value column.
+ - Today only the look's scorer can unlock (`lock_newsites.py`, `newsite_guard`). That path is not weakened or reused.
+@@ -90,29 +99,59 @@
+ 
+ **The counts-only guard must refuse** (C2; confirmation §3.3–§3.4, exactly):
+ 1. any column outside the exact allow-list. The list is `time_utc` plus columns matching
+-   `^(temp_c|spcond_uscm|do_mgl)_(n|prov)$` in full. `columns=None` is refused, and the projection is checked against
+-   the file schema before any read. No unlisted column is ever read;
++   `^(temp_c|spcond_uscm|do_mgl)_(n|prov)$` in full. `columns=None` and an empty projection are refused.
++   **The projection is checked against the allow-list before any IO, and again inside the reader, and the returned
++   columns must equal it** (lead ruling F3: a pre-read check against the *file schema* would itself be footer access,
++   which refusal 3 forbids; the post-read equality check is what makes the allow-list binding rather than advisory).
++   A variable absent from a file surfaces only as pyarrow's missing-field `ArrowInvalid`. **That catch is narrowed to
++   the missing-field case by matching it explicitly, and every other `ArrowInvalid` propagates**, so a read error can
++   never be converted into "variable absent" — a zero manufactured from a failure. The error text lists the file's
++   column names and types, which is schema text carrying no values, and the guard never logs or re-raises it;
+ 2. every tier except `hourly`: no `dv` and no `daily_iv`;
+-3. any parquet footer or statistics access. Internally there is only
+-   `pyarrow.parquet.read_table(path, columns=<allow-list>)`. No `ParquetFile`, metadata or statistics object is
+-   returned or logged, and nothing beyond column names is printed;
++3. any parquet footer or statistics access, in the enforceable sense (lead ruling F2, M1's wording accepted
++   verbatim): it **"creates, returns or logs no footer, metadata, schema or statistics object; the reader's internal
++   footer parse is unavoidable"**. Any parquet reader must parse the footer to locate the column chunks, including the
++   `pyarrow.parquet.read_table(path, columns=<allow-list>)` this list prescribes, which is the only parquet call in
++   the module. Nothing beyond column names is printed. **A prohibition is specified against what the code may hold,
++   not against what a library does internally**, and it is evidenced by an AST scan banning those names, by exactly
++   one `pq` call, and by a completing run with `ParquetFile`, `read_metadata`, `read_schema` and `ParquetDataset` all
++   patched to raise;
+ 4. any per-hour return, cache or write. It returns only per-(site, variable) integers or dates (days with data, window
+    start and end, scorable issue days, scorable +72 h rows) and the per-variable G;
+ 5. any site not on the sha-pinned new-site list. Paths are built from that list only, and the directory is never
+-   listed;
++   listed. (Lead ruling on revision 3, M-5: this wording governs. The confirmation's "any non-reserved or unknown
++   site" is superseded for this refusal.);
+ 6. a run without a lead-written authorisation record pinning the counts script's sha, or a second run without
+    re-authorisation (both runs reported);
+-7. a run while any look claim is open;
+-8. any content change. It verifies the content pin `e615a10c…` before and after. Each file is unlocked just in time
+-   (0400), read and relocked to 000 in a `finally`. The directory stays 0300. Each unlock and relock goes to
+-   `lock_log.jsonl`. A crash leaves at most one file at 0400, which the next lock check detects and relocks.
++7. a run while any look claim is open, an open claim being a `CLAIM.json` without `SCORED.json` or `ABORTED.json`
++   (in any `sonde/looks/*/` directory and in every `newsite_guard.LOOK_DIRS` directory);
++8. any content change, checked by a **by-name `os.stat` snapshot** — mode, size and `mtime_ns` of every pinned-site
++   file across all three tiers, plus the sha256 of the two readable files (`manifest.json`, `integrity.parquet`) —
++   taken before and after and required to match. Nothing is listed and nothing is read (lead ruling F1).
++   - **It is NOT a content hash, and is disclosed as such here and beside any counts row.** It detects a change of
++     mode, size or mtime and would not detect a content change preserving all three. That is adequate against the
++     threat it guards — modification by this run — and inadequate against a deliberate forgery.
++   - **Why the stamped pin cannot be re-verified here:** `newsite_guard.content_sha256` enumerates each tier's
++     `sites/` directory and reads every file end to end, which refusals 2, 1 and 5 forbid. Worse, `glob` on a 0300
++     directory **returns nothing without raising**, so a literal implementation would hash an empty list and report
++     success. `manifest.json` carries only the aggregate pin, with no per-file shas.
++   - **The vacuity trap is closed by assertion:** the snapshot derives its expected file list from the sha-pinned site
++     list and **refuses if the observed count is zero or differs from the expected count**. A test plants an empty
++     result and asserts refusal.
++   - **Authoritative content verification stays with the look's own scorer, under its claim**, where reading is
++     legitimate. This check does not discharge it.
++   - Each file is unlocked just in time (0400), read and relocked to 000 in a `finally`; the `sites/` directories stay
++     0300. Each unlock and relock goes to `lock_log.jsonl`. A crash leaves at most one file at 0400, which the next
++     run's straggler check detects and relocks.
+ 
+ **The counts row holds aggregates only:** per variable G, sites, and the S-T and S1b counts, with **no site ID**. That
+ way it cannot trip `reserved.preclaim_audit`. Any per-site detail goes only to a location the audit does not scan, with
+ its sha in the row.
+ 
+-The guard comes with a refusal test for each of 1–8 and a mutation test (the allow-list check dropped), in a scratch
+-copy only. It is then pinned, reviewed and stamped before it touches the tier.
++The guard comes with a refusal test for each of 1–8, including the three the F1–F4 ruling requires (an empty
++snapshot refused, a non-missing-field `ArrowInvalid` not swallowed, and every `read_table` call carrying an
++allow-listed projection), and mutation tests, in a scratch copy only. It is then pinned, reviewed and stamped before
++it touches the tier.
+ 
+ **M1-N coupling (round-3 lead ruling RQ-4, restated):**
+ - M1-N DV is descriptive only and is scored in the same single joint look as M1-H3.
+@@ -201,7 +240,8 @@
+ 
+ **R4-C (conditional): Chronos-2-cov fine-tuned, full and LoRA** (round-3 §8 member, `inner_val=True`).
+ - It enters only as a further R4-S member.
+-- It runs only with a lead OK after G-0, and only if R4-B and R4-S fail G-0 at 24–72 h.
++- It runs only with a lead OK after G-0, and only if R4-B and R4-S fail G-0 at 24–72 h. That OK is a cap decision
++  (§9).
+ - If it runs, its G-0 is on the same folds 2 + 3 under the same frozen rules, by an addendum pinned before any R4-C
+   fold-2/3 score.
+ - Its checkpoint-selection groups are in-fold ES groups. They are disjoint from every OOF row used for weights (review
+@@ -349,7 +389,8 @@
+     pairs for a learned reference, 3 for a deterministic one).
+   - **Per-reference 3-seed mean skill:** for each reference, the mean over s of median_site_skill(c_s, r_s) (matched
+     index; r_s = r for a deterministic reference). It is reported with its bootstrap CI and must have a point estimate
+-    > 0 at every lead.
++    > 0 at every lead. It is the diagonal s = t, three of the nine pairs, and it is not the gate: the every-seed rule
++    above is.
+   - **Holm p:** the maximum over leads × seed pairs × references of the one-sided bootstrap p.
+   - **At G-0** every model has one fit per fold, with no seeds.
+ - **Pooled estimate:** the pooled row-weighted point estimate is > 0 at every lead.
+@@ -471,8 +512,8 @@
+ | A3 | LSTM-hourly × 2 configurations | 11 (7–25) | amendment 7 × cost-smoke ratio × S5-2 saving |
+ | A4 | R-NH × 2 | 18 (11–35) | same, from 11 |
+ | A5 | MF-LSTM × 2 | 10 (6–22) | same, from 6 |
+-| A6 | Padrón TFT × 2, temperature | 24 (12–48) | route estimate 12; flag at 24 (rulings 02) |
+-| A7 | TimesFM-3.0 ZS uni and cov, 3 targets, 1,803 sites | 30 (15–90) | Chronos-2 uni and cov about 28 of 34.5; larger model. A cost smoke comes first; stop-and-ask if > 45 |
++| A6 | Padrón TFT × 2, temperature | 24 (12–48) | route estimate 12. Round-3 rulings 02's report trigger (2 × route estimate = 24) equals this point estimate, so it is replaced: **stop-and-ask** when the projection passes the lower of 48 and the headroom |
++| A7 | TimesFM-3.0 ZS uni and cov, 3 targets, 1,803 sites | 30 (15–90) | Chronos-2 uni and cov about 28 of 34.5; larger model. A cost smoke comes first; **stop-and-ask** when the projection passes the lower of 45 and the headroom |
+ | A8 | R4-B, 3 folds | 54 (40–75) | about A1 per fold |
+ | A9 | Cost smokes, byte checks, GPU tests | 4 | |
+ | | **Stage 1** | **≈ 190 (124–361)** | |
+@@ -498,7 +539,12 @@
+ - Stage 2 runs only for a variable that passes G-0.
+ - **Rule:** before Stage 2, M1 re-projects from measured Stage-1 costs. If the projection exceeds the remaining cap, M1
+   stops and asks the lead before any Stage-2 fit.
+-- **R4-C** (about 40 GPU-h) is outside both stages and needs a lead OK.
++- **Headroom** (for the A6 and A7 guards) = 460 − GPU-h spent − the point estimates of every unfinished line of both
++  stages, recomputed when the line's projection is updated. The line guards are primary. The rule above ("before any
++  projection passes 460") is the backstop.
++- **R4-C** (about 40 GPU-h) is outside both stages. Its lead OK is a **cap decision**: the authorisation states the
++  then-current projection and headroom, and either raises the cap or names what is cut. About 40 does not fit in the
++  9 of headroom at the current point estimate.
+ 
+ **GPUs and limits:**
+ - the lock helper with `--min-free-mb`, never GPU 2, never a card with another user's process;
+@@ -576,3 +622,21 @@
+   - non-blocking: the `398003051097` description, the Stage-1 low of 124, the fold-1 development-score rule and the
+     look route.
+ - Pin v2 (`e7d33a558c59`) is superseded by v3. Nothing ran between them.
++- **Revision 4 (2026-12-15), before any stamp,** making the lead's ruling on the revision-3 review (row
++  `eaefea6b5d53`):
++  - M-1: A7's guard tied to the headroom;
++  - M-2: A6's flag replaced by a stop-and-ask;
++  - M-3: R4-C's OK bound to a cap decision;
++  - M-4: refusal 7's open-claim definition restored. The list has eight numbered refusals; the aggregates-only
++    paragraph after it is not a ninth;
++  - M-5: the supersession recorded for refusal 5;
++  - M-6: the 3-seed mean marked as the diagonal and not the gate.
++  It also carries the lead's ruling on the counts-guard spec defects F1–F4 (row `13a381d9c627`, erratum
++  `ed19854a69e4`), found by building the guard in scratch before the stamp:
++  - F1: the `os.stat` snapshot accepted as refusal 8's check, disclosed as not a content hash, with the vacuity trap
++    closed by refusing a zero or differing file count;
++  - F2: the footer wording accepted verbatim;
++  - F3: the allow-list wording accepted, with the missing-field catch narrowed;
++  - F4: G fixed as HUC4 units with ≥ 30 scorable +72 h rows, before any count was computed.
++  The erratum also corrects which directories carry mode 0300 (the `sites/` subdirectories, not the tiers).
++  Nothing else changed.

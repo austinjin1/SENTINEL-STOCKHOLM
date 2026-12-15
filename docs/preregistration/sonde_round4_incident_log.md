@@ -62,3 +62,24 @@ the 2 reserved sites, so the zip held label values of the reserved block.
 - It parsed only public Hugging Face API responses: licence tag, gated flag and dates.
 - It read no project data and wrote no row, file or run.
 - In future such checks will be script files in the scratchpad.
+
+### I-1 addendum (2026-12-15, reviewer condition C4, lead ruling)
+
+The reviewer found that two of the files still in the scratchpad held reserved-site IDs:
+- `results/series.csv`, a one-column list of `USGS-site|variable` series keys;
+- `data/site_table.csv`, holding site, name, state, area and coverage %.
+
+Neither held a label value. On the lead's ruling, both were deleted at 2026-12-15T13:54:45Z, and their sha256 values
+were appended to `scratchpad/zenodo_24892361/deleted_shas.txt`:
+- `4513a0f6a75d64ebdf784c029e30a6f8a3778d7bacced769bdfaac5341dbcfff` (`series.csv`);
+- `0e2f499984362dd808f173a80ace2559659f492a43093c0a3b3abbd0b3d08c6c` (`site_table.csv`).
+
+What remains of the record holds no USGS site ID:
+- the README (two copies);
+- `results/` table_main, friedman, contamination, robustness, warn_all, warn_onset, csi_ci and dm_tests_tableA4;
+- `code/tsfm_infer.py`.
+
+A pattern check found no 8–15-digit site ID in those files apart from numeric values.
+
+**Caveat from the reviewer.** The checks are consistent with "no hourly file read" but cannot prove it, because the zip
+is gone. The assurance rests on the logged statement, and no contradicting artefact exists.

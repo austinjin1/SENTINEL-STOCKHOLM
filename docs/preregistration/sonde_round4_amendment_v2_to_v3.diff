@@ -1,0 +1,204 @@
+--- /tmp/claude-1016/-home-bcheng-STOCKHOLM/4c0df831-a4a3-41a8-a0fd-040c4840b90f/scratchpad/amendment_v2_pinned.md	2026-12-15 08:54:45.485164428 -0500
++++ docs/preregistration/sonde_round4_amendment.md	2026-12-15 09:02:07.444446680 -0500
+@@ -2,7 +2,8 @@
+ 
+ **Author:** the M1 workstream agent (AI-assisted).
+ 
+-**Status:** P3-1 pre-review. It is pinned by `sonde_round4_code_pins_v2.json`. Next come the independent reviewer's
++**Status:** P3-1 pre-review, revision 3 after the reviewer's confirmation with conditions
++(`reviews/sonde_round4_amendment_confirm_20261215.md`). It is pinned by `sonde_round4_code_pins_v3.json`. Next come the independent reviewer's
+ confirmation and then the lead's stamp. **No G-0 number exists. Nothing in this file has been run on folds 2 or 3.**
+ 
+ **Answers to:**
+@@ -30,7 +31,8 @@
+ **Folds 2 and 3: never scored**, before S-1 or since.
+ - **Fold 2:**
+   - The SONDE-HX C1 OOF predictions were written at 19:44Z on Dec 14 and never scored. No log or registry row holds a
+-    fold-2 OOF metric. Fold 2's only registry row is the fit-row counts row `398003051097`.
++    fold-2 OOF metric. Fold 2's only registry row is `398003051097`, the `sonde_r3/scale_floor` row of fit rows
++    (floors, pooled SD, |z| maxima). It holds no OOF metric.
+   - GBM-hourly Q19 has 27 of 285 boosters, with no forecast.
+ - **Fold 3:** empty.
+ - **Chronos-2 per-site files:** they cover fold-2/3 sites, but nothing assembled or scored them.
+@@ -54,10 +56,10 @@
+ | B1 | The confirmatory block is named: the M1-H3 new-site primary population (644), under its stamped rules. Pool × WY2024–25 is not used. | §2 |
+ | B2 | Fold 1 is design data only. G-0 is decided on folds 2 + 3, pooled, with everything frozen here and in the pinned code entries before any fold-2/3 score. | §3 |
+ | B3 | Stack weights come from the stamped §8 cross-fit on OOF rows: per variable × lead block, on the simplex. They are never fitted on ES rows. | §5 |
+-| B4 | The seeds qualifier is deleted. A configuration cap of 5 is added. Every G-0 outcome is registered and reported. | §4, §7 |
++| B4 | The seeds qualifier is deleted. A configuration cap of 5 is added. Every G-0 outcome is registered and reported. Every learned reference keeps 3 final seeds (C1). | §4, §7 |
+ | B5 | The full stamped reference set, each with a compute line, plus two equal-weight averages and the E2-H-B-analogue stack. The gate is the minimum over references, with the list written out. | §6, §7 |
+ | B6 | Zenodo 24892361 read. TimesFM-3.0 zero-shot (uni and cov) joins at every lead. TiRex-2, Moirai 2.0 and TimesFM-2.5 are not added, with reasons. The pretraining corpora are disclosed. | §8 |
+-| B7 | Budget rebuilt: 350 GPU-h stop-and-ask, in two stages. GBM forecasting runs on CPU through a forecast-only load. Entry 24 is superseded for round 4. | §9 |
++| B7 | Budget rebuilt: 460 GPU-h stop-and-ask (lead, C1), in two stages. GBM forecasting runs on CPU through a forecast-only load. Entry 24 is superseded for round 4. | §9 |
+ | Loaders | Every round-4 loader calls `reserved.assert_no_reserved` (done in the pinned code; see §10). | §10 |
+ | Non-blocking 8–11 | The diagnosis re-run applies the ≥ 30-row rule with exact S-1 parity (E1). Chronos coverage is corrected to 0.79–0.91. R4-C's checkpoint-selection groups are disjoint from the weight rows. | §3, §4, §10 |
+ 
+@@ -82,8 +84,35 @@
+   counts, first/last timestamps and per-column non-null counts. It has no per-day index, no design-B window and no
+   approval codes. The exact G therefore needs a counts-only read of the locked files: the `time_utc` index, `<var>_n`
+   and the `_prov` approval columns, never a value column.
+-- Today only the look's scorer can unlock (`lock_newsites.py`, `newsite_guard`). That is a lead decision on locked data
+-  and shared code (§12, RQ4-1). No round-4 fit starts before the counts row exists.
++- Today only the look's scorer can unlock (`lock_newsites.py`, `newsite_guard`). That path is not weakened or reused.
++  RQ4-1 is approved in principle by the lead (2026-12-15) as a **new, separate counts-only function**. No round-4 fit
++  starts before the counts row exists.
++
++**The counts-only guard must refuse** (C2; confirmation §3.3–§3.4, exactly):
++1. any column outside the exact allow-list. The list is `time_utc` plus columns matching
++   `^(temp_c|spcond_uscm|do_mgl)_(n|prov)$` in full. `columns=None` is refused, and the projection is checked against
++   the file schema before any read. No unlisted column is ever read;
++2. every tier except `hourly`: no `dv` and no `daily_iv`;
++3. any parquet footer or statistics access. Internally there is only
++   `pyarrow.parquet.read_table(path, columns=<allow-list>)`. No `ParquetFile`, metadata or statistics object is
++   returned or logged, and nothing beyond column names is printed;
++4. any per-hour return, cache or write. It returns only per-(site, variable) integers or dates (days with data, window
++   start and end, scorable issue days, scorable +72 h rows) and the per-variable G;
++5. any site not on the sha-pinned new-site list. Paths are built from that list only, and the directory is never
++   listed;
++6. a run without a lead-written authorisation record pinning the counts script's sha, or a second run without
++   re-authorisation (both runs reported);
++7. a run while any look claim is open;
++8. any content change. It verifies the content pin `e615a10c…` before and after. Each file is unlocked just in time
++   (0400), read and relocked to 000 in a `finally`. The directory stays 0300. Each unlock and relock goes to
++   `lock_log.jsonl`. A crash leaves at most one file at 0400, which the next lock check detects and relocks.
++
++**The counts row holds aggregates only:** per variable G, sites, and the S-T and S1b counts, with **no site ID**. That
++way it cannot trip `reserved.preclaim_audit`. Any per-site detail goes only to a location the audit does not scan, with
++its sha in the row.
++
++The guard comes with a refusal test for each of 1–8 and a mutation test (the allow-list check dropped), in a scratch
++copy only. It is then pinned, reviewed and stamped before it touches the tier.
+ 
+ **M1-N coupling (round-3 lead ruling RQ-4, restated):**
+ - M1-N DV is descriptive only and is scored in the same single joint look as M1-H3.
+@@ -165,6 +194,10 @@
+ - Its matched control is REF-STACK (the E2-H-B analogue). REF-STACK is in its worst-case reference set.
+ - **Label wording, if it ever passes:** "a combination of published and baseline forecasters with a GBM–foundation-model
+   hybrid". No novelty claim beyond the hybrid member.
++- **Research-only (C3).** TimesFM-3.0 is an R4-S member, and its weights are licensed for non-commercial,
++  non-production use only (§8.1). Any R4-S label is therefore research-only, and the model is not deployable (including
++  the live trial). The label and every report say so.
++- Any label names the foundation models it was tested against, and records RQ4-3.
+ 
+ **R4-C (conditional): Chronos-2-cov fine-tuned, full and LoRA** (round-3 §8 member, `inner_val=True`).
+ - It enters only as a further R4-S member.
+@@ -306,8 +339,19 @@
+ The round-3 §2.3 rule applies unchanged:
+ - **Bound:** at every lead, the lower 95 % HUC4 cluster-bootstrap bound of the median per-site skill is > 0 against
+   **each** reference in R_v.
+-- **Seeds:** this holds **in each of 3 seeds**. Seeds are R4-B's final refits; for R4-S, they are the stack with each
+-  R4-B seed.
++- **Seeds (C1, lead ruling).**
++  - **The candidate has 3 seeds:** R4-B's final refits s = 1, 2, 3. For R4-S, seed s is the stack with R4-B seed s and
++    each learned member's seed s.
++  - **Every learned reference has 3 final seeds**, inherited from round-3 §6: GBM Q19, Q (from Q19 seed t) and LS;
++    LSTM-hourly; R-NH; MF-LSTM; Padrón TFT. REF-STACK, EW-ALL and EW-2 seed t are built from their members' seed t.
++    Persistence, climatology and the zero-shot TSFMs are deterministic, with one fit.
++  - **Every-seed rule:** the bound above holds for every candidate seed s against every seed t of every reference (9
++    pairs for a learned reference, 3 for a deterministic one).
++  - **Per-reference 3-seed mean skill:** for each reference, the mean over s of median_site_skill(c_s, r_s) (matched
++    index; r_s = r for a deterministic reference). It is reported with its bootstrap CI and must have a point estimate
++    > 0 at every lead.
++  - **Holm p:** the maximum over leads × seed pairs × references of the one-sided bootstrap p.
++  - **At G-0** every model has one fit per fold, with no seeds.
+ - **Pooled estimate:** the pooled row-weighted point estimate is > 0 at every lead.
+ - **Bootstrap:** B = 10,000, seed 20261207.
+ - **Holm** over the confirmatory variables (m ≤ 3), with the intersection–union p.
+@@ -366,8 +410,11 @@
+    - Weights: `google/timesfm-3.0-pytorch` (open weights). They are pinned by Hugging Face revision sha at download,
+      after `df` checks.
+    - Package: `timesfm` 3.0.2 with its `timesfm3` module, already in `sentinel2` (no install).
+-   - Licence: TimesFM Non-Commercial License v1.0, which permits "testing, evaluation, or research not tied to
+-     commercial gain". SENTINEL is research, and the licence is disclosed in every report that uses it.
++   - Licence: TimesFM Non-Commercial License v1.0. It permits "testing, evaluation, or research not tied to commercial
++     gain". The installed package metadata (`timesfm-3.0.2.dist-info/METADATA`) states that the 3.0 pretrained weights
++     are "restricted to non-commercial, non-production use. Commercial or production use … is not permitted".
++   - **Consequence:** TimesFM-3.0 is used for research evaluation only. Any R4-S label is research-only and not
++     deployable (§4). The licence is disclosed in every report that uses it.
+    - **Fidelity:** TF3-C passes the same §4.5 forcing as **past-and-future** covariates (`past_future_covariates`). This
+      is the analogue of Chronos-2-cov, stronger than the benchmark's past-only covariates. The context and horizon
+      match Chronos.
+@@ -377,7 +424,7 @@
+    - **TiRex-2** (Apache-2.0): behind TimesFM-3.0 + cov and Chronos-2 + cov in every lead block. Its covariates are past
+      only, so it cannot use NWP. It is not installed, and installing it means a new environment (a lead decision,
+      RQ4-3).
+-   - **Moirai 2.0:** CC-BY-NC, the weakest TSFM in the table, and `uni2ts` is not installed.
++   - **Moirai 2.0:** the weakest TSFM in the table, and `uni2ts` is not installed.
+ 
+ ### 8.2 Pretraining corpora (contamination disclosure)
+ 
+@@ -405,8 +452,8 @@
+ 
+ ## 9. Compute (B7; replaces plan §6)
+ 
+-**Cap.** The round-4 cap is **350 GPU-h**, stop-and-ask, counted as card-hold time. M1 reports at 25 %, 50 % and 75 %
+-of the projection, and before any projection passes 350.
++**Cap.** The round-4 cap is **460 GPU-h** (lead, C1), stop-and-ask, counted as card-hold time. M1 reports at 25 %, 50 %
++and 75 % of the projection, and before any projection passes 460.
+ 
+ **GBM forecasting is CPU only.**
+ - E1 adds a forecast-only path. It loads boosters by their stored keys, checks a per-configuration store sha (entry-24
+@@ -428,7 +475,7 @@
+ | A7 | TimesFM-3.0 ZS uni and cov, 3 targets, 1,803 sites | 30 (15–90) | Chronos-2 uni and cov about 28 of 34.5; larger model. A cost smoke comes first; stop-and-ask if > 45 |
+ | A8 | R4-B, 3 folds | 54 (40–75) | about A1 per fold |
+ | A9 | Cost smokes, byte checks, GPU tests | 4 | |
+-| | **Stage 1** | **≈ 190 (130–360)** | |
++| | **Stage 1** | **≈ 190 (124–361)** | |
+ 
+ **CPU work in Stage 1:**
+ - GBM forecasts: Q19, Q, LS and R4-B, about 4–5 CPU-h per fold and configuration;
+@@ -440,14 +487,15 @@
+ | Line | Item | GPU-h |
+ |---|---|---|
+ | B1 | R4-B, 3 final seeds | 75 |
+-| B2 | GBM Q19 + LS finals | 30 |
+-| B3 | Learned-reference finals (LSTM, R-NH, MF, TFT), one fit per configuration | 22 |
++| B2 | GBM Q19 + LS finals, 3 seeds each (C1) | 90 |
++| B3 | Learned-reference finals (LSTM, R-NH, MF, TFT), 3 seeds per configuration (C1) | 66 |
+ | B4 | Chronos-2 (3 modes) and TimesFM-3.0 (2) zero-shot on the new-site block | 26 |
+ | B5 | Look | 4 |
+-| | **Stage 2** | **≈ 157** |
++| | **Stage 2** | **≈ 261** |
+ 
+-**Total point estimate: ≈ 347 GPU-h**, at the cap.
++**Total point estimate: ≈ 451 GPU-h**, against the 460 cap.
+ - The ranges pass it: round 3's Chronos line overran its plan about 6×.
++- Stage 2 runs only for a variable that passes G-0.
+ - **Rule:** before Stage 2, M1 re-projects from measured Stage-1 costs. If the projection exceeds the remaining cap, M1
+   stops and asks the lead before any Stage-2 fit.
+ - **R4-C** (about 40 GPU-h) is outside both stages and needs a lead OK.
+@@ -473,7 +521,10 @@
+ | 4 | **E3** | R4-B (features, residual target), then its fits on folds 1–3. |
+ | 5 | **E4** | `sonde_r4/stack.py` v2 (§5 solver, cross-fit), the equal-weight references and the G-0 scorer (§7). Mutation tests in scratch copies only. |
+ | 6 | — | The G-0 run, once, registered. |
+-| 7 | — | The report to the lead, then Stage 2 or close. |
++| 7 | — | The report to the lead, then Stage 2 or close. Before G-1, the M1-H3 + M1-N look route is defined in `newsite_guard` (`FREEZES`, `LOOK_DIRS`), pinned, reviewed and stamped. |
++
++**Fold-1 development scores** of the new references and of R4-B, if any are computed before G-0, are registered
++as development rows and disclosed. They are never G-0 inputs.
+ 
+ **Reserved sites:**
+ - every round-4 loader calls `reserved.assert_no_reserved` on the sites it loads; this is already in the three pinned
+@@ -507,6 +558,21 @@
+ - **RQ4-3:** confirm that TiRex-2 and Moirai 2.0 are not added (§8.1), or approve a separate environment for TiRex-2.
+ - **RQ4-4:** accept the two-stage budget with a re-projection before Stage 2 (§9).
+ 
++**The lead's intended rulings (2026-12-15, subject to the stamp):**
++- RQ4-1 approved in principle, implemented exactly to §2's refusal list;
++- RQ4-2 accepted (cap 5, R4-S then R4-B);
++- RQ4-3: TiRex-2 and Moirai 2.0 stay out, with no separate environment;
++- RQ4-4 accepted, with R4-C decided only after G-0;
++- C1: 3 final seeds for every learned reference, and the cap raised to 460 GPU-h.
++
+ ## 13. Deviations log
+ 
+-(empty)
++- **Revision 3 (2026-12-15), before any stamp,** answering the reviewer's conditions C1–C4 and the lead's rulings:
++  - C1: reference final seeds kept; the gate's seed use stated; Stage 2 at 261 and the cap at 460;
++  - C2: the guard specification written into §2;
++  - C3: the TimesFM-3.0 non-production restriction quoted and its consequence stated; the licence dropped from the
++    Moirai reason;
++  - C4: the two Zenodo remnants deleted (incident log I-1);
++  - non-blocking: the `398003051097` description, the Stage-1 low of 124, the fold-1 development-score rule and the
++    look route.
++- Pin v2 (`e7d33a558c59`) is superseded by v3. Nothing ran between them.

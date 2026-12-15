@@ -2,7 +2,9 @@
 
 **Author:** the M1 workstream agent (AI-assisted).
 
-**Status:** P3-1 pre-review. It is pinned by `sonde_round4_code_pins_v2.json`. Next come the independent reviewer's
+**Status:** P3-1 pre-review, revision 4 (the lead's ruling on the revision-3 review, M-1..M-6), after the reviewer's
+confirmation with conditions
+(`reviews/sonde_round4_amendment_confirm_20261215.md`). It is pinned by `sonde_round4_code_pins_v3.json`. Next come the independent reviewer's
 confirmation and then the lead's stamp. **No G-0 number exists. Nothing in this file has been run on folds 2 or 3.**
 
 **Answers to:**
@@ -30,7 +32,8 @@ file does not change. Each change below names the section it amends.
 **Folds 2 and 3: never scored**, before S-1 or since.
 - **Fold 2:**
   - The SONDE-HX C1 OOF predictions were written at 19:44Z on Dec 14 and never scored. No log or registry row holds a
-    fold-2 OOF metric. Fold 2's only registry row is the fit-row counts row `398003051097`.
+    fold-2 OOF metric. Fold 2's only registry row is `398003051097`, the `sonde_r3/scale_floor` row of fit rows
+    (floors, pooled SD, |z| maxima). It holds no OOF metric.
   - GBM-hourly Q19 has 27 of 285 boosters, with no forecast.
 - **Fold 3:** empty.
 - **Chronos-2 per-site files:** they cover fold-2/3 sites, but nothing assembled or scored them.
@@ -54,10 +57,10 @@ a card.
 | B1 | The confirmatory block is named: the M1-H3 new-site primary population (644), under its stamped rules. Pool × WY2024–25 is not used. | §2 |
 | B2 | Fold 1 is design data only. G-0 is decided on folds 2 + 3, pooled, with everything frozen here and in the pinned code entries before any fold-2/3 score. | §3 |
 | B3 | Stack weights come from the stamped §8 cross-fit on OOF rows: per variable × lead block, on the simplex. They are never fitted on ES rows. | §5 |
-| B4 | The seeds qualifier is deleted. A configuration cap of 5 is added. Every G-0 outcome is registered and reported. | §4, §7 |
+| B4 | The seeds qualifier is deleted. A configuration cap of 5 is added. Every G-0 outcome is registered and reported. Every learned reference keeps 3 final seeds (C1). | §4, §7 |
 | B5 | The full stamped reference set, each with a compute line, plus two equal-weight averages and the E2-H-B-analogue stack. The gate is the minimum over references, with the list written out. | §6, §7 |
 | B6 | Zenodo 24892361 read. TimesFM-3.0 zero-shot (uni and cov) joins at every lead. TiRex-2, Moirai 2.0 and TimesFM-2.5 are not added, with reasons. The pretraining corpora are disclosed. | §8 |
-| B7 | Budget rebuilt: 350 GPU-h stop-and-ask, in two stages. GBM forecasting runs on CPU through a forecast-only load. Entry 24 is superseded for round 4. | §9 |
+| B7 | Budget rebuilt: 460 GPU-h stop-and-ask (lead, C1), in two stages. GBM forecasting runs on CPU through a forecast-only load. Entry 24 is superseded for round 4. | §9 |
 | Loaders | Every round-4 loader calls `reserved.assert_no_reserved` (done in the pinned code; see §10). | §10 |
 | Non-blocking 8–11 | The diagnosis re-run applies the ≥ 30-row rule with exact S-1 parity (E1). Chronos coverage is corrected to 0.79–0.91. R4-C's checkpoint-selection groups are disjoint from the weight rows. | §3, §4, §10 |
 
@@ -74,16 +77,81 @@ amendment §2.2). All its stamped rules apply unchanged:
 - cells by site class, and streams only.
 
 **Exact G.**
-- The exact G (HUC4 units with scorable +72 h rows, Approved values only, counts only) is computed by a script under
-  `scripts/` and registered as a counts row **before any round-4 fit** (ruling 01, B1).
+- **The bound definition (lead ruling on F1–F4, 2026-12-15, fixed before any count was computed): G is the number of
+  HUC4 units with at least 30 scorable +72 h rows**, Approved values only, counts only. That is the rule the gate
+  statistic scores by (§7), so the unit is defined by the rule it is scored by.
+- It is computed by a script under `scripts/` and registered as a counts row **before any round-4 fit** (ruling 01,
+  B1). The script refuses to run unless the lead authorisation record names `g_definition`, so the binding cannot be
+  supplied after a count is seen.
+- The two other readings considered (≥ 1 scorable +72 h row; round-3's planning rule of ≥ 395 observed hourly-days
+  with an issue window > 0.25 yr) **may be computed and registered, each marked "descriptive, not the bound
+  definition of G"**. They are not hidden and they are not live alternatives.
 - §2.6 then applies mechanically: T needs G ≥ 34, SC G ≥ 36, DO G ≥ 53, or the variable is descriptive and leaves the
   Holm family before the look.
-- **Blocked on access:** the block's tiers are mode 000. Only `integrity.parquet` is readable, and it holds per-site row
-  counts, first/last timestamps and per-column non-null counts. It has no per-day index, no design-B window and no
+- **Blocked on access:** the per-site files are mode 000 and the `sites/` directory of each tier is 0300 (the tier
+  directories themselves are 0775; lead erratum `ed19854a69e4`). Only `integrity.parquet` is readable, and it holds
+  per-site row counts, first/last timestamps and per-column non-null counts. It has no per-day index, no design-B window and no
   approval codes. The exact G therefore needs a counts-only read of the locked files: the `time_utc` index, `<var>_n`
   and the `_prov` approval columns, never a value column.
-- Today only the look's scorer can unlock (`lock_newsites.py`, `newsite_guard`). That is a lead decision on locked data
-  and shared code (§12, RQ4-1). No round-4 fit starts before the counts row exists.
+- Today only the look's scorer can unlock (`lock_newsites.py`, `newsite_guard`). That path is not weakened or reused.
+  RQ4-1 is approved in principle by the lead (2026-12-15) as a **new, separate counts-only function**. No round-4 fit
+  starts before the counts row exists.
+
+**The counts-only guard must refuse** (C2; confirmation §3.3–§3.4, exactly):
+1. any column outside the exact allow-list. The list is `time_utc` plus columns matching
+   `^(temp_c|spcond_uscm|do_mgl)_(n|prov)$` in full. `columns=None` and an empty projection are refused.
+   **The projection is checked against the allow-list before any IO, and again inside the reader, and the returned
+   columns must equal it** (lead ruling F3: a pre-read check against the *file schema* would itself be footer access,
+   which refusal 3 forbids; the post-read equality check is what makes the allow-list binding rather than advisory).
+   A variable absent from a file surfaces only as pyarrow's missing-field `ArrowInvalid`. **That catch is narrowed to
+   the missing-field case by matching it explicitly, and every other `ArrowInvalid` propagates**, so a read error can
+   never be converted into "variable absent" — a zero manufactured from a failure. The error text lists the file's
+   column names and types, which is schema text carrying no values, and the guard never logs or re-raises it;
+2. every tier except `hourly`: no `dv` and no `daily_iv`;
+3. any parquet footer or statistics access, in the enforceable sense (lead ruling F2, M1's wording accepted
+   verbatim): it **"creates, returns or logs no footer, metadata, schema or statistics object; the reader's internal
+   footer parse is unavoidable"**. Any parquet reader must parse the footer to locate the column chunks, including the
+   `pyarrow.parquet.read_table(path, columns=<allow-list>)` this list prescribes, which is the only parquet call in
+   the module. Nothing beyond column names is printed. **A prohibition is specified against what the code may hold,
+   not against what a library does internally**, and it is evidenced by an AST scan banning those names, by exactly
+   one `pq` call, and by a completing run with `ParquetFile`, `read_metadata`, `read_schema` and `ParquetDataset` all
+   patched to raise;
+4. any per-hour return, cache or write. It returns only per-(site, variable) integers or dates (days with data, window
+   start and end, scorable issue days, scorable +72 h rows) and the per-variable G;
+5. any site not on the sha-pinned new-site list. Paths are built from that list only, and the directory is never
+   listed. (Lead ruling on revision 3, M-5: this wording governs. The confirmation's "any non-reserved or unknown
+   site" is superseded for this refusal.);
+6. a run without a lead-written authorisation record pinning the counts script's sha, or a second run without
+   re-authorisation (both runs reported);
+7. a run while any look claim is open, an open claim being a `CLAIM.json` without `SCORED.json` or `ABORTED.json`
+   (in any `sonde/looks/*/` directory and in every `newsite_guard.LOOK_DIRS` directory);
+8. any content change, checked by a **by-name `os.stat` snapshot** — mode, size and `mtime_ns` of every pinned-site
+   file across all three tiers, plus the sha256 of the two readable files (`manifest.json`, `integrity.parquet`) —
+   taken before and after and required to match. Nothing is listed and nothing is read (lead ruling F1).
+   - **It is NOT a content hash, and is disclosed as such here and beside any counts row.** It detects a change of
+     mode, size or mtime and would not detect a content change preserving all three. That is adequate against the
+     threat it guards — modification by this run — and inadequate against a deliberate forgery.
+   - **Why the stamped pin cannot be re-verified here:** `newsite_guard.content_sha256` enumerates each tier's
+     `sites/` directory and reads every file end to end, which refusals 2, 1 and 5 forbid. Worse, `glob` on a 0300
+     directory **returns nothing without raising**, so a literal implementation would hash an empty list and report
+     success. `manifest.json` carries only the aggregate pin, with no per-file shas.
+   - **The vacuity trap is closed by assertion:** the snapshot derives its expected file list from the sha-pinned site
+     list and **refuses if the observed count is zero or differs from the expected count**. A test plants an empty
+     result and asserts refusal.
+   - **Authoritative content verification stays with the look's own scorer, under its claim**, where reading is
+     legitimate. This check does not discharge it.
+   - Each file is unlocked just in time (0400), read and relocked to 000 in a `finally`; the `sites/` directories stay
+     0300. Each unlock and relock goes to `lock_log.jsonl`. A crash leaves at most one file at 0400, which the next
+     run's straggler check detects and relocks.
+
+**The counts row holds aggregates only:** per variable G, sites, and the S-T and S1b counts, with **no site ID**. That
+way it cannot trip `reserved.preclaim_audit`. Any per-site detail goes only to a location the audit does not scan, with
+its sha in the row.
+
+The guard comes with a refusal test for each of 1–8, including the three the F1–F4 ruling requires (an empty
+snapshot refused, a non-missing-field `ArrowInvalid` not swallowed, and every `read_table` call carrying an
+allow-listed projection), and mutation tests, in a scratch copy only. It is then pinned, reviewed and stamped before
+it touches the tier.
 
 **M1-N coupling (round-3 lead ruling RQ-4, restated):**
 - M1-N DV is descriptive only and is scored in the same single joint look as M1-H3.
@@ -165,10 +233,15 @@ lead-wise stack of baseline members is now the reference **REF-STACK** (§6).
 - Its matched control is REF-STACK (the E2-H-B analogue). REF-STACK is in its worst-case reference set.
 - **Label wording, if it ever passes:** "a combination of published and baseline forecasters with a GBM–foundation-model
   hybrid". No novelty claim beyond the hybrid member.
+- **Research-only (C3).** TimesFM-3.0 is an R4-S member, and its weights are licensed for non-commercial,
+  non-production use only (§8.1). Any R4-S label is therefore research-only, and the model is not deployable (including
+  the live trial). The label and every report say so.
+- Any label names the foundation models it was tested against, and records RQ4-3.
 
 **R4-C (conditional): Chronos-2-cov fine-tuned, full and LoRA** (round-3 §8 member, `inner_val=True`).
 - It enters only as a further R4-S member.
-- It runs only with a lead OK after G-0, and only if R4-B and R4-S fail G-0 at 24–72 h.
+- It runs only with a lead OK after G-0, and only if R4-B and R4-S fail G-0 at 24–72 h. That OK is a cap decision
+  (§9).
 - If it runs, its G-0 is on the same folds 2 + 3 under the same frozen rules, by an addendum pinned before any R4-C
   fold-2/3 score.
 - Its checkpoint-selection groups are in-fold ES groups. They are disjoint from every OOF row used for weights (review
@@ -306,8 +379,20 @@ run under experiment `sonde_r4/g0` and reported, wins and losses alike.
 The round-3 §2.3 rule applies unchanged:
 - **Bound:** at every lead, the lower 95 % HUC4 cluster-bootstrap bound of the median per-site skill is > 0 against
   **each** reference in R_v.
-- **Seeds:** this holds **in each of 3 seeds**. Seeds are R4-B's final refits; for R4-S, they are the stack with each
-  R4-B seed.
+- **Seeds (C1, lead ruling).**
+  - **The candidate has 3 seeds:** R4-B's final refits s = 1, 2, 3. For R4-S, seed s is the stack with R4-B seed s and
+    each learned member's seed s.
+  - **Every learned reference has 3 final seeds**, inherited from round-3 §6: GBM Q19, Q (from Q19 seed t) and LS;
+    LSTM-hourly; R-NH; MF-LSTM; Padrón TFT. REF-STACK, EW-ALL and EW-2 seed t are built from their members' seed t.
+    Persistence, climatology and the zero-shot TSFMs are deterministic, with one fit.
+  - **Every-seed rule:** the bound above holds for every candidate seed s against every seed t of every reference (9
+    pairs for a learned reference, 3 for a deterministic one).
+  - **Per-reference 3-seed mean skill:** for each reference, the mean over s of median_site_skill(c_s, r_s) (matched
+    index; r_s = r for a deterministic reference). It is reported with its bootstrap CI and must have a point estimate
+    > 0 at every lead. It is the diagonal s = t, three of the nine pairs, and it is not the gate: the every-seed rule
+    above is.
+  - **Holm p:** the maximum over leads × seed pairs × references of the one-sided bootstrap p.
+  - **At G-0** every model has one fit per fold, with no seeds.
 - **Pooled estimate:** the pooled row-weighted point estimate is > 0 at every lead.
 - **Bootstrap:** B = 10,000, seed 20261207.
 - **Holm** over the confirmatory variables (m ≤ 3), with the intersection–union p.
@@ -366,8 +451,11 @@ The article is submitted to *Environmental Modelling & Software* and not yet ava
    - Weights: `google/timesfm-3.0-pytorch` (open weights). They are pinned by Hugging Face revision sha at download,
      after `df` checks.
    - Package: `timesfm` 3.0.2 with its `timesfm3` module, already in `sentinel2` (no install).
-   - Licence: TimesFM Non-Commercial License v1.0, which permits "testing, evaluation, or research not tied to
-     commercial gain". SENTINEL is research, and the licence is disclosed in every report that uses it.
+   - Licence: TimesFM Non-Commercial License v1.0. It permits "testing, evaluation, or research not tied to commercial
+     gain". The installed package metadata (`timesfm-3.0.2.dist-info/METADATA`) states that the 3.0 pretrained weights
+     are "restricted to non-commercial, non-production use. Commercial or production use … is not permitted".
+   - **Consequence:** TimesFM-3.0 is used for research evaluation only. Any R4-S label is research-only and not
+     deployable (§4). The licence is disclosed in every report that uses it.
    - **Fidelity:** TF3-C passes the same §4.5 forcing as **past-and-future** covariates (`past_future_covariates`). This
      is the analogue of Chronos-2-cov, stronger than the benchmark's past-only covariates. The context and horizon
      match Chronos.
@@ -377,7 +465,7 @@ The article is submitted to *Environmental Modelling & Software* and not yet ava
    - **TiRex-2** (Apache-2.0): behind TimesFM-3.0 + cov and Chronos-2 + cov in every lead block. Its covariates are past
      only, so it cannot use NWP. It is not installed, and installing it means a new environment (a lead decision,
      RQ4-3).
-   - **Moirai 2.0:** CC-BY-NC, the weakest TSFM in the table, and `uni2ts` is not installed.
+   - **Moirai 2.0:** the weakest TSFM in the table, and `uni2ts` is not installed.
 
 ### 8.2 Pretraining corpora (contamination disclosure)
 
@@ -405,8 +493,8 @@ The plan's §3, as re-verified by M1 on 2026-12-15, stands, with these correctio
 
 ## 9. Compute (B7; replaces plan §6)
 
-**Cap.** The round-4 cap is **350 GPU-h**, stop-and-ask, counted as card-hold time. M1 reports at 25 %, 50 % and 75 %
-of the projection, and before any projection passes 350.
+**Cap.** The round-4 cap is **460 GPU-h** (lead, C1), stop-and-ask, counted as card-hold time. M1 reports at 25 %, 50 %
+and 75 % of the projection, and before any projection passes 460.
 
 **GBM forecasting is CPU only.**
 - E1 adds a forecast-only path. It loads boosters by their stored keys, checks a per-configuration store sha (entry-24
@@ -424,11 +512,11 @@ of the projection, and before any projection passes 350.
 | A3 | LSTM-hourly × 2 configurations | 11 (7–25) | amendment 7 × cost-smoke ratio × S5-2 saving |
 | A4 | R-NH × 2 | 18 (11–35) | same, from 11 |
 | A5 | MF-LSTM × 2 | 10 (6–22) | same, from 6 |
-| A6 | Padrón TFT × 2, temperature | 24 (12–48) | route estimate 12; flag at 24 (rulings 02) |
-| A7 | TimesFM-3.0 ZS uni and cov, 3 targets, 1,803 sites | 30 (15–90) | Chronos-2 uni and cov about 28 of 34.5; larger model. A cost smoke comes first; stop-and-ask if > 45 |
+| A6 | Padrón TFT × 2, temperature | 24 (12–48) | route estimate 12. Round-3 rulings 02's report trigger (2 × route estimate = 24) equals this point estimate, so it is replaced: **stop-and-ask** when the projection passes the lower of 48 and the headroom |
+| A7 | TimesFM-3.0 ZS uni and cov, 3 targets, 1,803 sites | 30 (15–90) | Chronos-2 uni and cov about 28 of 34.5; larger model. A cost smoke comes first; **stop-and-ask** when the projection passes the lower of 45 and the headroom |
 | A8 | R4-B, 3 folds | 54 (40–75) | about A1 per fold |
 | A9 | Cost smokes, byte checks, GPU tests | 4 | |
-| | **Stage 1** | **≈ 190 (130–360)** | |
+| | **Stage 1** | **≈ 190 (124–361)** | |
 
 **CPU work in Stage 1:**
 - GBM forecasts: Q19, Q, LS and R4-B, about 4–5 CPU-h per fold and configuration;
@@ -440,17 +528,23 @@ of the projection, and before any projection passes 350.
 | Line | Item | GPU-h |
 |---|---|---|
 | B1 | R4-B, 3 final seeds | 75 |
-| B2 | GBM Q19 + LS finals | 30 |
-| B3 | Learned-reference finals (LSTM, R-NH, MF, TFT), one fit per configuration | 22 |
+| B2 | GBM Q19 + LS finals, 3 seeds each (C1) | 90 |
+| B3 | Learned-reference finals (LSTM, R-NH, MF, TFT), 3 seeds per configuration (C1) | 66 |
 | B4 | Chronos-2 (3 modes) and TimesFM-3.0 (2) zero-shot on the new-site block | 26 |
 | B5 | Look | 4 |
-| | **Stage 2** | **≈ 157** |
+| | **Stage 2** | **≈ 261** |
 
-**Total point estimate: ≈ 347 GPU-h**, at the cap.
+**Total point estimate: ≈ 451 GPU-h**, against the 460 cap.
 - The ranges pass it: round 3's Chronos line overran its plan about 6×.
+- Stage 2 runs only for a variable that passes G-0.
 - **Rule:** before Stage 2, M1 re-projects from measured Stage-1 costs. If the projection exceeds the remaining cap, M1
   stops and asks the lead before any Stage-2 fit.
-- **R4-C** (about 40 GPU-h) is outside both stages and needs a lead OK.
+- **Headroom** (for the A6 and A7 guards) = 460 − GPU-h spent − the point estimates of every unfinished line of both
+  stages, recomputed when the line's projection is updated. The line guards are primary. The rule above ("before any
+  projection passes 460") is the backstop.
+- **R4-C** (about 40 GPU-h) is outside both stages. Its lead OK is a **cap decision**: the authorisation states the
+  then-current projection and headroom, and either raises the cap or names what is cut. About 40 does not fit in the
+  9 of headroom at the current point estimate.
 
 **GPUs and limits:**
 - the lock helper with `--min-free-mb`, never GPU 2, never a card with another user's process;
@@ -473,7 +567,10 @@ None runs on folds 2/3 before its stamp.
 | 4 | **E3** | R4-B (features, residual target), then its fits on folds 1–3. |
 | 5 | **E4** | `sonde_r4/stack.py` v2 (§5 solver, cross-fit), the equal-weight references and the G-0 scorer (§7). Mutation tests in scratch copies only. |
 | 6 | — | The G-0 run, once, registered. |
-| 7 | — | The report to the lead, then Stage 2 or close. |
+| 7 | — | The report to the lead, then Stage 2 or close. Before G-1, the M1-H3 + M1-N look route is defined in `newsite_guard` (`FREEZES`, `LOOK_DIRS`), pinned, reviewed and stamped. |
+
+**Fold-1 development scores** of the new references and of R4-B, if any are computed before G-0, are registered
+as development rows and disclosed. They are never G-0 inputs.
 
 **Reserved sites:**
 - every round-4 loader calls `reserved.assert_no_reserved` on the sites it loads; this is already in the three pinned
@@ -507,6 +604,39 @@ The following continue as in round 3:
 - **RQ4-3:** confirm that TiRex-2 and Moirai 2.0 are not added (§8.1), or approve a separate environment for TiRex-2.
 - **RQ4-4:** accept the two-stage budget with a re-projection before Stage 2 (§9).
 
+**The lead's intended rulings (2026-12-15, subject to the stamp):**
+- RQ4-1 approved in principle, implemented exactly to §2's refusal list;
+- RQ4-2 accepted (cap 5, R4-S then R4-B);
+- RQ4-3: TiRex-2 and Moirai 2.0 stay out, with no separate environment;
+- RQ4-4 accepted, with R4-C decided only after G-0;
+- C1: 3 final seeds for every learned reference, and the cap raised to 460 GPU-h.
+
 ## 13. Deviations log
 
-(empty)
+- **Revision 3 (2026-12-15), before any stamp,** answering the reviewer's conditions C1–C4 and the lead's rulings:
+  - C1: reference final seeds kept; the gate's seed use stated; Stage 2 at 261 and the cap at 460;
+  - C2: the guard specification written into §2;
+  - C3: the TimesFM-3.0 non-production restriction quoted and its consequence stated; the licence dropped from the
+    Moirai reason;
+  - C4: the two Zenodo remnants deleted (incident log I-1);
+  - non-blocking: the `398003051097` description, the Stage-1 low of 124, the fold-1 development-score rule and the
+    look route.
+- Pin v2 (`e7d33a558c59`) is superseded by v3. Nothing ran between them.
+- **Revision 4 (2026-12-15), before any stamp,** making the lead's ruling on the revision-3 review (row
+  `eaefea6b5d53`):
+  - M-1: A7's guard tied to the headroom;
+  - M-2: A6's flag replaced by a stop-and-ask;
+  - M-3: R4-C's OK bound to a cap decision;
+  - M-4: refusal 7's open-claim definition restored. The list has eight numbered refusals; the aggregates-only
+    paragraph after it is not a ninth;
+  - M-5: the supersession recorded for refusal 5;
+  - M-6: the 3-seed mean marked as the diagonal and not the gate.
+  It also carries the lead's ruling on the counts-guard spec defects F1–F4 (row `13a381d9c627`, erratum
+  `ed19854a69e4`), found by building the guard in scratch before the stamp:
+  - F1: the `os.stat` snapshot accepted as refusal 8's check, disclosed as not a content hash, with the vacuity trap
+    closed by refusing a zero or differing file count;
+  - F2: the footer wording accepted verbatim;
+  - F3: the allow-list wording accepted, with the missing-field catch narrowed;
+  - F4: G fixed as HUC4 units with ≥ 30 scorable +72 h rows, before any count was computed.
+  The erratum also corrects which directories carry mode 0300 (the `sites/` subdirectories, not the tiers).
+  Nothing else changed.
