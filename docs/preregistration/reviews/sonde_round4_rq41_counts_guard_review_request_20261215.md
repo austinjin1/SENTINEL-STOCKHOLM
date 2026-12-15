@@ -33,13 +33,20 @@ fit has started. GPU-h spent on this work: 0. No GPU lock was taken.**
 
 ## 2. What is under review
 
+**Revision 2 (2026-12-15), answering review `6d5b028b…0fee` (FAIL: M1–M5, m7, m9).** The table below is the current
+state; sizes are re-measured from disk, not carried over (m8a: the previous table's driver size was stale by 183
+bytes against its own correct sha).
+
 | File | mode | size | sha256 |
 |---|---|---|---|
-| `sentinel/data/newsite_counts.py` | 0664 | 16078 | `ec7c275a252e42f6fe99a8cdf8784ed7a94eec463489f95d0a389525fc16e4ed` |
-| `scripts/data/sonde_r4_newsite_counts.py` | 0664 | 5215 | `d70defb32598e7f4c3749c19204d90e7ab840109b0351f94dd972b03962028ad` |
-| `tests/test_sonde_r4_newsite_counts.py` | 0664 | 21170 | `51197b5868c97d4f62f1fa2213ea0db4fd2de053d3c3a17797f4bbc954ad6f69` |
+| `sentinel/data/newsite_counts.py` | 0664 | 23,060 | `a58379f12cc5438788fd72710a4d2653b16ce232561d3e512631a0449691e6a8` |
+| `scripts/data/sonde_r4_newsite_counts.py` | 0664 | 7,195 | `868001719203cbf65b3eeb5f9b29e0d9f5644a6af27c9e83d26a64ccd13ebb87` |
+| `tests/test_sonde_r4_newsite_counts.py` | 0664 | 32,133 | `71e52c84b2c8fc2fd0def2634394ca801a305071b209a724f41a3f0049709e71` |
+| `scripts/data/sonde_r4_codepin.py` (M5: adds two pins) | 0664 | 6,663 | `17e762bf00a76c49e3c3cd21190a6225fb3a78cacaf703b7d41c9be2fcdfb9a2` |
 
-Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v5.json` (0444) — see §7 for its sha256 and registry row.
+Superseded revision 1: `ec7c275a…e4ed`, `d70defb3…28ad`, `51197b58…6f69` under pin v5 (row `1b8e090db2fb`).
+
+Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v7.json` (0444) — see §8.
 
 `sentinel/data/newsite_counts.py` holds the guard and the one entry point `count_block`.
 `scripts/data/sonde_r4_newsite_counts.py` is the driver that registers the single aggregates-only row.
@@ -58,14 +65,31 @@ rows**, Approved values only.
 
 ## 4. Evidence
 
-**Tests: 37 of 37 pass in the repo tree** — 23 test functions, 37 parametrized cases, `pytest` exit code 0, 0 FAILED
-and 0 ERROR. Denominator 37 collected. Re-run after the only post-pin edit (a status line in the driver docstring).
+**Tests: 55 of 55 pass in the repo tree** (was 37 before the review fixes), `pytest` exit code 0, **0 FAILED, 0
+ERROR, 0 SKIPPED**, denominator 55. Counted per outcome from the `-rA` lines, not from the progress dots.
+
+**Per-item case counts, re-measured from the test ids (m8b: the previous table's per-row counts were wrong —
+item 1 was given as 6 cases and is 13, item 2 as 2 and is 6):**
+
+| group | cases | group | cases | group | cases |
+|---|---|---|---|---|---|
+| item 1 | 13 | item 6 | 1 | F4 | 1 |
+| item 2 | 6 | item 7 | 1 | M1 | 3 |
+| item 3 | 2 | item 8 | 3 | M2 | 6 |
+| item 4 | 1 | F1 | 3 | M3 | 3 |
+| item 5 | 2 | F3 | 2 | M4 | 3 |
+| | | | | M5 | 1 |
+| | | | | i10 | 1 |
+| | | | | m9 | 1 |
+
+Plus `test_counts_equal_the_stamped_hourly_path_on_the_mean_column` and
+`test_the_counts_row_aggregates_hold_no_site_id` (2). Total 55.
 
 Mapping, refusal → test:
 
 | §2 item | Test |
 |---|---|
-| 1 projection allow-list | `test_item1_projection_outside_the_allow_list_is_refused` (6 cases, incl. `None` and empty), `test_item1_allow_list_accepts_exactly_the_counts_columns`, `test_item1_the_reader_refuses_before_any_io`, `test_item1_every_parquet_read_carries_an_allow_listed_projection` |
+| 1 projection allow-list | `test_item1_projection_outside_the_allow_list_is_refused` (incl. `None` and empty), `test_item1_allow_list_accepts_exactly_the_counts_columns`, `test_item1_the_reader_refuses_before_any_io`, `test_item1_every_parquet_read_carries_an_allow_listed_projection` |
 | 2 hourly tier only | `test_item2_every_tier_but_hourly_is_refused` (`dv`, `daily_iv`) |
 | 3 no footer/metadata/statistics | `test_item3_no_footer_metadata_or_statistics_api_in_the_module` (AST scan), `test_item3_runs_with_every_footer_api_disabled` (`ParquetFile`, `read_metadata`, `read_schema`, `ParquetDataset` all patched to raise) |
 | 4 no per-hour return/cache/write | `test_item4_returns_integers_and_dates_only_and_writes_nothing_else` |
@@ -91,6 +115,77 @@ vanish-during-the-loop test was added).
 silently skipped a new F3 mutant. A skipped mutant reports neither KILLED nor SURVIVED, so it would have inflated the
 kill rate by omission. It was found by listing the verdicts, the mutant was renamed M21, and the dead placeholder and
 the clause were removed. The 20/20 above is after that fix.
+
+---
+
+## 4a. What revision 2 changed, defect by defect
+
+Every item of review `6d5b028b…0fee`. The reviewer's own probes are the acceptance criteria.
+
+**M1 — no run-time code-pin check (blocking).** `main()` now opens with
+`pins.verify_entry(must_pin=PINNED_FILES)`, where `PINNED_FILES` names **both** the driver and
+`sentinel/data/newsite_counts.py`. `verify_entry` re-measures every pinned object and refuses a superseded or
+unregistered entry, so the module that performs every refusal and every count is now sha-verified at run time.
+`extra.entry_sha256` and `extra.codepin_row` go into the counts row, so the number is tied back to reviewed code.
+Separately, `authorise()` now requires an **`module_sha256`** field in the lead's authorisation record and checks it
+against this module — the driver's sha alone left the working code bound by nothing. Tests: `test_m1_*` (3),
+including a missing field and a wrong sha, and one asserting the driver's source actually contains the call.
+
+**M2 — the vacuity trap closed only against zero (blocking).** `expected_hourly(sites)` returns `len(sites)` — the
+sha-pinned list, nothing else — and `count_block` computes it **before any observation** and passes it to both
+snapshots as a run constant. `snapshot()` now **requires** `expect_hourly` (passing none is itself a refusal, since
+an optional floor is how the self-referential version slipped in) and refuses on **any** inequality, not only zero.
+The per-site loop additionally refuses a missing hourly file the moment it reaches one. The reviewer's PROBE3 — 1 of
+3 pinned files present, no refusal, counts from a third of the block — is now `test_m2_a_partial_block_is_refused`,
+and `test_m2_every_shortfall_is_refused_not_only_zero` parametrises 0, 1 and 2 of 3 present. Tests: `test_m2_*` (6).
+
+**M3 — a reserved site ID reaching `TRAINING_LOG.md` (blocking).** Sanitised at the source and again at the
+boundary:
+- `_read` converts a non-missing-field `ArrowInvalid` into `CountsRefused` carrying **the condition only**, with
+  `from None` so the chained original cannot reach a traceback tail either. Ruling 8 is intact: the condition
+  propagates, the run still fails, only the text is withheld.
+- every per-site step in `count_block` runs inside a wrapper that re-raises any non-`CountsRefused` failure naming
+  **only the site's index** ("pinned site 7 of 729"). `FileNotFoundError`, `PermissionError` and `OSError` from
+  `chmod` all carry paths too, so sanitising the reader alone would not have been enough.
+
+Tests: `test_m3_*` (3) assert that no site ID appears in what escapes, that the original is suppressed, and — the
+guard on the guard the lead asked for — `test_m3_the_probe_itself_would_have_caught_a_leak`, which confirms a site
+ID in the text *would* fail the assertion, so the check cannot pass vacuously.
+
+**M4 — the `KeyError` arm (required before run).** `KeyError` is **removed from the `except` tuple**. Absence is now
+recognised only by the missing-field message naming a requested column. Tests: `test_m4_*` (3) — a planted
+non-absence `KeyError` is refused as a failure and not as an absence; a genuine missing column is still recognised
+(site 99000002 has no `do_mgl` by construction); and `test_m4_keyerror_is_not_in_the_except_tuple` checks the
+**AST**, not the text, because the module's comments quote the removed arm on purpose and a text search would be
+satisfied by a comment and defeated by one.
+
+**M5 — the unpinned tiers file (required before run).** `TIERS_V2_SHA` is now the **full** sha
+`cee6b01947d12c76fadecc49cdac7031f68d32289717a42272fa9f4ec15476b1` and `main()` asserts it against disk before the
+row is built; `docs/preregistration/sonde_newsites_tiers_v2.json` **and** `sonde_newsites_list.json` are added to the
+code-pin entry's `SPEC`. Both halves, as the reviewer asked — either alone is weaker than the site list's treatment.
+Test: `test_m5_*` (1), which also re-derives the 85 hard-tier sites behind 729 − 85 = 644.
+
+**m7 — the lock-log conflict, now stated and not resolved silently.** Written out at the head of
+`sentinel/data/newsite_counts.py` under "**m7 — the lock-log conflict**": item 8 asks for a per-event log, refusal 4
+and the no-site-ID rule forbid naming the file, a per-event record would put 729 reserved IDs in
+`lock_log.jsonl`, and the two cannot both be honoured literally. **The resolution taken is one aggregate record per
+run and no per-event record**, on the ground that where a protection and an audit convenience conflict the
+protection wins. It is labelled a **deviation from item 8 as written**, and the reviewer's index-keyed alternative
+("file 7 of 729") is recorded as the available replacement, not implemented, because the lead has not ruled. The
+lead asked to see the resolution rather than invent one; this is it, and it is the lead's to accept or replace.
+
+**m8 — the brief's own arithmetic.** Sizes re-measured (§2) and per-item case counts re-measured (§4).
+
+**m9 — undeletable test trees.** The teardown now chmods each directory **before** `os.walk` descends into it; the
+old version chmodded `dp` after `os.walk` had already scanned it, so a 0300 `sites/` directory listed no files and
+its 000 files stayed unreadable. Measured: **7,264 PytestWarnings per run → 0**, and **0 garbage trees** left by a
+fresh run. The accumulated residue was removed: 111 trees, **271 MB** (more than the 85 MB the review measured — it
+had grown), and `/` went from 79 GB to 83 GB free. A fresh run now leaves 0 unreadable directories and 0 mode-000
+files, so pytest reaps its own trees. Test: `test_m9_*` (1).
+
+**i10 — the bypassed regex.** `snapshot()` and `relock_stragglers()` now build paths through `_pinned_file()`, which
+validates the key against the pinned list before any `os.stat`/`os.chmod`. Test: `test_i10_*` (1), a traversal-shaped
+key refused on both paths.
 
 ---
 

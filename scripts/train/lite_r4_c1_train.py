@@ -91,7 +91,10 @@ def codepin(*, require_own: bool) -> tuple[Path, str]:
         raise SystemExit(f"the registered code pin {last['model']} is missing from {R4.PREREG}")
     sha = R4.sha256_file(f)
     want = (last.get("extra") or {}).get("sha256")
-    if want and sha != want:
+    if not want:
+        raise SystemExit(f"code-pin row {last['id']} records no extra.sha256, so {f.name} cannot be bound to it "
+                         "(review finding R2-8): register the pin again with its hash")
+    if sha != want:
         raise SystemExit(f"{f.name} differs from the sha256 registered with row {last['id']}")
     rec = json.loads(f.read_text())
     bad = [p for p, h in rec["files"].items()
@@ -117,7 +120,9 @@ def require_review(pin_rec: dict) -> dict:
     current sha256 of **both** files under review, so a review of earlier code cannot license a later fit; (c) takes
     the newest record by modification time among those that name both hashes, not by file name."""
     own = {p: R4.sha256_file(R4.paths.REPO_ROOT / p) for p in OWN_FILES}
-    recs = sorted(R4.PREREG.glob(REVIEW_GLOB))
+    # newest by modification time (review finding R2-6: by name, an older PASS shadows a newer non-PASS of the
+    # same code, because a re-review is written in place or beside the first record)
+    recs = sorted(R4.PREREG.glob(REVIEW_GLOB), key=lambda q: q.stat().st_mtime, reverse=True)
     if not recs:
         raise SystemExit(f"stamp condition 6: no C1 code review in docs/preregistration/{REVIEW_GLOB}; a C1 fit "
                          "waits for it")
@@ -138,6 +143,12 @@ def require_review(pin_rec: dict) -> dict:
     raise SystemExit("stamp condition 6 is not met: " + "; ".join(problems))
 
 
+# Ruling A4 (comparators before a candidate's numbers) is NOT enforced here by calling ``harness.require_gate``:
+# its ``COMPARATORS`` list names ``S10_tabpfn``, and the owner's standing instruction is that no TabPFN model is
+# reachable from Lite's code path at all (Lite's own no-TabPFN ruling, row e84863dd805e, and its rev1, 646092e919b2,
+# already removed S10 and X8 from the look). A4's substance is met for round 4 by §24.5's frozen comparator set and
+# the registered pin-06 VAL-PM7 prediction pass (row 751cfcb80613), which produced every G3 comparator's predictions
+# before any C1 number exists. Recorded here so the omission reads as a decision, not an oversight (finding 10).
 def require_one_gpu() -> str:
     v = os.environ.get("CUDA_VISIBLE_DEVICES", "")
     if not v or "," in v or v.strip() == "2":

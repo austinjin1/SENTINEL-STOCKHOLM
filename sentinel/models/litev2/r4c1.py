@@ -40,6 +40,7 @@ No label value of FRESH-S is read anywhere in this module.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import time
 from dataclasses import dataclass
@@ -53,6 +54,7 @@ import torch.nn.functional as Fn
 from ...core import paths
 from . import fit as FT
 from . import nets as NN
+from . import r4 as R4
 from . import r4hist as H
 
 ROOT = Path("/shared/data03/bcheng/lite_r4/c1")
@@ -62,6 +64,11 @@ N_HIST_CH = 9                                        # median (4) + difference (
 CONFIGS = {"C1a": 4, "C1b": 2}                       # §24.8: most recent earlier cycles kept
 OUT_PX = H.OUT_PX
 VALID_FRAC = 0.999                                   # a resampled cell is valid only if (almost) fully inside
+# Review finding R2-2: statuses that are a permanent property of the imagery, not a fault. Everything else that is
+# not "ok" is a fault (an environment or code failure) and is held to FAULT_CEILING, a declared share of the
+# requested cycles, above which the C1 inputs refuse to build.
+PERMANENT_STATUS = ("outside_image",)
+FAULT_CEILING = 0.002
 
 
 class C1Error(RuntimeError):
@@ -161,12 +168,14 @@ def build_history(rows: pd.DataFrame, *, max_cycles: int, out_dir: Path, log=pri
     ix = ix_all[ix_all["status"] == "ok"]
     key_of = dict(zip(ix["request_key"].astype(str), ix["chip_id"].astype(str)))
     have_req = set(key_of)
-    # A request the extractor attempted and could not read (``error:...``) or that fell outside the image is a
-    # RECORDED outcome and does not block; a request it never reached does (see assert_store_complete).
-    attempted = set(ix_all["request_key"].astype(str))
+    # Review finding R2-2: ``error:*`` is NOT a data outcome and must not be waved through. Only the statuses in
+    # PERMANENT_STATUS are permanent properties of the imagery; every other non-ok status is a fault (the
+    # ModuleNotFoundError rows of 2026-12-15 are the example) and is counted, itemised and held to a ceiling.
+    status_of = {k: s for k, s in zip(ix_all["request_key"].astype(str), ix_all["status"].astype(str))
+                 if k not in have_req}       # an ok row anywhere wins over a non-ok row for the same request
     counts = {"rows": n, "rows_national": 0, "rows_with_pairs": 0, "rows_with_history": 0,
-              "cycles_used": 0, "cycles_requested": 0, "cycles_not_extracted": 0, "cycles_recorded_not_ok": 0,
-              "cycles_all_invalid": 0}
+              "cycles_used": 0, "cycles_requested": 0, "cycles_not_extracted": 0, "cycles_permanent_not_ok": 0,
+              "cycles_fault_not_ok": 0, "cycles_not_ok_by_status": {}, "cycles_all_invalid": 0}
     cid_all = rows["naip_chip_id"].astype(str).to_numpy()
     track = rows["track"].astype(str).to_numpy()
     gsd_all = rows["gsd_m"].to_numpy(float)
@@ -183,7 +192,12 @@ def build_history(rows: pd.DataFrame, *, max_cycles: int, out_dir: Path, log=pri
         xs, vs = [], []
         for rk, iid in want_i:
             if rk not in have_req:
-                counts["cycles_recorded_not_ok" if rk in attempted else "cycles_not_extracted"] += 1
+                st_rk = status_of.get(rk)
+                if st_rk is None:
+                    counts["cycles_not_extracted"] += 1
+                else:
+                    counts["cycles_not_ok_by_status"][st_rk] = counts["cycles_not_ok_by_status"].get(st_rk, 0) + 1
+                    counts["cycles_permanent_not_ok" if st_rk in PERMANENT_STATUS else "cycles_fault_not_ok"] += 1
                 continue
             chip = store.load(key_of[rk])
             m, s = band_mean_std(st, [iid])
@@ -220,11 +234,18 @@ def build_history(rows: pd.DataFrame, *, max_cycles: int, out_dir: Path, log=pri
     np.save(out_dir / "has_hist.u8.npy", has)
     np.save(out_dir / "n_cycles.i16.npy", n_cycles)
     store.close()
+    # uid.json is written last and is what load_history keys on, so a directory left by either refusal below cannot
+    # be used by a fit; it is rebuilt with --rebuild once the extraction is finished.
     if counts["cycles_not_extracted"]:
-        # uid.json is written last and is what load_history keys on, so a directory left by this refusal cannot be
-        # used by a fit; it is rebuilt with --rebuild once the extraction is finished.
         raise C1Error(f"{counts['cycles_not_extracted']} requested cycles were not in the store: the C1 inputs are "
                       "not built from a part-extracted store")
+    req_cycles = max(counts["cycles_requested"], 1)
+    if counts["cycles_fault_not_ok"] > FAULT_CEILING * req_cycles:
+        raise C1Error(
+            f"{counts['cycles_fault_not_ok']} of {counts['cycles_requested']} requested cycles failed with a FAULT "
+            f"status (not a property of the imagery), above the declared ceiling of {FAULT_CEILING:.1%}: "
+            f"{counts['cycles_not_ok_by_status']}. Repair the store (drop the faulty index rows so the extractor "
+            "retries them) before building the C1 inputs.")
     (out_dir / "inputs_sha256.json").write_text(json.dumps(input_hashes(), indent=1))
     (out_dir / "uid.json").write_text(json.dumps(rows["uid"].astype(str).tolist()))
     counts["seconds"] = round(time.time() - t0, 1)
@@ -239,11 +260,22 @@ def input_hashes() -> dict:
     ``plan.json`` hashes ``requests.parquet`` only; ``pairs_dev.parquet`` and ``naip_scene_stats.parquet`` are not
     in any code pin (review finding 5), so their hashes are recorded here and written beside the built medians."""
     out = {}
-    for name in ("requests.parquet", "pairs_dev.parquet", "naip_scene_stats.parquet", "plan.json",
-                 "store/layers.json"):
+    for name in ("requests.parquet", "pairs_dev.parquet", "plan.json", "store/layers.json"):
         p = H.ROOT / name
         if p.is_file():
             out[name] = R4.sha256_file(p)
+    # review finding R2-7: naip_scene_stats.parquet is SHARED and grows as the extraction (and, after the stamp, the
+    # FRESH-S extraction) appends DOQQs, so hashing the whole file would invalidate every development history
+    # directory for a change that cannot touch a development row. Hash the consumed subset instead: the DOQQ
+    # statistics of exactly the items in pairs_dev, in item order, to 6 decimals.
+    st = scene_stats(H.ROOT / "naip_scene_stats.parquet")
+    items = sorted(set(pd.read_parquet(H.ROOT / "pairs_dev.parquet")["item_id"].astype(str)))
+    have = [i for i in items if i in st.index]
+    cols = [f"{b}_{s}" for b in BANDS for s in ("mean", "std")]
+    blob = "|".join(f"{i}:" + ",".join(f"{v:.6f}" for v in st.loc[i, cols].to_numpy(float)) for i in have)
+    out["naip_scene_stats.consumed"] = hashlib.sha256(blob.encode()).hexdigest()
+    out["naip_scene_stats.consumed_doqqs"] = len(have)
+    out["naip_scene_stats.requested_doqqs"] = len(items)
     plan = json.loads((H.ROOT / "plan.json").read_text())
     if out.get("requests.parquet") != plan["requests_sha256"]:
         raise C1Error("requests.parquet differs from the registered C1 history plan")
@@ -262,8 +294,15 @@ def store_state() -> dict:
     attempted = set(ix["request_key"].astype(str)) if len(ix) else set()
     ok = set(ix.loc[ix["status"] == "ok", "request_key"].astype(str)) if len(ix) else set()
     keys = set(req["request_key"].astype(str))
+    by_status: dict[str, int] = {}
+    if len(ix):
+        sub = ix[ix["request_key"].astype(str).isin(keys) & ~ix["request_key"].astype(str).isin(ok)]
+        by_status = {str(k): int(v) for k, v in sub["status"].astype(str).value_counts().items()}
+    fault = sum(v for k, v in by_status.items() if k != "ok" and k not in PERMANENT_STATUS)
     return {"requests": int(len(keys)), "attempted": int(len(keys & attempted)), "ok": int(len(keys & ok)),
             "not_attempted": int(len(keys - attempted)), "attempted_not_ok": int(len((keys & attempted) - ok)),
+            "not_ok_by_status": by_status, "fault_not_ok": int(fault),
+            "fault_share": round(fault / max(len(keys), 1), 5), "fault_ceiling": FAULT_CEILING,
             "doqqs": int(req["item_id"].nunique()),
             "doqqs_attempted": int(ix.loc[ix["request_key"].astype(str).isin(keys), "item_id"].nunique())
             if len(ix) and "item_id" in ix.columns else None}
@@ -281,6 +320,10 @@ def assert_store_complete() -> dict:
         raise C1Error(f"the history store has {st['not_attempted']} of {st['requests']} requests not yet attempted: "
                       "finish build_lite_r4_history.py extract before building the C1 inputs "
                       f"(attempted {st['attempted']}, ok {st['ok']})")
+    if st["fault_share"] > FAULT_CEILING:
+        raise C1Error(f"{st['fault_not_ok']} of {st['requests']} requests carry a FAULT status "
+                      f"({st['fault_share']:.3%} > {FAULT_CEILING:.1%}): {st['not_ok_by_status']}. These are not "
+                      "properties of the imagery; drop their index rows so the extractor retries them.")
     return st
 
 
@@ -306,8 +349,8 @@ def load_history(out_dir: Path, rows: pd.DataFrame, *, zero_history: bool = Fals
         raise C1Error(f"{out_dir} was built for other rows (or another order) than the frame given")
     built = json.loads((out_dir / "inputs_sha256.json").read_text())
     now = input_hashes()
-    changed = [k for k in ("requests.parquet", "pairs_dev.parquet", "naip_scene_stats.parquet", "store/layers.json")
-               if built.get(k) != now.get(k)]
+    changed = [k for k in ("requests.parquet", "pairs_dev.parquet", "store/layers.json",
+                           "naip_scene_stats.consumed") if built.get(k) != now.get(k)]
     if changed:
         raise C1Error(f"{out_dir} was built from other history artefacts than the ones on disk now: {changed}; "
                       "rebuild it before any fit")
@@ -379,13 +422,17 @@ def stack_channels(dn: torch.Tensor, hb: dict, lab_valid: torch.Tensor) -> torch
 
     ``dn`` is the labelled chip in DN (float, after augmentation); ``lab_valid`` (N, 1, H, W) is its outside-image
     mask taken from the DN **before** augmentation (review finding 2: ``radiometric`` adds an offset and noise, so
-    ``dn > 0`` after it counts outside-image pixels as valid). Outside-image pixels are 0 in every channel. The
-    difference is 0 wherever no earlier cycle is valid."""
-    lab = (dn - hb["mean"]) / hb["std"]
-    lab = lab * lab_valid
-    med = hb["med"] * hb["valid"]
-    diff = (lab - med) * hb["valid"] * lab_valid
-    return torch.cat([lab, med, diff, hb["valid"] * lab_valid], 1)
+    ``dn > 0`` after it counts outside-image pixels as valid).
+
+    A pixel outside **either** image is 0 in all thirteen channels, and the validity channel is the conjunction
+    (review finding R2-5: masking the median by the history validity alone left history imagery in channels 4:8
+    where the labelled DOQQ clips but the history DOQQ does not — every DOQQ-edge chip — while the validity channel
+    read 0). The difference is 0 wherever either side is invalid."""
+    valid = hb["valid"] * lab_valid
+    lab = ((dn - hb["mean"]) / hb["std"]) * lab_valid
+    med = hb["med"] * valid
+    diff = (lab - med) * valid
+    return torch.cat([lab, med, diff, valid], 1)
 
 
 # ------------------------------------------------------------------------------------------------ model
