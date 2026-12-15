@@ -19,13 +19,15 @@ no number below is a result. It is development evidence and a proposal.
 - `docs/plans/sota_campaign.md`: rule 4 (more data first, under parity), rule 5 (diagnose before capacity), rule 6
   (compute caps), rule 7 (single-look hardening).
 
+**Lead ruling 01 of 2026-12-15 (row `3c3be2d39ad5`) is stamped and is incorporated.** It authorises the England
+schema read, confirms that one arm is a round, adopts the oracle-versus-honestly-available distinction project-wide,
+and imposes two conditions that §3 and §5 below now carry. This draft is revised accordingly; §2.8 reports the
+schema read, which has since run.
+
 **What the lead is asked to rule on**, in order of how much depends on it:
 
-1. **The England schema check (§3, R5-S, blocked).** May M6 read **column names and null counts only** from the
-   England-side RiverATLAS extract `processed/ea_wq_sonde/riveratlas_gb.parquet`, registered exactly as the U-1
-   keys-only lock was, with `label_values_read: false` and no value of any label, observation, forcing or prediction
-   read? **The whole primary arm depends on this and nothing is fitted until it is ruled on.** I have not opened that
-   file and this draft states nothing about its contents.
+1. ~~**The England schema check.**~~ **ANSWERED by ruling 01 and DONE — see §2.8. All 84 columns are present in the
+   England extract and the precondition is met,** so R5-S is not withdrawn on this ground.
 2. **The arms and their order (§3).** R5-S primary; R5-C secondary; **R5-B withdrawn and R5-A demoted by D2, both
    before any fit** (§2.6). Only one arm is actually being proposed for compute, and the lead should weigh whether
    that is enough to constitute a round. **D3 (§2.7) has since shown R5-S's premise holds on the US side: the wider
@@ -482,6 +484,90 @@ artefact of heavy shrinkage masking the wider set.
 - **It says nothing about England.** The screen is US-only. The England schema precondition (§3) is untouched and
   remains the first thing the lead must rule on.
 
+### 2.8 The England schema read — the precondition is MET
+
+Authorised by lead ruling 01 (row `3c3be2d39ad5`), **pinned and registered before it ran** under round-5 code-pin
+entry v1 (`hydromet_round5_code_pins_v1.json`, sha256 `3c8e7acda4e9bed2753e8abd2359bbaea6ac7ac4a2bcffdd5aa76693a4b24b3d`,
+row `2f249124e0f6`). Reader `scripts/data/hydromet_r5_ea_schema_lock.py`; lock
+`docs/preregistration/hydromet_round5_ea_schema_lock.json`, 0444, sha256
+**`fe9ff15a65bd4ce9f5a9915d2837aa81d9500bd437a2ac87fa31d14ae492fdde`**, registry row **`036e8c2c29ed`**,
+`label_values_read: false`.
+
+**How the bound is enforced, not merely promised.** The reader touches the **parquet footer only**: `schema_arrow`
+for names and types, `metadata.num_rows`, and the row-group column statistics' `null_count` summed to a whole-file
+per-column non-null count. It contains no `read()`, `read_row_group()`, `to_pandas()`, `iter_batches()` or any other
+decoding call, so no value column is ever materialised — the reader refuses rather than selects. That is checked
+rather than asserted: on every run, before the England file is opened, the reader re-parses **its own source** with
+`ast` and exits if any value-decoding call appears in it; a planted `pf.read()` was confirmed to trigger the refusal.
+The one excluded call is the byte-level `fh.read()` that hashes the file for provenance, as the U-1 lock did, and the
+exclusion is itself asserted to cover that single call and nothing more. The lock records the ruling's forbidden list
+verbatim so a later reader can check the scope rather than trust it.
+
+**Result:**
+
+| Question | Answer |
+|---|---|
+| Columns in the England extract | **296** (the US extract has 298) |
+| Whole-file rows | 18,143 |
+| Columns with null statistics in the footer | 296 of 296, so no non-null count is unknown |
+| Stamped 40-attribute schema present | **40 of 40** — a check on the file's identity, not a new fact |
+| The 44 columns R5-S adds: present | **44 of 44** |
+| …of those, present but entirely null | **0** |
+| **R5-S precondition met** | **yes** |
+
+**So R5-S is not withdrawn, and the arm is England-transferable in principle.** Two caveats kept on the record: the
+England extract has 296 columns against the US extract's 298, so the two are not column-identical and any later use of
+a column outside the 84 must re-check; and presence with a non-zero non-null count is not the same as adequate
+coverage at the sites that matter — a per-site breakdown is forbidden and was not taken, so **coverage at England
+stations remains unmeasured by design** and must not be assumed when the T-E look is eventually specified.
+
+### 2.9 D4 first stage — the gain is INFORMATION, not capacity, and a 17-column subset beats all 44
+
+Run `scripts/eval/hydromet_r5_d4_controls.py` under code-pin entry **v2**, **GPU 9** through the lock helper,
+`nice 10`, 4 threads, 364 s. Record `$RUNS/hydromet/round5/diag/r5_d4_controls.json`, sha256
+**`ab7dc0e2be2f54507f1af51771020df7b22404bbbd0460636c1c048dfc5e8534`**.
+
+D3 said the wider attributes help. It could not say *why*: 44 extra columns also add 44 degrees of freedom. This runs
+the ladder with everything else fixed, where `expanded_perm` is the 84-column matrix with the **44 added columns
+permuted across sites** under one fixed permutation — marginals, column count, estimator and degrees of freedom all
+preserved, only the site-to-attribute correspondence destroyed.
+
+**Defect check first:** `base40` and `expanded` reproduce D3 to **all 16 significant figures** (kNN
+0.2717139632145795 and 0.23313866764758406; ridge 0.1741815656509847 and 0.15282767809094144), so what follows is a
+result and not a difference in plumbing.
+
+| Attribute set | added cols | kNN J_T | vs base40 | ridge J_T | vs base40 |
+|---|---|---|---|---|---|
+| base40 | 0 | 0.271714 | — | 0.174182 | — |
+| **expanded_perm** (site order shuffled) | 44 | 0.316273 | **−16.40 %** | 0.171062 | **+1.79 %** |
+| **expanded_subset** (soil-water + storage) | **17** | 0.286706 | −5.52 % | **0.151663** | **+12.93 %** |
+| expanded | 44 | 0.233139 | +14.20 % | 0.152828 | +12.26 % |
+
+**Capacity share of the full gain: −1.155 (kNN) and +0.146 (ridge).**
+
+Three readings, and the first is the one that matters.
+
+1. **The gain is information.** Under the distance-based estimator, permuting the added columns is **worse than not
+   having them at all** (−16.40 %): 44 columns of site-uncorrelated values corrupt the donor metric and pull in the
+   wrong neighbours, so capacity contributes *negatively*. Under ridge, permutation buys a small real but minor
+   +1.79 %, so **85.4 % of ridge's gain is information and 14.6 % is capacity.** R5-S has passed the control that
+   would have killed it, on both estimators, in the same direction.
+2. **A 17-column principled subset beats all 44, on the better estimator.** Ridge (0.151663) is the strongest
+   configuration measured anywhere in D3 or D4, and it uses only the 12 monthly soil-water columns and the five
+   upstream river/lake volume terms. Fewer columns, slightly more information, and materially less to go wrong in
+   England transfer. **§3 is revised to make the 17-column subset R5-S's primary configuration and the 44-column
+   set its sensitivity**, which is the opposite of the usual direction of travel and is the better arm for it.
+3. **The two estimators disagree about the subset, and that is informative rather than awkward.** For kNN the
+   subset is *worse* than base40 (−5.52 %) because 17 soil-water and storage columns dominate a Euclidean donor
+   metric; kNN needs the full set to stay balanced. A distance-based arm and a regression arm therefore want
+   different attribute sets, which is a real design constraint on R5-S and is recorded here rather than discovered
+   during the screen.
+
+**What is still not established.** This remains a climatology-only arm, scoring 0.151663 against G1c's 0.103196. It
+measures the *site description*, which is 77–82 % of the error, not an arm that competes. Whether a full arm converts
+a 13 % site-description gain into a J_T below both the bar and 0.0993515 (criterion 5, §5) is what the remaining D4
+stages and G-T decide, and nothing here anticipates that.
+
 ---
 
 ## 3. Round-5 candidate arms
@@ -490,7 +576,14 @@ artefact of heavy shrinkage masking the wider set.
 error in the site term, H-C proves the existing family cannot be recombined into a pass, H-D puts 14.8 % in the
 7-DADMax composition, and H-E demotes the mechanism this file originally led with.
 
-### R5-S Expanded common-schema statics (PRIMARY)
+> **Condition of ruling 01, stated as the ruling requires it to be: ROUND 5 IS A SINGLE-ARM ROUND, AND IF R5-S
+> FAILS, THIS LINE ENDS.** No reserve arm is held back for promotion after a failure. R5-B is withdrawn and R5-A is
+> demoted on the measurements in §2.6, not parked for revival; R5-C is a cheap secondary that tests §1.2's
+> arithmetic and is not a successor to R5-S. Round 4's arm family grew to nine precisely by promoting reserves after
+> disappointments, and that is the failure mode this condition forecloses. **A G-T failure is reported as the end of
+> the physics-hybrid line for SENTINEL-Hydro, not as the occasion for a round 6.**
+
+### R5-S Expanded common-schema statics (PRIMARY, and the only arm)
 
 **The mechanism.** Widen the static attribute set that every arm reads, from 40 attributes to a principled, larger
 subset of the same global product, chosen to carry the site properties §1 and §2 identify as missing: subsurface and
@@ -658,8 +751,8 @@ parameter network, and X-KNN's donor selection.
 | Control | What it isolates |
 |---|---|
 | **X-KNN-S** — X-KNN's donor-climatology lookup with donors selected on the **expanded** attribute set, no fitted model at all | Whether the gain needs a model. X-KNN on 40 attributes already scored 0.102823, within 0.45 % of a fully tuned GBM; if X-KNN-S matches R5-S, the round's result is "better attributes help a lookup table", which is a finding but not a method. **This is R5-S's real opponent.** |
-| **R5-S-PERM** — the identical arm with the *added* attribute columns randomly permuted across sites, keeping their marginal distributions | Whether the gain is the attributes' **information**, or merely the extra columns' capacity and the refit noise |
-| **R5-S-SUBSET** — the expanded arm restricted to the physically motivated subset (soil-water, storage, monthly climatology) against the full 258 | Whether a principled subset suffices, which matters for the England schema precondition |
+| **R5-S-PERM** — the identical arm with the *added* attribute columns randomly permuted across sites, keeping their marginal distributions | Whether the gain is the attributes' **information**, or merely the extra columns' capacity and the refit noise. **D4 has run this on the climatology arm: capacity share −1.155 (kNN) and +0.146 (ridge), so the gain is information.** It is repeated on the full arm, where the degrees of freedom are larger and the answer could differ |
+| **R5-S-SUBSET** — the 17-column subset (12 monthly soil-water + 5 upstream storage terms) against the full 44 | Whether a principled subset suffices. **D4 has already run this on the climatology arm: the subset WINS on ridge (0.151663 against 0.152828) and loses on kNN (−5.52 % against base40).** Under §3 the subset is now R5-S's primary configuration and the 44-column set its sensitivity |
 
 R5-S is reported as a success only if it beats X-EW *and* X-KNN-S *and* R5-S-PERM. The round-4 lesson is explicit and
 is adopted here: **beat the parameter-free ensemble and the no-model control, not only the strongest single
@@ -711,6 +804,15 @@ passes only if **all** of:
    mechanism must prove itself;
 3. better than G1c on **≥ 4 of 6 folds**;
 4. below **X-KNN-S** and below **R5-S-PERM** — the no-model and no-information controls.
+
+**The bar is set knowing the oracle reaches 0.0993515 (condition of ruling 01).** §2.3's in-sample oracle over the
+nine round-4 arms is the floor of what the OLD information can do, so an arm that lands between 0.0993515 and the bar
+has demonstrated nothing the oracle did not, and demonstrated it with new attributes rather than new weights.
+Accordingly:
+
+5. **J_T < 0.0993515**, strictly, in addition to criterion 1. An arm in [0.0993515, J*) is reported as a FAILURE of
+   the round, not as progress, however it lands against the margin. This criterion cannot be met by reweighting and
+   is the one that makes the round about information.
 
 Criterion 4 replaces round 4's "below X-KNN", which passed by 0.083 % and carried no information. **A margin of under
 0.5 % on any criterion is recorded as a failure of that criterion, not a pass**; round 4's experience is that a
@@ -789,6 +891,13 @@ veto, which stays locked and unread until then. The England T-E block stays unse
 | D3 log | `$RUNS/hydromet/round5/logs/r5_attr_screen.log` |
 | Round-4 closing record | `docs/preregistration/hydromet_round4_closing_record_20261215.md` |
 | Round-4 diagnosis record | `$RUNS/hydromet/round4/diag/diag_k2.json`, sha256 `1884350b…031a` |
+| Code-pin entry v1 | `docs/preregistration/hydromet_round5_code_pins_v1.json`, 0444, sha256 `3c8e7acda4e9bed2753e8abd2359bbaea6ac7ac4a2bcffdd5aa76693a4b24b3d`, row `2f249124e0f6`, 91 files |
+| Code-pin entry v2 | `docs/preregistration/hydromet_round5_code_pins_v2.json`, 0444, sha256 `2622468f2fe4c73831ed503fa26784aeb0f0682d09ad5ad95ff2dfa92ed2e3b2`, row `ee2d480a4160`, 92 files (adds the D4 control script) |
+| England schema lock | `docs/preregistration/hydromet_round5_ea_schema_lock.json`, 0444, sha256 `fe9ff15a65bd4ce9f5a9915d2837aa81d9500bd437a2ac87fa31d14ae492fdde`, row `036e8c2c29ed` |
+| England schema reader | `scripts/data/hydromet_r5_ea_schema_lock.py` (pinned in v1 before it ran) |
+| Lead ruling 01 | `docs/preregistration/hydromet_round5_lead_ruling_01_20261215.md`, row `3c3be2d39ad5` |
+| D4 control script | `scripts/eval/hydromet_r5_d4_controls.py` (pinned in v2) |
+| D4 record | `$RUNS/hydromet/round5/diag/r5_d4_controls.json`, sha256 `ab7dc0e2be2f54507f1af51771020df7b22404bbbd0460636c1c048dfc5e8534` |
 
 **GPU use under this file, all through `sentinel.core.gpu.acquire_gpu`, GPU 2 never requested:**
 
@@ -797,6 +906,7 @@ veto, which stays locked and unread until then. The England T-E block stays unse
 | D1 `m6_r5_headroom` | **GPU 9** | 2026-12-15 16:16 EST | 381 s |
 | D2 `m6_r5_confounds` | **GPU 8** | 2026-12-15 16:27:13 EST | 407 s |
 | D3 `m6_r5_attr_screen` | **GPU 9** | 2026-12-15, after D1 released it | 349 s |
+| D4 `m6_r5_d4_controls` | **GPU 9** | 2026-12-15, under pin v2 | 364 s |
 
 A first D3 attempt failed in `torch.linalg.solve` with `CUSOLVER_STATUS_NOT_INITIALIZED` while eight of the nine
 permitted cards were loaded by other workstreams. It wrote no record and no row. The ridge systems are at most

@@ -182,13 +182,12 @@ def _declared_dependencies() -> dict[str, str]:
     return out
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "KNOWN OPEN FINDING, 2026-12-15, for the lead: tabpfn is still a declared install dependency, so "
-    "`pip install -e .` or `pip install -r requirements-v2.txt` re-arms every quarantined call path. The package is "
-    "NOT currently installed, which is the only reason those paths cannot run today. Removing the declarations is a "
-    "cross-workstream change and is the lead's call, not a test's. strict=True on purpose: when the declarations go, "
-    "this test passes unexpectedly and whoever fixed it is forced to delete this marker rather than leave a stale "
-    "exemption behind."))
+# The xfail(strict=True) marker that stood here was DELETED by the lead on 2026-12-15, in the same change that
+# removed the declarations, exactly as the marker's own reason required. M6 found the finding this test asserts:
+# `tabpfn==2.2.1` in pyproject.toml's chemtox extra and `tabpfn==2.2.1` + `tabpfn-common-utils==0.2.23` in
+# requirements-v2.txt, with the package absent from the environment — so a routine `pip install -e .` would have
+# re-armed every quarantined call path. Both manifests now carry a DO-NOT-RE-ADD comment citing registry row
+# e84863dd805e. This test is now a live guard rather than a recorded finding; it must stay unmarked and green.
 def test_tabpfn_is_not_a_declared_dependency():
     """A quarantine that a routine `pip install` undoes is not a quarantine."""
     declared = _declared_dependencies()

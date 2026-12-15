@@ -39,12 +39,15 @@ causal = ["tigramite"]
 platform = ["fastapi", "uvicorn", "streamlit", "folium", "streamlit-folium", "pydeck", "plotly",
             "python-multipart", "httpx", "rasterio", "rdkit"]
 edge = ["onnx", "onnxruntime"]
-# M4 SENTINEL-ChemTox (sentinel/models/chemtox). TabPFN is pinned to the 2.x line on purpose:
-# its weights are Prior Labs Licence 1.1 (Apache-2.0 + attribution) while 2.5+ are
-# non-commercial. Install tabpfn with --no-deps — its 'scikit-learn<1.7' and
-# 'huggingface-hub<1' pins would downgrade the shared environment (see requirements-v2.txt).
+# M4 SENTINEL-Toxin (sentinel/models/chemtox).
+# TabPFN was REMOVED from this extra on 2026-12-15 under the project owner's decision of 2026-12-08
+# (registry row e84863dd805e, "no TabPFN anywhere ... not even as a comparator"), bound to M4 by
+# docs/preregistration/chemtox_round3_lead_ruling_no_tabpfn_binding_20261215.md.
+# DO NOT RE-ADD IT. Declaring it here re-arms every quarantined import path on the next
+# `pip install -e .`; the paths are inert only because the package is absent. Enforced by
+# tests/test_no_tabpfn_repo_wide.py, which asserts the declaration's absence.
 chemtox = ["chemprop>=2.2.0", "rdkit==2025.9.3", "lightning>=2.6", "xgboost", "scikit-learn",
-           "transformers", "tabpfn==2.2.1", "lightgbm", "catboost", "gpboost==1.8.0"]
+           "transformers", "lightgbm", "catboost", "gpboost==1.8.0"]
 # M2 SENTINEL-Orbit (sentinel/models/orbit): h5py reads the official MDN-STREAM Keras weights (data only).
 orbit = ["h5py==3.12.1", "lightgbm", "geopandas", "pyogrio"]
 dev = ["pytest", "ruff"]

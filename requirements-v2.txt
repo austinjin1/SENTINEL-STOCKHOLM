@@ -218,11 +218,11 @@ myerson==1.0.1
 padelpy==0.1.17
 pandas-flavor==0.8.1
 cuik_molmaker_pin==2025.9.3
-# TabPFN v2 (Prior Labs Licence 1.1 = Apache-2.0 + attribution; v2.5+ is non-commercial — do not use).
-# Installed with --no-deps: its 'scikit-learn<1.7' and 'huggingface-hub<1' pins would downgrade the
-# shared environment; sentinel/models/chemtox/tabpfn_model.py carries the one-function compat shim.
-tabpfn==2.2.1
-tabpfn-common-utils==0.2.23
+# TabPFN and tabpfn-common-utils were REMOVED on 2026-12-15 under the project owner's decision of
+# 2026-12-08 (registry row e84863dd805e): no TabPFN anywhere, not even as a comparator.
+# DO NOT RE-ADD. The quarantined import paths in chemtox/bioassess/microbe/litev2 are inert only
+# because the package is absent; re-declaring it here re-arms all of them on the next install.
+# Enforced by tests/test_no_tabpfn_repo_wide.py.
 nvidia-ml-py==13.615.71
 posthog==7.75.3
 platformdirs==4.13.5
