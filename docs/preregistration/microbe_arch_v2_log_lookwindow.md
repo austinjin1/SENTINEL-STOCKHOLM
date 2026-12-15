@@ -383,3 +383,132 @@ Neither is in a scoring set or in the candidate's governing list.
   - After the claim, it only writes a WARNING. A signal there would abort the look.
 - The lead **APPROVED** this design. Reports are due at the claim, the seal and scored.
 - The lead also asked for an immediate report if free disk nears 65 GB after the claim.
+
+### E98 — the NEON look M3/test is SCORED (logged 2026-12-15T12:06:56Z)
+
+**From command output** (`round3/look_neon.status`, `look_neon.log`, `test_looks/M3_test`).
+- Begun 2026-12-15T07:31:20Z; claimed 09:53:52Z; sealed 11:49:37Z; scored 12:03:41Z; `look end rc=0` 12:03:54Z.
+- Free disk went 71 -> 68 GB, always above the 65 GB guard. No WARNING line was written.
+- `TEST_LOOK.json`: freeze `2bd287d2…`, code `20343b04…`, pid 1189215; row `2ad3cd9c237c`.
+- `PREDICTIONS_SAVED.json`: 95 files, `sha256sums e41c937b…`; row `c4add342ba68` (value 95).
+- `SCORED.json` written. There is no `scoring_refused` row.
+- 88 registry rows carry experiment `M3/test`, including the recompute row below.
+
+**H-M3** (row `5f58860104db`, value 0; `pass` false; by_route timeout 0, reserve 0).
+- Holm by ROLE with m = 16, roles for all 8 targets. 15 of 16 hypotheses scored.
+- `hypotheses_not_scored`: `reserve|log_chla`, because the reserve holdout has fewer than 10 finite labels
+  (`microbe_final.py` skips a target below 10). It is filled as not rejected for all four roles at both units, and
+  m stays 16.
+- Every hypothesis fails the intersection–union over roles: `passed` is false for all 15 scored.
+- `hm3_label_eligible` row `c92c5b920e4a`, value 0, eligible [].
+- Nothing was withheld for non-finite values: `targets_not_logged`, `sensitivity_not_estimable` and
+  `sensitivity_failed` are all empty.
+
+**H-GEO** (row `a6053a974623`, value 1; `hgeo_pass` false, which needs ≥ 2).
+- Holm by role with m = 8, nothing filled, no target unscored.
+- `log_dic` passes both roles (tier0 vs global_mean and genus vs xgb_clr_tuned, p = 0 at both units), R² 0.798
+  (CI 0.696–0.865, n 211).
+- Its B4 fails: by_ref genus pass false (max_p 0.014) and strongest_simple_baseline pass false
+  (min_diff −0.0528). So `label_eligible` is [].
+- The reserve route is descriptive by amendment §7.4 and was not predicted.
+
+**Events** (row `bacdf55cdcd1`, value 1; timeout route).
+- One claim: E4a vs rf_clr, ΔBrier −0.00434 (CI −0.00727 to −0.00104), status inferential.
+- E1_do5, E1a_grab, E2c, E3a_turb and E5b are descriptive or unclaimed. `rows_not_logged` is empty.
+
+**SSB recompute** (stamp `94a21e552902`, script `f53caf63…`), run because an entry is missing.
+- Dry run first, then the real run at 12:05:53Z. Row **`6bffc82ddfaa`**, metric
+  `label_eligible_ssb_m_fixed`, value 0, split `M3/test/ssb_m_fixed`, citing ruling `190e5cf3ed91` and freeze
+  `2bd287d2…`.
+- H-M3 is incomplete: `reserve|log_chla` enters at p = 1 at both units, m = 14.
+- H-GEO is complete, m = 8.
+- `eligible` [] in both families, equal to the scorer's, `differs_from_scorer` [].
+
+### E99 — England pre-claim case registered; England stays HELD on M3's own reading (logged 2026-12-15T12:16:13Z)
+
+**Lead.** NEON is verified and closed with no label. England is HELD and must not be claimed. The lead asked for
+four things before any go, computed and registered before any England value is read.
+
+**1. The binding MDE against the committed effect** — `scripts/eval/microbe_ea_mde_case.py` (new, in no scoring
+set, sha256 `11888b8785dee496ab8f0a6cb018792bce9cfdbd63905406e014d4f148b93d26`).
+- It reads only: deviations 02 §0 (stamped `3df99e7999f8`, sha `dc25373c1f51…` checked on disk), §4.2's
+  determinand-to-head map, §4.3's comparator roles, the NEON development Spearman rows
+  (`microbe_phase1_cv` for the primary heads, `microbe_arch_v2_cv` for GEO, split `neon_dev/lodo_cv`) and the
+  spent `M3/test` rows. No England label, prediction or count.
+- Its rows are experiment `microbe_round3/ea_precase`, split `neon_dev/ea_mde`, outside
+  `testlook_ea.TEST_EXPERIMENTS` and `SPLIT_PREFIXES`, so no England look row exists.
+- **§0's table reproduces** from its own formulas: MDE(Δρ) at r = 0.8 is 0.09, 0.12, 0.17, 0.23 for ICC 0.02,
+  0.05, 0.10, 0.20, and at r = 0.5 it is 0.14, 0.20, 0.27, 0.37. The ρ-against-zero column comes out 0.14, 0.20,
+  0.27, 0.37 against the stamped 0.14, 0.21, 0.28, 0.38, a rounding difference of ≤ 0.01 from the normal
+  quantile.
+- **Committed effect** (the development margin over the STRONGEST comparator in the binding role; the claim needs
+  Δρ > 0 against every role):
+
+  | determinand | head | binding role | margin | ρ(M\*) |
+  |---|---|---|---|---|
+  | TP | log_tp | xgb_genus | +0.0264 | 0.5766 |
+  | DOC | log_doc | xgb_genus | +0.0216 | 0.6630 |
+  | Conductivity | log_sc | xgb_genus | +0.0147 | 0.8978 |
+  | DO | do | tier0_ridge_doy | −0.0164 | 0.6577 |
+  | pH | ph | xgb_genus | −0.0296 | 0.7149 |
+  | Chloride | log_cl | xgb_genus | −0.0685 | 0.4341 |
+  | DO_sat | do_sat | rf_genus | +0.0190 | 0.2788 |
+  | Ammoniacal_N | log_nh4 | xgb_genus | −0.0418 | 0.5537 |
+  | TN_oxidised | log_no3 | tier0_ridge_doy | +0.0012 | 0.5112 |
+
+- **Verdict: 0 of 9 determinands attainable at any ICC in the stamped grid** (summary row `cf595084bb18`,
+  value 0; nine margin rows). The best case needs Δρ > 0.09; the largest committed margin is +0.026.
+
+**2. Position per role and per target.** England has no development or validation set by design (no EA row enters
+any fit; ruling I-01). The nearest evidence is NEON development, in the table above, beside the spent NEON look:
+every head failed the intersection–union over roles, at most one role of 4 (primary) or 2 (GEO) rejected, and B4
+failed on every head. Development already put the margin over the published genus recipe inside ±0.07; the look
+confirmed it is not separable on NEON's own holdout.
+
+**3. NEON's failure and England's pins** — checked from the files, not memory.
+- England pin `028af755c1c1`: all **61 of 61** pinned files hash as pinned, 0 mismatches.
+- `testlook_ea.scoring_code_sha256()` recomputes to
+  `6f2c66da393fbad8e8ce8999fa431dbe3dc916ab988a7efeb7b79500a7a5f68b`, as stamped.
+- The F-1 edits touched `geo_look.py` and `seed_rule.py`, which the England **glob** includes, but neither is in
+  the 61 pinned files and neither is in England's import closure (43 modules from
+  `microbe_ea_final.py`, `testlook_ea.py` and `download_ea_biofilm.py`). So the England scorer's behaviour is
+  untouched; only its directory hash moved, which the lead re-stamped.
+
+**4. Cost.** §5 of deviations 02 has not started, so nothing of England exists yet to score.
+- Read stream about 7 h, bound 10.5 h, one job, CPU. `download_ea_biofilm.py` deletes each FASTQ immediately,
+  caps stored data at 5 GB and refuses to start a run below 65 GB free.
+- Unit table and EA genus mapping under 1 h; predictions on about 1,620 samples in minutes.
+- **Not sized:** the EA-form fits on NEON development, of which the Warren recipe at its published budget is the
+  heaviest item and needs its own declared bound (§5.6) before anything starts.
+- Processed parts are about 90 MB at 56 KB per run; kept data under 1 GB.
+- Present state: `processed/ea_biofilm/_parts` holds the five parts of 2026-11-10, `raw/ea_biofilm/_stream` is
+  empty, and there is no `microbe_ea_counts.json`, no `microbe_ea_ids.json` and no `FREEZE_microbe_ea.json`.
+
+**M3's recommendation: hold England unread.** Under the stamped rules no comparative label is attainable from the
+committed effect, and the ICC bound could only make it worse.
+
+### E100 — England hold stamped; the approved rehearsal folders moved and verified (logged 2026-12-15T13:55:12Z)
+
+- **Lead determination stamped:** row `fbe3389237f2`,
+  `docs/preregistration/microbe_round3_lead_determination_england_hold_20261215.md`, 0444, sha256
+  `8b4e46fa4a382dd7e380cb9dfbc7d4c9cfd5f14429296a9b5f4443c80d8e1a9a` (checked on disk). England is HELD because
+  the stamped design cannot detect the committed effect, not because it would fail and not on cost.
+- **Round-3 reporting for M3:** no label on either unit. NEON reports its numbers with the intersection–union
+  design stated; England is reported as held and unread, citing `fbe3389237f2`. No SOTA or first-in-class
+  wording anywhere in M3's round-3 output.
+- **Disk, as approved.** Copied first to `/shared/data03/bcheng/sentinel_microbe_r3_look_rehearsal/`, verified,
+  then the sources were removed:
+
+  | folder | files | tree sha256 (prefix) | result |
+  |---|---|---|---|
+  | 20261214T231539Z | 346 | `307aced8491bbf0a` | VERIFIED, source removed |
+  | 20261215T000615Z | 693 | `48013163b886a4ef` | VERIFIED, source removed |
+  | 20261214T210739Z | 305 | `b564c7fea850d273` | VERIFIED, source removed |
+
+  The tree hash is the sha256 of the sorted per-file `sha256sum` listing; source and destination matched on both
+  the hash and the file count for all three.
+- **Kept in place:** `round3/look_rehearsal/20261215T044112Z` (62 MB). The suite still passes 14 of 14 with no
+  skips after the move, so the three sandbox-backed tests still have their folder.
+- **Untouched:** `prefit` (15 GB, pinned as `prefit.dir`), `test_looks/M3_test`, `cv`, `cv_archv2`,
+  `logs`, `r3a` and `uni_keys.pkl`.
+- Free disk is 68 GB, unchanged at this scale, as stated beforehand.

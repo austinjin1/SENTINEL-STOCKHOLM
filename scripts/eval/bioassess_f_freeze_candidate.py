@@ -55,6 +55,43 @@ FAMILY_SOURCE = "docs/preregistration/bioassess_f_lead_rulings.md:84-85 (§2.2)"
 EA_SENTENCE = "M5-F reads no EA Hydrology-API sonde row (`ea_england_allocation.md`)"
 EA_SOURCE = "docs/preregistration/bioassess_f_lead_rulings.md:164-165 (§2.6, Data)"
 
+# The lead's novelty pass of 2026-12-15 (stamp row 5aca0a17e7da) and its ruling on the signature clause under T-1
+# (row 123a88bd5ed9). Both findings BIND the candidate's wording; addendum_24 records them here.
+NOVELTY_RECORDS = {
+    "docs/novelty_checks/bioassess_round3_lead_pass_20261215.md":
+        "35c783661ba2048d95523d8f4d3adb3bf4a4af264fa9a718df13609f6e987a95",
+    "docs/preregistration/bioassess_round3_lead_ruling_signature_clause_20261215.md":
+        "f361e3d1b7510aae3fcd29bdcd893c7c5bb1af4e3d8aedc30947b12993d6e5c5",
+    # The erratum is the authority for the T-2 exemption below (stamp row 1eab9fdf3377). Without it the ruling's
+    # item-5 scan refuses a correct record, so the candidate pins the correction beside the ruling it corrects.
+    "docs/preregistration/bioassess_round3_lead_ruling_signature_clause_20261215_erratum.md":
+        "8d325480e2d768d33d8097ceaa95264b9d764c834a7384ce175264ad66add6dc",
+}
+# Ruling item 5, the prohibition itself. It names the barred claim in order to forbid it, so the T-2 scan pins this
+# field by equality rather than scanning it; see `build`. The two exempt fields are enumerated here and nowhere else.
+T2_PROHIBITION = ("BioSet-MA and the hybrid are NOT claimed as novel architectures. Attention over species within a "
+                  "site, shared species embeddings, taxonomy/lineage-conditioned networks and multi-target decoders "
+                  "over incomplete labels are each published separately (STEM-LM bioRxiv 2026; Deep Multi-Species "
+                  "Embedding IJCAI 2017; MIOSTONE Microbiome 2025; MTEC; CISO). First-in-class wording is admissible "
+                  "only on the task + signature + evaluation axis (amendment \u00a71.3)")
+T2_EXEMPT_FIELDS = ("t2_no_novel_architecture", "t2_barred_wording")
+WITHDRAWAL_CONDITION = ("a published method that infers chemistry from assemblage composition under a spatially "
+                        "blocked design withdraws the first-in-class wording, whatever the look showed")
+PRIOR_ART = {
+    "citation": ("Dorado Guerra, Corzo, Paredes-Arquiola & Perez-Martin 2022, Environ. Res. Commun., "
+                 "doi 10.1088/2515-7620/acabb7"),
+    "what_it_does": ("predicts continuous nitrate at 159 Jucar-basin stations with RF / XGBoost from 19 inputs that "
+                     "include BOTH the IPS diatom index AND the IBMWP macroinvertebrate index (r = 0.93 / 0.92)"),
+    "why_it_does_not_displace_the_claim": ("it reads two scalar index values, not taxon composition; its inputs also "
+                                           "include N, P, DRS, pH and groundwater nitrate; the split is random "
+                                           "70/30, not leave-region-out \u00d7 time-out; and location alone accounts for "
+                                           "87% of the nitrate variability"),
+    "status": "PRIOR ART, not a baseline",
+    "why_not_a_baseline": ("it needs IPS / IBMWP index values and chemistry predictors that the stamped input sets "
+                           "do not contain; adding them now would change a stamped design after development results "
+                           "are known. Nothing is removed from the comparator table"),
+}
+
 
 def _read(p: Path) -> dict:
     if not p.is_file():
@@ -164,10 +201,81 @@ def comparators_block() -> dict:
     return out
 
 
+def novelty_block() -> dict:
+    """Addendum_24: the lead's novelty pass and the T-1 / T-2 findings that bind this record's wording. The record
+    files are hash-pinned here and in `artifacts`, so a changed novelty record fails `verify_artifacts`."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("bioassess_f_final_for_candidate",
+                                                  Path(__file__).with_name("bioassess_f_final.py"))
+    FN = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = FN                      # the a21a lesson: a spec-loaded module is registered
+    spec.loader.exec_module(FN)
+    for path, want in NOVELTY_RECORDS.items():
+        got = TL.sha_file(paths.REPO_ROOT / path)
+        if got != want:
+            raise SystemExit(f"{path}: sha256 {got} is not the stamped {want}")
+    return {
+        "records": dict(NOVELTY_RECORDS),
+        "stamp_rows": {"novelty_pass": "5aca0a17e7da", "signature_clause_ruling": "123a88bd5ed9",
+                       "signature_clause_erratum": "1eab9fdf3377",
+                       "earlier_check": "be554ffd00639d20 (2026-12-07, stamped with the pass)"},
+        "fic4_s1_finding": ("no published method infers continuous river chemistry from the joint macroinvertebrate "
+                            "+ diatom assemblage composition, and none is evaluated leave-region-out \u00d7 time-out"),
+        "t1_prior_art": PRIOR_ART,
+        "t1_mandatory_sentence": FN.PRIOR_ART_SENTENCE,
+        "t1_signature_clause": {"label_text": FN.SIGNATURE_YES, "negative_form": FN.SIGNATURE_NO,
+                                "stamped_original": FN.SIGNATURE_STAMPED_ORIGINAL,
+                                "note": ("the stamped original stays byte-identical in bioassess_round3_route.md and "
+                                         "bioassess_round3_amendment.md (both 0444, not edited); the ruling "
+                                         "supersedes the wording in the label text only and records it verbatim"),
+                                "trigger_unchanged": ("added only when the candidate beats its signature switch at "
+                                                      "the look (#1, or #10 for F-Z; paired CI lower bound > 0)")},
+        "t2_no_novel_architecture": T2_PROHIBITION,
+        "t2_barred_wording": list(FN.BARRED_WORDING),
+        "t2_scan_exemption": {"fields": list(T2_EXEMPT_FIELDS), "authority": "erratum, stamp row 1eab9fdf3377",
+                              "rule": ("exactly these two fields are exempt from the barred-phrase scan and are "
+                                       "pinned by equality to the constants; they are removed from the scanned copy, "
+                                       "not masked, so nothing else can hide behind them")},
+        "t2_stamped_descriptors": {
+            # The ruling says the header's parenthetical is NEVER quoted, so this record names its location and
+            # describes it instead of reproducing it. Nothing here needs a scan exemption.
+            "found": ["docs/preregistration/bioassess_round3_amendment.md:69, the table header's parenthetical "
+                      "descriptor of the C-single track",
+                      "docs/preregistration/bioassess_f_comparators.md:117, the user's decision of 2026-12-08, "
+                      "quoted verbatim in that stamped file"],
+            "ruling": "referred up by M5 under ruling item 8 and ruled by the lead, row 7c9dac30a036",
+            "files_not_edited": ("both files are pinned (amendment 40338044, comparators d65724d0, code-pin row "
+                                 "f0e8bffb9171, verified against disk); editing either breaks the pin and everything "
+                                 "downstream, so neither is touched"),
+            "amendment_header": ("the descriptor is SUPERSEDED as a description. It was written 2026-12-07, eighteen "
+                                 "days before the novelty pass that produced T-2, and it names a TRACK, not a claim. "
+                                 "It predates the pass and is not a novelty claim. From now the track is \"C-single\", "
+                                 "or \"C-single (single model)\" where a gloss is needed, in this record, the "
+                                 "entries, the report and any paper section; the header's parenthetical is never "
+                                 "quoted, which is why this record describes it rather than reproducing it"),
+            "comparators_quotation": ("the user's instruction is quoted verbatim and is NOT altered: rewriting a "
+                                      "quotation of the user's own words to satisfy a wording guard would be worse "
+                                      "than the hit"),
+            "scan_scope": ("the scan is NOT extended to stamped governing files. It would refuse them for the "
+                           "erratum's own reason: a governing file must be able to state the prohibition and to "
+                           "quote the user verbatim. Scope stays claim_suffix, the rendered label texts, the label "
+                           "names and this record"),
+            "lead_sweep": ("the lead ran all twelve terms over all 96 M5-F preregistration, review and novelty files: "
+                           "27 hits, none an emitted claim (governance stating the prohibition, the amendment "
+                           "header, the review quoting both, and the user's quotation)")},
+        "withdrawal_condition": WITHDRAWAL_CONDITION,
+        "unreached_sources": ("Scopus, Web of Science and Google Scholar are unreached (no institutional "
+                              "credentials); §5 of the novelty record carries the six queries for that pass. It is "
+                              "the lead's, and it remains owed"),
+    }
+
+
 def artifacts_block(extra=()) -> dict:
     """path -> sha256 for every artefact the look depends on. `ftestlook.verify_artifacts` refuses an empty map and
     re-checks every hash at each command."""
-    files = [paths.REPO_ROOT / "docs/preregistration/power_f_v1.json",
+    files = [*(paths.REPO_ROOT / p for p in NOVELTY_RECORDS),
+             paths.REPO_ROOT / "docs/preregistration/power_f_v1.json",
              paths.REPO_ROOT / "docs/preregistration/bioassess_f_split.json",
              paths.REPO_ROOT / "docs/preregistration/bioassess_f_codes.json",
              paths.REPO_ROOT / "docs/preregistration/bioassess_f_lock.json",
@@ -208,6 +316,7 @@ def build(codepin_sha: str, snapshot: bool = True) -> dict:
     cands = candidates_block(dec, uk, power)
     cands["look_budget"] = look_budget()
     cands["codepin_sha256"] = codepin_sha
+    cands["novelty"] = novelty_block()
     cands["split_units"] = FS.split_units()["units"]
     rec = {"status": "candidate",
            "candidate_sha256": "",                               # the lead's freeze carries it (FREEZE_ONLY_KEYS)
@@ -228,6 +337,39 @@ def build(codepin_sha: str, snapshot: bool = True) -> dict:
     if missing or extra:
         raise SystemExit(f"the record's keys must be exactly FREEZE_KEYS (+artifacts): missing {missing}, extra {extra}")
     TL.verify_artifacts(rec)
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("bioassess_f_final_for_scan",
+                                                  Path(__file__).with_name("bioassess_f_final.py"))
+    FN = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = FN
+    spec.loader.exec_module(FN)
+    # T-2 (ruling 123a88bd5ed9, item 5). The record must be able to STATE the prohibition while being barred from
+    # MAKING the claim, and a substring scan cannot tell "NOT claimed as novel architectures" from "a novel
+    # architecture". So exactly two fields are exempt, and they are pinned by EQUALITY to the constants instead of
+    # scanned: the prohibition sentence and the barred list itself. Every other field, including the rest of the
+    # novelty block, is scanned; a barred phrase anywhere else refuses.
+    nov = rec["candidates"]["novelty"]
+    if nov["t2_no_novel_architecture"] != T2_PROHIBITION or list(nov["t2_barred_wording"]) != list(FN.BARRED_WORDING):
+        raise SystemExit("T-2: the prohibition sentence or the barred list does not match the stamped constants")
+    scanned = json.loads(json.dumps(rec, default=str))
+    for k in T2_EXEMPT_FIELDS:                                 # removed, not masked: nothing else is exempt
+        scanned["candidates"]["novelty"].pop(k)
+    # The exemption is the one permission this guard introduces, so the scanned copy is compared with the REAL record:
+    # exactly the enumerated fields may be absent. An inline pop of a third field bypasses the list, which pinning the
+    # tuple alone does not catch (the reviewer's surviving mutation).
+    dropped = set(rec["candidates"]["novelty"]) - set(scanned["candidates"]["novelty"])
+    if dropped != set(T2_EXEMPT_FIELDS):
+        raise SystemExit(f"T-2: the scanned copy drops {sorted(dropped)}, not exactly {sorted(T2_EXEMPT_FIELDS)}; "
+                         f"the exemption is enumerated and nothing else may be withheld from the scan")
+    hits = FN.barred_hits(json.dumps(scanned))
+    if hits:
+        raise SystemExit(f"T-2 (lead ruling 123a88bd5ed9, item 5): the candidate record carries barred wording "
+                         f"{hits}; BioSet-MA and the hybrid are never described as novel methods")
+    for text in (FN.claim_suffix(), FN.PRIOR_ART_SENTENCE, FN.SIGNATURE_YES, FN.SIGNATURE_NO):
+        bad = FN.barred_hits(text)
+        if bad:
+            raise SystemExit(f"T-2: barred wording {bad} in a claim or label string")
     return rec
 
 

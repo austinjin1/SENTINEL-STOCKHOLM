@@ -73,8 +73,33 @@ ALPHA = 0.05
 POWER = 0.80
 SEEDS = (0, 1, 2)
 MIN_REGION_UNITS = 6               # protocol §10
-SIGNATURE_YES = "using the joint invertebrate + diatom signature"
-SIGNATURE_NO = "the contribution of the second assemblage was not shown"
+# Lead ruling of 2026-12-15 on the signature clause under T-1 (row 123a88bd5ed9,
+# `bioassess_round3_lead_ruling_signature_clause_20261215.md`): the clause's wording in the LABEL TEXT becomes the
+# wording below. The stamped original, "using the joint invertebrate + diatom signature", stays byte-identical in
+# `bioassess_round3_route.md` and `bioassess_round3_amendment.md` (both 0444, not edited); the ruling records it
+# verbatim. Eligibility is untouched: the clause is still added only when the candidate beats its signature switch
+# at the look. The new wording is strictly narrower, so it cannot make a label easier to earn.
+SIGNATURE_YES = "from the joint invertebrate + diatom assemblage composition."
+SIGNATURE_NO = "the contribution of the second assemblage's composition was not shown."
+SIGNATURE_STAMPED_ORIGINAL = "using the joint invertebrate + diatom signature"   # superseded in the label text only
+# Ruling item 4: the clause alone does not discharge T-1. This sentence is adjacent and mandatory on EVERY
+# first-in-class and EVERY state-of-the-art label, earned signature clause or not.
+PRIOR_ART_SENTENCE = ("Published work has used biotic index values from both assemblages as predictors of a single "
+                      "analyte (Dorado Guerra et al. 2022, 10.1088/2515-7620/acabb7); the claim here is about "
+                      "inference from the assemblage composition itself, under leave-region-out \u00d7 time-out "
+                      "evaluation.")
+# Ruling item 5 (T-2): BioSet-MA and the hybrid are never described as novel methods anywhere M5-F writes. The
+# barred list is scanned case-insensitively over `claim_suffix`, every rendered label text and the whole candidate
+# record; any hit fails.
+BARRED_WORDING = ("novel model", "novel architecture", "novel method", "new architecture", "first to use",
+                  "first to infer", "first to combine", "first to predict", "first model to", "novel deep learning",
+                  "first to exploit", "first application of")
+
+
+def barred_hits(text: str) -> list:
+    """Every barred phrase present in ``text`` (T-2; lead ruling 123a88bd5ed9, item 5), case-insensitively."""
+    low = str(text).lower()
+    return sorted(b for b in BARRED_WORDING if b in low)
 CONTROLS = ("fxr_noset", "fxr_swap")        # F-Z names them fzr_noset / fzr_swap; stored here under these keys
 POSITIVE = ("First-in-class", "First-in-class as ensemble", "SOTA", "Above, not robust")
 LABELS = ("Descriptive", "Not estimable", "Below") + POSITIVE + ("Inconclusive (underpowered)", "Competitive")
@@ -273,7 +298,7 @@ def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA, with
         if c.track == "F-Z" and not (_finite(c.own_ci_low) and c.own_ci_low > 0):
             fails.append("F-Z transfer condition (the candidate's own CI above 0)")
         if not fails and c.route == "sota":             # B4: route voided by the novelty pass
-            out = ("SOTA", f"SOTA (M5-F, {c.track}, {c.metric}); {claim_suffix()}")
+            out = ("SOTA", f"SOTA (M5-F, {c.track}, {c.metric}); {PRIOR_ART_SENTENCE} {claim_suffix()}")
         elif not fails:
             if c.switch_name != SWITCH[c.track]:
                 raise ValueError(f"switch CI from {c.switch_name!r}; the signature switch of {c.track} is "
@@ -285,7 +310,7 @@ def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA, with
             else:
                 name = "First-in-class as ensemble"
                 text = f"First-in-class as ensemble (M5-F, {c.track}, {c.metric})"
-            out = (name, f"{text}; {sig}; {claim_suffix()}")
+            out = (name, f"{text}; {sig} {PRIOR_ART_SENTENCE} {claim_suffix()}")
         else:
             out = ("Above, not robust", "; ".join(fails) + "; " + claim_suffix())
     elif c.ci_low <= 0 <= c.ci_high and realised_mde(c, m) > SESOI:
