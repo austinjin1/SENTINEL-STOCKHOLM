@@ -1,0 +1,48 @@
+9,11c9,12
+< exist only for C2 (killed, §24.6). Code pin 03 (row `fea7e768fd47`, `lite_r4_codepin_03.json`, sha256
+< `1bee3983…6a38`) is the current pin. It adds `r4hist.py`, the history script and the VAL-PM7 development scorer to
+< pin 02 (row `9c837843b775`).
+---
+> exist only for C2 (killed, §24.6), the C1 history plan (`472aba1b65e7`, label-free) and the VAL-PM7 prediction pass
+> (`37201c2aba94`, predictions only, no score). Code pin 04 (row `20c0f319df37`, `lite_r4_codepin_04.json`, sha256
+> `9f41056d…44b6`) is the current pin. It adds the re-check scorer fixes to pin 03 (row `fea7e768fd47`: `r4hist.py`,
+> the history script and the VAL-PM7 development scorer).
+23c24,31
+<   - It found no prior method for the task.
+---
+>   - It found no prior method for the task. After the reviewer's re-check, it adds the reviewer's queries; opens
+>     EGU26-8119 [V] and QAA-RGB (record opened; its abstract only via a search snippet, the publisher page returning
+>     HTTP 403); and narrows the scope.
+> - **FIC scope sentence (binding):** "the first *learned* Secchi estimator from single-date 4-band sub-metre aerial
+>   DN imagery (NAIP type, no atmospheric correction), evaluated at water bodies unseen in training".
+>   - Named neighbouring classes: RGB-reflectance algorithms for metre-scale satellites (QAA-RGB); metre-scale
+>     PlanetScope learning including KD (EGU26-8119); multispectral UAV; ground/fixed cameras (HydroColor,
+>     HydroVision); historical aerial photography; the Landsat lake-clarity product (LAGOS-US LANDSAT).
+168c176
+< | **C1 HistLite** | the site's own earlier NAIP cycles (FIC-4 "a lake's multi-year image history") | ≤ 2: history = all earlier cycles / the last 2 | **main remaining candidate**; §24.8 |
+---
+> | **C1 HistLite** | the site's own earlier NAIP cycles (FIC-4 "a lake's multi-year image history") | ≤ 2: history = up to the 4 most recent earlier years (C1a) / the 2 most recent (C1b) | **main remaining candidate**; §24.8 |
+204c212,213
+<   - **one item per acquisition date**, the most interior DOQQ (`naip.sites_in_items`, the national build's rule);
+---
+>   - **one item per year:** the latest acquisition date in that year, and on that date the most interior DOQQ
+>     (`naip.sites_in_items`, the national build's rule, then `r4hist.history_pairs`);
+212,213c221,223
+<     (256 × its GSD, in metres) and bilinearly resized to 256 × 256, so it aligns pixel for pixel with the labelled
+<     chip (national build, native GSD 0.3–1.0 m);
+---
+>     (256 × its GSD, in metres) and bilinearly resized to 256 × 256. It is then co-registered with the labelled
+>     chip (national build, native GSD 0.3–1.0 m) to within NAIP's horizontal accuracy, which is metre-level
+>     between cycles; the crop and resize interpolate;
+216,217c226,227
+<   `{band}_mean` and `{band}_std` from `naip_scene_stats` (the national build's function, over all valid pixels of
+<   the DOQQ). This removes per-scene vendor/cycle colour balance before any comparison. Outside-image pixels stay
+---
+>   `{band}_mean` and `{band}_std` from `naip_scene_stats` (the national build's function). The statistics come from
+>   a 1/16-decimated read of the whole DOQQ, over pixels that are non-zero in every band. This removes per-scene vendor/cycle colour balance before any comparison. Outside-image pixels stay
+226c236,238
+< - **Ablation:** median, difference and validity channels zeroed.
+---
+> - **Ablation:** median, difference and validity channels zeroed. **This ablation is not C0:** its labelled-chip
+>   input is DOQQ-standardised, while C0 (`r3dec_cf`) takes raw DN. The C0-vs-ablation difference is reported
+>   separately as the effect of the standardisation.

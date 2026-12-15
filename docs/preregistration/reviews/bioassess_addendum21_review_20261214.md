@@ -84,7 +84,9 @@ After the mutations, all files were restored byte-identical.
 
 **Full suite on `tree21`.**
 - First-stage bytes: the whole `tests/` tree had one failure.
-- Fixed bytes: started 20:17 EST and still running at 21:18. A dated note will be added here when it finishes.
+- Fixed bytes: started 20:17 EST and finished 21:51.
+  - Its only listed failures are in other workstreams (`test_sonde_r3_prefetch`, `test_sonde_v2`). These files are outside a21 and were not changed by it.
+  - Every `tests/test_bioassess*.py` file (29 files) was then re-run on `tree21` (21:54–22:00 EST). The only failure was the scratch-registry artefact.
 - The one failure, `test_the_real_stamp_row_passes_the_guard_and_names_both_files`, is a scratch-registry artefact. It reads the real stamp row through the scratch tree's registry path and fails the same way on earlier scratch trees.
 - M5 reports 289 passed and 10 skipped on the staging copy.
 

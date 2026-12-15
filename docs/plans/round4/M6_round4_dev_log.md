@@ -354,3 +354,28 @@ EST, rc 0. The members match round-3 G1c's candidate members exactly, in best it
 Lane a continues with R3 on GPU 8. Its R4 line is skipped if lane i's output and info file exist by then. If not, it
 re-runs R4: the result is the same deterministic calibration, written atomically. Then lane a runs `predict` (it skips
 finished folds), the L-4 `check --register`, and `xknn`.
+
+## R4-D15. S3 complete; L-4 PASS, bit-identical (2026-12-14, 21:41–21:58 EST)
+
+**Calibrations.** All six per-fold calibrations are done: R1, R2 and R3 on GPU 8 (lane a), R6 and R5 on GPU 7
+(lane c), R4 on GPUs 6/5/4 (lane i). Lane a's own R4, R5 and R6 lines skipped as done (about 1 min each).
+**Nested series.** All six folds are done: lanes h, c and a.
+
+`n_donors` and median donor distance per (fold, region) are in `nested_<fold>.json` (L-3). For example, in fold R1
+the scored region R1 has 958 donors at median distance 3.52; training regions have 633–890 donors at 3.99–5.22.
+
+**The L-4 check.** `hydromet_r4_donor_phys.py check --register` (lane a job 9), under v10.
+- Record `donor_phys/check_vs_r3_pc.json`, sha256 `35947debd519ad023f90a172cebca463d31351836fc36955500430804452233f`.
+- **max |Δ| = 0.0 °C on both endpoints in every fold**: the scored-region donor series are **bit-identical** to the
+  round-3 Pc predictions.
+- Cells per fold (tw / d7):
+
+  | R1 | R2 | R3 | R4 | R5 | R6 |
+  |---|---|---|---|---|---|
+  | 364,638 / 350,975 | 667,523 / 720,904 | 186,384 / 172,957 | 580,394 / 522,624 | 235,439 / 248,754 | 984,534 / 1,107,900 |
+
+- Rows `0f9c52234124` (pc_r3) and `5d41e3e02c8e` (pc_r4): both 0.11392784118652344, J_T on Pc's own finite cells,
+  `pass true`.
+
+**Next.** Lane a runs the X-KNN input build (job 10). Then the S4 gates in lanes e, f and g release (they test
+`pass`), and the 18 seed-0 S4 fits start.

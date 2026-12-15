@@ -1,0 +1,42 @@
+20c20,21
+< until the stamped text fixes it.
+---
+> until the stamped text fixes it. When it is, B4 logs the realised E[1/n] of every chip-count draw beside FRESH-S's
+> 0.715 (re-check item 4).
+86,87c87,91
+<     """VAL-PM7 rows in the v2 frame. The label table is read with a row filter on the VAL-PM7 chip ids, so no other
+<     row's values are materialised. ``water_body`` = ``national2b_wb`` (the unit of lock 03)."""
+---
+>     """VAL-PM7 rows in the v2 frame. The label table is read through a pyarrow row filter on the VAL-PM7 chip ids, so
+>     no other row is returned. (Arrow may decode whole row groups internally; their other rows are discarded inside the
+>     scanner and never reach Python.) The file is checked by its sha256 against lock 03's record (see the code
+>     comment). After the read, the frozen ``view='v2'`` rule is applied: a row needs at least one label or censored
+>     value. ``water_body`` = ``national2b_wb`` (the unit of lock 03)."""
+89a94
+>     from sentinel.models.litev2 import labels2b as L2
+91a97
+>     split = json.loads(R4.SPLIT_FILE.read_text())
+96a103,113
+>     # integrity: the file's sha256 must equal the one recorded in lock 03 (and pinned in the code pin). The split's
+>     # content hash ``labels_sha256`` is not recomputed here: it hashes every row's label columns and would materialise
+>     # FRESH-S label values in this process. Lock 03 was built from the file with this sha256 and that split.
+>     lock_rec = R4.load_lock()["rec"]
+>     if R4.sha256_file(R4.labels_path()) != lock_rec["inputs_sha256"]["labels_national2b.parquet"]:
+>         raise SystemExit("labels_national2b.parquet differs from the file lock 03 was built from")
+>     if R4.sha256_file(R4.SPLIT_FILE) != lock_rec["inputs_sha256"]["lite_split_national2b.json"] \
+>             or not split.get("labels_sha256"):
+>         raise SystemExit("lite_split_national2b.json differs from the split lock 03 was built from")
+>     any_lab = lab[list(L2.Y_COLS)].notna().any(axis=1) | (lab[list(L2.CENS_COLS)] != 0).any(axis=1)
+>     lab = lab[any_lab].copy()
+120c137,138
+<     cfg = {"code_pin_sha256": pin_sha, "rows": "VAL-PM7 (dev_valpm7_03)", "device": "cuda", "threads": 4}
+---
+>     cfg = {"code_pin_sha256": pin_sha, "rows": "VAL-PM7 (dev_valpm7_03)", "device": "cuda",
+>            "threads": "4 (look: 6)"}
+125a144
+>         LOOK.memoize_lightgbm()      # as the look's cmd_predict (D23-18): one fit per LightGBM model, reused post-claim
+143c162,163
+<                                 "pre_review": True, "seconds": round(time.time() - t0)})
+---
+>                                 "pre_review": True, "seconds": round(time.time() - t0),
+>                                 "threads": "4 (look: 6; lead CPU rule overrides the look's GPU-stage 6)"})

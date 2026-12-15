@@ -6,9 +6,10 @@ lead ruling 01 (`lite_round4_lead_ruling_01_20261215.md`, row `af45a39b4184`) an
 then the plan. Nothing here is confirmatory before the lead's stamp row exists (P3-1 step 5).*
 
 **State at writing.** No FRESH-S label value has been read. No round-4 fit has touched FRESH-S. Development rows
-exist only for C2 (killed, §24.6). Code pin 03 (row `fea7e768fd47`, `lite_r4_codepin_03.json`, sha256
-`1bee3983…6a38`) is the current pin. It adds `r4hist.py`, the history script and the VAL-PM7 development scorer to
-pin 02 (row `9c837843b775`).
+exist only for C2 (killed, §24.6), the C1 history plan (`472aba1b65e7`, label-free) and the VAL-PM7 prediction pass
+(`37201c2aba94`, predictions only, no score). Code pin 04 (row `20c0f319df37`, `lite_r4_codepin_04.json`, sha256
+`9f41056d…44b6`) is the current pin. It adds the re-check scorer fixes to pin 03 (row `fea7e768fd47`: `r4hist.py`,
+the history script and the VAL-PM7 development scorer).
 
 ## 24.1 Route, target and the honest frame
 

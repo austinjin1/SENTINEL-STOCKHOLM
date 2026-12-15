@@ -114,3 +114,79 @@ a FREEZE or a look. Plan: `docs/plans/round4/M7_round4_plan.md` (DRAFT, under in
   - Coverage, share of water bodies with ≥ 1 earlier cycle: train 0.8836; national val 0.8386; VAL-PM7 0.9465; and
     FRESH-S 0.875, counted label-free from the catalogue.
   - `g2_pass = 1` (≥ 0.70) is **provisional**: no gate decision is final before the lead's stamp of entry 24.
+
+## R4-6. 2026-12-15: VAL-PM7 development prediction pass; re-check fixes; code pin 04
+
+- **VAL-PM7 dev-predict** (pin 03): row `37201c2aba94` (`lite_r4/valpm7_predict`). 52 prediction files for 843
+  VAL-PM7 rows (187 water bodies), at `/shared/data03/bcheng/lite_r4/valpm7_pred` (`SHA256SUMS.json`). GPU 9 via the
+  lock helper; 1,078 s. **No score was computed**: G3 and B4 wait for the stamp of entry 24.
+  - **Disclosed:** the validation share of two refits was not bit-identical between the pre- and post-pass refits
+    (`S3_loc_season_gbm/secchi`, `S7_gbm_parity_unit/secchi`). The stamped 0.01 tolerance check passed on all 59
+    required cells. The cause: this pass did not install the look's LightGBM memoisation (`lightgbm_fits_cached`
+    = 0). Pin 04 adds it.
+  - Threads: 4 throughout (the look's GPU stage would use 6; the lead's CPU rule overrides it). The predict row
+    records only "4"; pin 04 writes "4 (look: 6)".
+- **Re-check fixes** (`reviews/lite_round4_amendment_conditions_confirm_20261215.md`): amendment wording (C1
+  configs, one item per year, horizontal accuracy, ablation ≠ C0, decimated DOQQ statistics); the novelty file
+  extended (reviewer's queries, EGU26-8119 [V], QAA-RGB [S+], narrowed FIC scope, neighbouring classes); scorer
+  fixes. Diffs: `docs/plans/round4/entry24_recheck_fixes_20261215.diff`,
+  `docs/plans/round4/valpm7_scorer_fixes_20261215.diff`.
+- **Code pin 04:** row `20c0f319df37`, sha256 `9f41056d…44b6`.
+
+## R4-INC-2. 2026-12-15: incident — a pin-03 file was edited while a pin-03 run was live
+
+- **What:** `scripts/eval/lite_r4_valpm7.py` (listed in code pin 03, row `fea7e768fd47`) was edited by M7 at
+  ≈ 21:46–21:48 EST (re-check scorer fixes; pin 04) and again at ≈ 21:49 (the `--supersedes` field and per-pin
+  output directory; pin 05). Throughout, the pin-03 job `lite_r4/history_extract`, segment 1, was live (started
+  21:26).
+- **Why the live job was unaffected:** the extraction never imports or reads the scorer. Its code-pin check hashed
+  every pin-03 file once, at start-up (21:26), and the scorer is not on its code path. **The rule is "never edit a
+  file listed in a pin while a run under that pin is live"**, which this breaks regardless of the code path (lead,
+  2026-12-15).
+- **Handling:** the extraction segment was stopped (SIGTERM at ≈ 21:55; 5,050 of 13,221 DOQQs processed;
+  resumable, with finished requests skipped). The pin-05 VAL-PM7 pass was interrupted at ≈ 21:54, before any
+  registry row: it lacked the stamp condition-1 reproduction check, and its partial outputs stay in
+  `valpm7_pred/lite_r4_codepin_05/`, unused. Pin 06 (row `43aae4d797e1`) carries all scorer changes. The VAL-PM7 pass
+  is re-run under pin 06, and the history extraction resumes under pin 06.
+
+## R4-7. 2026-12-15: entry 24 STAMPED (row `a3d966ccd489`); stamp conditions
+
+- The amendment, the novelty check and the three confirmation reviews are 0444. Final confirmation:
+  `reviews/lite_round4_amendment_final_confirm_20261215.md` (PASS).
+- **Condition 2, FRESH-S read definition:** no FRESH-S label value is returned, logged, summarised, scored or used in
+  any fit or decision. The whole-file integrity hash is the only exception.
+- **Condition 3, QAA-RGB:** the novelty file's sentence on QAA-RGB and unseen-water-body evaluation is to be read as
+  **"not established from the record; abstract unread"** (full text HTTP 403; the abstract is known only from a
+  search snippet).
+- Conditions 1 and 5 (the reproduction check; the hardened stamp guard) are in pin 06. Condition 6: the C1
+  training-time code gets its own pin and review before any C1 fit.
+
+## R4-8. 2026-12-15: VAL-PM7 pass (pin 06) and the stamped G3 / B4 — development, under entry 24 (stamp `a3d966ccd489`)
+
+> **Development only. Every number below is a registered row or a field of its `extra`. No FRESH-S label was read.**
+> - **Prediction pass:** row `751cfcb80613` (code pin 06, `43aae4d797e1`; **supersedes `37201c2aba94`**). 843 rows,
+>   52 files. Reproduction check **pass, 59/59 cells**; S8-nested exact on both blocks; post-pass refits identical;
+>   630 LightGBM fits memoised; threads "4 (look: 6)".
+> - **G3 (§24.7): FAIL for both arms** (S12 and parity twins still pending, but a fail on any available comparator is
+>   final).
+>   - `r3dec_cf` (C0), row `b83ff2708502`:
+>     - national-val per-seed mean 34.751: edge 1.341 over P3b-1e-4, 1.759 over S5, 1.913 over S8, 0.872 over the
+>       anchor alone (S8-nested). All below 2.0.
+>     - VAL-PM7 per-seed mean 34.484 vs **S8 32.889 (Lite worse by 1.596)** and the anchor alone 34.024 (Lite worse
+>       by 0.461); P3b-1e-4 37.596 (edge 3.112); S5 35.622 (edge 1.138).
+>   - `r3dec_cf_mt`, row `819199302746`:
+>     - national-val per-seed mean 34.177: edges 1.915 (P3b), 2.334 (S5), 2.487 (S8), 1.446 (anchor alone).
+>     - VAL-PM7 per-seed mean 33.607 vs **S8 32.889 (Lite worse by 0.719)**; anchor alone 34.024 (edge 0.416); P3b
+>       37.596 (edge 3.989); S5 35.622 (edge 2.015).
+>   - The 298-chip no-val-site subset gives the same verdict (S8 30.923 vs `cf` 31.682 and `cf_mt` 30.273, under the
+>     2.0 margin).
+> - **B4 (§24.4), row `bde99c398c6a`:** the binding MDE is **160.586**, set by **P3b-3e-4** (the unstable
+>   HydroVision-style arm). Its A2 difference is −154.08: Lite is far better, but the arm's spread is enormous.
+>   - S12 is pending.
+>   - Realised E[1/n] is 0.800 against FRESH-S's 0.715. Capping draws at the chips a unit has makes more single-chip
+>     units than FRESH-S.
+>   - Per-comparator MDEs, ascending: S6 / S7 / own anchor 3.047; S5 3.428; S8 3.912; S11 3.965; S9 4.017;
+>     P2b 5.046; P3b-1e-4 6.730; P2a 8.653; P3a-1e-4 9.261; S4 9.278; S3 11.108; P3a-3e-4 12.784;
+>     P1 13.1–14.6; S2 13.999; S1 18.306; P3b-3e-4 160.586.
+> - **Consequence under the stamped text:** the binding MDE is above 3.5, so **FRESH-S is descriptive and carries no
+>   label.** This holds without P3b-3e-4 too: P3b-1e-4 is 6.730 and S8 is 3.912.

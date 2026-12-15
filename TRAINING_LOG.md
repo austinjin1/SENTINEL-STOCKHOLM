@@ -60880,3 +60880,88 @@ __filename: string / traceback tail:   File "pyarrow/_dataset.pyx", line 3579, i
   - calib_nse_median: 0.960861
 - **Notes**: —
 - **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/donor_phys
+
+## lite / lite_r4/valpm7_predict — 2026-12-14 21:28
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.3-24.4 (draft); lead message 2026-12-15 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 18.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@2841be3a, package fb4f95901ed20313, script `lite_r4_valpm7.py`
+- **Data**: —
+- **Config** (hash eb88dd4468504d92):
+  - code_pin_sha256: 1bee39834fbf81b292f922120cffda4159a3c2e09655b072b1480bb642666a38
+  - device: cuda
+  - rows: VAL-PM7 (dev_valpm7_03)
+  - threads: 4
+- **Final metrics**:
+  - n_files: 52
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/valpm7_pred
+
+## M3-microbe / microbe_round3:look_rehearsal — 2026-12-14 19:06
+- **Plan ref**: lead 2026-12-09: FULL look rehearsal before the freeze (I-05 re-review R-1) | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 166.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@2841be3a (dirty), package fb4f95901ed20313, script `microbe_look_rehearsal.py`
+- **Data**: microbe_wq, microbe_wq_geo
+- **Config** (hash ca2227feaf0675e1):
+  - candidate: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/FREEZE_microbe_candidate.json
+  - candidate_sha256: 5edcf3b3b8dc303896aeb445c61e61fb8d82398da1c30b2bf0d3f499ede5d6fa
+  - reuse: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/round3/look_rehearsal/20261214T210739Z
+  - scenarios: ['base', 'grab_target_under_10', 'sparse_confirmatory_target', 'route_time_matched', 'geo_short_sensitivity', 'event_without_rows']
+  - scoring_code_sha256_end: 0aa7c626ad4cd62ed5e250432fcd93e4e806b5535376f22b469fba4629d82dd3
+  - scoring_code_sha256_start: 0aa7c626ad4cd62ed5e250432fcd93e4e806b5535376f22b469fba4629d82dd3
+  - script_sha256: b92feacace852817a81a062592607c5b1471abb4e36475666ffd289c126c2dae
+  - work: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/round3/look_rehearsal/20261215T000615Z
+- **Final metrics**:
+  - base_pass: 1
+  - event_without_rows_pass: 1
+  - geo_short_sensitivity_pass: 1
+  - grab_target_under_10_pass: 1
+  - route_time_matched_pass: 1
+  - sparse_confirmatory_target_pass: 1
+- **Notes**: —
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/microbe/round3/look_rehearsal/20261215T000615Z
+
+## lite / lite_r4/valpm7_predict — 2026-12-14 21:50
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.3-24.4 (draft); lead message 2026-12-15 | **Iteration**: base
+- **Status**: ⚠️ Interrupted | **Duration**: 3.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@2841be3a (dirty), package fb4f95901ed20313, script `lite_r4_valpm7.py`
+- **Data**: —
+- **Config** (hash de6e731f2e2e8cf1):
+  - code_pin_sha256: 9642920fb0bfbf19c30fc465deef267ac034508c5c3dd1a190c702a205bec88a
+  - device: cuda
+  - rows: VAL-PM7 (dev_valpm7_03)
+  - supersedes: 37201c2aba94
+  - threads: 4 (look: 6)
+- **Final metrics**:
+  - (none)
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/valpm7_pred/lite_r4_codepin_05
+
+## lite / lite_r4/valpm7_predict — 2026-12-14 21:59
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.3-24.4 (draft); lead message 2026-12-15 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 8.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=9)
+- **Code**: v2-rebuild@2841be3a (dirty), package fb4f95901ed20313, script `lite_r4_valpm7.py`
+- **Data**: —
+- **Config** (hash cdaa9af0435d24a9):
+  - code_pin_sha256: 8a778f00dd4624e6a9a9990802e13e588de73f6d4603376c2144dccc6c0e3b32
+  - device: cuda
+  - rows: VAL-PM7 (dev_valpm7_03)
+  - supersedes: 37201c2aba94
+  - threads: 4 (look: 6)
+- **Final metrics**:
+  - n_files: 52
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/valpm7_pred/lite_r4_codepin_06
+
+## lite / lite_r4/valpm7_score — 2026-12-14 22:09
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.3-24.4 (draft); lead message 2026-12-15 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@2841be3a (dirty), package fb4f95901ed20313, script `lite_r4_valpm7.py`
+- **Data**: —
+- **Config** (hash 5d35cc4f769f452c):
+  - code_pin_sha256: 8a778f00dd4624e6a9a9990802e13e588de73f6d4603376c2144dccc6c0e3b32
+  - pass_row: 751cfcb80613
+  - stamp_row: a3d966ccd489
+- **Final metrics**:
+  - b4_binding_mde: 160.586
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/valpm7_pred/lite_r4_codepin_06
