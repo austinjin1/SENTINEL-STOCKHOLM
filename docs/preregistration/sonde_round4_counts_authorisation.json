@@ -1,13 +1,30 @@
 {
   "g_definition": "rows_ge30",
-  "script_sha256": "d69b87fa78e380a9878dc23c23a39ec762c43ff5b7791d4fcfd778cd5fdd8c41",
-  "module_sha256": "8ca16309596c908d60829cc1ae2414770ee0c1d5754635739476f256ceb2e3e1",
+  "script_sha256": "31d3ebaad41a4f2b22b55a6cea3a3d7f6a9a54c0680820d9db0b1b7625afe38c",
+  "module_sha256": "f2c056c78d4632106b288a171f1f5bc0c6b8cb1dca37f4346cf08c3b98818709",
   "authorised_runs": 1,
-  "stamp_row": "2d4c819d0e93",
-  "code_pin_entry": "sonde_round4_code_pins_v8.json",
-  "code_pin_entry_sha256": "7618b00858a7b32a6b602e2a879f274a23bde3a2073193fc6060ad0434c8847f",
-  "code_pin_row": "b5041fe19bf1",
+  "excluded_no_huc4": {
+    "n": 1,
+    "state": "British Columbia"
+  },
+  "expected_hourly_authority": "manifest.json n_files['hourly']",
+  "code_pin_entry": "sonde_round4_code_pins_v11.json",
+  "code_pin_entry_sha256": "ade15f6d3924c88bec62265e31ce669f564b674902e438b34968abfbf1f5becc",
+  "code_pin_row": "d28d15edada6",
+  "review_rows": [
+    "2d4c819d0e93",
+    "fe9b764f44c8"
+  ],
+  "ruling_rows": [
+    "13a381d9c627",
+    "4ea9148ea92c",
+    "37dae0dba6aa",
+    "f04030821d9e"
+  ],
   "written_by": "lead",
   "written_at": "2026-12-15",
-  "basis": "Amendment refusal 6 requires a lead-written authorisation record. The three sha256 values above were measured from disk by the lead, not copied from the workstream's report. g_definition is fixed as HUC4 units with at least 30 scorable +72h rows, per lead ruling row 13a381d9c627 clause 10, and is bound here before any count has been seen (section 2, line 84). The guard passed its third independent review, stamp row 2d4c819d0e93, after two FAILs. authorised_runs is 1: single-look discipline applies to the counts run as it does to a look."
+  "supersedes_record_sha256": "9ad190485ad8223cdc05c8987af13ef38a398555e76b686daff51a04a51d1bda",
+  "scope_disclosure": "THIS GUARD PINS CARDINALITY, NOT COMPOSITION. Revisions 2-5 pinned the contributing set of hourly files as a by-product of requiring one file per pinned site; revision 6, which correctly skips the 64 recorded absences, pins only the count. A composition swap - removing one present file and filling one recorded absence, leaving the count unchanged - would complete undetected. That is not a refusal-8 failure, because both snapshots observe the same post-swap state and the swap needs write access to a 000-mode tier behind a 0300 directory, which is the deliberate-forgery case refusal 8 already excludes rather than claims to catch. Identity of the contributing files remains with content_sha256 at the look, where reading is legitimate. Any counts row produced under this authorisation carries this sentence.",
+  "known_stale_text": "The end-of-run backstop's refusal message still attributes the expectation to 'the sha-pinned site list' where the authority is now manifest.json n_files['hourly'], and two test matchers quote that wording. It is operator-facing prose that cannot alter a count, so it is corrected in a post-run revision rather than by a sixth review cycle. Recorded here so that an operator reading a refusal is not misled about which authority rejected the run.",
+  "basis": "Written after the counts guard PASSED its FIFTH independent review (review5 sha256 80794e607ea0283a3dc43f4a155307e1067a2d73022e11facf5892c38e6ca80a). Four earlier passes each found a real blocking defect: expectation self-calibration; a site-path leak on three of six routes; the hourly-file premise encoded in a second place that fired after the ledger write; and a refusal against the real tier that exposed the expectation itself. All three sha256 values above were measured from disk by the lead, not copied from the workstream's report. g_definition is fixed per ruling 13a381d9c627 clause 10 and was bound before any count was seen. The expectation's authority is manifest.json, written 2026-11-09, six weeks before any count, hashed by the snapshot before and after; it is not this run's observation and not len(sites). authorised_runs is 1: single-look discipline applies to the counts run as to a look. Two earlier runs were refused before the ledger write and consumed nothing."
 }
