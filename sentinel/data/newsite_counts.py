@@ -37,14 +37,17 @@ used nor changed. The function :func:`count_block` refuses, in this order:
    detect a content change preserving all three. Authoritative content verification stays with the look's own scorer
    under its claim; this check does not discharge it. The vacuity trap -- ``glob`` on a 0300 directory returns
    nothing without raising, so a literal content hash would hash an empty list and report success -- is closed by
-   assertion (REVISION 2): the expected hourly-file count is :func:`expected_hourly` -- **one per site of the
-   sha-pinned list** -- computed **before any observation** and held as a constant of the run. A snapshot whose
-   observed hourly-file count is zero, **or differs from it by any amount**, is REFUSED, and passing no expectation
-   at all is itself a refusal.
-   Revision 1 instead passed **the first snapshot's own observed count**, leaving only ``n == 0`` as a floor; the
-   reviewer demonstrated 1 of 3 pinned hourly files present producing NO refusal and counts taken from a third of
-   the block. A check that calibrates itself to what it found cannot detect that it found too little. That is the
-   defect this header used to describe as the fix.
+   assertion (REVISION 4): the expected hourly-file count is :func:`expected_hourly`, read at run time from
+   **``manifest.json``'s ``n_files["hourly"]``** (lead ruling row ``37dae0dba6aa``) -- written at block creation,
+   six weeks before any count, hashed by this snapshot before and after, and neither an observation of this run nor
+   derivable from the site list. It is fixed **before any observation** and held as a constant of the run. A
+   snapshot whose observed hourly-file count is zero, **or differs from it by any amount**, is REFUSED, and passing
+   no expectation at all is itself a refusal.
+   Two superseded answers, both instructive. Revision 1 passed **the first snapshot's own observed count**, leaving
+   only ``n == 0`` as a floor; a reviewer demonstrated 1 of 3 pinned hourly files present producing NO refusal and
+   counts taken from a third of the block. Revisions 2-3 used **one file per pinned site**; that premise was false --
+   the block holds 665 hourly files for 729 pinned sites by record, not by loss -- and the first real counts run was
+   refused by this check before it read anything or consumed its authorised run.
    Each hourly file is unlocked just in time (0400), read, and relocked (000) in a ``finally``; the ``sites/``
    directories stay 0300; a straggler left at any other mode is relocked first.
 
@@ -203,16 +206,41 @@ def check_no_open_claim(looks: Path, extra_dirs=()) -> None:
 
 
 # ----------------------------------------------------------------------------------------------- item 8
-def expected_hourly(sites: dict) -> int:
-    """The authoritative expected hourly-file count: **one per site of the sha-pinned list** (lead ruling M2,
-    2026-12-15; ruling ``13a381d9c627`` clause 3).
+def expected_hourly(sites: dict, root: Path = NG.ROOT) -> int:
+    """The authoritative expected hourly-file count: **``manifest.json``'s ``n_files["hourly"]``** (lead ruling
+    2026-12-15, row ``37dae0dba6aa``).
 
-    It is derived from the pinned list ALONE and is fixed before any observation, so it cannot calibrate itself to
-    what the run happens to find. The earlier implementation passed the first snapshot's own observed count, which
-    left only ``n == 0`` as a floor: the reviewer demonstrated 1 of 3 pinned hourly files present producing no
-    refusal and counts taken from a third of the block. A check that measures itself against what it found cannot
-    detect that it found too little."""
-    return len(sites)
+    **Why the manifest and not this run's observation.** It was written at block creation (2026-11-09), six weeks
+    before any count; it is neither an observation of this run nor derivable from the site list; the snapshot hashes
+    ``manifest.json`` before and after, so it cannot be altered mid-run undetected; and its arithmetic closes
+    (``sum(n_files) == n_content_files``). Decisively: **were the manifest to say more than the sweep finds, the
+    guard still refuses** — the authority is chosen because it pre-dates the observation and would catch a genuine
+    loss, not because it happens to match.
+
+    **History, because the two wrong answers are instructive.** Revision 1 passed the *first snapshot's own observed
+    count*, leaving only ``n == 0`` as a floor; a reviewer demonstrated 1 of 3 pinned hourly files present producing
+    no refusal and counts taken from a third of the block. Revisions 2–3 used ``len(sites)``, one file per pinned
+    site, on the lead's M2 ruling; that premise was false — the block holds 665 hourly files for 729 pinned sites by
+    record, not by loss — and the first real run was refused by this very check. The number is read here rather than
+    written in, so that no later reader has to trust a constant.
+    """
+    man_path = Path(root) / "manifest.json"
+    if not man_path.is_file():
+        raise CountsRefused("manifest.json is absent: the expected hourly-file count has no authority and the run "
+                            "is refused (lead ruling 37dae0dba6aa)")
+    try:
+        man = json.loads(man_path.read_text())
+    except ValueError:
+        raise CountsRefused("manifest.json is not valid JSON: the expected hourly-file count has no authority") \
+            from None
+    n = (man.get("n_files") or {}).get(TIER)
+    if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+        raise CountsRefused(f"manifest.json has no usable n_files[{TIER!r}] (got {n!r}): the expected hourly-file "
+                            "count has no authority and the run is refused")
+    if n > len(sites):
+        raise CountsRefused(f"manifest.json records {n} {TIER} files but the sha-pinned list holds only "
+                            f"{len(sites)} sites: refused as inconsistent")
+    return int(n)
 
 
 def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> dict:
@@ -246,6 +274,34 @@ def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> di
                             f"{int(expect_hourly)}: refused. A partial block would yield a smaller G one-sidedly "
                             "and silently, and §2.6 then drops a variable mechanically.")
     return snap
+
+
+def check_huc4_assignable(sites: dict, root: Path = NG.ROOT) -> int:
+    """Refuse, **before the ledger write**, if any site that will reach the counts has no HUC4 unit.
+
+    NOT RULED, added by M1 and flagged for the fourth review (2026-12-15). G is "HUC4 units with at least 30 scorable
+    +72 h rows", and the driver's ``aggregate()`` groups by ``sites[s]["huc"][:4]`` over the sites that reached the
+    counts. One of the 729 pinned sites -- a stream in **British Columbia**, where HUC4 does not apply -- has
+    ``huc: null`` and **has an hourly file**, so it reaches the counts and ``aggregate()`` raises
+    ``TypeError: 'NoneType' object is not subscriptable``.
+
+    That exception lands **after** ``count_block`` has written its ledger line, so without this check the single
+    authorised run is consumed and then lost. This refusal decides nothing about G's population: it only converts
+    "crash after spending the authorisation" into "refuse without spending it", the same fail-closed direction as the
+    B1 boundary. **Whether a site with rows but no HUC4 unit is excluded from G with that disclosed, or assigned a
+    unit some other way, is a specification question for the lead**, and this check exists so it is answered before a
+    count rather than discovered during one. Counts only: the message names a number, never a site.
+    """
+    missing = [s for s in sites
+               if not sites[s].get("huc")
+               and os.path.exists(_pinned_file(Path(root), TIER, s, sites))]
+    if missing:
+        raise CountsRefused(
+            f"{len(missing)} of the {len(sites)} pinned sites have an hourly file but no HUC4 unit in the pinned "
+            "list, so they would reach the counts and could not be grouped: refused before the ledger write. G is "
+            "defined over HUC4 units, so whether such a site is excluded from G's population (disclosed) or "
+            "assigned a unit is a specification question for the lead, not for this script.")
+    return len(sites) - len(missing)
 
 
 def _log_lock(root: Path, rec: dict) -> None:
@@ -384,7 +440,8 @@ def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = N
     sites = pinned_sites(list_path, list_sha256)
     auth = authorise(auth_path, script_path, ledger)
     check_no_open_claim(looks, look_dirs)
-    n_expect = expected_hourly(sites)          # M2: from the pinned list, BEFORE any observation; a run constant
+    n_expect = expected_hourly(sites, root)    # from the MANIFEST, before any observation; a constant of the run
+    check_huc4_assignable(sites, root)         # PRE-FLIGHT, before the ledger write: see the function's docstring
     relocked = relock_stragglers(root, sites)
     before = snapshot(root, sites, expect_hourly=n_expect)
     ledger.parent.mkdir(parents=True, exist_ok=True)

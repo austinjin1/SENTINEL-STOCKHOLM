@@ -54,7 +54,11 @@ def block(tmp_path):
         df.to_parquet(root / "hourly" / "sites" / f"{s}.parquet", compression="zstd")
         pd.DataFrame({"x": [1.0]}).to_parquet(root / "dv" / "sites" / f"{s}.parquet")
         pd.DataFrame({"x": [1.0]}).to_parquet(root / "daily_iv" / "sites" / f"{s}.parquet")
-    (root / "manifest.json").write_text("{}")
+    # The manifest is now the AUTHORITY for the expected hourly-file count (lead ruling 37dae0dba6aa), so the
+    # synthetic block carries a real n_files, as the real block does.
+    (root / "manifest.json").write_text(json.dumps(
+        {"n_files": {"dv": len(SITES), "daily_iv": len(SITES), "hourly": len(SITES)},
+         "n_content_files": 3 * len(SITES), "created": "2026-11-09T21:12:22-05:00"}))
     pd.DataFrame({"n": [1]}).to_parquet(root / "integrity.parquet")
     for t in ("dv", "daily_iv", "hourly"):
         for f in (root / t / "sites").iterdir():
@@ -371,11 +375,12 @@ def test_f1_an_empty_or_short_snapshot_is_refused(block, monkeypatch):
         if str(p).endswith(".parquet") and "/hourly/" in str(p):
             raise FileNotFoundError(p)                 # exactly what a 0300 glob mimics: absence, not an error
         return real(p, *a, **k)
+    n_exp = NC.expected_hourly(sites, root)
     monkeypatch.setattr(os, "stat", nothing)
     with pytest.raises(NC.CountsRefused, match="passes by finding nothing"):
-        NC.snapshot(root, sites, expect_hourly=NC.expected_hourly(sites))
+        NC.snapshot(root, sites, expect_hourly=n_exp)
     monkeypatch.undo()
-    full = NC.snapshot(root, sites, expect_hourly=NC.expected_hourly(sites))
+    full = NC.snapshot(root, sites, expect_hourly=n_exp)
     n = sum(1 for k in full if k.startswith("hourly/"))
     with pytest.raises(NC.CountsRefused, match=f"expected {n + 1}"):
         NC.snapshot(root, sites, expect_hourly=n + 1)
@@ -483,10 +488,106 @@ def test_f1_a_file_that_vanishes_only_during_the_loop_is_refused_not_skipped(blo
 
 
 # ----------------------------------------------------------------------- M1-M5, the 2026-12-15 review
-def test_m2_the_expected_count_comes_from_the_pinned_list_not_from_an_observation(block):
-    """Lead ruling M2: the authoritative expected count is len(the sha-pinned site list), fixed before any look."""
+def test_m2_the_expected_count_comes_from_the_manifest_not_from_an_observation(block):
+    """Lead ruling 37dae0dba6aa: the authority is manifest.json's n_files['hourly'], written at block creation."""
     sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
-    assert NC.expected_hourly(sites) == len(sites) == 3
+    assert NC.expected_hourly(sites, block["root"]) == 3
+
+
+def test_the_expectation_is_read_from_the_manifest_and_not_hardcoded(block):
+    """It must track the manifest, not a constant: change the manifest and the expectation moves with it."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    man = block["root"] / "manifest.json"
+    man.write_text(json.dumps({"n_files": {"hourly": 2}}))
+    assert NC.expected_hourly(sites, block["root"]) == 2
+    # Checked against the CODE, not the prose: the docstrings quote 665 on purpose to record why len(sites) was
+    # wrong, and a text search over the file would be satisfied by a comment and defeated by one -- the same trap
+    # as the M4 matcher. Walk the AST and look for 665 as an actual constant in executable code.
+    tree = ast.parse(Path(NC.__file__).read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            b = node.body
+            if b and isinstance(b[0], ast.Expr) and isinstance(b[0].value, ast.Constant) \
+                    and isinstance(b[0].value.value, str):
+                node.body = b[1:] or [ast.Pass()]
+    consts = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)]
+    assert 665 not in consts, "665 appears as a literal in executable code; it must be read from the manifest"
+    assert not any(isinstance(c, str) and "665" in c for c in consts), "665 is embedded in a runtime string"
+
+
+def test_a_genuine_shortfall_is_refused_even_when_the_manifest_says_more(block):
+    """The decisive property: the manifest is the authority because it would CATCH a loss, not because it matches.
+    Manifest says 3, one file is genuinely gone -> refused."""
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    os.chmod(sites_dir / "99000003.parquet", 0o600)
+    (sites_dir / "99000003.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    with pytest.raises(NC.CountsRefused, match=r"found 2 hourly files for the 3 pinned sites, expected 3"):
+        NC.count_block(**block["kw"])
+
+
+@pytest.mark.parametrize("how", ["absent", "not_json", "no_n_files", "zero", "bool", "more_than_sites"])
+def test_an_unusable_manifest_has_no_authority_and_the_run_is_refused(block, how):
+    man = block["root"] / "manifest.json"
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    if how == "absent":
+        man.unlink()
+    elif how == "not_json":
+        man.write_text("{not json")
+    elif how == "no_n_files":
+        man.write_text(json.dumps({"created": "x"}))
+    elif how == "zero":
+        man.write_text(json.dumps({"n_files": {"hourly": 0}}))
+    elif how == "bool":
+        man.write_text(json.dumps({"n_files": {"hourly": True}}))
+    else:
+        man.write_text(json.dumps({"n_files": {"hourly": len(sites) + 1}}))
+    with pytest.raises(NC.CountsRefused):
+        NC.expected_hourly(sites, block["root"])
+
+
+def test_the_snapshot_still_hashes_the_manifest_before_and_after(block):
+    """The manifest is only an authority because refusal 8 covers it: a mid-run edit must be caught."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    snap = NC.snapshot(block["root"], sites, expect_hourly=3)
+    assert "manifest.json" in snap and len(snap["manifest.json"]) == 64
+    real = NC._read
+
+    def edit_then_read(p, cols):
+        (block["root"] / "manifest.json").write_text(json.dumps({"n_files": {"hourly": 3}, "tampered": True}))
+        return real(p, cols)
+    try:
+        NC._read = edit_then_read
+        with pytest.raises(NC.CountsRefused, match="changed during the counts read"):
+            NC.count_block(**block["kw"])
+    finally:
+        NC._read = real
+
+
+def test_a_site_with_an_hourly_file_but_no_huc4_is_refused_before_the_ledger(block):
+    """The British Columbia case: aggregate() groups by huc[:4] and would raise AFTER the ledger write, consuming
+    the single authorised run. Refused before it instead. Decides nothing about G's population."""
+    lst = block["kw"]["list_path"]
+    doc = json.loads(lst.read_text())
+    doc["sites"][0]["huc"] = None
+    lst.write_text(json.dumps(doc))
+    kw = {**block["kw"], "list_sha256": _sha(lst)}
+    with pytest.raises(NC.CountsRefused, match="no HUC4 unit"):
+        NC.count_block(**kw)
+    assert not kw["ledger"].exists(), "the authorised run was consumed by a refusal that should precede the ledger"
+
+
+def test_the_huc4_preflight_ignores_a_site_with_no_hourly_file(block):
+    """A site with no hourly file never reaches the counts, so its missing HUC4 cannot break grouping."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    sites["99000001"]["huc"] = None
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    os.chmod(sites_dir / "99000001.parquet", 0o600)
+    (sites_dir / "99000001.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    assert NC.check_huc4_assignable(sites, block["root"]) == len(sites)
 
 
 def test_m2_a_partial_block_is_refused(block):

@@ -120,11 +120,11 @@ rule, which is the one thing it could not be. **Declared here, as a round-4 devi
 > determinands to descriptive and can never manufacture a label. Round 3's own evaluations are untouched.
 
 Also declared: the committed effect is raised from the stamped **0.10** to **0.20**. §6 is corrected accordingly.
-Both changes are stricter. **Item 5 of the England-hold determination requires an amendment that "leaves the
-committed effects as stamped"; this file does not literally do that.** M3 reads it as compliant in spirit and
-non-compliant in letter and does **not** assert compliance: **the lead is asked to rule explicitly whether a
-stricter committed effect and a stricter r satisfy item 5.** Item 5's seven requirements in full are enumerated in
-§3.4 — rev 1 quoted 6 of 7 in one place and 5 of 7 in another while claiming to quote it exactly.
+Both changes are stricter. **Ruled 2026-12-15: stricter does not satisfy item 5's "as stamped".** A stricter rule
+is a different rule, so D4-1 and the committed-effect raise are **declared deviations, permitted because neither
+can manufacture a claim, and not compliance.** This file therefore does not assert item-5(i) compliance anywhere.
+Item 5's seven requirements in full are enumerated in §3.4 — rev 1 quoted 6 of 7 in one place and 5 of 7 in another
+while claiming to quote it exactly.
 
 ---
 
@@ -316,13 +316,21 @@ capacity confound, but any `viae` win over `viae_randphi` must be reported with 
     measurements of the contaminated tree at different scopes — 68 + 2 and 43 + 2. Note for whoever measures next:
     `import_closure()` also returns 43 files, a coincidence of size — `globs == import_closure()` is **False**.
   - **A test now enforces this, so no future file depends on prose.**
-    `tests/test_microbe_r4_frozen_globs.py` (13 tests, all passing) asserts every round-4 file matches **none** of
+    `tests/test_microbe_r4_frozen_globs.py` (**19 tests**, all passing) asserts every round-4 file matches **none** of
     the 15 globs of **both** sets individually, that neither `frozen_files()` contains a round-4 path, that the
     NEON hash equals the stamped value and is not the breach value, that the frozen set equals the stamped manifest
     as a set, and that England's hash is unchanged — with **two positive controls**, one on the incident path
     itself and one that plants a matching file in a temporary tree and confirms the glob expansion catches it.
     Verified to fire on `scripts/train/microbe_r4_dev.py`, `sentinel/models/microbe/r4a.py`,
     `configs/microbe/r4a.yaml` and `scripts/data/microbe_ea_partition.py`.
+- **A second "trusts the name instead of checking the registry" defect, found and closed (re-review C1).** `score()`
+  split four tokens out of each filename and validated three of them only incidentally — an unknown `scheme` has no
+  fold count so `complete` is False; a malformed `seed` raises on `int()`; `fold` is unused. **`arm` was the one
+  unguarded axis**, used directly as `model=arm`, with `counted_arm: False` recording the problem rather than
+  preventing it. It now **refuses**: an arm outside `ARMS ∪ ARMS_DESCRIPTIVE` aborts the whole scoring run and
+  writes nothing. This is the same shape as the glob error — a string treated as evidence of membership in a set,
+  when membership is a question only a lookup can answer — and the repair is the same: a lookup against the
+  authoritative set, plus a planted negative that proves the lookup runs.
 - **Rows:** `design.load_design(with_release_v1=True)` returns `includes_holdout == False` (1,732 rows); both
   scripts `raise SystemExit` if it were ever True; `allow_holdout` is never passed. `microbe_geo.load_dev_targets`
   refuses protected ids. **Review m6 fixed:** the GEO target load no longer sits behind a bare `except Exception`
@@ -352,13 +360,28 @@ made. M3 commits to that outcome here.
 bullets, two published and four not), named a quantity that did not exist, and borrowed its 0.20 threshold across
 metrics. Fixed:
 
-- The comparator set for (a) is **named by model**, and is the same set as the claim bar so that gate and bar
-  compose: `Ridge[genus-CLR]`, `XGB[genus-CLR]`, `RF[genus-CLR]`, `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`,
-  `V4-Ridge[harmonised-ESV-CLR]`, `V4-XGB[harmonised-ESV-CLR]`, `WA-PLS[V4 units, sqrt]`, `GlobalMean`,
-  `Ridge[DOY+location]`.
-- **The 8 GEO determinands have no registered comparator on either cross-release direction (0 of 8; the existing
-  64 rows per direction are 8 models × 8 primary targets).** They are fitted and registered **before** (a) is
-  evaluated. Until then **(a) is undefined on half the family** and no gate decision is possible.
+- **Every comparator query names its allow-lists, in code, not in prose** (re-review C1). They are
+  `sentinel/models/microbe_r4/comparators.py`: `COMPARATOR_EXPERIMENTS` = (`microbe_phase1_cv`,
+  `microbe_arch_v2_cv`); `CANDIDATE_EXPERIMENTS` / `CANDIDATE_EXPERIMENT_PREFIXES` = round-4's own, never a
+  comparator, by name **and** by prefix; `NAMED_COMPARATORS` = the (a) model set below; and the oracle namespace,
+  excluded by name and by directory both. Every round-4 row now also carries `config["side"] = "candidate"` and
+  `config["label_leaking"] = False`, so a query can filter on a **declared** field.
+- The comparator set for (a), **named by model**, the same set as the claim bar so gate and bar compose — **ten**
+  names, correcting rev 2's nine (re-review C5): `Ridge[genus-CLR]`, `XGB[genus-CLR]`, `RF[genus-CLR]`,
+  `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`, `V4-Ridge[harmonised-ESV-CLR]`, `V4-XGB[harmonised-ESV-CLR]`,
+  `WA-PLS[V4 units, sqrt]`, `GlobalMean`, `Ridge[DOY+location]`, **`RF[DOY+location]`**.
+  - `RF[DOY+location]` is added because it is the third tier-0 context baseline beside the other two, it **is**
+    registered on both directions, and rev 2's §3.2 already measured against it while §3.1 did not name it. Naming
+    it keeps §3.2's `do` margin at **−0.3496**; had it been excluded instead, that margin would read −0.3137
+    against `Ridge[DOY+location]`. Both are stated so the choice is visible rather than buried.
+  - **Of the ten, 7 are registered on both cross-release directions** (`GlobalMean`, `RF[genus-CLR]`,
+    `Ridge[DOY+location]`, `Ridge[genus-CLR]`, `V4-Ridge[harmonised-ESV-CLR]`, `V4-XGB[harmonised-ESV-CLR]`,
+    `XGB[genus-CLR]`), **plus `RF[DOY+location]` = 8 of the 8 comparator models actually on disk**. **Two are
+    named but not yet fitted on either direction:** `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]` and
+    `WA-PLS[V4 units, sqrt]`. They are fitted and registered before (a) is evaluated.
+- **The 8 GEO determinands have no registered comparator on either cross-release direction (0 of 8; the 64
+  comparator rows per direction are 8 models × 8 primary targets).** They are fitted and registered **before** (a)
+  is evaluated. Until then **(a) is undefined on half the family** and no gate decision is possible.
 - **The ΔR² gate threshold and the Δρ committed effect are separate quantities and neither implies the other.**
   DG-R4(a)'s 0.20 is a development ΔR² on NEON, out-of-fold, grouped by domain; §0.3's 0.20 is a Δρ on England
   clustered by letter group. The numerical coincidence in rev 1 read as a derivation and was not one. The
@@ -390,25 +413,110 @@ folds were removed with the smoke directories.
 
 `release_002_to_001` / viae / seed 1 is at 8 of 19 folds and is **not registered**.
 
-Per-target against the best registered non-TabPFN comparator, `release_001_to_002`, viae, seed 0: behind on 7 of
-the 8 targets that have one — `log_sc` −0.547, `do` −0.350, `log_no3` −0.314, `log_tn` −0.262, `log_doc` −0.234,
-`log_turb` −0.170, `log_chla` −0.135, `log_tp` **+0.002**. On `release_002_to_001`, behind on **8 of 8**
-(−0.023 to −0.319).
+**The comparator query, stated exactly (re-review C1).** Rev 2 said "the best registered non-TabPFN comparator on
+this split" and applied **no experiment or model allow-list**. Once R4-A's own 224 rows were registered — same
+workstream, same `metric`, same `neon_dev/*_cv` splits — that query began returning **a VIA-E arm as the "best
+comparator" on 9 of 16 determinands**: `viae_seqoff` on six (`log_ca`, `log_cl`, `log_dic`, `log_nh4`, `log_so4`,
+`log_uv254`), `viae_single` on two (`do_sat`, `log_tp`), `viae_vdoff` on one (`ph`). **Six of those are
+`viae_seqoff`, the arm §2.2 demotes as "not usable for attribution".** An arm cannot be excluded from attribution
+in §2.2 and be the yardstick in §3.2. Directory and experiment separation cannot fix this — those rows are
+legitimately in `dev/` and in `r4a_dev` — so the fix is the named allow-list of §3.1.
 
-### 3.3 The oracle bound — the instrument that closes or continues the line
+**All figures below are computed through `comparators.best_per_target(..., named_only=True)`**, i.e. restricted to
+`COMPARATOR_EXPERIMENTS` and the ten `NAMED_COMPARATORS`, with round-4's own arms, the oracle and TabPFN excluded
+by name.
 
-Before any further architecture work, M3 proposes the measurement that can end the question either way: **an
-oracle bound on cross-release transfer.** Fit the comparator family *with* labels from the target release
-(a refit that no legitimate model may have), on the same folds, and report its out-of-fold R². That bounds what
-**any** vocabulary-invariant model could achieve on this shift.
+`release_001_to_002`, `viae`, seed 0 — **8 of 16 determinands have an allow-listed comparator; behind on 7 of
+those 8**:
 
-- If the oracle bound on a determinand is itself below the bar, **no architecture can clear it** and the line
-  closes on that determinand with a published bound rather than a null.
-- If the oracle bound is far above what VIA-E and the comparators reach, the gap is addressable and round 4 has
-  somewhere to go.
+| target | VIA-E | best allow-listed comparator | margin |
+|---|---|---|---|
+| log_sc | −0.0079 | +0.5387 `V4-Ridge[harmonised-ESV-CLR]` | **−0.5466** |
+| do | −0.1523 | +0.1973 `RF[DOY+location]` | **−0.3496** |
+| log_no3 | −0.1932 | +0.1205 `Ridge[DOY+location]` | **−0.3137** |
+| log_tn | −0.1100 | +0.1518 `V4-Ridge[harmonised-ESV-CLR]` | **−0.2618** |
+| log_doc | −0.0374 | +0.1962 `Ridge[DOY+location]` | **−0.2336** |
+| log_turb | −0.5205 | −0.3510 `V4-XGB[harmonised-ESV-CLR]` | **−0.1696** |
+| log_chla | −0.1013 | +0.0334 `Ridge[genus-CLR]` | **−0.1346** |
+| log_tp | −0.2506 | −0.2527 `Ridge[genus-CLR]` | **+0.0021** |
 
-It is label-using and therefore **descriptive by construction, never a claim**, on development rows only. It is
-cheap (it reuses the registered comparator fits) and it is the honest closing instrument if the gate stays failed.
+`release_002_to_001`, `viae`, seed 0 — **8 of 16 have one; behind on 8 of 8**: `log_doc` −0.3188, `log_no3`
+−0.2182, `log_tp` −0.1787, `do` −0.1643, `log_tn` −0.1639, `log_chla` −0.0818, `log_sc` −0.0677, `log_turb`
+−0.0225.
+
+**`log_tp` is the one figure that moves with the filter, and it is the one target where VIA-E was not behind.**
+Under the allow-listed query it is **+0.0021** against `Ridge[genus-CLR]`. Under rev 2's unfiltered query the best
+entry is `viae_single` at −0.2469, giving **−0.004** — a sign flip produced entirely by comparing the candidate
+against its own ablation. The allow-listed value is the correct one; rev 2 did not say which filter it used, which
+is the defect. **The "behind on 7 of 8 / 8 of 8" headlines hold under either reading.**
+
+### 3.3 The oracle bound — specification (stamped as a specification; **may not run** until its guard is reviewed)
+
+**Status, per the lead ruling of 2026-12-15.** This section is a *specification*. **No oracle code exists** and the
+oracle **may not run** until its guard is built, pinned and independently reviewed as its own artefact, on the
+route M1's counts guard took. Rev 2 called the instrument "descriptive **by construction**", which names a property
+of an artefact that does not exist; that was an undertaking, not a guard. The three defects the re-review found are
+fixed below, so that a guard reviewer can judge compliance against something specific rather than against prose.
+
+**(1) The model family, by name.** The oracle is fitted over **exactly** the ten `NAMED_COMPARATORS` of §3.1, no
+more and no fewer. Rev 2 claimed it "bounds what **any** vocabulary-invariant model could achieve". **That is
+withdrawn.** An oracle fitted over the comparator family bounds **that family's label-supervised ceiling** and
+nothing else. It is **not** an information-theoretic bound and it does **not** constrain a model of a different
+class — a set encoder could in principle exceed a label-supervised genus-table ridge. Every statement of the result
+says "the comparator family's label-supervised ceiling", never "any model".
+
+**(2) What "with target-release labels" does, operationally.** The ambiguity rev 2 left — refitting on
+target-release rows *inside the training fold* versus fitting on the *scored* rows — is resolved explicitly,
+because the two differ by a great deal:
+
+> **The oracle refits each comparator on the target-release rows of the training domains of the same fold, and is
+> scored out-of-fold on the held-out domain, exactly as every other arm.** The fold definitions are
+> `splits.release_out(...)` unchanged. **The scored rows never enter any fit.** It is therefore an *out-of-fold*
+> quantity whose only privilege is seeing target-release labels during training, which no legitimate model may do
+> — not an in-sample ceiling.
+
+**(3) The quantity bounded, as a formula.** The gate quantity is a **margin**; the oracle yields an **absolute**
+out-of-fold R². Rev 2's "if the oracle bound is itself below the bar, no architecture can clear it" compared an
+absolute ceiling against a margin threshold and **does not follow**. It is withdrawn and replaced by the valid
+form, per determinand *t* and direction *d*:
+
+> **`margin_bound(t, d) = oracle(t, d) − best_comparator(t, d)`**, where `best_comparator` is
+> `comparators.best_per_target(..., named_only=True)` on that direction. The inference is:
+> **if `margin_bound(t, d) < 0.20`, then no model of the comparator family can clear DG-R4(a) on (t, d)** — and
+> that determinand closes with a published bound rather than a null. If `margin_bound(t, d)` is far above 0.20,
+> the gap is addressable and round 4 has somewhere to go.
+
+**(4) Namespace — the guard's required properties, named here and not only in the implementation plan.** All four
+are already declared as constants in `sentinel/models/microbe_r4/comparators.py`:
+
+| property | value |
+|---|---|
+| experiment | `microbe_round4/r4a_oracle` — distinct from `r4a_dev` |
+| output directory | `/shared/data03/bcheng/microbe_r4/oracle/` — **outside** the `dev/*.npz` glob `score()` reads |
+| arm-name prefix | `oracle_` |
+| mandatory row flag | `label_leaking: True` on **every** row, with `side: "oracle"` |
+| splits | `neon_dev/<scheme>_cv` only; never an `M3E/` or `ea_england` prefix |
+
+**(5) How "never a claim" is enforced, in code and in tests** — not asserted:
+
+- **Excluded from every comparator pool by name *and* by directory both.** `comparators.is_oracle()` refuses a row
+  on its experiment **or** its arm-name prefix; `comparators.eligible()` refuses it on either, and also refuses
+  anything outside `COMPARATOR_EXPERIMENTS`.
+- **`score()` refuses an arm outside `ARMS ∪ ARMS_DESCRIPTIVE`** and writes nothing at all — the single unguarded
+  axis of the filename, now closed.
+- **Excluded from the freeze candidate by name.** The 23-name `PARITY` allow-list in
+  `scripts/eval/microbe_freeze_candidate_v2.py` is the declared barrier and is asserted by name. The *second*
+  barrier — that `registry_table()` requires `config["model"]` while `score()` writes `config["arm"]`, so all 224
+  rows drop, 0 of 90 entries — is a **field-name mismatch, not a decision**, and would vanish silently if anyone
+  tidied the key. That file is covered by live NEON code pin `a8b9de129914`, so M3 does not edit it; the exclusion
+  is instead asserted **by name** in the test below, which survives such a rename.
+- **Tests** (`tests/test_microbe_r4_frozen_globs.py`, 19 passing): a planted unknown arm makes `score()` refuse and
+  write no scores file (the positive control — this is the promoted form of the `oracle_label_leaking` probe that
+  found the defect); known arms still score; every arm in `ALL_ARMS` is refused as a comparator; an oracle row is
+  refused via its experiment **and** via its arm name; no oracle row or directory exists yet; and no round-4 arm
+  reaches `PARITY`.
+
+**Cost.** It reuses the registered comparator fits and the existing folds; it is inside the §5 budget.
 
 ### 3.4 If the gate were ever passed: item 5 in full
 
@@ -416,8 +524,12 @@ A gate pass would bring the lead a **separate** authorisation request. Item 5 of
 `microbe_round3_lead_determination_england_hold_20261215.md` requires **seven** things, in order — enumerated here
 exactly, which rev 1 did not do:
 
-1. a new stamped amendment **that leaves the committed effects as stamped** (see §0.4: this file does not, and asks
-   the lead to rule);
+1. a new stamped amendment **that leaves the committed effects as stamped**. **Ruled 2026-12-15: stricter does NOT
+   satisfy "as stamped".** "As stamped" means the stamped rule, and a stricter rule is a different rule even when
+   it can only reduce false positives. So this file does **not** comply with item 5(i), and does not claim to:
+   D4-1 and the committed-effect raise are **permitted declared deviations** — permitted because neither can
+   manufacture a claim — **not compliance**. M3 asked rather than asserted, which is what made the ruling
+   possible, and the asking stands in the record (§0.4).
 2. a fresh binding MDE on then-current models, computed **before any England read**;
 3. the §5 build;
 4. the ids freeze;
@@ -524,12 +636,20 @@ to the wrong resource.
   the freeze's and `TEST_LOOK.json`'s value, and `frozen_files()` equals the stamped 68-file `scoring_code_files`
   as a set. (Rev 1's bullet checked that `sentinel/models/microbe/` was unchanged, which was true and did not test
   the thing that broke.)
-- `pytest tests/test_microbe_r4_frozen_globs.py` — 13 tests, including two positive controls.
+- `pytest tests/test_microbe_r4_frozen_globs.py` — **19 tests**, none skipped, including **three** positive
+  controls: the incident path under `fnmatch`, a planted matching file in a throw-away tree, and a planted
+  unknown arm that must make `score()` refuse and write no scores file.
 - §0.3's table reproduces from the dev02 §0 formula; its `m = 8, r = 0.8` column equals the stamped
   0.09 / 0.12 / 0.17 / 0.23.
 - §0.1's gate figures reproduce from the 224 `microbe_round4/r4a_dev` rows and from
   `/shared/data03/bcheng/microbe_r4/dev/scores.json`.
 - §1's rows exist with the quoted values: `5f58860104db`, `c92c5b920e4a`, `a6053a974623`, `bacdf55cdcd1`,
   `7288aa7bf8bf`, and `da6407251f37` / `90a528aaaaf8` / `3e1d2b5b7768` (all three `log_sc`).
-- Every `microbe_round4/*` row carries a `neon_dev/` split and a `folds == folds_expected` config.
+- **§3.2's per-target margins reproduce only through the named allow-list**, i.e.
+  `comparators.best_per_target(REG, split, named_only=True)`. Without it the query returns a VIA-E arm on 9 of 16
+  determinands and `log_tp` flips sign (+0.0021 → −0.004). Every comparator figure in this file states its filter.
+- **No `microbe_round4/r4a_oracle` row and no `/shared/data03/bcheng/microbe_r4/oracle/` directory exists**, and
+  the tests assert both.
+- Every `microbe_round4/*` row carries a `neon_dev/` split, `folds == folds_expected`, and
+  `side: "candidate"` with `label_leaking: False` on rows written from this revision onward.
 - `M3_test/` holds exactly three files, all 0444, at 09:53:52Z / 11:49:37Z / 12:03:41Z; no `M3E_test` exists.

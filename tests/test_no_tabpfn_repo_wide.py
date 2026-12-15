@@ -33,6 +33,7 @@ not.
 from __future__ import annotations
 
 import ast
+import json
 import pathlib
 import tomllib
 
@@ -228,9 +229,62 @@ def test_report_the_closed_enumeration(capsys):
         print(f"dependency declarations: {len(deps)}")
         for k, v in sorted(deps.items()):
             print(f"  [** declared **] {k}: {v}")
+        for name, present, importable in _environment_status():
+            print(f"  env {name}: files_present={present} import_succeeds={importable}")
+        print("  (presence is the quarantine's surface; importability is only today's accident -- see "
+              "hydromet_round5_deviations_01.md D-3)")
+
+def _environment_status():
+    """[(env name, files present, import succeeds)] for every discoverable Python environment.
+
+    The running interpreter is NOT the project environment: `docs/platform.md` names
+    `/home/bcheng/miniconda3/envs/sentinel2/bin/python`, and M6 once reported "not installed" from `base` while the
+    project env had the package installed (deviations entry 01, D-3). Presence and importability are reported apart,
+    because in `sentinel2` the files are present and the import happens to fail on an sklearn incompatibility -- a
+    pin change would undo that silently, so importability is not the guarantee.
+    """
+    import subprocess
+    import sys
+
+    probe = ("import importlib.util as u, json\n"
+             "p = u.find_spec('tabpfn') is not None\n"
+             "try:\n"
+             "    import tabpfn; i = True\n"
+             "except Exception:\n"
+             "    i = False\n"
+             "print(json.dumps([p, i]))\n")
+    out = []
+    cands = [("running-interpreter", sys.executable)]
+    envroot = pathlib.Path("/home/bcheng/miniconda3/envs")
+    if envroot.is_dir():
+        cands.append(("base", pathlib.Path("/home/bcheng/miniconda3/bin/python")))
+        cands += [(d.name, d / "bin" / "python") for d in sorted(envroot.iterdir()) if (d / "bin" / "python").exists()]
+    seen = set()
+    for name, exe in cands:
+        exe = str(exe)
+        if exe in seen:
+            continue
+        seen.add(exe)
         try:
-            import importlib.util
-            inst = importlib.util.find_spec("tabpfn") is not None
-        except (ImportError, ValueError):
-            inst = False
-        print(f"tabpfn importable in this environment: {inst}")
+            r = subprocess.run([exe, "-c", probe], capture_output=True, text=True, timeout=90)
+            p, i = json.loads(r.stdout.strip().splitlines()[-1])
+        except Exception as e:                                   # noqa: BLE001 - reported, never swallowed
+            p, i = None, f"unprobeable: {type(e).__name__}: {e}"
+        out.append((name, p, i))
+    return out
+
+
+def test_report_environment_tabpfn_status(capsys):
+    """Not an assertion: prints where the package actually is. Run with `-s`.
+
+    Deliberately not an assertion, because uninstalling tabpfn from `sentinel2`, `sentinel2-live` and `tabpfn_r3`
+    affects M3, M4, M5 and M7 and is the lead's call, not a test's. What the test does guarantee is that nobody
+    again infers project-wide absence from whichever interpreter happened to run pytest.
+    """
+    rows = _environment_status()
+    with capsys.disabled():
+        print("\n--- tabpfn by environment ---")
+        for name, present, importable in rows:
+            flag = "** PRESENT **" if present else "absent" if present is False else "unprobeable"
+            print(f"  {name:22} {flag:14} import_succeeds={importable}")
+    assert rows, "no environment could be probed"

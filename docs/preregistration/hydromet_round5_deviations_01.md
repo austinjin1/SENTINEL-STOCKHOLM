@@ -171,6 +171,53 @@ the matcher in `freeze_globs.py` will enumerate those for whoever wants to check
 
 ---
 
+## D-3. Round-5 D1–D4 ran in the WRONG conda environment, and that corrects my TabPFN report
+
+**The environment.** `docs/platform.md`, `docs/CONTRIBUTING_V2.md` and `README.md` all name
+`/home/bcheng/miniconda3/envs/sentinel2/bin/python` (3.11, torch 2.7.1+cu118) as the project environment. **D1–D4
+and the England schema read all ran under `base`** (python 3.13.2), which I never checked. It was found when the
+R5-S arm failed with `ModuleNotFoundError: No module named 'lightgbm'`: `base` has numpy, torch and pyarrow but no
+LightGBM, so the GBM path cannot run there at all.
+
+**Does it invalidate D1–D4?** No, and this is measured rather than asserted: D1 reproduced all nine registered K2
+J_T values to 1e-9, and D4 reproduced D3's `base40` and `expanded` figures to all 16 significant figures. Those are
+exactly the checks that would have caught a numerics difference between environments. The D1–D4 records stand. All
+round-5 work from the R5-S arm onward runs under `sentinel2`.
+
+**The correction this forces to M6's TabPFN report.** M6 told the lead that the `tabpfn` package "is **not
+installed**, which is the only reason those paths cannot run today". **That was measured in `base` and is wrong for
+the project environment.** Measured across all 13 conda environments, 2026-12-15:
+
+| Environment | `tabpfn` |
+|---|---|
+| `base` (where M6 wrongly measured) | absent |
+| **`sentinel2`** (the project env) | **files PRESENT**; `import tabpfn` raises `ImportError: cannot import name '_is_pandas_df' from 'sklearn.utils.validation'` |
+| **`sentinel2-live`** | same: present, import raises |
+| **`tabpfn_r3`** | **present and importing cleanly: tabpfn 10.2.0** |
+| the other nine | absent |
+
+Three things follow, and the first is the one that changes the risk.
+
+1. **In the project environment the quarantine does not rest on absence.** The package is installed; `import tabpfn`
+   fails only because `sentinel2`'s scikit-learn is newer than the version that build expects — `pyproject.toml`
+   itself notes tabpfn is installed `--no-deps` against a `scikit-learn<1.7` requirement. So the quarantined call
+   paths are held shut by an **accidental dependency incompatibility**, which an sklearn pin change would undo
+   silently. That is a materially weaker guarantee than the one M6 reported.
+2. **`tabpfn_r3` has a working tabpfn 10.2.0.** `requirements-v2.txt` pinned `tabpfn==2.2.1` with the explicit note
+   "v2.5+ is non-commercial — do not use". A v10 install is far past that line, so this is a **licensing** matter as
+   well as a ruling matter, and it sits outside the repository where no code scan would ever find it.
+3. **Removing the dependency declarations does not uninstall anything.** Tonight's removal from `pyproject.toml` and
+   `requirements-v2.txt` stops a *future* `pip install` re-arming the paths; it does nothing about the three
+   environments that already have the package.
+
+**The guard test is corrected accordingly.** `tests/test_no_tabpfn_repo_wide.py` reported "tabpfn importable in this
+environment: False", which was true of the interpreter running pytest and misleading about the project. It now
+reports, for every discoverable environment, whether the files are present and whether the import succeeds, and it
+keeps those two facts apart — presence is the quarantine's real surface, importability is only today's accident.
+
+**Not remediated here, and for the lead:** whether tabpfn should be uninstalled from `sentinel2`, `sentinel2-live`
+and `tabpfn_r3`. That is an environment change affecting M3, M4, M5 and M7, not an M6 decision.
+
 ## Records
 
 | Item | Location |
