@@ -1,375 +1,522 @@
-# M3 SENTINEL-Microbe — round-4 amendment (DRAFT, for lead review)
+# M3 SENTINEL-Microbe — round-4 amendment (DRAFT rev 2, for lead review)
 
-**Date:** 2026-12-15
-**Author:** M3.
+**Date:** 2026-12-15 (rev 2, written against the independent review
+`docs/preregistration/reviews/microbe_round4_amendment_review_20261215.md`, sha256
+`09cf0f420602d1aaa426353ec229fe4d3468cf73609d87ae7c986137aa25cd18`, verdict **FAIL**)
+**Author:** M3. **Supersedes** rev 1, sha256 `c99a481a08540a039f0148db199884783fec2cf5ae139787008595e3dde5e39a`.
 **Status: DRAFT. NOT STAMPED. NOT IN FORCE.** It becomes effective only when the lead writes a registry row with
 experiment `microbe/prereg_snapshot`, workstream `M3-microbe`, `extra.written_by` = "lead", and `extra.sha256`
-mapping `docs/preregistration/microbe_round4_amendment.md` to this file's sha256. M3 does not stamp it, does not
-write a FREEZE, and does not set it 0444.
+mapping this path to this file's sha256. M3 does not stamp it, does not write a FREEZE, and does not set it 0444.
 
 **What is already closed and is not reopened by this file.** Round 3 is closed with **no label on either unit**.
 The NEON look `M3/test` is **spent** — claimed 2026-12-15T09:53:52Z, sealed 11:49:37Z, scored 12:03:41Z, once — and
-can never be re-scored. The England look `M3E/test` is **held and unread** by
-`microbe_round3_lead_determination_england_hold_20261215.md`. **No round-3 rule, estimand, committed effect, α or
-power rule is changed here**; round 3's results exist and its rules are closed. Nothing in this file touches
-`sentinel/models/microbe/*.py`, any 0444 file, or any pin covering a live run.
+can never be re-scored. The England look `M3E/test` is **held and unread**. **No round-3 result or rule is changed
+here** except the one deviation declared in §0.4, which is stricter in both directions.
 
 ---
 
-## 0. The MDE first, before any arm — and the plain consequence
+## 0. Read this section first
 
-The lead asked not to be shown a round whose MDE says the result is unattainable before it starts. So the power
-arithmetic comes first, on the **stamped** formula of `microbe_arch_v2_deviations_02.md` §0, unchanged:
+### 0.1 The honest headline: **R4-A as specified has already failed its own gate, and this file does not ask for a claim**
 
-> SE(ρ) = (1 − ρ²)/√(n_eff − 3) at ρ = 0.2; MDE(Δρ) at 80 % power = (z_{1−α/2} + z_{0.8}) · SE(ρ) · √(2(1 − r)),
-> where *r* is the rank correlation between the two models' predictions.
+Rev 1 set a development gate, DG-R4, and disclosed one failing scheme. The review established — and M3 confirms
+from the now-complete runs and **224 registry rows** under `microbe_round4/r4a_dev` — that **three of the four gate
+conditions are already failed on evidence in hand**:
 
-England's n_eff comes from the same label-free counts (`ea_partition.json`: 1,643 grouped runs, 22 letter groups of
-14–135, about 1,620 linking by id). This reproduces the stamped table exactly (the r = 0.8 column at m = 8 is
-0.089 / 0.125 / 0.168 / 0.233, i.e. the stamped 0.09 / 0.12 / 0.17 / 0.23).
+| condition | requirement | measured (seeds complete, 19/19 folds) | verdict |
+|---|---|---|---|
+| **(c)** no in-release regression | `viae` mean pooled R² over the 16 determinands on `lodo` within **0.02** of the best comparator | `viae` **0.0900 / 0.1392 / 0.0927** (seeds 0/1/2) vs **0.3472** (`V4-MR-XGB[V4-3000 + genus + family + order]`; 27 of 43 non-TabPFN `lodo_cv` models carry all 16, top six 0.3295–0.3472) → gap **−0.257 / −0.208 / −0.254** | **FAILED by 10–13×** |
+| **(a)** transfer margin ≥ 0.20 | on both cross-release directions, two determinands, every seed | `release_001_to_002` seed 0: behind on **7 of the 8** targets with a comparator (−0.135 to −0.547); `release_002_to_001` seed 0: behind on **8 of 8** (−0.023 to −0.319) | **FAILED** where evaluable; **not evaluable at all** on 8 of 16 (§0.3) |
+| **(d)** positive absolute skill | qualifying determinands R² > 0 in every seed | `viae` seed 0: **3 of 16** (001→002), **5 of 16** (002→001) | **FAILED** |
+| **(b)** the novelty carries it | `viae` − sequence-free control ≥ 0.10 | **not yet measurable** — the control that can answer it did not exist until this revision (§0.2) | open |
 
-| ICC | design effect | n_eff | SE(ρ) | m=4, r=0.8 | m=4, r=0.5 | m=8, r=0.8 | m=8, r=0.5 |
-|---|---|---|---|---|---|---|---|
-| 0.02 | 2.7 | 598 | 0.0394 | 0.083 | **0.131** | 0.089 | **0.141** |
-| 0.05 | 5.3 | 307 | 0.0551 | 0.116 | **0.184** | 0.125 | **0.197** |
-| 0.10 | 9.5 | 170 | 0.0743 | 0.157 | **0.248** | 0.168 | **0.266** |
-| 0.20 | 18.1 | 90 | 0.1029 | 0.217 | **0.344** | 0.233 | **0.368** |
+**So the conclusion this file reaches is the one the gate was built to force: on the evidence in hand, VIA-E as
+specified does not clear its own bar, and no England look is in prospect.** M3 is not lowering the bar to fit the
+result. This file therefore asks the lead to stamp a **bounded measurement programme**, not a claim: finish the
+decisive control, run the oracle bound of §3.3, and close or continue the line on what they say. **P(England label
+| this file) = 0**, with no conditional anywhere.
 
-**Three things this table says, and M3 states all three before proposing anything.**
+Rev 1 disclosed the cross-release miss but not the larger in-release miss, which was already on disk when rev 1 was
+written. That omission was the review's M2 and it was a real one: the file reported the scheme that had just
+finished rather than the scheme that most damaged its own case.
 
-1. **Narrowing the family is almost worthless.** Cutting the confirmatory family from 9 determinands to 4 moves the
-   ICC-0.02, r = 0.8 MDE from 0.090 to 0.083. Family size is not a lever and this file does not pretend it is.
-2. **A more different architecture makes the paired MDE *worse*, not better.** The paired SE carries
-   √(2(1 − r)). Round 3's arms were close relatives of their comparators, so r ≈ 0.8 was defensible. R4-A (§2) is a
-   set encoder against genus-table GBMs; its predictions will not correlate at 0.8 with theirs. **The honest column
-   for round 4 is r = 0.5**, which is the bold column above: **0.13 at ICC 0.02, rising to 0.34 at ICC 0.20.** M3
-   will not quote the r = 0.8 column for a model that does not earn it.
-3. **Therefore the committed effect for round 4 is Δρ ≥ 0.20**, not 0.10. At r = 0.5 a committed effect of 0.10 is
-   below the MDE at *every* ICC in the grid, which is exactly the trap round 3 fell into. 0.20 is attainable at
-   ICC ≤ 0.05 and not above it, and the stamped dev02 §0 rule — a determinand whose realised MDE exceeds 0.20 is
-   **descriptive outright** — is kept as stamped and does the rest of the work.
+### 0.2 The decisive ablation of rev 1 could not have answered anything, and has been replaced
 
-**The consequence, fixed here.** **P(England label | this file alone) = 0.** This amendment authorises **no test
-look of any kind.** It authorises development work and it sets a development gate (§3). Spending the England look
-needs a *separate* lead authorisation, written after the gate result is known, plus everything item 5 of the
-England-hold determination requires (the §5 build, the ids freeze, the label-free ICC bound, the EA freeze and its
-independent review, in that order). If the gate fails, round 4 reports a measurement and spends nothing.
+Rev 1 called `viae_seqoff` "the decisive ablation" and described it as "a window unseen in the fit rows
+contributes 0". Both parts were wrong, and both errors ran **toward** the claim:
+
+- It adds `128,724 × 64 = 8,239,936` free trainable parameters to a model fitted on ~1,300 samples, where `viae`
+  has **no per-window parameter at all**. `viae − viae_seqoff` therefore confounds sequence information with a
+  ~70× capacity increase.
+- "Contributes 0" is false as implemented. The embedding *row* is zeroed, but `SetEncoder.forward` computes
+  `h = self.phi(φ)`, and `self.phi(0)` is the nonzero constant `GELU(W₂·GELU(b₁) + b₂)`. That constant enters the
+  weighted mean, the weighted sd and the attention softmax, **and the unseen window's abundance still enters
+  `wsum`**, which is not renormalised. A round-3 table genuinely drops the column and renormalises; `viae_seqoff`
+  is handicapped relative to round 3.
+
+The symptom was already visible: `viae − viae_seqoff` at seed 0 is median **−0.0396** on 001→002 and **+0.1843**
+on 002→001. **A mechanism contrast whose sign flips with the direction of the same shift is not a mechanism
+contrast.**
+
+**Replacement (implemented, smoke-tested).** The decisive arm is now **`viae_randphi`**: each window carries a
+**frozen random** 64-d vector drawn once per fold from the real φ's own per-dimension mean and standard deviation.
+Trainable parameters added: **0** (recorded per fold as `extra_params`, measured 0). The pooling arithmetic is
+identical, the input scale is matched, and the *only* thing that differs is whether a window's vector carries
+information about its sequence. `viae_seqoff` is demoted to `viae.ARMS_DESCRIPTIVE`: **not counted, not usable for
+attribution**, retained only because folds were already fitted and the defect is instructive.
+
+### 0.3 The MDE, at the family size the design actually carries
+
+The stamped formula of `microbe_arch_v2_deviations_02.md` §0, unchanged:
+
+> SE(ρ) = (1 − ρ²)/√(n_eff − 3) at ρ = 0.2; MDE(Δρ) at 80 % power = (z_{1−α/2} + z_{0.8}) · SE(ρ) · √(2(1 − r)).
+
+England's n_eff from the same label-free counts (1,643 grouped runs, 22 letter groups of 14–135, ~1,620 linking by
+id). The `m = 8, r = 0.8` column reproduces the stamped table exactly (0.089 / 0.125 / 0.168 / 0.233 → 0.09 / 0.12 /
+0.17 / 0.23).
+
+| ICC | n_eff | SE(ρ) | m=8, r=0.8 | **m=8, r=0.5** | **m=9, r=0.5** |
+|---|---|---|---|---|---|
+| 0.02 | 598 | 0.0394 | 0.089 | **0.141** | **0.142** |
+| 0.05 | 307 | 0.0551 | 0.125 | **0.197** | **0.199** |
+| 0.10 | 170 | 0.0743 | 0.168 | **0.266** | **0.269** |
+| 0.20 | 90 | 0.1029 | 0.233 | **0.368** | **0.372** |
+
+Four statements, all of which rev 1 got wrong or soft:
+
+1. **The round-4 bar is the `m = 8` / `m = 9`, r = 0.5 column — 0.141–0.368 / 0.142–0.372.** Rev 1's headline
+   "0.13 … 0.34" was the **m = 4** column, the smallest family size it discussed, one paragraph after arguing that
+   family size is not a lever. Corrected. (Rev 1's "0.090" comparator was itself the m = 9 value, absent from the
+   printed table.)
+2. **√(2(1 − r)) means a more different architecture has a *worse* paired MDE.** For paired estimates of equal
+   variance σ² and correlation r, Var(ρ₁ − ρ₂) = 2σ²(1 − r). Round 3's arms were close relatives of their
+   comparators; a set encoder against genus-table GBMs is not, so r = 0.5 is the column round 4 has earned. This
+   makes the bar harder, not easier.
+3. **The committed effect is Δρ ≥ 0.20, and at ICC 0.05 it clears its own MDE by 0.003 (m = 8) or 0.001
+   (m = 9).** That is a rounding artefact, not a design margin. **A comparative claim at Δρ = 0.20 is possible only
+   in the ICC ≤ 0.02 band with any real margin, and is impossible at ICC ≥ 0.10 for every determinand.** The ICC is
+   **unknown**: dev02 §5.3 bounds it label-free only at the ids freeze, which has not happened. So the England
+   look's entire claim value is contingent on a label-free ICC bound of roughly 0.05 or below, and that bound does
+   not exist today.
+4. **Family size is not a lever** — 9 → 4 moves the ICC-0.02, r = 0.8 MDE only from 0.090 to 0.083 — and this file
+   does not use it as one.
+
+### 0.4 Declared deviation from a stamped power rule (review B2)
+
+Rev 1's §3.1 applied the dev02 §0 descriptive-outright rule at **r = 0.5** while calling it "kept as stamped", and
+rev 1's §6 denied changing any power rule. dev02 §0 stamps **r = 0.8**. That was an undeclared change to a stamped
+rule, which is the one thing it could not be. **Declared here, as a round-4 deviation:**
+
+> **D4-1.** For round 4 only, the dev02 §0 descriptive-outright trigger (MDE(Δρ) > 0.20 ⇒ descriptive for every Δρ
+> comparison) is evaluated at **r = 0.5** instead of the stamped r = 0.8, because round 4's arm is not a close
+> relative of its comparators. **Effect:** the trigger fires at ICC 0.10 as well as 0.20 (0.266 > 0.20), where at
+> r = 0.8 it fired only at 0.20 (0.233 > 0.20). **Direction: strictly more conservative** — it converts more
+> determinands to descriptive and can never manufacture a label. Round 3's own evaluations are untouched.
+
+Also declared: the committed effect is raised from the stamped **0.10** to **0.20**. §6 is corrected accordingly.
+Both changes are stricter. **Item 5 of the England-hold determination requires an amendment that "leaves the
+committed effects as stamped"; this file does not literally do that.** M3 reads it as compliant in spirit and
+non-compliant in letter and does **not** assert compliance: **the lead is asked to rule explicitly whether a
+stricter committed effect and a stricter r satisfy item 5.** Item 5's seven requirements in full are enumerated in
+§3.4 — rev 1 quoted 6 of 7 in one place and 5 of 7 in another while claiming to quote it exactly.
 
 ---
 
 ## 1. Why round 3 produced no label: power or mechanism, from the registry
 
-Every number below is from `results/registry.jsonl` or from `SCORED.json` on disk, with its row id. Denominators
-are stated.
+The review reproduced every load-bearing number in this section, most of them exactly. The corrections below are
+the four figures it found that did not reproduce; **three of the four made this section's own argument look
+stronger than it is**, which is the direction an author is least likely to notice.
 
-### 1.1 What the spent NEON look actually showed
+### 1.1 What the spent NEON look showed
 
 `hm3_targets_passing` = **0** of **16** stamped (route × target) hypotheses (row `5f58860104db`, `holm.m == 16`;
 15 scored, `reserve|log_chla` entering at p = 1 as not rejected). `hm3_label_eligible` = 0 (row `c92c5b920e4a`).
 `hgeo_targets_passing` = **1** of **8** (row `a6053a974623`, `holm.m == 8`; the one pass is `log_dic`).
 `events_claims` = 1, every event flagged `underpowered` (row `bacdf55cdcd1`).
 
-The candidate was **not** beaten by the trivial references. Against tier-0 the margins on the timeout route are
-+0.12 to +0.81 ΔR² with p_site = 0.000–0.03 on five of eight targets. The design failed against the **matched**
-comparators — the genus-table GBMs and the genus-level ensemble, which are the comparators that isolate the
-novelty. Over the 24 matched comparisons on the timeout route the margin is **median +0.062** (min −0.006, max
-+0.389, 5 of 24 ≥ 0.10); over the 8 on GEO it is **median +0.022** (2 of 8 negative).
+Against tier-0 the candidate is **not significantly beaten** — the right wording, corrected from rev 1's "not
+beaten". Over 8 of 8 tier-0 comparisons on the timeout route the margin lies in [+0.12, +0.81] on **7 of 8**, and
+`do` is **−0.091** (p_site 0.552), i.e. the candidate *is* beaten by `context_ridge` on one of eight, not
+significantly. `p_site ≤ 0.03` on **3 of 8**, not the five rev 1 printed.
 
-The binding comparator is almost always `fusion` — `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`, the *same ensemble on
-genus features*. That comparison is the claim, stripped of everything else, and its margins are +0.016 to +0.085
-with one p_site below 0.05 (log_doc, 0.006) out of eight.
+The design failed against the **matched** comparators. Over the 24 of 24 matched comparisons on the timeout route
+(8 targets × 3 roles) the margin is **median +0.062** (min −0.006, max +0.389, 5 of 24 ≥ 0.10); over the 8 of 8 on
+GEO, **median +0.022** (2 of 8 negative).
+
+The binding comparator is almost always `fusion` = `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`, the *same ensemble on
+genus features* — the claim stripped of everything else. Over **8 of 8** fusion comparisons the margins run
+**−0.0058 to +0.3891**, with one p_site below 0.05 (`log_doc`, 0.006). Rev 1 printed "+0.016 to +0.085", which was
+the **middle 6 of 8**: it dropped the maximum (+0.389, `log_chla`, n = 25) and the one negative. The misstatement
+made the novelty look smaller, i.e. it strengthened this file's own diagnosis; it is still a number that did not
+reproduce.
 
 ### 1.2 The design could not detect even its own committed effect
 
-Backing the clustered SE out of each (diff, p_site) pair — SE = |diff| / z(1 − p/2) — over the 30 matched
-comparisons on the timeout and GEO routes gives **median SE = 0.047** (IQR 0.035–0.071). With that SE:
+Backing the clustered SE out of each (diff, p_site) pair — SE = |diff| / z(1 − p/2) — over the matched comparisons:
+**30 of 32** are usable, the two excluded being `log_doc` vs `rf_clr_tuned` and `log_dic` vs `genus`, where
+p_site = 0.000 makes z infinite. Median SE **0.047** (IQR 0.035–0.071). With that SE:
 
-| family | α₁ (most conservative Holm step) | z | **MDE80(ΔR²)** |
+| family | α₁ | z | **MDE80(ΔR²)** |
 |---|---|---|---|
 | H-M3, m = 16 | 0.00313 | 2.955 | **0.180** |
 | H-GEO, m = 8 | 0.00625 | 2.734 | **0.170** |
 | uncorrected, m = 1 | 0.05 | 1.960 | **0.133** |
 
-Round 3's committed effect was **0.10**. Its design could not detect 0.10 **even with no multiplicity correction at
-all**. That is a power failure, and it was knowable before the look: dev02 §0 said in writing that H3 "cannot
-separate SENTINEL candidates from one another" and that only "Δρ of roughly 0.1–0.25 or more" was visible, and
-§4.5 of the round-3 amendment asked the lead which rule governed precisely because every H3 determinand looked
-descriptive.
+Round 3's committed effect was **0.10**. Its design could not detect 0.10 **even with no multiplicity correction**.
 
 ### 1.3 But power is not the binding constraint — mechanism is
 
-Fixing power would not have produced a label, because **the effect is not 0.10.** Taking the best sequence-level
-(V4 / harmonised-ESV / set / k-mer) arm and the best genus-level arm per target on `neon_dev/lodo_cv`, over all
-16 development targets (TabPFN excluded throughout, per `LEAD_RULING_NO_TABPFN_20261208_rev1`):
+Best sequence-level minus best genus-level arm per target on development (TabPFN excluded throughout per
+`LEAD_RULING_NO_TABPFN_20261208_rev1`):
 
-| evidence set | n targets | median ΔR² (seq − genus) | ≥ 0.10 | ≤ 0 |
+| evidence set | n targets | median ΔR² | ≥ 0.10 | ≤ 0 |
 |---|---|---|---|---|
-| `neon_dev/lodo_cv` (primary development) | 16 | **+0.0150** | 1 / 16 (pH, +0.109) | 6 / 16 |
-| `neon_dev/lodo_x001_cv` (secondary) | 8 | **+0.0123** | 0 / 8 | 2 / 8 |
-| `M3/test/timeout`, matched comparators | 24 | +0.0620 | 5 / 24 | 1 / 24 |
-| `M3/test/geo`, matched comparator | 8 | +0.0224 | 0 / 8 | 2 / 8 |
+| `neon_dev/lodo_cv` | 16 of 16 | **+0.0150** | 1/16 (`ph`, +0.1086) | 6/16 |
+| `neon_dev/lodo_x001_cv` | 8 of 8 | **+0.0123** | 0/8 | 2/8 |
 
-The development figure is a **best-of-N against best-of-fewer** comparison, so it is biased in the novelty's
-favour, and it is still +0.015. To detect +0.015 at the measured SE would need, at m = 16, an SE of 0.0040 —
-**144× the site clusters, about 4,759 of them. NEON's test block has 33.** At m = 1 it is still 79×.
+Both figures are **best-of-N against best-of-fewer** (of 45 distinct non-superseded `lodo_cv` models, 20 are
+sequence-level and 12 genus-level), so they are biased in the novelty's favour, and they are still +0.015. The
+review confirmed them robust to the classification boundary: widening the sequence class from 20 arms to 23 changes
+neither median nor either count.
 
-**So the answer to the lead's question is: both failed, and the binding one is mechanism.** Plainly:
+To detect +0.015 at the measured median SE needs SE = 0.00395 — **144× the clusters, about 4,759, against the
+block's 33**; at m = 1, still **79×**.
 
-- If the committed effect stays at 0.10, round 3's architecture has a **mechanism shortfall**: it delivers ~0.015
-  to 0.025, measured favourably. No amount of extra data, no better statistics and no larger block fixes that.
-- If the committed effect is lowered to match what the architecture delivers (~0.02), it becomes a **pure power
-  problem that no feasible collection closes** (79–144× the clusters).
-- Either way **round 4 must not re-run the round-3 claim with a bigger n or a cleverer estimator.** This file
-  therefore proposes no enlargement of any block and no change to any estimator.
+**The answer: both failed, and the binding one is mechanism.** At a committed effect of 0.10 the architecture has a
+mechanism shortfall (it delivers ~0.015–0.025, measured favourably), which no extra data fixes. Lowered to match
+what it delivers, it becomes a power problem no feasible collection closes. **Round 4 must not re-run the round-3
+claim with a bigger n**, and proposes no enlargement of any block.
 
-### 1.4 The finding that redirects round 4, and a correction to the round-3 justification
+### 1.4 The finding that redirected round 4, and a correction to the round-3 justification
 
-The round-3 committed effect was justified (§3.6(ii)) by: "under the cross-release (primer) shift, a change of
-representation moved SC R² by +0.16 to +0.34 … Effects of 0.1 and above are the scale that representation changes
-have produced under transfer", citing rows `da6407251f37` vs `90a528aaaaf8` / `3e1d2b5b7768`. Those three rows are
-real and reproduce — and **all three are `log_sc`**, the single target of eight where the cross-release shift
-favours the sequence representation. Across the full cross-release tables the sign reverses:
+Round 3's committed effect was justified (§3.6(ii)) by "under the cross-release (primer) shift, a change of
+representation moved SC R² by +0.16 to +0.34", citing rows `da6407251f37` vs `90a528aaaaf8` / `3e1d2b5b7768`. All
+three rows reproduce and **all three are `log_sc`** — the single target of eight where that shift favours the
+sequence representation. Across the full tables the sign reverses:
 
-| scheme | n targets | median ΔR² (seq − genus) | ≥ 0.10 | ≤ 0 |
+| scheme | n targets | median ΔR² | ≥ 0.10 | ≤ 0 |
 |---|---|---|---|---|
-| `neon_dev/release_001_to_002_cv` | 8 | **−0.0082** | 1 / 8 | 5 / 8 |
-| `neon_dev/release_002_to_001_cv` | 8 | **−0.1231** | 1 / 8 | 5 / 8 |
+| `neon_dev/release_001_to_002_cv` | 8 of 8 | **−0.0082** | 1/8 | 5/8 |
+| `neon_dev/release_002_to_001_cv` | 8 of 8 | **−0.1231** | 1/8 | 5/8 |
 
-And the absolute collapse of the round-3 candidate representation under that shift is very large (best non-TabPFN
-V4/ESV arm per target):
+**Absolute collapse of the round-3 representation, like-for-like.** Only two sequence-level arms —
+`V4-Ridge[harmonised-ESV-CLR]` and `V4-XGB[harmonised-ESV-CLR]` — were ever fitted on the cross-release splits
+(8 models × 8 targets = 64 rows per direction). Rev 1's table compared best-of-**all** V4/ESV arms on `lodo`
+against best-of-**those two** on the shift, which inflated the drop by 0.005–0.053. **This table is restricted to
+the same two arms on both sides:**
 
-| target | `lodo` R² | `002→001` R² | drop | `001→002` R² |
+| target | `lodo` R² (same 2 arms) | `002→001` R² (same 2 arms) | **like-for-like drop** | rev 1 printed |
 |---|---|---|---|---|
-| log_tp | +0.319 | −1.354 | 1.673 | −0.269 |
-| log_doc | +0.398 | −0.248 | 0.645 | +0.032 |
-| log_turb | +0.235 | −0.374 | 0.609 | −0.351 |
-| do | +0.457 | −0.075 | 0.533 | −0.137 |
-| log_no3 | +0.307 | −0.102 | 0.408 | +0.031 |
-| log_tn | +0.152 | −0.221 | 0.372 | +0.152 |
-| log_sc | +0.814 | +0.479 | 0.336 | +0.539 |
-| log_chla | +0.241 | +0.045 | 0.196 | +0.033 |
+| log_tp | +0.3107 | −1.3540 | **1.665** | 1.673 |
+| log_doc | +0.3536 | −0.2475 | **0.601** | 0.645 |
+| log_turb | +0.2119 | −0.3737 | **0.586** | 0.609 |
+| do | +0.4339 | −0.0753 | **0.509** | 0.533 |
+| log_no3 | +0.2537 | −0.1015 | **0.355** | 0.408 |
+| log_tn | +0.1011 | −0.2208 | **0.322** | 0.322* |
+| log_sc | +0.7755 | +0.4786 | **0.297** | 0.336 |
+| log_chla | +0.2356 | +0.0448 | **0.191** | 0.196 |
 
-This is why the England pre-claim case found 0 of 9 determinands attainable, and it is a stronger reason than the
-small margin alone: **under the exact kind of shift England represents — a different pipeline and a different
-variant vocabulary — the round-3 novelty is net harmful, not merely small.** The round-3 reserve route says the
-same thing on the spent look: 15 of 21 matched comparisons negative, median −0.149, R² down to −0.846.
+\* rev 1 printed 0.372 for `log_tn`, taking `V4-XGB[multi-output]` (0.1516) as the `lodo` side; restricted to the
+two arms actually fitted on the shift, the `lodo` side is 0.1011 and the drop is 0.322.
 
-**The one place in M3's own numbers where an effect larger than the design MDE exists is the transfer collapse
-itself: 0.20 to 1.67 ΔR² of head-room, against a design MDE of 0.13–0.18.** Round 4 aims there, and only there.
+The head-room is therefore **0.19 to 1.67 ΔR²**, not 0.20 to 1.67. §1.3 flagged its own best-of-N bias where the
+bias ran against the novelty and rev 1 did not flag it here, where it ran for the argument. Corrected.
 
-**M3 asks the lead to note** that §3.6(ii) of the stamped round-3 amendment rests on a single target. M3 is **not**
-proposing to change it — round 3 is closed and its text stands as written. It is recorded here so that the round-4
-committed effect is not justified from the same place.
+The conclusion survives: **under the exact kind of shift England represents, the round-3 novelty is net harmful**,
+and the only place in M3's numbers where an effect larger than the design's MDE exists is the transfer collapse
+itself. **M3 asks the lead to note** that §3.6(ii) of the stamped round-3 amendment rests on a single target. M3 is
+**not** proposing to change it; round 3 is closed and its text stands as written.
 
 ---
 
 ## 2. R4-A: VIA-E, a vocabulary-invariant assemblage encoder
 
-**The information claim (parity rule A4).** Every round-3 arm *indexes the vocabulary*: an ESV-CLR column per
-window, or a genus column per taxonomy assignment. A window the training set never saw therefore contributes
-nothing — it is dropped, pooled into "other", or left unassigned. On the round-4 prep (§2.3) **43.6 % of the
-distinct 150-bp windows across the two releases are outside the round-3 development vocabulary**
-(72,582 of 128,724 inside; `/shared/data03/bcheng/microbe_r4/prep/meta.json`). That hole is the mechanism.
-
-VIA-E treats a sample as a **weighted set** `{(φ_k, π_k)}` and has **no per-window parameter at all**: φ_k is the
-frozen label-free 64-d embedding of the window and π_k its relative abundance. An unseen variant lands near its
-neighbours in φ-space and still contributes, so skill should survive a vocabulary change.
+**The information claim.** Every round-3 arm *indexes the vocabulary*: an ESV-CLR column per window, or a genus
+column per taxonomy assignment, so a window the training set never saw contributes nothing. **43.6 % of the
+distinct 150-bp windows across the two releases are outside the round-3 development vocabulary** (72,582 of
+128,724). VIA-E treats a sample as a weighted set `{(φ_k, π_k)}` with **no per-window parameter at all**.
 
 ### 2.1 Model (constants fixed here)
 
-- **φ:** reused unchanged from R3-A (round-3 amendment §3.2) — 5-mer profile of the 150-bp harmonised window,
-  L1-normalised, PCA-64 fitted once on NEON-development ∪ EMP-freshwater windows. **No England sequence entered
-  that fit and none enters anything here.** The PCA is a fixed linear map; windows outside R3-A's vocabulary are
-  projected through it, which fits nothing. Its sha256 is checked against R3-A prep v2's registered record on every
-  run (`scripts/train/round4/r4a_prep.py`).
-- **Encoder:** per-element MLP 64→128→128 (GELU); abundance-weighted pooling to the concatenation of the weighted
-  mean, weighted standard deviation and an attention-weighted mean (3 × 128); trunk 384→128→128 with dropout 0.1.
-  Permutation-invariant and independent of how many windows a sample carries.
-- **Heads:** one linear layer to **all 16 determinands at once** (8 primary + 8 GEO). Round 3 fitted every arm per
-  target; seven of the 16 sit below development R² 0.27, and a shared trunk lets those borrow from the strong ones.
-- **Training:** AdamW, lr 1e-3, weight decay 1e-3, batch 24, at most 200 epochs, early stopping patience 20 on an
-  inner validation set of 15 % of the training **domains** (`splits.inner_validation(unit="domain")`, so early
-  stopping mimics the outer shift). Targets standardised per target on the fit rows; masked MSE.
-- **Clustered vocabulary dropout (VD):** each epoch, for each sample, every window of a random 30 % of sequence
-  clusters is removed before pooling and the sample renormalised. Clusters are R3-A's (greedy abundance-ordered,
-  ungapped Hamming ≤ 4, about 97 % identity); a window outside R3-A's vocabulary is its own cluster. **No
-  clustering is fitted in round 4.**
-- **Cap:** the top 4,096 windows per sample by read count, which retains **0.9952** of read mass on average
-  (recorded per run). Median windows per sample 994, max 9,781.
-- **Seeds 0–2.** Ruling B4 applies: every seed must clear every comparator.
+- **φ:** reused unchanged from R3-A — 5-mer profile of the 150-bp window, L1-normalised, PCA-64 fitted once on
+  NEON-development ∪ EMP-freshwater windows. **No England sequence entered that fit and none enters anything
+  here.** The PCA is applied as a fixed linear map, so out-of-vocabulary windows are projected and **nothing is
+  fitted in round 4**. `scripts/train/round4/r4a_prep.py` **raises `SystemExit`** if `pca.npz` or
+  `windows150.parquet` fails R3-A prep v2's recorded sha256. *Precision the review asked for:* that is the
+  **local** record, not a registry row; row `5da4d464a01e` (`microbe_round3/r3a_prep`, `n_neon_windows` = 72,582)
+  corroborates the vocabulary size independently.
+- **Encoder:** per-element MLP 64→128→128 (GELU); abundance-weighted pooling to [weighted mean ‖ weighted sd ‖
+  attention-weighted mean] (3 × 128); trunk 384→128→128, dropout 0.1. Permutation-invariant.
+- **Heads:** one linear layer to **all 16 determinands at once**. Seven of the 16 sit below development R² 0.27;
+  round 3 fitted every arm per target.
+- **Training:** AdamW, lr 1e-3, weight decay 1e-3, batch 24, ≤ 200 epochs, early stopping patience 20 on 15 % of
+  the training **domains** (`splits.inner_validation(unit="domain")`, so early stopping mimics the outer shift).
+  Target standardisation uses `nanmean`/`nanstd` over the **fit rows only**.
+- **Clustered vocabulary dropout:** each epoch, per sample, every window of a random 30 % of R3-A sequence clusters
+  is removed and the sample renormalised. Applied in training batches only, never at validation or test.
+- **Cap:** top 4,096 windows per sample by read count, retaining **0.9952** of read mass (recorded per fold;
+  median 994 windows per sample, max 9,781).
+- **Seeds 0–2.**
 
-### 2.2 Arms — 4 counted configurations, no spare
+### 2.2 Arms — 4 counted, 1 descriptive
 
-| Arm | What it switches off |
-|---|---|
-| `viae` | the claim configuration |
-| `viae_seqoff` | **the novelty.** φ is replaced by a learned per-window vector; a window unseen in the fit rows contributes 0. This is round 3's information regime inside round 4's architecture. |
-| `viae_vdoff` | clustered vocabulary dropout |
-| `viae_single` | the shared trunk: per-target heads, no borrowing |
+| Arm | φ carries | What it switches off |
+|---|---|---|
+| `viae` | the frozen label-free embedding | — (claim configuration) |
+| **`viae_randphi`** | **a frozen random vector, moments matched** | **the sequence information, at equal capacity (0 extra parameters) and identical pooling arithmetic. The decisive ablation.** |
+| `viae_vdoff` | the real embedding | clustered vocabulary dropout |
+| `viae_single` | the real embedding | the shared trunk (per-target heads) |
+| `viae_seqoff` *(NOT counted)* | a free `nn.Embedding` | **Descriptive only.** Adds 8,239,936 free parameters and an unseen window does **not** contribute 0 (§0.2). Not usable for attribution. |
 
-All four are counted and reported; none is selectable. `viae_seqoff` is the decisive ablation — if `viae` does not
-beat it under the cross-release shift, the invariance claim is empty whatever the comparators say.
+`--arm` is constrained to these five names, so no sixth arm can be run; `viae.ARMS` holds the four counted,
+`viae.ARMS_DESCRIPTIVE` the one that is not. Each fold records `phi_mode` and `extra_params`.
 
-### 2.3 Code, data and the guard
+### 2.3 Code, data and the frozen-glob guard
 
 - Code lives in **`sentinel/models/microbe_r4/`** and **`scripts/train/round4/r4a_*.py`**. Nothing here imports
-  `testlook` or `testlook_ea`.
-- **Correction, recorded rather than quietly fixed (2026-12-15).** An earlier draft of this section placed the
-  scripts at `scripts/train/microbe_r4_*.py` and claimed they were "outside the guard globs
-  `sentinel/models/microbe/*.py`". That was wrong in a way that mattered: `testlook.FROZEN_GLOBS` holds **seven**
-  globs, not one, and the fourth is `scripts/train/microbe_*.py`. Both scripts matched it, which put them inside
-  the NEON frozen set and moved `scoring_code_sha256()` from the stamped `20343b04…` to `68bea25f…`, so
-  re-verification of the **spent** NEON look refused. M3 had verified against the single glob quoted here instead
-  of against `FROZEN_GLOBS`, which is how the false claim passed its own check.
-  - **Remedied.** Both files were moved to `scripts/train/round4/` (pathlib's single `*` does not cross `/`, so a
-    subdirectory escapes the non-recursive glob), after stopping every running fit. Measured, not inferred:
-    `scoring_code_sha256()` is `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`, equal to
-    `TEST_LOOK.json` and to `FREEZE_microbe.json`, and `frozen_files()` equals the stamped
-    `scoring_code_files` set exactly. England's scoring hash is unchanged at `6f2c66da…`.
-  - **No file in round 4 may match any of the seven globs.** Any future round-4 script is checked against
-    `FROZEN_GLOBS` itself, and the stamped hash is re-measured after it is added.
-  - **The frozen set did not change size.** The stamped manifest is **68** files = the 7 globs (43 files) plus 25
-    import-closure files (`sentinel/core/*`, `sentinel/eval/*`, `sentinel/events/*`, `sentinel/data/microbe_*`,
-    `scripts/eval/microbe_final.py`, `scripts/eval/events_microbe.py`, `sentinel/models/chemtox/*`). It is 68
-    stamped and 68 now. The "70" and "45" counts in circulation were both measurements of the contaminated tree at
-    two different scopes — 68 + 2 and 43 + 2 — not evidence of a frozen set that grew.
-- Rows: `design.load_design(with_release_v1=True)` — development events plus the DP1.20141.001 release events the
-  cross-release schemes test on. `allow_holdout` is never passed and `microbe_geo.load_dev_targets` refuses
-  protected ids, so a holdout or reserve label cannot enter. `TEST_EXPERIMENTS` / `SPLIT_PREFIXES` of
-  `testlook_ea.py` (`M3E/`, `ea_england`, `microbe_ea_test`) are not touched by any experiment or split name here.
+  `testlook` or `testlook_ea`; nothing under `sentinel/` imports the package, so no England entry point's import
+  closure can reach it.
+- **The seven NEON globs** (`testlook.FROZEN_GLOBS`), enumerated rather than summarised:
+  `sentinel/models/microbe/*.py`, `configs/microbe/*.yaml`, `configs/events/microbe.yaml`,
+  **`scripts/train/microbe_*.py`**, `docs/preregistration/microbe_protocol.md`,
+  `docs/preregistration/events_microbe_protocol.md`, `docs/preregistration/microbe_split.json`.
+  **The eight England globs** (`testlook_ea.FROZEN_GLOBS`): `sentinel/models/microbe/*.py`,
+  `configs/microbe/*.yaml`, `scripts/data/download_ea_biofilm.py`, `scripts/data/microbe_ea_partition.py`,
+  `docs/preregistration/microbe_ea_protocol.md`, `docs/preregistration/microbe_arch_v2_amendment.md`,
+  `docs/preregistration/microbe_arch_v2_deviations_02.md`, `docs/preregistration/microbe_ea_ids.json`.
+- **Incident, recorded not quietly fixed (row `7fddec3997e3`).** Rev 1 placed the scripts at
+  `scripts/train/microbe_r4_*.py` and claimed they were outside "the guard globs
+  `sentinel/models/microbe/*.py`". There are **seven**, and the fourth captures any file whose name begins with
+  `microbe_`. Both scripts matched it, moving `testlook.scoring_code_sha256()` from the stamped `20343b04…` to
+  `68bea25f…`, so re-verification of the **spent, unrepeatable** NEON look refused. M3 had verified against the
+  single glob it had quoted in prose instead of against `FROZEN_GLOBS`.
+  - **Remedied and measured.** Both files were moved to `scripts/train/round4/` and renamed, after stopping every
+    running fit; the 274 fitted folds were preserved. `testlook.scoring_code_sha256()` is
+    `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`, equal to `TEST_LOOK.json` **and** to
+    `FREEZE_microbe.json`; `frozen_files()` equals the stamped `scoring_code_files` **as a set**, not only in
+    count; England's hash is unchanged at `6f2c66da…`.
+  - **The frozen set did not change size.** The stamped manifest is **68** files = the 7 globs (**43** files) plus
+    **25** import-closure files (`sentinel/core/*`, `sentinel/eval/*`, `sentinel/events/*`,
+    `sentinel/data/microbe_{geo,wq}.py`, `scripts/eval/microbe_final.py`, `scripts/eval/events_microbe.py`,
+    `sentinel/models/chemtox/*`). 68 stamped, 68 now. The "70" and "45" counts in circulation were both
+    measurements of the contaminated tree at different scopes — 68 + 2 and 43 + 2. Note for whoever measures next:
+    `import_closure()` also returns 43 files, a coincidence of size — `globs == import_closure()` is **False**.
+  - **A test now enforces this, so no future file depends on prose.**
+    `tests/test_microbe_r4_frozen_globs.py` (13 tests, all passing) asserts every round-4 file matches **none** of
+    the 15 globs of **both** sets individually, that neither `frozen_files()` contains a round-4 path, that the
+    NEON hash equals the stamped value and is not the breach value, that the frozen set equals the stamped manifest
+    as a set, and that England's hash is unchanged — with **two positive controls**, one on the incident path
+    itself and one that plants a matching file in a temporary tree and confirms the glob expansion catches it.
+    Verified to fire on `scripts/train/microbe_r4_dev.py`, `sentinel/models/microbe/r4a.py`,
+    `configs/microbe/r4a.yaml` and `scripts/data/microbe_ea_partition.py`.
+- **Rows:** `design.load_design(with_release_v1=True)` returns `includes_holdout == False` (1,732 rows); both
+  scripts `raise SystemExit` if it were ever True; `allow_holdout` is never passed. `microbe_geo.load_dev_targets`
+  refuses protected ids. **Review m6 fixed:** the GEO target load no longer sits behind a bare `except Exception`
+  that silently continued on 8 targets; it propagates, and the script refuses unless exactly 16 targets load.
 - Prep output `/shared/data03/bcheng/microbe_r4/prep/` (0444): 1,732 samples, 128,724 windows, 3,730,522 nonzeros;
-  59,259 of 3,824,722 tokens (1.55 %) carry no harmonised window and are dropped, as for every table arm.
-- Registry: experiment `microbe_round4/r4a_dev`, split `neon_dev/<scheme>_cv`, rows only from script files.
+  `tokens_kept` 3,765,463 + `tokens_dropped_no_window` 59,259 = 3,824,722, i.e. **1.55 %** carry no harmonised
+  window and are dropped, as for every table arm.
+- **Registry: 224 rows now exist** under experiment `microbe_round4/r4a_dev`, split `neon_dev/<scheme>_cv`, all
+  from a script file. Rev 1 declared this namespace while **0** rows existed, which made §3.2 unverifiable from the
+  registry and §7's check vacuous. **Only complete cells are registered**: `--score` refuses to log a
+  (scheme, arm, seed) cell whose fold count is below the scheme's (19 for all three), prints it as `INCOMPLETE`,
+  and records `folds`, `folds_expected` and `counted_arm` in every row.
 
 ---
 
-## 3. The gate — what round 4 must clear before any look is proposed
+## 3. The gate, the measurement, and what happens next
 
-Development only, grouped by domain, all three schemes, all four arms, seeds 0–2.
+### 3.1 DG-R4, unchanged as a decision rule — and already failed
 
-**DG-R4 (all four conditions, or no England look is proposed):**
+The four conditions stand exactly as rev 1 wrote them, because weakening a gate after seeing it fail is the one
+move this round must not make. §0.1 records that (a), (c) and (d) are already failed and (b) is open pending the
+new control. **If the remaining measurements confirm this, round 4 ends as a measurement**, written up with its
+numbers and the words "not separable at this power" wherever they apply, with the England look unread and no claim
+made. M3 commits to that outcome here.
 
-- **(a) Transfer margin.** On **both** cross-release directions, `viae`'s pooled out-of-fold R² exceeds the best
-  published comparator of §4 by **≥ 0.20** on at least **two** determinands, in **every** seed.
-- **(b) The novelty carries it.** On the same determinands and directions, `viae` − `viae_seqoff` ≥ 0.10. If the
-  gain survives switching φ off, it is not a vocabulary-invariance result.
-- **(c) No in-release regression.** On `lodo`, `viae`'s mean pooled R² over the 16 determinands is within 0.02 of
-  the best comparator's. A model that only transfers because it learned nothing is not a result.
-- **(d) Positive absolute skill.** The qualifying determinands have cross-release R² > 0 in every seed. Round 3's
-  cross-release R² was negative on 6 of 8 targets; "less negative" is not a claim.
+**DG-R4(a), operationalised (review M3).** Rev 1's "the best published comparator of §4" was ambiguous (§4 has six
+bullets, two published and four not), named a quantity that did not exist, and borrowed its 0.20 threshold across
+metrics. Fixed:
 
-**If DG-R4 fails, round 4 ends as a measurement.** It is written up with its numbers and the words "not separable
-at this power" wherever they apply, the England look stays unread, and M3 proposes no claim. M3 commits to that
-outcome here, before the numbers exist.
+- The comparator set for (a) is **named by model**, and is the same set as the claim bar so that gate and bar
+  compose: `Ridge[genus-CLR]`, `XGB[genus-CLR]`, `RF[genus-CLR]`, `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`,
+  `V4-Ridge[harmonised-ESV-CLR]`, `V4-XGB[harmonised-ESV-CLR]`, `WA-PLS[V4 units, sqrt]`, `GlobalMean`,
+  `Ridge[DOY+location]`.
+- **The 8 GEO determinands have no registered comparator on either cross-release direction (0 of 8; the existing
+  64 rows per direction are 8 models × 8 primary targets).** They are fitted and registered **before** (a) is
+  evaluated. Until then **(a) is undefined on half the family** and no gate decision is possible.
+- **The ΔR² gate threshold and the Δρ committed effect are separate quantities and neither implies the other.**
+  DG-R4(a)'s 0.20 is a development ΔR² on NEON, out-of-fold, grouped by domain; §0.3's 0.20 is a Δρ on England
+  clustered by letter group. The numerical coincidence in rev 1 read as a derivation and was not one. The
+  development threshold is set at 0.20 ΔR² because it is above the realised NEON design MDE of 0.133–0.180
+  (§1.2) — that is its only justification.
 
-**If DG-R4 passes**, M3 brings the lead a *separate* request to authorise the England look, carrying a fresh
-binding MDE computed on then-current models **before any England read**, the §5 build, the ids freeze, the
-label-free ICC bound, the EA freeze and its independent review, in that order, exactly as item 5 of the
-England-hold determination requires. **This file does not authorise that look.**
+**Kill rule, operationalised (review Mo4).** Rev 1's "`viae` − `viae_seqoff` ≤ 0 on both cross-release directions
+in every seed" named no aggregate; read literally all 96 differences had to be ≤ 0, so it could never fire.
+Replaced: the statistic is the **median over the 16 determinands, per direction, per seed**, computed against
+**`viae_randphi`** (not the confounded `seqoff`), and the arm is killed if that median is ≤ 0 on either direction
+in any seed, **or if its sign differs between the two directions in any seed** — the direction-inconsistency that
+is itself the finding.
 
-### 3.1 The bar, if a claim is ever made
+### 3.2 Current development state, in full
 
-- **Committed effect: Δρ ≥ 0.20** against **every** comparator of §4 (intersection–union), per determinand.
-- Holm over the confirmatory family, α = 0.05 two-sided, m **fixed** at the family size declared at the ids
-  freeze; a missing, untested or NaN hypothesis enters at p = 1 and is recorded (ruling G-1, kept).
-- Every seed 0–2 must clear every comparator (ruling B4, kept).
-- A determinand whose realised MDE(Δρ) at the bounded ICC and **r = 0.5** exceeds 0.20 is **descriptive outright**
-  (dev02 §0, kept as stamped). If fewer than two determinands remain confirmatory, the family is descriptive in
-  full and no comparative claim is made.
-- The disclosure that per-role Holm followed by intersection–union has family-wise error bounded by 4α, not α,
-  stands beside any label (round-3 F-1 ruling §6).
+All figures from 274 fitted folds and the 224 registered rows. `viae_randphi` has no fitted folds yet; its 4 smoke
+folds were removed with the smoke directories.
 
----
+| scheme | arm | seed | folds | mean pooled R² over 16 |
+|---|---|---|---|---|
+| `lodo` | viae | 0 / 1 / 2 | 19/19 | **+0.0900 / +0.1392 / +0.0927** |
+| `lodo` | viae_single | 0 | 19/19 | +0.1139 |
+| `lodo` | viae_vdoff | 0 | 19/19 | +0.0826 |
+| `lodo` | viae_seqoff *(descr.)* | 0 | 19/19 | +0.0989 |
+| `release_001_to_002` | viae | 0 | 19/19 | **−0.1378** |
+| `release_001_to_002` | viae_single / vdoff / seqoff | 0 | 19/19 | −0.1164 / −0.1134 / −0.0816 |
+| `release_002_to_001` | viae | 0 | 19/19 | **−0.0754** |
+| `release_002_to_001` | viae_single / vdoff / seqoff | 0 | 19/19 | −0.0901 / −0.1232 / −0.3004 |
 
-### 3.2 First-pass development result, disclosed before review
+`release_002_to_001` / viae / seed 1 is at 8 of 19 folds and is **not registered**.
 
-The first VIA-E fits were launched before this file was written, as development-track work. By
-2026-12-15T16:35Z one scheme was complete for the claim arm at seed 0: `release_001_to_002`, 19 of 19 folds,
-`viae`. Against the best registered non-TabPFN comparator per target on that split it is **behind on 7 of the 8
-targets that have one**, by 0.13 to 0.55 R² (log_sc −0.547, do −0.350, log_no3 −0.314, log_tn −0.262, log_doc
-−0.234, log_turb −0.170, log_chla −0.135; log_tp +0.002). Nowhere near DG-R4(a)'s +0.20.
+Per-target against the best registered non-TabPFN comparator, `release_001_to_002`, viae, seed 0: behind on 7 of
+the 8 targets that have one — `log_sc` −0.547, `do` −0.350, `log_no3` −0.314, `log_tn` −0.262, `log_doc` −0.234,
+`log_turb` −0.170, `log_chla` −0.135, `log_tp` **+0.002**. On `release_002_to_001`, behind on **8 of 8**
+(−0.023 to −0.319).
 
-M3 reports this rather than waiting for a better number. It is one seed, one direction, one untuned
-configuration, and the other direction and the ablations are still fitting — but the lead should review §3 knowing
-that the gate's first measurement points at a **failure**, not a pass. If it holds, round 4 ends as a measurement
-under §3 and the England look stays unread, which is the outcome this file commits to.
+### 3.3 The oracle bound — the instrument that closes or continues the line
 
-**A gap this exposes.** The 8 GEO determinands have **no registered comparator on either cross-release split** (0
-of 8; the existing cross-release rows cover only the 8 primary targets). Fitting them on those schemes, under the
-parity rules of §4, is a prerequisite of any gate decision and is inside the §5 CPU budget.
+Before any further architecture work, M3 proposes the measurement that can end the question either way: **an
+oracle bound on cross-release transfer.** Fit the comparator family *with* labels from the target release
+(a refit that no legitimate model may have), on the same folds, and report its out-of-fold R². That bounds what
+**any** vocabulary-invariant model could achieve on this shift.
+
+- If the oracle bound on a determinand is itself below the bar, **no architecture can clear it** and the line
+  closes on that determinand with a published bound rather than a null.
+- If the oracle bound is far above what VIA-E and the comparators reach, the gap is addressable and round 4 has
+  somewhere to go.
+
+It is label-using and therefore **descriptive by construction, never a claim**, on development rows only. It is
+cheap (it reuses the registered comparator fits) and it is the honest closing instrument if the gate stays failed.
+
+### 3.4 If the gate were ever passed: item 5 in full
+
+A gate pass would bring the lead a **separate** authorisation request. Item 5 of
+`microbe_round3_lead_determination_england_hold_20261215.md` requires **seven** things, in order — enumerated here
+exactly, which rev 1 did not do:
+
+1. a new stamped amendment **that leaves the committed effects as stamped** (see §0.4: this file does not, and asks
+   the lead to rule);
+2. a fresh binding MDE on then-current models, computed **before any England read**;
+3. the §5 build;
+4. the ids freeze;
+5. the label-free ICC bound;
+6. the EA freeze;
+7. its independent review.
+
+**This file authorises none of them.**
 
 ---
 
 ## 4. Comparators (published; same data, splits, preprocessing and budget)
 
-Every comparator is fitted on the **same rows, the same folds, the same 150-bp harmonised windows and the same
-seed rule** as R4-A, and gets the **same wall-clock budget per fold**. Row counts per fold are logged for all.
+Every comparator is fitted on the same rows, folds, 150-bp windows and seed rule as R4-A, with the same wall-clock
+budget per fold. Row counts per fold are logged for all.
 
 - **Published inverse family:** WA-PLS[V4] (ter Braak & Juggins 1993).
 - **Published method for this task:** the Warren et al. 2026 recipe at its published hyperparameters, in both genus
-  versions fixed by round-3 amendment §4.3–§4.4 (the stamped exact-window mapping, and the RDP-classifier genus).
-- **Matched-architecture table arms**, which are the comparators that actually bind: `Ridge[genus-CLR]`,
-  `XGB[genus-CLR]`, `RF[genus-CLR]` and the genus ensemble `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`, plus the
-  V4/ESV-CLR arms of round 3 — the round-3 candidate is itself a round-4 comparator.
-- **Same-information controls from R3-A:** `V4-XGB-nn` / `V4-Ridge-nn` (each out-of-vocabulary window reassigned
-  label-free to its nearest development window by ungapped Hamming) and `SeqBin-XGB` (abundance histograms over
-  256 k-means bins of φ). These hand a table exactly the information VIA-E uses, in fixed featurisation.
-- **Tier-0:** GlobalMean and Ridge[DOY] (England has no coordinates, so the DOY-only form, as M3E §3).
+  versions fixed by round-3 amendment §4.3–§4.4.
+- **Matched-architecture table arms** (the comparators that bind): `Ridge[genus-CLR]`, `XGB[genus-CLR]`,
+  `RF[genus-CLR]`, `Ens[Ridge[genus-CLR]+XGB[genus-CLR]]`, and the round-3 V4/ESV arms — the round-3 candidate is
+  itself a round-4 comparator.
+- **Same-information controls from R3-A:** `V4-XGB-nn` / `V4-Ridge-nn` (OOV windows reassigned label-free to the
+  nearest development window by ungapped Hamming) and `SeqBin-XGB` (256 k-means bins of φ).
+- **Tier-0:** GlobalMean and Ridge[DOY] (England has no coordinates).
 - **Matched ensemble control (X8):** `Ens[V4-Ridge-nn + V4-XGB-nn]`.
 
-**No TabPFN anywhere, in any role, not as a yardstick** — `LEAD_RULING_NO_TABPFN_20261208_rev1`, deviations 06.
-M3 confirms `FREEZE_microbe.json` contains no TabPFN entry and that round 4 adds none. The round-3 amendment's
-§4.1 table still prints `tabpfn_v4clr` / `tabpfn_clr` for `log_doc` and `log_no3`; that table was superseded by
-deviations 06 (row `7288aa7bf8bf`, 2 of 16 baselines changed) before the freeze, and the live freeze carries
-`xgb_v4clr_context` for both. Round 4 reads the live freeze, never that table.
+**No TabPFN anywhere, in any role, not as a yardstick** (`LEAD_RULING_NO_TABPFN_20261208_rev1`, deviations 06).
+Denominators, since this has now been miscounted five times by four parties including M3 twice:
+
+- `FREEZE_microbe.json` contains the string `tabpfn` on **8** lines; **0 of 8** is a comparator, baseline,
+  reference role or yardstick. They are: one path in the frozen **file list**
+  (`sentinel/models/chemtox/tabpfn_model.py`, reached through another workstream's import closure — which means the
+  microbe NEON scoring hash depends on a chemtox file, a fragility worth a separate look), two `governing_sha256`
+  entries for the rulings that **exclude** TabPFN, four `stamp_rows` entries for that exclusion, and the
+  `label_text` declaring it. `model.comparators` (7 names), `model.pass_refs` (8 × 4 = 32),
+  `model_geo.pass_refs` (8 × 2 = 16) and `model_geo.strongest_simple_baseline` (8 of 8) contain none.
+- The live freeze carries `xgb_v4clr_context` for `log_doc` (0.3976, row `586c2a675664`) and `log_no3` (0.2625,
+  row `03fbcb8e02a0`), and `xgb_clr_tuned` for `log_cl` (0.2096, row `b0cf60448878`).
+- **The superseded round-3 §4.1 table prints TabPFN on 3 lines, not 2** — `log_doc | P | tabpfn_v4clr`,
+  `log_no3 / TON | P | tabpfn_clr`, **and `log_cl | G | tabpfn_clr (0.209)`**. Rev 1 named only the two P-family
+  ones. Deviations 06 (row `7288aa7bf8bf`, `n_targets_changed` 2.0, `extra.changed == ["P:log_doc","P:log_no3"]`)
+  changed the two whose baseline the removal actually moved; the live freeze is clean for all three.
+- Round-4 code: **0** TabPFN references in 5 of 5 files.
+- **"Round 4 reads the live freeze, never that table" is an undertaking, not yet code** — no round-4 comparator
+  script exists, so nothing yet reads `FREEZE_microbe.json`. Restated as an undertaking, per the review.
 
 ---
 
-## 5. Compute budget
+## 5. Compute budget, re-measured
 
-**GPU.** 2080 Ti class, through `sentinel/core/gpu.py` with `--min-free-mb 4000`, never GPU 2, segments ≤ 2 h,
-chunked and resumable at (scheme, arm, seed, fold) granularity.
+**GPU.** 2080 Ti class, through `sentinel/core/gpu.py` with `--min-free-mb 4000`, segments ≤ 2 h, chunked and
+resumable at (scheme, arm, seed, fold). **Never GPU 2**, which is *structurally* excluded: the lead's hard cap
+`sentinel_runs/.gpu_locks/ALLOWED` is `0,1,3,4,5,6,7,8,9` and `--prefer` is a preference that cannot widen it.
+Cards 0, 1, 3, 6, 7 are M3's convention, not an enforcement.
 
-| item | units | measured / estimated per unit | **GPU-h** |
-|---|---|---|---|
-| R4-A, 4 arms × 3 schemes × 3 seeds × 19 folds | 684 folds | 5–50 s measured (median ≈ 15 s) | **≈ 3.5** |
-| headroom for re-fits, a fourth seed if the lead asks, and the §4 nn/SeqBin controls on GPU | — | — | 1.5 |
-| **total GPU** | | | **≤ 5.0** |
+Rev 1 declared "median ≈ 15 s, ≈ 3.5 GPU-h, ≤ 5.0 total" against in-flight evidence that already contradicted it.
+Re-measured from `info.fit_s` over the **274** units on disk:
 
-The first 228 folds (all 4 arms, 3 schemes, seed 0) were launched 2026-12-15T16:26Z on **cards 0, 1, 3, 6 and 7**
-and are development-track work needing no stamp.
+| | rev 1 declared | **measured** |
+|---|---|---|
+| min / median / mean / max | 5 s / ≈15 s / — / 50 s | **3.4 s / 29.4 s / 38.1 s / 171.8 s** |
+| consumed so far (274 units) | — | **2.90 GPU-h** |
 
-**CPU.** ≤ 20 h at 4 threads per process, nice 10, ≤ 5 concurrent: the published comparators on the three schemes
-(≈ 12 h, the Warren searches sized on one determinand before the rest), the nn-reassignment and SeqBin featurisers
-(≈ 4 h), scoring and tables (≈ 2 h), headroom 2 h.
+| item | units | **GPU-h at the measured mean** |
+|---|---|---|
+| 4 counted arms × 3 schemes × 3 seeds × 19 folds | 684 | **7.24** (5.58 at the median) |
+| `viae_seqoff`, descriptive, already largely fitted | 171 | 1.81 |
+| oracle bound (§3.3) and the GEO comparators, on GPU where applicable | — | 1.0 |
+| **total GPU** | | **≤ 10.0** |
 
-**Disk.** ≈ 1.2 GB under `/shared/data03/bcheng/microbe_r4/` (prep 0.1 GB measured, predictions ≈ 1 GB). Nothing is
-written to the root filesystem, which is at 98 %. At least 65 GB of RAM is kept free.
+**CPU.** **≤ 20 h**, one bound, at 4 threads per process, `nice 10`, ≤ 5 concurrent: the published comparators on
+the three schemes (≈ 12 h, the Warren searches sized on one determinand before the rest), the nn/SeqBin featurisers
+(≈ 4 h), scoring and tables (≈ 2 h), headroom 2 h. Rev 1 declared ≤ 20 h and then set its kill rule at 25 CPU-h;
+there is now one number.
 
-**Kill rules.** Any one stops R4-A: DG-R4 fails; the budget is exceeded (5 GPU-h or 25 CPU-h); any England
-prefix (`M3E/`, `ea_england`, `microbe_ea_test`) is touched; or `viae` − `viae_seqoff` ≤ 0 on both cross-release
-directions in every seed, which falsifies the information claim outright.
+**Disk.** Measured, not estimated: prep **61 MB**, 274 prediction files **4.2 MB** → ≈ **11 MB** at 684 units, so
+≈ **0.1 GB** total under `/shared/data03/bcheng/microbe_r4/`. Rev 1 said "≈ 1.2 GB … measured", ~17× the
+measurement. Nothing is written to `/`. **The project constraint is at least 65 GB of free disk on `/`** (83 GB
+free, 98 % used) — rev 1 wrote "65 GB of RAM", which misstates a hard constraint in a way that invites applying it
+to the wrong resource.
+
+**Kill rules.** Any one stops R4-A: DG-R4 confirmed failed after the §3.1 measurements; the budget is exceeded
+(10 GPU-h or 20 CPU-h); any England prefix (`M3E/`, `ea_england`, `microbe_ea_test`) is touched; or the §3.1
+`viae` − `viae_randphi` median rule fires.
 
 ---
 
-## 6. What this file does not do
+## 6. What this file does and does not do
 
-- It does **not** authorise any test look, on any block, nor any England read, computation or file.
-- It does **not** change any round-3 rule, committed effect, estimand, α, power rule, family, split or scorer.
+- It does **not** authorise any test look, on any block, nor any England read, computation or file. There is no
+  conditional and no automatic trigger.
 - It does **not** create, enlarge or reserve a block, and proposes no new data acquisition.
 - It does **not** release any architecture-v2 guard key and is not scanned by `stamp.py`.
-- It contains no "state of the art" or "first in class" wording, and round 4 will contain none unless a stamped
-  claim survives §3.1.
+- It changes **two** stamped quantities, both declared in §0.4 and both strictly more conservative: the
+  descriptive-outright `r` (0.8 → 0.5, deviation **D4-1**) and the committed effect (0.10 → 0.20). Rev 1 denied
+  changing any power rule while changing one; that denial is withdrawn. **Nothing else** — no estimand, α, family,
+  split or scorer — is changed, and no round-3 evaluation is re-run or re-scored.
+- It contains no "state of the art" or "first in class" wording, and round 4 will contain none.
 
 ## 7. What the lead can check
 
-- §0's table reproduces from the dev02 §0 formula and `ea_partition.json` counts; its r = 0.8 / m = 8 column equals
-  the stamped 0.09 / 0.12 / 0.17 / 0.23.
-- §1's rows exist with the quoted values: `5f58860104db` (0 of 16, m = 16), `c92c5b920e4a` (0),
-  `a6053a974623` (1 of 8, m = 8), `bacdf55cdcd1`, `7288aa7bf8bf`, `da6407251f37` / `90a528aaaaf8` /
-  `3e1d2b5b7768` (all three `log_sc`).
-- §1.3's margins recompute from `neon_dev/lodo_cv`, `neon_dev/lodo_x001_cv` and the two
-  `neon_dev/release_*_cv` splits with TabPFN rows dropped.
-- No `microbe_round4/*` row existed before 2026-12-15T16:26Z, and every one since carries a `neon_dev/` split.
-- `sentinel/models/microbe/` is unchanged by round 4 (its hashes are those of the round-3 freeze).
-- The prep checks R3-A prep v2's sha256 against its registered record and refuses otherwise.
+- **`testlook.scoring_code_sha256()` equals `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`**,
+  the freeze's and `TEST_LOOK.json`'s value, and `frozen_files()` equals the stamped 68-file `scoring_code_files`
+  as a set. (Rev 1's bullet checked that `sentinel/models/microbe/` was unchanged, which was true and did not test
+  the thing that broke.)
+- `pytest tests/test_microbe_r4_frozen_globs.py` — 13 tests, including two positive controls.
+- §0.3's table reproduces from the dev02 §0 formula; its `m = 8, r = 0.8` column equals the stamped
+  0.09 / 0.12 / 0.17 / 0.23.
+- §0.1's gate figures reproduce from the 224 `microbe_round4/r4a_dev` rows and from
+  `/shared/data03/bcheng/microbe_r4/dev/scores.json`.
+- §1's rows exist with the quoted values: `5f58860104db`, `c92c5b920e4a`, `a6053a974623`, `bacdf55cdcd1`,
+  `7288aa7bf8bf`, and `da6407251f37` / `90a528aaaaf8` / `3e1d2b5b7768` (all three `log_sc`).
+- Every `microbe_round4/*` row carries a `neon_dev/` split and a `folds == folds_expected` config.
+- `M3_test/` holds exactly three files, all 0444, at 09:53:52Z / 11:49:37Z / 12:03:41Z; no `M3E_test` exists.

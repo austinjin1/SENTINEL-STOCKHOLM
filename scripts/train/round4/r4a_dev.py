@@ -17,7 +17,9 @@ Schemes (all development, all grouped by domain):
   ``release_002_to_001``  train on .002 outside the domain, test on .001 inside it
   ``release_001_to_002``  the reverse
 
-Arms: see ``viae.ARMS``. ``viae`` is the claim configuration; the others each switch one part off.
+Arms: ``viae.ARMS`` holds the 4 counted configurations (``viae_randphi`` is the decisive, equal-capacity
+control); ``viae.ARMS_DESCRIPTIVE`` holds ``viae_seqoff``, which is NOT counted and NOT usable for
+attribution -- it adds 8.24M free parameters and an unseen window does not contribute zero.
 
     python -m sentinel.core.gpu --name m3r4_viae --min-free-mb 4000 -- \
         python -B scripts/train/round4/r4a_dev.py --scheme lodo --arm viae --seeds 0 --max-hours 1.9
@@ -98,7 +100,7 @@ def batches(sets, rows, bs, rng=None):
         yield order[i:i + bs]
 
 
-def pack(sets, sel, phi, device, clusters=None, rng=None, vd=0.0, seq=True, emb=None):
+def pack(sets, sel, phi, device, clusters=None, rng=None, vd=0.0, emb=None):
     """Pad a batch of sets to [B,K,*] tensors on ``device``."""
     import torch
 
@@ -125,10 +127,10 @@ def pack(sets, sel, phi, device, clusters=None, rng=None, vd=0.0, seq=True, emb=
     gi_t = torch.from_numpy(gi).to(device)
     mask_t = torch.from_numpy(mask).to(device)
     w_t = torch.from_numpy(w).to(device)
-    if seq:
-        phi_t = phi[gi_t]
-    else:
-        phi_t = emb(gi_t)
+    # `phi` is the frozen lookup table for phi="real" AND for phi="random" — the two differ only in
+    # what the table holds, so the arithmetic from here on is identical. `emb` is used only by the
+    # descriptive phi="learned" arm.
+    phi_t = emb(gi_t) if emb is not None else phi[gi_t]
     return phi_t, w_t, mask_t
 
 
@@ -157,20 +159,33 @@ def fit_fold(arm_cfg, phi_all, clusters, sets, samples, Y, tr_ids, te_ids, targe
 
     T = len(targets)
     emb = None
-    if not arm_cfg["seq"]:
-        # sequence-blind: a learned vector per window, zero for a window unseen in the fit rows
+    phi_use = phi_all
+    mode = arm_cfg["phi"]
+    if mode == "random":
+        # DECISIVE control: equal capacity (zero extra parameters), identical pooling arithmetic,
+        # marginal moments matched per dimension. Only the window->vector association is destroyed.
+        from sentinel.models.microbe_r4.viae import frozen_random_phi
+
+        phi_use = torch.from_numpy(frozen_random_phi(phi_all.cpu().numpy(), seed)).to(device)
+        log(f"      randphi: frozen random table {tuple(phi_use.shape)}, 0 trainable parameters")
+    elif mode == "learned":
+        # DESCRIPTIVE ONLY (viae.ARMS_DESCRIPTIVE): adds 8.24M free parameters, and does NOT make an
+        # unseen window contribute zero. Not usable for attribution.
         seen = np.zeros(phi_all.shape[0], bool)
         for j in i_fit:
             seen[sets[j][0]] = True
-
-        emb = torch.nn.Embedding(phi_all.shape[0], 64, padding_idx=None).to(device)
+        emb = torch.nn.Embedding(phi_all.shape[0], 64).to(device)
         torch.nn.init.normal_(emb.weight, std=0.1)
         with torch.no_grad():
             emb.weight[torch.from_numpy(~seen).to(device)] = 0.0
-        log(f"      seq-off: {int(seen.sum())} of {len(seen)} windows seen in the fit rows")
+        log(f"      seq-off (DESCRIPTIVE, capacity-confounded): {int(seen.sum())} of {len(seen)} "
+            f"windows seen in the fit rows; +{emb.weight.numel()} free parameters")
+    elif mode != "real":
+        raise SystemExit(f"unknown phi mode {mode!r}")
 
     net = SetEncoder(d_in=64, n_targets=T, multi=arm_cfg["multi"]).to(device)
     params = list(net.parameters()) + ([] if emb is None else list(emb.parameters()))
+    n_extra = 0 if emb is None else int(emb.weight.numel())
     opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=1e-3)
     vd = 0.30 if arm_cfg["vd"] else 0.0
     best, best_state, bad = np.inf, None, 0
@@ -184,7 +199,7 @@ def fit_fold(arm_cfg, phi_all, clusters, sets, samples, Y, tr_ids, te_ids, targe
         net.train()
         for sel in batches(sets, i_fit, 24, rng):
             idx = i_fit[sel]
-            p, w, m = pack(sets, idx, phi_all, device, clusters, rng, vd, arm_cfg["seq"], emb)
+            p, w, m = pack(sets, idx, phi_use, device, clusters, rng, vd, emb)
             loss, _ = masked_mse(net(p, w, m), Zt[idx], Mt[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()
@@ -194,7 +209,7 @@ def fit_fold(arm_cfg, phi_all, clusters, sets, samples, Y, tr_ids, te_ids, targe
             tot, cnt = 0.0, 0.0
             for sel in batches(sets, i_val, 48):
                 idx = i_val[sel]
-                p, w, m = pack(sets, idx, phi_all, device, seq=arm_cfg["seq"], emb=emb)
+                p, w, m = pack(sets, idx, phi_use, device, emb=emb)
                 d = (net(p, w, m) - Zt[idx]) ** 2 * Mt[idx]
                 tot += float(d.sum()); cnt += float(Mt[idx].sum())
             v = tot / max(cnt, 1.0)
@@ -212,9 +227,10 @@ def fit_fold(arm_cfg, phi_all, clusters, sets, samples, Y, tr_ids, te_ids, targe
         P = np.full((len(i_te), T), np.nan, np.float32)
         for sel in batches(sets, i_te, 48):
             idx = i_te[sel]
-            p, w, m = pack(sets, idx, phi_all, device, seq=arm_cfg["seq"], emb=emb)
+            p, w, m = pack(sets, idx, phi_use, device, emb=emb)
             P[sel] = net(p, w, m).cpu().numpy()
     return P * sd + mu, dict(epochs=ep + 1, best_val=best, fit_s=time.time() - t0,
+                             phi_mode=mode, extra_params=n_extra,
                              n_fit=len(i_fit), n_val=len(i_val), n_test=len(i_te))
 
 
@@ -224,20 +240,25 @@ def targets_frame(samples):
     from sentinel.models.microbe import design
 
     prim = samples[list(design.TARGET_NAMES)]
-    try:
-        geo = microbe_geo.load_dev_targets(ids=[str(i) for i in samples.index])
-        geo = geo[[c for c in microbe_geo.GEO_TARGETS if c in geo.columns]]
-        geo.index = samples.index
-    except Exception as e:                       # a scheme's rows may include ids outside the GEO table
-        print(f"[warn] GEO targets unavailable ({type(e).__name__}: {e}); primary only", flush=True)
-        geo = pd.DataFrame(index=samples.index)
-    return pd.concat([prim, geo], axis=1)
+    # Review m6: NO silent 16 -> 8 fallback. DG-R4 depends on the GEO determinands, and a bare
+    # `except Exception` would swallow a guard or permission refusal as readily as a missing id.
+    # ProtectedRowError is re-raised untouched -- it means a holdout/reserve id reached this call and
+    # the run must stop, not continue on 8 targets.
+    geo = microbe_geo.load_dev_targets(ids=[str(i) for i in samples.index])
+    geo = geo[[c for c in microbe_geo.GEO_TARGETS if c in geo.columns]]
+    geo.index = samples.index
+    out = pd.concat([prim, geo], axis=1)
+    want = len(design.TARGET_NAMES) + len(microbe_geo.GEO_TARGETS)
+    if out.shape[1] != want:
+        raise SystemExit(f"expected {want} targets (8 primary + 8 GEO), got {out.shape[1]}: "
+                         f"{list(out.columns)}")
+    return out
 
 
 def run(args) -> int:
     import torch
     from sentinel.models.microbe import design, splits
-    from sentinel.models.microbe_r4.viae import ARMS
+    from sentinel.models.microbe_r4.viae import ALL_ARMS
 
     OUT.mkdir(parents=True, exist_ok=True)
     w, s, meta = load_prep()
@@ -267,7 +288,7 @@ def run(args) -> int:
         unit = "domain"
         print(f"[r4a] scheme {scheme}: {len(folds)} folds", flush=True)
         for arm in args.arm:
-            cfg = ARMS[arm]
+            cfg = ALL_ARMS[arm]
             for seed in args.seeds:
                 for fi, f in enumerate(folds):
                     p = OUT / f"{scheme}__{arm}__seed{seed}__fold{fi:02d}.npz"
@@ -295,8 +316,10 @@ def run(args) -> int:
 def score(args) -> int:
     """Merge the per-fold predictions into out-of-fold R^2 per (scheme, arm, seed, target)."""
     from sentinel.core.registry import log_result
-    from sentinel.models.microbe import design
-    from sentinel.models.microbe_r4.viae import r2
+    from sentinel.models.microbe import design, splits
+    from sentinel.models.microbe_r4.viae import ARMS, r2
+
+    COUNTED_ARMS = set(ARMS)
 
     d = design.load_design(with_release_v1=True)
     Yf = targets_frame(d.samples)
@@ -313,7 +336,18 @@ def score(args) -> int:
         acc[key]["pred"].append(z["pred"])
         acc[key]["folds"] += 1
     out = []
+    n_folds = {}
+    for scheme in SCHEMES:
+        try:
+            n_folds[scheme] = len(splits.make_folds(d.samples, scheme))
+        except Exception:
+            n_folds[scheme] = None
+    print(f"[score] folds per scheme: {n_folds}", flush=True)
     for (scheme, arm, seed), a in sorted(acc.items()):
+        complete = n_folds.get(scheme) is not None and a["folds"] == n_folds[scheme]
+        if not complete:
+            print(f"[score] INCOMPLETE {scheme}/{arm}/{seed}: {a['folds']} of "
+                  f"{n_folds.get(scheme)} folds -- scored to scores.json, NOT registered", flush=True)
         P = np.vstack(a["pred"])
         ids = a["ids"]
         T = Yf.reindex(ids)[a["targets"]].to_numpy(np.float64)
@@ -323,13 +357,18 @@ def score(args) -> int:
             if not np.isfinite(v) or n < 10:
                 continue
             out.append(dict(scheme=scheme, arm=arm, seed=seed, target=t, r2=v, n=n,
-                            folds=a["folds"]))
-            if args.log_registry:
+                            folds=a["folds"], complete=complete))
+            # Only a COMPLETE cell is registered. A partial fold set gives an out-of-fold R^2 over
+            # a subset of domains, which is not the quantity the gate is defined on, and a row that
+            # looks like it is would be worse than no row.
+            if args.log_registry and complete:
                 log_result(workstream="M3-microbe", experiment=EXPERIMENT, model=arm,
                            target=t, metric="r2", value=float(v),
                            split=f"neon_dev/{scheme}_cv", n=n,
                            config={"arm": arm, "seed": int(seed.replace("seed", "")),
                                    "scheme": scheme, "kcap": KCAP, "folds": a["folds"],
+                                   "folds_expected": n_folds.get(scheme),
+                                   "counted_arm": arm in COUNTED_ARMS,
                                    "mass_retained": a["mass"]},
                            notes="R4-A VIA-E development out-of-fold; development rows only, "
                                  "no stamp required, no label or test number")
@@ -343,11 +382,11 @@ def score(args) -> int:
 
 
 def main(argv=None) -> int:
-    from sentinel.models.microbe_r4.viae import ARMS
+    from sentinel.models.microbe_r4.viae import ALL_ARMS
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--scheme", nargs="+", default=list(SCHEMES), choices=SCHEMES)
-    ap.add_argument("--arm", nargs="+", default=["viae"], choices=sorted(ARMS))
+    ap.add_argument("--arm", nargs="+", default=["viae"], choices=sorted(ALL_ARMS))
     ap.add_argument("--seeds", nargs="+", type=int, default=[0])
     ap.add_argument("--max-hours", type=float, default=1.9)
     ap.add_argument("--score", action="store_true")

@@ -34,18 +34,49 @@ except Exception:  # torch is only needed to fit; the featuriser below is pure n
     torch = None
     nn = object  # type: ignore
 
-# Arms. Each switches exactly one part of the claim off; all are counted, none is selectable.
+# Arms. `phi` selects what vector each window carries:
+#   "real"    -- the frozen label-free embedding (the claim)
+#   "random"  -- a FROZEN random vector per window, drawn once per fold from the real phi's own
+#                per-dimension mean and standard deviation. Zero trainable parameters are added and
+#                the pooling arithmetic is bit-for-bit the same as "real"; the ONLY thing that
+#                differs is whether a window's vector carries information about its sequence. This
+#                is the equal-capacity sequence-free control.
+#   "learned" -- a free nn.Embedding per window. Retained for the record only; see ARMS_DESCRIPTIVE.
 ARMS = {
-    # the claim configuration
-    "viae": dict(seq=True, vd=True, multi=True),
-    # (ii) sequence-blind: phi is replaced by a per-window learned vector; an unseen window
-    #      contributes 0. This is the round-3 information regime, in this architecture.
-    "viae_seqoff": dict(seq=False, vd=True, multi=True),
-    # (iii) no clustered vocabulary dropout
-    "viae_vdoff": dict(seq=True, vd=False, multi=True),
-    # (iv) per-target heads, no shared trunk
-    "viae_single": dict(seq=True, vd=True, multi=False),
+    "viae": dict(phi="real", vd=True, multi=True),
+    # DECISIVE ablation: equal capacity, no sequence information.
+    "viae_randphi": dict(phi="random", vd=True, multi=True),
+    "viae_vdoff": dict(phi="real", vd=False, multi=True),
+    "viae_single": dict(phi="real", vd=True, multi=False),
 }
+
+# NOT counted toward the cap and NOT usable for any attribution. `viae_seqoff` adds
+# 128,724 x 64 = 8.24M free trainable parameters to a model fitted on ~1,300 samples, where `viae`
+# has no per-window parameter at all, so `viae - viae_seqoff` confounds "sequence information" with
+# a ~70x capacity increase. It is also HANDICAPPED relative to a round-3 table: an unseen window
+# does NOT contribute zero, because `self.phi(0)` is the nonzero constant GELU(W2*GELU(b1)+b2) and
+# the unseen window's abundance still enters `wsum` and the attention softmax, which are not
+# renormalised. Both defects push `viae - viae_seqoff` up, i.e. toward the claim. It is kept only
+# because folds were already fitted and the defect is instructive; `viae_randphi` replaces it.
+ARMS_DESCRIPTIVE = {
+    "viae_seqoff": dict(phi="learned", vd=True, multi=True),
+}
+ALL_ARMS = {**ARMS, **ARMS_DESCRIPTIVE}
+
+
+def frozen_random_phi(phi_real, seed: int):
+    """A frozen random vector per window, matched to ``phi_real``'s per-dimension mean and sd.
+
+    Matching the marginal moments matters: without it the contrast against ``phi="real"`` would
+    confound input *scale* with input *information*. Nothing here is fitted and nothing is trained —
+    the array is drawn once and held constant for the whole fold.
+    """
+    import numpy as np
+
+    mu = phi_real.mean(axis=0, keepdims=True)
+    sd = phi_real.std(axis=0, keepdims=True)
+    rng = np.random.default_rng(990_000 + seed)
+    return (rng.standard_normal(phi_real.shape, dtype=np.float32) * sd + mu).astype(np.float32)
 
 
 class SetEncoder(nn.Module):

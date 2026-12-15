@@ -82,12 +82,17 @@ Two facts in that table set round 5's problem.
 1. **R4-A nested and A1 are equal to all 17 stored significant figures.** The nested selector chose A1 in all six
    folds, so it added nothing.
 2. **The five best models span 0.00223485745310614 in J_T — 2.21 % of the best.** Within that band sit a
-   physics-informed boosted tree (A1), a plain tuned boosted tree (G1c), and a nearest-neighbour lookup table with no
-   fitted model at all (X-KNN, 0.10282337813362369): A1 and X-KNN differ by 0.083 %, and A1, X-KNN and G1c lie within
-   0.45 % of each other. R4-A missed the bar 0.09894224 by 0.00379556, that is 3.84 % relative.
+   physics-informed boosted tree (A1), a plain tuned boosted tree (G1c), and the same boosted tree fed a donor
+   *observed climatology* instead of donor physics (X-KNN, 0.10282337813362369): A1 and X-KNN differ by 0.083 %, and
+   A1, X-KNN and G1c lie within 0.45 % of each other. R4-A missed the bar 0.09894224 by 0.00379556, that is 3.84 %
+   relative.
 
-A physics hybrid, a boosted tree and a lookup table are indistinguishable on this cell. §1 explains why, and the
-explanation decides what round 5 may propose.
+**Correction, 2026-12-15 (see §2.10).** An earlier revision of this file described X-KNN as "a lookup table with no
+fitted model". **That was wrong.** X-KNN is a fitted LightGBM arm: the frozen G1c recipe with the nested donor
+observed monthly climatology appended as input channels (`scripts/train/hydromet_r4_pigbm.py --arm x_knn`, 92
+columns, about 3.0 CPU-hours per fold). The correct statement is that **feeding a GBM a donor climatology is as good
+as feeding it donor physics** — which is still a statement about information rather than architecture, but a weaker
+one than the claim it replaces, and §1.4 is revised accordingly.
 
 ---
 
@@ -210,19 +215,27 @@ problem is worse.
 
 ### 1.4 One more fact, which points at the answer
 
-**X-KNN — a lookup table with no fitted model — scored 0.10282337813362369, which is lower than ALL NINE of the K2
-arms, including the fully tuned G1c (0.10319632896706238, so X-KNN is 0.361 % better) and the published deep net
-R-TD.** X-KNN does nothing but find catchments with similar attributes and average their observed monthly
-temperatures. It was introduced in round 4 as a *control* meant to be beaten, and it beat the field.
+**X-KNN scored 0.10282337813362369, which is lower than ALL NINE of the K2 arms, including the fully tuned G1c
+(0.10319632896706238, so X-KNN is 0.361 % better) and the published deep net R-TD.** It was introduced in round 4 as
+a *control* meant to be beaten, and it beat the field.
 
-If "find similar catchments and average their observed monthly temperatures" beats every model in the field on a
-40-attribute description, then the 40-attribute description, not the estimator, is what binds. That is the same
-conclusion §1.1–§1.3 reached from the error decomposition, arrived at from a completely different direction, and it
-is the reason §3's primary arm is about attributes rather than architecture.
+**What X-KNN is, stated correctly.** It is the frozen G1c boosted-tree recipe with the nested donor observed monthly
+climatology appended as input channels — a fitted arm, not a lookup. The control it provides is therefore
+*architecture-matched*: A1 and X-KNN are the same model fed donor **physics** and donor **observation** respectively,
+and they differ by 0.083 %.
 
-It also sharpens what a round-5 claim would have to survive: **X-KNN's successor on the expanded attributes
-(X-KNN-S, §4) is the comparator to beat, and on round-4 evidence it is a hard one.** An arm that cannot beat a
-lookup table has not earned a method claim, whatever it does to J_T.
+**What this does and does not license.** It licenses: *donor physics buys nothing over donor observation* — the
+same architecture, fed a climatology instead of a calibrated air2stream series, is 0.083 % apart, which is why the
+round-4 closing record says the attribution to physics is not shown. It does **not** license the stronger claim that
+the estimator is irrelevant: §2.10 measures a genuine donor-climatology lookup, with no GBM, at **0.253608** — two
+and a half times worse than the arms. The boosted tree is doing a great deal of work.
+
+The argument for §3's attribute-first primary arm therefore rests on §1.1–§1.3 and on §2.2's oracle ladder, not on
+this subsection. §1.4 is corroboration, and weaker corroboration than this file first claimed.
+
+It still sharpens what a round-5 claim must survive: **X-KNN-S (§4) is the comparator to beat.** Because X-KNN is a
+fitted arm, X-KNN-S must be fitted too — it is the frozen recipe with donor climatology where the donors are chosen
+on the expanded attributes, at about 3.0 CPU-hours per fold, which §6 now budgets.
 
 ### 1.5 What this forbids and what it permits
 
@@ -568,6 +581,59 @@ measures the *site description*, which is 77–82 % of the error, not an arm tha
 a 13 % site-description gain into a J_T below both the bar and 0.0993515 (criterion 5, §5) is what the remaining D4
 stages and G-T decide, and nothing here anticipates that.
 
+### 2.10 CORRECTION — X-KNN is a fitted arm, not a lookup. Caught by a self-validation that refused to write
+
+**What happened.** The X-KNN-S stage (`scripts/eval/hydromet_r5/xknn_s.py`, pinned in entry v4, row `e372cdbc9cfe`)
+was written on the understanding that X-KNN was a donor-climatology **lookup**: find the 10 nearest air2stream donors
+in standardised attribute space, weight them 1/(d+0.1), and take their observed train-block monthly means. The script
+carries a self-validation: the 40-attribute configuration must reproduce the registered X-KNN J_T
+(`0.10282337813362369`, row `89e24968bd4a`) to 1e-9, because if it does not, the expanded numbers are a
+reimplementation artefact.
+
+**It did not reproduce, and the script refused to write anything:**
+
+```
+base40 J_T 0.2536079117949074 against registered 0.10282337813362369: |diff| = 1.508e-01
+base40 does not reproduce the registered X-KNN J_T to 1e-9. ... nothing is written.
+```
+
+**The reason, established from the frozen code and the run records.** X-KNN is **a fitted LightGBM arm**:
+`scripts/train/hydromet_r4_pigbm.py` lists it among four arms and documents it as "+ the nested donor observed
+monthly climatology (`pigbm.nested_donor_climatology`) **instead of a1's series**" — the frozen G1c recipe with the
+climatology appended as input channels. Its `info.json` confirms a fit: `n_columns` 92, `cpu_h` 3.02 per fold,
+`fixed_selection` true, the G1c `selected` forms. The climatology is X-KNN's **input**, not its output.
+
+**What this corrects.** An earlier revision of this file, and the summary M6 sent the lead, described X-KNN as "a
+lookup table with no fitted model" that "beat all nine arms", and §1.4 built an argument on it that the estimator was
+not what binds. **Lead ruling 01 (row `3c3be2d39ad5`) repeats that characterisation, so the correction needs to reach
+the ruling as well as this file.** The error was mine: I inferred the mechanism from the closing record's one-line
+gloss "donor observed climatology" without reading the arm's trainer.
+
+**What survives, what does not, and one thing gained.**
+
+| Claim | Status |
+|---|---|
+| X-KNN J_T 0.102823, lower than all nine K2 arms | **Stands** — registry row `89e24968bd4a` |
+| A1 beats X-KNN by only 0.083 %, so donor physics buys nothing over donor observation | **Stands, and is now better founded**: A1 and X-KNN are the SAME architecture fed physics vs observation, so the comparison is architecture-matched |
+| "A lookup table beat the field, therefore the description binds and not the estimator" | **WITHDRAWN** |
+| The §1 diagnosis (error decomposition, 84–91 % common-mode residuals, H-B, H-C) | **Untouched** — it comes from the registry and the round-4 diagnosis record, not from this |
+| D3/D4's +12–14 % | **Untouched** — those compare base40 against expanded *within one arm*, so the misreading does not enter |
+
+**The thing gained.** The failed run measured something round 4 never did: a genuine donor-climatology lookup, no
+GBM, on the same cells. **J_T 0.253608** (base40 donors; 0.228613 expanded, 0.274249 subset, 0.300561 permuted; 839–1094
+donors per fold). Against the arms' ~0.103 that is **2.5× worse**, so the boosted tree contributes a great deal and
+the estimator is emphatically not irrelevant. These numbers are reported here only as the correction's evidence; the
+script wrote no record and registered nothing, by its own refusal.
+
+**Consequence for D4.** X-KNN-S must be a **fitted** arm to be the comparator G-T names — the frozen recipe with
+donor climatology, donors chosen on the expanded attributes, about 3.0 CPU-hours per fold. §6's budget is revised.
+The lookup version is not a substitute and is not carried forward.
+
+**Process note.** The assertion that caught this cost four lines and one wasted 4-minute run. It is the same
+discipline as §2.6 and it caught a misreading that had already propagated into a stamped ruling. **Any D4 arm that
+reconstructs a round-4 quantity must reproduce that quantity before its new numbers are believed**, and that is now
+how the remaining stages are built.
+
 ---
 
 ## 3. Round-5 candidate arms
@@ -750,7 +816,7 @@ parameter network, and X-KNN's donor selection.
 
 | Control | What it isolates |
 |---|---|
-| **X-KNN-S** — X-KNN's donor-climatology lookup with donors selected on the **expanded** attribute set, no fitted model at all | Whether the gain needs a model. X-KNN on 40 attributes already scored 0.102823, within 0.45 % of a fully tuned GBM; if X-KNN-S matches R5-S, the round's result is "better attributes help a lookup table", which is a finding but not a method. **This is R5-S's real opponent.** |
+| **X-KNN-S** — the frozen G1c recipe fed the donor observed monthly climatology, with donors selected on the **expanded** attribute set (a FITTED arm, about 3.0 CPU-h per fold — not a lookup; see §2.10) | Whether R5-S's gain needs R5-S. X-KNN on the stamped 40 already beat all nine K2 arms at 0.102823; if X-KNN-S matches R5-S, the round's result is "better donor selection", not a new method. **This is R5-S's real opponent.** |
 | **R5-S-PERM** — the identical arm with the *added* attribute columns randomly permuted across sites, keeping their marginal distributions | Whether the gain is the attributes' **information**, or merely the extra columns' capacity and the refit noise. **D4 has run this on the climatology arm: capacity share −1.155 (kNN) and +0.146 (ridge), so the gain is information.** It is repeated on the full arm, where the degrees of freedom are larger and the answer could differ |
 | **R5-S-SUBSET** — the 17-column subset (12 monthly soil-water + 5 upstream storage terms) against the full 44 | Whether a principled subset suffices. **D4 has already run this on the climatology arm: the subset WINS on ridge (0.151663 against 0.152828) and loses on kNN (−5.52 % against base40).** Under §3 the subset is now R5-S's primary configuration and the 44-column set its sensitivity |
 

@@ -33,18 +33,22 @@ fit has started. GPU-h spent on this work: 0. No GPU lock was taken.**
 
 ## 2. What is under review
 
-**Revision 2 (2026-12-15), answering review `6d5b028b…0fee` (FAIL: M1–M5, m7, m9).** The table below is the current
-state; sizes are re-measured from disk, not carried over (m8a: the previous table's driver size was stale by 183
-bytes against its own correct sha).
+**Revision 3 (2026-12-15), answering review 2 `5c66263b…5c28` (FAIL: B1 blocking, B2 ruling premise, C1–C3, m4–m6).**
+Revision 2 answered review 1 `6d5b028b…0fee` (FAIL: M1–M5, m7, m9). Sizes below are re-measured from disk on every
+revision, not carried over (m8a: revision 1's table had a driver size stale by 183 bytes against its own correct sha).
 
 | File | mode | size | sha256 |
 |---|---|---|---|
-| `sentinel/data/newsite_counts.py` | 0664 | 23,060 | `a58379f12cc5438788fd72710a4d2653b16ce232561d3e512631a0449691e6a8` |
-| `scripts/data/sonde_r4_newsite_counts.py` | 0664 | 7,195 | `868001719203cbf65b3eeb5f9b29e0d9f5644a6af27c9e83d26a64ccd13ebb87` |
-| `tests/test_sonde_r4_newsite_counts.py` | 0664 | 32,133 | `71e52c84b2c8fc2fd0def2634394ca801a305071b209a724f41a3f0049709e71` |
-| `scripts/data/sonde_r4_codepin.py` (M5: adds two pins) | 0664 | 6,663 | `17e762bf00a76c49e3c3cd21190a6225fb3a78cacaf703b7d41c9be2fcdfb9a2` |
+| `sentinel/data/newsite_counts.py` | 0664 | 26,433 | `8ca16309596c908d60829cc1ae2414770ee0c1d5754635739476f256ceb2e3e1` |
+| `scripts/data/sonde_r4_newsite_counts.py` | 0664 | 9,292 | `d69b87fa78e380a9878dc23c23a39ec762c43ff5b7791d4fcfd778cd5fdd8c41` |
+| `tests/test_sonde_r4_newsite_counts.py` | 0664 | 39,177 | `b37d7affcd471d2d105d450a5656b3e27ec3de01910dfcc0516d6f46904e9191` |
+| `scripts/data/sonde_r4_codepin.py` (M5: adds two pins; unchanged since revision 2) | 0664 | 6,663 | `17e762bf00a76c49e3c3cd21190a6225fb3a78cacaf703b7d41c9be2fcdfb9a2` |
 
-Superseded revision 1: `ec7c275a…e4ed`, `d70defb3…28ad`, `51197b58…6f69` under pin v5 (row `1b8e090db2fb`).
+Superseded: **revision 2** `a58379f1…e6a8`, `86800171…bb87`, `71e52c84…9e71` under pin v7 (row `49af78ae21ff`);
+**revision 1** `ec7c275a…e4ed`, `d70defb3…28ad`, `51197b58…6f69` under pin v5 (row `1b8e090db2fb`).
+
+**Tests: 65 of 65** (37 → 55 → 65 across the three revisions), pytest exit 0, **0 FAILED, 0 ERROR, 0 SKIPPED**,
+counted per outcome from the `-rA` lines.
 
 Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v8.json` (0444) — see §8.
 
@@ -65,8 +69,8 @@ rows**, Approved values only.
 
 ## 4. Evidence
 
-**Tests: 55 of 55 pass in the repo tree** (was 37 before the review fixes), `pytest` exit code 0, **0 FAILED, 0
-ERROR, 0 SKIPPED**, denominator 55. Counted per outcome from the `-rA` lines, not from the progress dots.
+**Tests: 65 of 65 pass in the repo tree** (37 → 55 → 65 across the three revisions), `pytest` exit code 0, **0 FAILED, 0
+ERROR, 0 SKIPPED**, denominator 65. Counted per outcome from the `-rA` lines, not from the progress dots.
 
 **Per-item case counts, re-measured from the test ids (m8b: the previous table's per-row counts were wrong —
 item 1 was given as 6 cases and is 13, item 2 as 2 and is 6):**
@@ -102,14 +106,20 @@ Mapping, refusal → test:
 | F4 bound G definition | `test_f4_the_bound_g_definition_is_rows_ge30_and_the_others_are_descriptive` |
 | parity / no site ID | `test_counts_equal_the_stamped_hourly_path_on_the_mean_column`, `test_the_counts_row_aggregates_hold_no_site_id` |
 
-**Mutation testing: 20 of 20 mutants KILLED**, baseline 0 failures, harness restored the file (`{"restored": true}`).
-Run in a **scratch copy only**, at `/shared/data03/bcheng/m1_scratch_guard_20261215/`, log `mut_counts5.log`. The
-scratch tree was not chmodded writable before kills were counted. Every test runs on synthetic blocks in `tmp_path`
-and a fixture asserts the real tier is never touched.
+**Mutation testing — see §4c and §4d for the current figure: 30 of 31 killed, 1 provably equivalent survivor.**
 
-Two mutants earned their tests by surviving first and are disclosed as such: **M16** (whole-file read — killed only
-after a projection-spy test was added) and **M20** (read count not compared — killed only after a
-vanish-during-the-loop test was added).
+**The revision-1 claim of "20 of 20 killed" is withdrawn and must not be carried.** That run was against revision 1's
+module, and 2 of its 19 anchors — M19 and M21, exactly the lines M2 and M3 rewrote — no longer match, so that harness
+cannot execute against revision 2 or 3 at all. A mutation score carried across a rewrite of the code it targets is
+not a score. The current harness is re-anchored, extended to 31 mutants, and asserts every anchor before mutating
+anything.
+
+Every run is in a **scratch copy only**, never chmodded writable before kills are counted. Every test runs on
+synthetic blocks in `tmp_path` and a fixture asserts the real tier is never touched.
+
+Mutants that earned their tests by surviving first, disclosed as such: **M16** (whole-file read — killed after a
+projection-spy test was added), and, in the revision-2/3 runs, **N3** and **N4** (killed after the two C2 matchers
+were tightened) and **N11** (killed after the M5 refusal was actually exercised).
 
 **Harness fault, M1's own, disclosed:** a `name.startswith("M17")` skip clause left over from the BioAssess harness
 silently skipped a new F3 mutant. A skipped mutant reports neither KILLED nor SURVIVED, so it would have inflated the

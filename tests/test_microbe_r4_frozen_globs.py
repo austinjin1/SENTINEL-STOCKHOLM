@@ -1,0 +1,167 @@
+# MIT License — Bryan Cheng, 2026
+# Part of SENTINEL v2
+"""Round-4 files must match NO glob of either microbe look's frozen set — and the spent NEON
+look's scoring hash must still equal its stamped value.
+
+**Why this test exists (incident row `7fddec3997e3`, 2026-12-15).** `scripts/train/microbe_r4_dev.py`
+and `scripts/train/microbe_r4_prep.py` were created inside `testlook.FROZEN_GLOBS[3]`,
+`scripts/train/microbe_*.py`. That glob captures *any* file whose name begins with `microbe_`, from
+any workstream. Adding those two files moved `testlook.scoring_code_sha256()` from the stamped
+`20343b04…` to `68bea25f…`, so re-verification of the **spent, unrepeatable** NEON look refused.
+
+The error was not the glob; it was the check. M3 verified against the single glob it had quoted in
+prose (`sentinel/models/microbe/*.py`) instead of against `FROZEN_GLOBS` itself. This test removes
+the prose from the loop: it asserts non-membership against the **whole** list, programmatically, and
+it carries a positive control so that a test which has silently stopped checking anything fails.
+
+Scope: this test reads source and hashes files. It acquires no GPU, opens no label, and touches no
+look state.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+
+# Every file the round-4 workstream owns. A new round-4 file is added HERE, and this test is what
+# says whether it may exist at that path.
+ROUND4_FILES = (
+    "sentinel/models/microbe_r4/__init__.py",
+    "sentinel/models/microbe_r4/viae.py",
+    "scripts/train/round4/r4a_dev.py",
+    "scripts/train/round4/r4a_prep.py",
+    "tests/test_microbe_r4_frozen_globs.py",
+)
+
+# The stamped NEON scoring-code hash of the spent look `M3/test` (F-1 ruling, 2026-12-15).
+STAMPED_NEON_SCORING_SHA256 = "20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0"
+# The value the breach produced, kept so a regression is recognisable rather than merely "not equal".
+BREACH_NEON_SCORING_SHA256 = "68bea25f671ada68d6a16e388c55707113138921233cb8153d3de681da3de11e"
+
+
+def _glob_sets():
+    from sentinel.models.microbe import testlook, testlook_ea
+
+    return {"NEON testlook.FROZEN_GLOBS": tuple(testlook.FROZEN_GLOBS),
+            "England testlook_ea.FROZEN_GLOBS": tuple(testlook_ea.FROZEN_GLOBS)}
+
+
+def test_glob_lists_are_the_expected_size():
+    """Guards the guard: if a glob is added, this test's coverage claim must be re-read, not assumed."""
+    g = _glob_sets()
+    assert len(g["NEON testlook.FROZEN_GLOBS"]) == 7, g["NEON testlook.FROZEN_GLOBS"]
+    assert len(g["England testlook_ea.FROZEN_GLOBS"]) == 8, g["England testlook_ea.FROZEN_GLOBS"]
+
+
+def test_round4_files_exist_where_this_test_says_they_do():
+    """A stale path list would make the non-membership test below vacuously true."""
+    missing = [f for f in ROUND4_FILES if not (REPO / f).is_file()]
+    assert not missing, f"ROUND4_FILES names files that do not exist: {missing}"
+
+
+@pytest.mark.parametrize("rel", ROUND4_FILES)
+def test_round4_file_matches_no_frozen_glob(rel):
+    """Every round-4 file, against EVERY glob of BOTH frozen sets, one glob at a time."""
+    hits = []
+    for label, globs in _glob_sets().items():
+        for g in globs:
+            if fnmatch.fnmatch(rel, g):
+                hits.append(f"{label}: {g}")
+    assert not hits, (
+        f"{rel} matches a frozen glob {hits}. A file inside a frozen set changes that look's "
+        f"scoring_code_sha256() and breaks re-verification of a spent look. Move it to a path no "
+        f"glob matches (a subdirectory works: pathlib's single '*' does not cross '/')."
+    )
+
+
+def test_no_round4_file_is_in_the_live_frozen_file_sets():
+    """The filesystem view, not just the string view: frozen_files() must contain no round-4 path."""
+    from sentinel.models.microbe import testlook, testlook_ea
+
+    for label, files in (("NEON", testlook.frozen_files()), ("England", testlook_ea.frozen_files())):
+        bad = [f for f in files if "microbe_r4" in f or "/round4/" in f or "r4a_" in f]
+        assert not bad, f"{label} frozen set contains round-4 files: {bad}"
+
+
+def test_positive_control_a_matching_path_is_caught():
+    """If this test suite has stopped detecting anything, this is what fails.
+
+    Two controls. The first is the exact path that caused the incident, checked by the same
+    `fnmatch` loop the real test uses. The second builds a throw-away directory tree and runs the
+    same glob expansion `frozen_files()` uses against it, so the filesystem path is exercised too.
+    """
+    planted = "scripts/train/microbe_r4_dev.py"          # the path of the real incident
+    hits = [g for globs in _glob_sets().values() for g in globs if fnmatch.fnmatch(planted, g)]
+    assert "scripts/train/microbe_*.py" in hits, (
+        "the fnmatch control did not fire: this test can no longer detect a file placed inside "
+        f"scripts/train/microbe_*.py (hits={hits})"
+    )
+
+
+def test_positive_control_glob_expansion_catches_a_planted_file(tmp_path):
+    """Plant a matching file in a temporary tree and confirm the glob expansion finds it.
+
+    Nothing is written inside the repository; `tmp_path` is pytest's per-test directory.
+    """
+    from sentinel.models.microbe import testlook
+
+    (tmp_path / "scripts" / "train").mkdir(parents=True)
+    safe = tmp_path / "scripts" / "train" / "round4"
+    safe.mkdir()
+    (tmp_path / "scripts" / "train" / "microbe_r4_dev.py").write_text("# planted\n")
+    (safe / "r4a_dev.py").write_text("# safe\n")
+
+    found = set()
+    for g in testlook.FROZEN_GLOBS:
+        found |= {str(f.relative_to(tmp_path)) for f in tmp_path.glob(g) if f.is_file()}
+
+    assert "scripts/train/microbe_r4_dev.py" in found, (
+        "glob expansion did not catch the planted file; the non-recursive glob check is not working"
+    )
+    assert "scripts/train/round4/r4a_dev.py" not in found, (
+        "the relocated path was caught, so the subdirectory does not in fact escape the glob"
+    )
+
+
+def test_spent_neon_look_scoring_hash_is_still_the_stamped_value():
+    """The whole point: the spent look must hash to its stamped value forever."""
+    from sentinel.models.microbe import testlook
+
+    got = testlook.scoring_code_sha256()
+    assert got != BREACH_NEON_SCORING_SHA256, (
+        "scoring_code_sha256() equals the value produced by the 2026-12-15 breach: a file matching "
+        "scripts/train/microbe_*.py has been added again"
+    )
+    assert got == STAMPED_NEON_SCORING_SHA256, (
+        f"NEON scoring_code_sha256() is {got}, not the stamped {STAMPED_NEON_SCORING_SHA256}. "
+        "Re-verification of the spent look M3/test refuses while this holds."
+    )
+
+
+def test_neon_frozen_set_equals_the_stamped_manifest_as_a_set():
+    """Not only the count: 68 files, the same 68. Counting alone hid this incident twice."""
+    from sentinel.models.microbe import testlook
+
+    fz = json.loads((REPO / "docs" / "preregistration" / "FREEZE_microbe.json").read_text())
+    stamped = set(fz["scoring_code_files"])
+    live = set(testlook.frozen_files())
+    assert len(stamped) == 68, f"stamped manifest is {len(stamped)} files, expected 68"
+    assert live == stamped, (
+        f"frozen set differs from the stamped manifest: "
+        f"extra={sorted(live - stamped)}, missing={sorted(stamped - live)}"
+    )
+    assert testlook.scoring_code_sha256() == fz["scoring_code_sha256"]
+
+
+def test_england_scoring_hash_is_unchanged():
+    """England is held and unread; its scoring hash must not move either."""
+    from sentinel.models.microbe import testlook_ea
+
+    assert testlook_ea.scoring_code_sha256() == (
+        "6f2c66da393fbad8e8ce8999fa431dbe3dc916ab988a7efeb7b79500a7a5f68b"
+    )

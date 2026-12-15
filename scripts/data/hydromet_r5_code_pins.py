@@ -30,9 +30,13 @@ from pathlib import Path
 
 CODE = [
     "sentinel/hydromet_sota/r5/__init__.py", "sentinel/hydromet_sota/r5/pins.py",
-    "scripts/eval/hydromet_r5_headroom.py",       # D1 headroom (already run, pre-pin; pinned here for the record)
-    "scripts/eval/hydromet_r5_confounds.py",      # D2 confound controls (already run, pre-pin)
-    "scripts/eval/hydromet_r5_attr_screen.py",    # D3 US attribute screen (already run, pre-pin)
+    "sentinel/hydromet_sota/r5/freeze_globs.py",  # freeze-glob non-membership checker (determination 7fddec3997e3)
+    # D1-D4 scripts live under scripts/eval/hydromet_r5/ and NOT scripts/eval/hydromet_r5_*.py, which would match
+    # sentinel.models.hydromet.guard.FROZEN_GLOBS' own "scripts/eval/hydromet_*.py" (deviations entry 01, D-1).
+    "scripts/eval/hydromet_r5/headroom.py",       # D1 headroom (run pre-pin; pinned here for the record)
+    "scripts/eval/hydromet_r5/confounds.py",      # D2 confound controls (run pre-pin)
+    "scripts/eval/hydromet_r5/attr_screen.py",    # D3 US attribute screen (run pre-pin)
+    "tests/test_hydromet_r5_freeze_isolation.py",
     "scripts/data/hydromet_r5_ea_schema_lock.py", # the England keys-and-nulls schema read (ruling 01)
     # read-only round-3 code used by round 5 (never edited)
     "sentinel/hydromet_sota/r3/k2.py", "sentinel/hydromet_sota/r3/rtd.py", "sentinel/hydromet_sota/r3/loro.py",
@@ -48,6 +52,8 @@ RECORDS = ["docs/preregistration/hydromet_track_r_folds.json", "docs/preregistra
            "docs/preregistration/hydromet_round4_closing_record_20261215.md",
            "docs/preregistration/hydromet_round5_lead_ruling_01_20261215.md",
            "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md",
+           "docs/preregistration/hydromet_round5_ea_schema_lock.json",
+           "docs/preregistration/hydromet_round5_deviations_01.md",
            "docs/preregistration/hydromet_round4_code_pins_v10.json"]
 DATA = ["$DATA/processed/hydromet_r3_pool/locations.parquet", "$DATA/processed/hydromet_r3_pool/statics_riveratlas.parquet",
         "$DATA/processed/hydromet_r3_pool/grab_duplicates.parquet", "$DATA/processed/hydromet_r3_pool/CONTENT_PINS.json",
