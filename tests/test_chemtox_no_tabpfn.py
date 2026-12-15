@@ -304,7 +304,97 @@ def test_the_round3_arm_list_has_no_tabpfn_arm():
     assert not [a for a in arm_list if "tabpfn" in a.lower()]
 
 
-# -------------------------------------------------------------------------- 5. dynamic imports
+# ------------------------------------------------- 5. the six reach sites, asserted by NAME
+
+def test_every_enumerated_tabpfn_reach_site_still_exists_where_recorded():
+    """POSITIVE CONTROL for the site list: the six sites must still be where the erratum says.
+
+    If a line moves this fails, and the list is re-verified rather than silently going stale and
+    guarding nothing. It asserts presence, not absence — these files are deliberately left alone.
+    """
+    missing = []
+    for rel, line, what in TABPFN_REACH_SITES:
+        lines = (REPO / rel).read_text().splitlines()
+        if not (0 < line <= len(lines)) or "tabpfn" not in lines[line - 1].lower():
+            found = [i + 1 for i, t in enumerate(lines) if "tabpfn" in t.lower()]
+            missing.append(f"{rel}:{line} ({what}) — tabpfn now at lines {found}")
+    assert not missing, (
+        "the enumerated TabPFN reach sites have moved; re-verify the list against the erratum "
+        "before trusting any absence check: " + "; ".join(missing)
+    )
+
+
+def test_no_module_m4_round3_loads_reaches_any_enumerated_tabpfn_site():
+    """The property, asserted by name: not one of the six sites sits on M4's round-3 path.
+
+    The subprocess probe already covers this in substance, but it passes by luck of what the runner
+    happens to import. This asserts the property itself, so adding an import to a round-3 module
+    fails here even if the runner's own import block is untouched.
+    """
+    closure = _closure()
+    modules_with_sites = {rel: [w for r, _, w in TABPFN_REACH_SITES if r == rel]
+                          for rel in {r for r, _, _ in TABPFN_REACH_SITES}}
+    reached = []
+    for rel, whats in modules_with_sites.items():
+        mod = rel[: -len(".py")].replace("/", ".")
+        if mod in closure:
+            reached.append(f"{mod} (carries: {', '.join(whats)})")
+    assert not reached, (
+        "M4's round-3 import closure now reaches a module carrying a TabPFN site: "
+        + "; ".join(reached) + ". The no-TabPFN ruling binds M4 (row 44f926b07868)."
+    )
+
+
+def test_the_tabpfn_factory_has_no_reachable_caller_in_the_round3_closure():
+    """``make_tabpfn`` must be unreachable: neither imported nor called by anything M4 round 3 loads.
+
+    This is the site-6 shape — a constructor dispatch behind an ``if`` on a string — which registry
+    and key scanners cannot see. Checked as both an imported name and a call.
+    """
+    offenders = []
+    for mod in sorted(_closure()):
+        path = _module_path(mod)
+        if path is None:
+            continue
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if any(a.name == TABPFN_FACTORY for a in node.names):
+                    offenders.append(f"{mod} imports {TABPFN_FACTORY}")
+            elif isinstance(node, ast.Call):
+                fn = node.func
+                name = (fn.attr if isinstance(fn, ast.Attribute)
+                        else fn.id if isinstance(fn, ast.Name) else "")
+                if name == TABPFN_FACTORY:
+                    offenders.append(f"{mod} calls {TABPFN_FACTORY}()")
+    assert not offenders, (
+        f"{TABPFN_FACTORY} is reachable from M4's round-3 path: {offenders}"
+    )
+
+
+def test_the_factory_detector_finds_the_known_site_6_dispatch():
+    """POSITIVE CONTROL: the detector above must find site 6 in ``cycle.py``.
+
+    ``cycle.py`` is outside the round-3 closure and stays exactly as it is — it is reached by the
+    spent ADORE and prospective paths. Finding it here is what proves the detector is not vacuous.
+    """
+    tree = ast.parse((REPO / "sentinel/models/chemtox/cycle.py").read_text())
+    imported = [n for n in ast.walk(tree)
+                if isinstance(n, ast.ImportFrom) and any(a.name == TABPFN_FACTORY for a in n.names)]
+    called = [n for n in ast.walk(tree)
+              if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
+              and n.func.id == TABPFN_FACTORY]
+    assert imported, (
+        f"detector found no `from .tabpfn_model import {TABPFN_FACTORY}` in cycle.py, but site 6 "
+        "does exactly that — the factory check is vacuous"
+    )
+    assert called, (
+        f"detector found no {TABPFN_FACTORY}() call in cycle.py, but site 6 returns one — the "
+        "factory check is vacuous"
+    )
+
+
+# -------------------------------------------------------------------------- 6. dynamic imports
 
 
 def test_no_module_in_the_closure_dynamically_imports_tabpfn():

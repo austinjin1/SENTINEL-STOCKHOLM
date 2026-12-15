@@ -156,11 +156,24 @@ def check_no_open_claim(looks: Path, extra_dirs=()) -> None:
 
 
 # ----------------------------------------------------------------------------------------------- item 8
+def expected_hourly(sites: dict) -> int:
+    """The authoritative expected hourly-file count: **one per site of the sha-pinned list** (lead ruling M2,
+    2026-12-15; ruling ``13a381d9c627`` clause 3).
+
+    It is derived from the pinned list ALONE and is fixed before any observation, so it cannot calibrate itself to
+    what the run happens to find. The earlier implementation passed the first snapshot's own observed count, which
+    left only ``n == 0`` as a floor: the reviewer demonstrated 1 of 3 pinned hourly files present producing no
+    refusal and counts taken from a third of the block. A check that measures itself against what it found cannot
+    detect that it found too little."""
+    return len(sites)
+
+
 def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> dict:
     """By-name stat of every pinned-site file in every tier (no listing, no read) + the two readable files' sha.
 
-    NOT a content hash (lead ruling F1). It refuses a vacuous result: zero hourly files found, or a count differing
-    from ``expect_hourly`` (the first snapshot's count)."""
+    NOT a content hash (lead ruling F1). It refuses a vacuous result: zero hourly files, or an hourly count differing
+    from ``expect_hourly``, which callers take from :func:`expected_hourly` — the sha-pinned site list, never an
+    observation of this run."""
     snap = {}
     for t in NG.TIERS:
         for s in sorted(sites):
@@ -221,11 +234,24 @@ def _read(path: Path, cols: list[str]):
     check_projection(cols)
     try:
         tab = pq.read_table(path, columns=cols, use_pandas_metadata=False)
-    except (pa.ArrowInvalid, KeyError) as e:
-        missing = isinstance(e, KeyError) or any(                        # narrowed (lead ruling F3): ONLY this case
-            f"No match for FieldRef.Name({c})" in str(e) or f"{c!r} not in schema" in str(e) for c in cols)
+    except pa.ArrowInvalid as e:
+        # M4 (review 2026-12-15): ``KeyError`` is NO LONGER caught. pyarrow 26 raises ``ArrowInvalid`` for a missing
+        # column, so the old ``isinstance(e, KeyError)`` arm was dead for its stated purpose and live for real
+        # failures: it short-circuited the name test and turned any KeyError inside read_table into "variable
+        # absent" -- a zero manufactured from a failure, which ruling 8 forbids. Absence is now recognised ONLY by
+        # the missing-field message naming a requested column.
+        missing = any(f"No match for FieldRef.Name({c})" in str(e) or f"{c!r} not in schema" in str(e)
+                      for c in cols)
         if not missing:
-            raise                                                        # every other ArrowInvalid propagates
+            # M3: pyarrow's text carries the FILE PATH, hence the site ID, and TrainingRun appends exception text and
+            # a traceback tail to the git-tracked TRAINING_LOG.md. The condition propagates (ruling 8: this is not
+            # swallowed and the run still fails); the text never does. ``from None`` drops the chained original so no
+            # traceback tail can carry the path either.
+            raise CountsRefused(
+                "parquet read error on a pinned site file that is NOT the missing-field case; the run is refused. "
+                "The reader's text is withheld on purpose: it carries the file path and therefore the site ID "
+                "(refusal 1, ruling 9 'the guard never logs or re-raises it')."
+            ) from None
         return None
     if list(tab.column_names) != cols:
         raise CountsRefused("the read returned columns other than the projection")

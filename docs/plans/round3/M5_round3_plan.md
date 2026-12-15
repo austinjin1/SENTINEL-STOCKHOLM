@@ -982,3 +982,41 @@ look orchestration when it arrives (`bioassess_f_final.main`, still refusing to 
    addendum_24). Report such a test as what it is — an invariant that must keep holding — and never let its presence
    inflate a failing-before count. State what it checks (presence and mode) and what actually enforces the property
    (the pin).
+
+10. **A review window is a lock, and the author is not the one who opens it** (lead ruling row `d3795f6bb1f5`
+    items 4 and 6, after I edited three staged files while a reviewer held them). While an entry is with a reviewer,
+    **no file in its staging tree is edited by its author.** If something must change, stop, report to the lead and
+    the reviewer, and let the **lead** restart the window — the author neither restarts nor continues it. Report
+    **every** file whose mtime falls inside the window, not only the ones remembered; the lead found the fourth by
+    mtime after my own list of three. And a review file records shas the reviewer **computed**: "all match the
+    author's list" is not a verification. The general cause, adopted as the rule: **acting on a tree without first
+    checking what state it is in and who else is reading it.** Before editing anything in a staging tree, check
+    whether it is under review, and if it is, stop and ask.
+
+11. **A figure not printed by the command being quoted is not a measurement** (proposed by me, then broken by me
+    three times in two hours — determination row `16249d84ccf0` items 13-15; the lead's own bare-count fault is at
+    erratum row `4b04d6abeb86`). I wrote a pass count from memory, was corrected, repeated the same number and
+    asserted I had re-measured it. **The remedy is mechanical, not moral:** print the clock and the count in the
+    same command and quote that command's output. The three instruments in `round3/fdev_r3/count_*.sh` exist for
+    exactly this and are to be used instead of recall.
+    **Companion clause:** a **disclosure states the rule that generates a number**, never a bare figure, and gives
+    any count with its **measurement time** and its **named denominator**. A bare count goes stale the moment the
+    thing it counts moves, and the lead's D-PLANREF count was reported against the wrong denominator (86 of 249
+    all-workstream rows, where the right denominator was 86 of 86 M5-F `fdev_r3` seed-1/2 rows). Before doubting a
+    collaborator's figure, check what it was counting.
+
+12. **Verify a defect's MECHANISM against the whole path before fixing it — the write site does not establish it**
+    (addendum_25, D-TABLE-SEED; this is the window's own lesson and it nearly cost a corruption). The ruling
+    described the defect as "`table --seed 1` would log seed-1 replicates as seed 0", and the obvious fix followed
+    from that sentence: replace the hardcoded `0` with `seed`. But `table` has **no seed-aware read path** —
+    `load_references` → `stored_targets` → `_unit_frames` all take the default `seed=0` — so the stage scores
+    seed-0 predictions whatever `--seed` says. The hardcoded `0` was therefore **true of the data** and `--seed` was
+    silently inert, which is the mirror image of the stated fault. **The obvious fix would have introduced the very
+    mislabelling the ruling described**, attaching a seed-1 label to seed-0 scores. The remedy was a loud refusal,
+    not a threaded value. Rule: establish what a defect DOES by reading the path that produces the value and the
+    path that consumes it, and say which of the two the symptom lives on, before writing the patch.
+    **Corollary (D-ARITY):** when a signature changes, **bind every call site**, not the one the change was made
+    for — a22 added `seed` to `_fit_unit` and updated the fit call at line 686 but not the timing call at 699. A
+    call masked by an early `continue` is an **unreached** defect, not an absent one, so "it has never bitten" is a
+    statement about coverage and never about correctness. The a25 test binds every `_fit_unit` call site by `ast`
+    so the next parameter addition cannot leave a third site behind.
