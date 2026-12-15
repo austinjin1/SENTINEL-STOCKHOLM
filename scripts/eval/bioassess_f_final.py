@@ -131,6 +131,8 @@ class Cell:
     switch_ci_low: float = float("nan")                 # model (C-ens: its member) minus #1 / #10, paired CI low
     switch_name: str = ""                               # must be ftrack.SWITCHES["signature"][track]
     route: str = "first-in-class"                       # "sota" if the B4 novelty pass voided the route
+    label_eligible: bool = True                         # addendum_23: False for a cell the freeze candidate marks
+    label_ineligible_reason: str = ""                   # label-ineligible (lead ruling of 2026-12-15, row 9cf322dbc3da)
 
 
 SWITCH = {"F-A": "ma_inv", "F-T": "ma_inv", "F-Z": "ma_zs_inv"}        # = ftrack.SWITCHES["signature"]
@@ -232,9 +234,11 @@ def look_comparators(dev, targets) -> dict:
     return out
 
 
-def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> tuple[str, str]:
+def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA, withheld=None) -> tuple[str, str]:
     """(label, reason) for one cell; see the module docstring. ``p_holm`` is None for a non-confirmatory cell and
-    ``m`` is the realised family size."""
+    ``m`` is the realised family size. ``withheld``: a one-element list that receives the label NAME withheld from a
+    label-ineligible cell (addendum_23). The reason never carries a claim text or a positive label's wording."""
+    withheld = withheld if withheld is not None else [None]
     if not c.confirmatory:
         return "Descriptive", "not in the confirmatory family fixed at G4; " + MEMLM_DESCRIPTIVE
     if not _finite(c.delta, c.ci_low, c.ci_high):
@@ -289,8 +293,17 @@ def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> t
                                               f"> {SESOI} (m = {m})")
     else:
         out = ("Competitive", "not Holm-rejected")
-    if out[0] in POSITIVE and not c.delta > 0:          # never an assert: it must hold under python -O (F11)
-        raise RuntimeError("sign rule violated: a positive label with Δ <= 0")
+    if out[0] in POSITIVE and not c.delta > 0:          # never an assert: it must hold under python -O (F11). The
+        raise RuntimeError("sign rule violated: a positive label with Δ <= 0")   # sign rule is evaluated FIRST, so an
+    if out[0] in POSITIVE and not c.label_eligible:     # unreachable state still raises before any rewrite.
+        # addendum_23 (lead ruling of 2026-12-15, row 9cf322dbc3da): a cell the freeze candidate marks
+        # label-ineligible carries no label this round, whatever its gates show. The reason carries the ruling's
+        # sentence ONLY: no gate findings and no claim text, so no "State of the art" or "First in class" wording,
+        # which is exactly what the ruling forbids. The would-be label NAME goes to `withheld_label`, a field no
+        # report renders; `target_level` reads `label` only, so it cannot resurface there.
+        withheld[0] = out[0]
+        out = ("Competitive", "the cell carries no label this round, whatever its gates show: "
+                              + (c.label_ineligible_reason or "label-ineligible in the freeze candidate"))
     return out
 
 
@@ -301,10 +314,13 @@ def label_all(cells: list[Cell], m_fixed: int, alpha: float = ALPHA) -> list[dic
     m_real = sum(1 for c in cells if c.confirmatory and _finite(c.delta, c.ci_low, c.ci_high))
     out = []
     for i, c in enumerate(cells):
-        lab, why = label_cell(c, padj.get(i), int(m_fixed), alpha)      # R3: the G4-fixed m (amendment §1.2)
+        withheld = [None]
+        lab, why = label_cell(c, padj.get(i), int(m_fixed), alpha, withheld)   # R3: the G4-fixed m (amendment §1.2)
         out.append({"track": c.track, "target": c.target, "metric": c.metric, "candidate": c.candidate,
                     "label": lab, "reason": why, "p_one_sided": one_sided_p(c.delta, c.p_two_sided),
-                    "p_holm": padj.get(i), "family_size_fixed": int(m_fixed), "family_size_realised": m_real})
+                    "p_holm": padj.get(i), "family_size_fixed": int(m_fixed), "family_size_realised": m_real,
+                    "label_eligible": bool(c.label_eligible),
+                    "withheld_label": withheld[0]})       # addendum_23: the name only, for the record; not rendered
     return out
 
 

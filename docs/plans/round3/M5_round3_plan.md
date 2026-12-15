@@ -908,3 +908,60 @@ All scripts live in the session scratchpad, and each was run with `python -B` (`
 | Frozen copies of `gpu.py` | The M5 freeze archive (streamed with `tar -xO`) and the M5-X snapshot | Both hash to `a2c79b40…` |
 | `reg_summary.py` | Every `bioassess*` registry row: counts by experiment, plus the stamp, gate, claim and seal rows | Inventory only |
 | Web (M5, 2026-12-07) | Crossref records (ter Braak 1995; Yuan 2024; Mondy 2013; Larras 2017; Leblanc 2024; Mendes 2014; Warren 2026; Soininen 2019), the MEMLM article page, its Zenodo record and GitHub repository, and the TabPFN README | Tags in §4 |
+
+## Backlog: test-coverage lesson from addendum_21 (2026-12-15)
+
+**What happened.** `stage_look_comparators` (addendum_21, row `b029f2f5a9e2`, stamped `f311133c6ed9`) loaded
+`bioassess_f_final.py` without registering it in `sys.modules`, so the module's dataclass `Cell` failed to define and
+the stage exited 1 on every track. The reviewer's PASS and the full suite both missed it.
+
+**Why the tests missed it.** The entry's only test of the stage exercised the **refusal path** (a references table
+holding a candidate row), which returns before the import. The working path was never run. The author's own test
+helper registered the module itself, so the defect could not appear there either. Mutation testing did not find it
+because the defect was in code no test reached, not in code a mutation would change.
+
+**Rule for the next entries.** Before any stamp, every look-stage tool and every new runner stage needs an
+**end-to-end test**: run the stage to exit 0 on a synthetic input and assert on the file it writes, not only on the
+paths where it refuses. A refusal test is never sufficient on its own. Addendum_21a adds exactly that test for
+`look-comparators`, and it fails on addendum_21.
+
+**Still to check under this rule** (they have refusal tests, their working paths are exercised only by production
+runs): `region-offset` (dropped), `variant-plan` (dropped), the UK `table --candidates` switch-rule file, and the
+look orchestration when it arrives (`bioassess_f_final.main`, still refusing to run).
+
+## Backlog additions (2026-12-15)
+
+1. **Rebase every staging tree onto the current pin before its hashes go to review.** The entries now chain within
+   hours. `a22_stage` was branched before addendum_21a was installed, so its copy of `bioassess_f_fdev.py` lacked
+   a21a's `sys.modules` fix; sending and installing it would have silently reverted a stamped fix. Caught by grepping
+   the staged file for the fix before sending. The check is one line and belongs in every staging step.
+2. **The unregistered spec-loader pattern** (the lead, non-blocking): `bioassess_f_final.py:170`,
+   `bioassess_f_chunk_plan.py:35` and `bioassess_f_memlm_fdev.py:95` load a module through `importlib` without
+   registering it in `sys.modules`. They work only because `bioassess_f_fdev.py` defines no dataclass; **adding one
+   would break all three identically**. Fix with a shared loader in a later entry.
+3. **`ftestlook.py:95` documentation error:** the comment beside `HOLM_FAMILY = F.HOLM_FAMILY` reads 36, while
+   `ftrack.py:82` sets 72. The code is the stamped definition (lead ruling C7, row `03fb2d163abd`). The file is
+   pinned and is not edited; the freeze candidate uses 72 and records the realised m = 20 separately.
+
+4. **A test that executes a line is not a test that checks it** (addendum_22, found by the reviewer re-running M5's
+   own test with one added assertion). Three faults of one family survived into review: `_fit_unit` was stubbed, so
+   the fit's own seed was revertible (S10); the `ma` registry row's seed was hardcoded (S16); and the checkpoint
+   sidecar wrote `"seed": 0` beside a checkpoint in `seed1/` (a provenance fault next to artefacts the freeze
+   candidate hashes). **Rule:** for every value a replicate or a variant changes, assert that value in every record
+   that carries it — sidecars, registry rows and manifests — not only in the code path that computes it.
+
+5. **Part of the addendum_22 record (lead, 2026-12-15).** The independent reviewer checked one layer **below** the
+   new `predict_unit` guard, at the pinned `fdev.fit_predict` that addendum_22 does not change, and confirmed it
+   threads its seed into **every** return path, including the route the four B1 members take. So there is no hidden
+   seed 0 beneath the guard. The reviewer also verified the guard's reachability by **execution**, calling
+   `predict_unit` for all six allow-listed models at seeds 1 and 2: twelve calls, none refused. 17 of 17 mutations
+   killed, the earlier eleven re-run on the final bytes without regression.
+
+6. **Do not manufacture a test for an unreachable state** (addendum_23, the reviewer and the lead). The F11 sign-rule
+   guard cannot be killed by any input: all four positive labels are assigned inside the `rejected` branch, `rejected`
+   requires a positive delta, and a non-finite delta returns earlier. Inventing a test that forces the state would
+   assert the test's own scaffolding — the same error as the tautological key-set test that asserted its own copy of
+   the guard. Report such a mutant as **equivalent and expected**, not as a coverage gap, and keep the guard: under
+   `python -O` it is the only check, and evaluating it before the label rewrite means a future edit that makes the
+   state reachable raises instead of being silently relabelled. This sits beside rule 4 ("assert the value, not its
+   presence, in every record that carries it"): both are about tests that confirm the author's own code path.

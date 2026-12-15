@@ -132,6 +132,26 @@ D4_DISCLOSURE = ("2026-12-15 (lead ruling C7, row 03fb2d163abd): D-4 (assemblage
                  "§9.5's 0.002 configuration band. Under that band, D-4 would have been a tie that keeps proportion. "
                  "Hellinger was kept.")
 CANDIDATE_PREFIXES = ("ma_", "ens_", "fxr_", "fzr_")       # BioSet-MA, its ensembles and their matched controls
+# Seed replicates (addendum_22; protocol §9.3 "Ablations run seed 0. The confirmatory candidate of each track and its
+# members run seeds 0, 1, 2 before the freeze candidate is written", and §7 "An ensemble's seed s is the mean of its
+# members at seed s"). Development is seed 0; seeds 1 and 2 are the replicates, and nothing else runs at seed > 0.
+REPLICATE_SEEDS = (1, 2)
+REPLICATE_MA = {"F-A": ("ma_full",), "F-Z": ("ma_zs",)}            # F-A serves F-T (§9.3)
+REPLICATE_REFS = {"F-A": FV.MEMBERS_F, "F-T": FV.MEMBERS_F, "F-Z": FV.MEMBERS_B2}
+
+
+def check_seed(seed: int, track: str, models, kind: str) -> None:
+    """Addendum_22: only the confirmatory candidates and their B1 members run seeds 1 and 2, and only those seeds.
+    Seed 0 is development and is never re-run here: its stored files are the stamped ones."""
+    if seed == 0:
+        return
+    if seed not in REPLICATE_SEEDS:
+        raise SystemExit(f"--seed {seed}: the replicate seeds are {REPLICATE_SEEDS} (protocol §9.3); development is 0")
+    allowed = (REPLICATE_MA.get(track, ()) if kind == "ma" else REPLICATE_REFS.get(track, ()))
+    bad = [m for m in models if m not in allowed]
+    if bad:
+        raise SystemExit(f"--seed {seed} on {track}: {bad} are not the confirmatory candidate or its members "
+                         f"({list(allowed)}); ablations and comparators run seed 0 (protocol §9.3)")
 # Item-6 single ML baselines per track (protocol §8 item 6, the F-Z input sets of ruling (a); amendment §3.6:
 # `lgbm_full_tuned` is eligible for "the three strongest singles"). Variants, once ruled, are chosen per target.
 ITEM6 = {"F-A": ("rf__community", "rf__cctx", "gbm__community", "gbm__cctx", "mo_rf__community", "mo_rf__cctx",
@@ -323,7 +343,9 @@ def stage_refs(a) -> int:
     from sentinel.models.bioassess import fledger as LG
 
     sha = guard(a)
-    led = LG.Process(f"fdev refs {a.track} {a.models}", threads=a.threads, codepin_sha256=sha)
+    seed = int(getattr(a, "seed", 0))
+    check_seed(seed, a.track, a.models.split(","), "refs")                      # addendum_22
+    led = LG.Process(f"fdev refs {a.track} {a.models} seed{seed}", threads=a.threads, codepin_sha256=sha)
     D, form = load_design(a.track)
     S = D.samples
     TB = FV.TaxonBlocks(D)
@@ -349,13 +371,13 @@ def stage_refs(a) -> int:
                          f"2026-12-08)")
     deadline = time.monotonic() + 60.0 * a.max_minutes
     for model in models:
-        cfg = {"track": a.track, "model": model, "seed": 0, "targets": targets, "threads": a.threads,
+        cfg = {"track": a.track, "model": model, "seed": seed, "targets": targets, "threads": a.threads,
                "design_form": form, "spec": repr(FV.ML_SPECS.get(model)), "rf_max_samples": FV.RF_MAX_SAMPLES,
                **F.pre_review_extra(sha)}
         with TrainingRun("bioassess", f"{EXPERIMENT}/{a.track}/{model}", config=cfg, data=DATA, plan_ref=PLAN,
                          iteration="dev", artifacts_dir=str(OUT / "pred" / a.track / model)) as run:
             for g in units:
-                f = pred_file(a.track, model, g)
+                f = pred_file(a.track, model, g, seed)
                 old = pd.read_parquet(f) if f.exists() else None
                 todo = [t for t in targets if old is None or t not in old.columns]
                 if not todo:
@@ -374,7 +396,7 @@ def stage_refs(a) -> int:
                 ru0, rc0, t0 = (resource.getrusage(resource.RUSAGE_SELF), resource.getrusage(resource.RUSAGE_CHILDREN),
                                 time.time())
                 out = old.reindex(te) if old is not None else pd.DataFrame(index=te)
-                preds, info = predict_unit(a, model, D, TB, tr, te, todo, g)
+                preds, info = predict_unit(a, model, D, TB, tr, te, todo, g, seed=seed)
                 for t in todo:
                     out[t] = preds[t]
                     inf = info[t]
@@ -407,7 +429,7 @@ def stage_refs(a) -> int:
                                       "seconds": time.time() - t0, "cpu_seconds": cpu, "threads": a.threads,
                                       "six_thread_job_hours": cpu / 6.0 / 3600.0, "design_form": form, "info": info,
                                       **F.pre_review_extra(sha)})
-                prev.update(track=a.track, model=model, unit=g, seed=0)
+                prev.update(track=a.track, model=model, unit=g, seed=seed)
                 side.write_text(json.dumps(prev, default=str))
                 log(f"{a.track}/{model}/{g}: {len(te)} rows, {len(todo)} targets, {time.time() - t0:.0f}s")
                 led.entry(f"{a.track}/{model}/{g}")                 # G10 ledger: stops the run at the limit
@@ -415,21 +437,33 @@ def stage_refs(a) -> int:
     return 0
 
 
-def predict_unit(a, model: str, D, TB, tr, te, todo, g, te_regions=None) -> tuple[dict, dict]:
+def predict_unit(a, model: str, D, TB, tr, te, todo, g, te_regions=None, seed: int = 0) -> tuple[dict, dict]:
     """Predictions of one reference for the targets ``todo`` on the rows ``te``, fitted on the pool ``tr``. Returns
     ({target: predictions}, {target: info with `parity`}). Per-target learners go through `fdev.fit_predict`; the
     multi-output RF fits once on every target column with >= 50 labelled rows; bio.infer runs in R."""
+    # addendum_22: these routes cannot carry a seed. None is reachable from the replicate allow-list today
+    # (`check_seed`), so this changes nothing now; it turns a future allow-list change from three identical
+    # "replicates" reported as three seeds (the S10 class) into a loud refusal.
+    seedless = ([f"{model}: the multi-output RF route takes no seed"]
+                if model in FV.MO_RF_SPECS or (FV.is_variant(model) and FV.parse_variant(model)[0] in FV.MO_RF_SPECS)
+                else [])
+    if model == "bioinfer":
+        seedless.append("bioinfer: bio.infer runs in R and takes no seed")
+    flags = FV.parse_variant(model)[1] if FV.is_variant(model) else frozenset()
+    seedless += [f"{model}: the {f} block is built at seed 0" for f in ("+rd", "+aux") if f in flags]
+    if seed and seedless:
+        raise SystemExit(f"--seed {seed}: {'; '.join(seedless)}; a replicate of this model would silently repeat "
+                         f"seed 0 (protocol §9.3: only the confirmatory candidate and its members run seeds 1 and 2)")
     if model in FV.MO_RF_SPECS or (FV.is_variant(model) and FV.parse_variant(model)[0] in FV.MO_RF_SPECS):
         return _mo_rf_unit(a, model, D, TB, tr, te, todo, g)
     if model == "bioinfer":
         return _bioinfer_unit(a, D, tr, te, todo, g)
-    flags = FV.parse_variant(model)[1] if FV.is_variant(model) else frozenset()
     rd = region_descriptors(D, TB, tr, te, g, te_regions) if "+rd" in flags else None
     aux = aux_features(a, D, TB, model, tr, te, g) if "+aux" in flags else None
     preds, info = {}, {}
     for t in todo:
         info[t] = {}
-        preds[t] = FV.fit_predict(model, t, D, TB, tr, te, seed=0, n_jobs=a.threads, device="cpu", info=info[t],
+        preds[t] = FV.fit_predict(model, t, D, TB, tr, te, seed=seed, n_jobs=a.threads, device="cpu", info=info[t],
                                   inner_groups="region", region_desc=rd, aux_feats=aux)
     return preds, info
 
@@ -610,6 +644,10 @@ def stage_ma(a) -> int:
     import torch
 
     sha = guard(a)
+    seed = int(getattr(a, "seed", 0))
+    check_seed(seed, a.track, [a.recipe], "ma")                                # addendum_22
+    if seed and a.time_only:
+        raise SystemExit("--time-only is a seed-0 timing run (§9.1)")
     allowed = FZ_RECIPES if a.track == "F-Z" else FA_RECIPES
     if a.track not in ("F-Z", "F-A") or a.recipe not in allowed:
         raise SystemExit(f"'ma': --track F-Z with {FZ_RECIPES}, or --track F-A (serves F-T) with {FA_RECIPES}")
@@ -628,7 +666,7 @@ def stage_ma(a) -> int:
         units = a.units.split(",") if a.units else units_of(S)
     split = FS.split_units(paths_split()) if paths_split().exists() else None
     deadline = time.monotonic() + 60.0 * a.max_minutes
-    ck_dir = OUT / "ckpt" / a.track / name / "seed0"
+    ck_dir = OUT / "ckpt" / a.track / name / f"seed{seed}"                     # addendum_22: one tree per seed
     ck_dir.mkdir(parents=True, exist_ok=True)
     for g in units:
         guard_track, guard_g = ("F-Z", None) if a.track == "F-Z" or a.time_only else ("F-A", g)
@@ -639,13 +677,14 @@ def stage_ma(a) -> int:
                 return 3
             over = {"max_epochs": a.time_only, "patience": a.time_only} if a.time_only else {}
             cfg = MA.recipe(name, **over)
-            rc = {"recipe": name, "cfg": cfg, "track": a.track, "unit": g, "seed": 0, "device": device,
+            rc = {"recipe": name, "cfg": cfg, "track": a.track, "unit": g, "seed": seed, "device": device,
                   "chunk_epochs": a.chunk_epochs, "time_only": a.time_only, "design_form": form,
                   **F.pre_review_extra(sha)}
             rc_exp = f"{EXPERIMENT}/{a.track}/{name}"
             with TrainingRun("bioassess", rc_exp, config=rc, data=DATA, plan_ref=PLAN, iteration="dev",
                              artifacts_dir=str(ck_dir)) as run:
                 rcode = _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, device, sha,
+                                  seed,
                                   deadline)
                 if rcode:
                     return rcode
@@ -661,11 +700,11 @@ def stage_ma(a) -> int:
             continue
         if a.time_only:
             continue
-        _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, sha)
+        _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, sha, seed)
     return 0
 
 
-def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, device, sha, deadline) -> int:
+def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, device, sha, seed, deadline) -> int:
     import torch
 
     S = D.samples
@@ -674,7 +713,12 @@ def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, 
     tr_ids = F.training_ids(S, guard_track, guard_g, "dev")
     pool = MA.usable_ids(S, tr_ids, cfg["modalities"])
     F.assert_fit_ids(pool, S, guard_track, guard_g, "dev")
-    fit_ids, val_ids = MA.inner_split(S, pool, float(cfg["inner_val_frac"]), float(cfg["inner_block_km"]), seed=0)
+    # Lead ruling of 2026-12-15, row 8d14a3f87acc: a replicate seed DRIVES the inner split, matching the installed
+    # stamped `bioassess_f_ukdev.py` (`seed=a.seed`). Holding the partition fixed would remove a real source of
+    # run-to-run variance, narrowing the per-seed deltas and flattering the seed mean on the robustness conditions a
+    # positive label needs. The stamped OUTER split is untouched: only the inner partition drawn inside training is
+    # reseeded (addendum_22; raised by the reviewer before any replicate fit ran).
+    fit_ids, val_ids = MA.inner_split(S, pool, float(cfg["inner_val_frac"]), float(cfg["inner_block_km"]), seed=seed)
     F.assert_fit_ids(fit_ids.union(val_ids), S, guard_track, guard_g, "dev")
     feat = MA.MAFeaturizer(cfg).fit(D, pool)
     tr, va = feat.transform(D, fit_ids), feat.transform(D, val_ids)
@@ -682,7 +726,7 @@ def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, 
     log(f"{a.track}/{name}/{g}: pool {len(pool)}, fit {len(fit_ids)}, inner-val {len(val_ids)}; "
         f"featurized in {t_feat:.0f}s")
     fit_args = (cfg, feat, tr, D.Y.loc[fit_ids, cols].to_numpy(float), va, D.Y.loc[val_ids, cols].to_numpy(float))
-    fit_kw = {"columns": cols, "primary": primary, "seed": 0, "device": device, "log": None}   # no inner-val number
+    fit_kw = {"columns": cols, "primary": primary, "seed": seed, "device": device, "log": None}  # no inner-val number
     if device == "cuda":
         torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
@@ -696,7 +740,7 @@ def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, 
             log_result(workstream="bioassess", experiment=f"{EXPERIMENT}/{a.track}/{name}/resume", model=name,
                        metric="resume_epoch", value=float(state["epoch"]), split=SPLIT, target=g,
                        notes="resume point of a chunked fit (lead ruling (o)); round 3, pre-review",
-                       extra={"unit": g, "seed": 0, "chunks": state["chunks"], **F.pre_review_extra(sha)})
+                       extra={"unit": g, "seed": seed, "chunks": state["chunks"], **F.pre_review_extra(sha)})
         fitted = None
         while fitted is None:
             fitted, state = MA.fit_ma_chunk(*fit_args, state=state, chunk_epochs=a.chunk_epochs, **fit_kw)
@@ -732,7 +776,8 @@ def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, 
         resume.unlink()
         Path(str(resume) + F.SIDECAR_SUFFIX).unlink(missing_ok=True)
     ck.with_suffix(".json").write_text(json.dumps({
-        "recipe": name, "track": a.track, "unit": g, "seed": 0, "n_pool": int(len(pool)), "n_fit": int(len(fit_ids)),
+        "recipe": name, "track": a.track, "unit": g, "seed": seed,     # addendum_22: the replicate's own seed, so a
+        "n_pool": int(len(pool)), "n_fit": int(len(fit_ids)),          # checkpoint's provenance matches its tree
         "n_inner_val": int(len(val_ids)), "gpu_hours_rounded_quarter": round(t_fit / 900.0) * 0.25,
         "peak_vram_train_mb": vram, "device": device, "gpu": os.environ.get("CUDA_VISIBLE_DEVICES"),
         **F.pre_review_extra(sha)}))
@@ -740,7 +785,7 @@ def _fit_unit(a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, 
     return 0
 
 
-def _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, sha) -> None:
+def _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, sha, seed: int = 0) -> None:
     """Predictions of a stored fit. The region token needs the region units of the split file (G4) and the unit
     index k of the mirror rule (§9.1); before G4 an F-Z fit is stored and its predictions wait."""
     S = D.samples
@@ -752,7 +797,7 @@ def _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, 
     targets_units = units_of(S) if a.track == "F-Z" else [g]
     tracks = ("F-Z",) if a.track == "F-Z" else (("F-A",) if name in FA_ONLY else ("F-A", "F-T"))
     for u in targets_units:
-        files = [pred_file(t, name, u) for t in tracks]
+        files = [pred_file(t, name, u, seed) for t in tracks]
         if all(f.exists() for f in files):
             continue
         te = F.test_ids(S, u, "dev")
@@ -762,43 +807,43 @@ def _predict_unit(a, D, form, split, name, g, guard_track, guard_g, ck, device, 
         if cfg["region_context"]:
             ctx = te                                     # the mirror rule's candidates (§9.1): the unit's scored rows
             p = fitted.predict(feat.transform(D, ctx), region=np.array([u] * len(ctx), object), device=device,
-                               seed=0, region_index={u: split["k_of"][u]})
+                               seed=seed, region_index={u: split["k_of"][u]})
             pos = pd.Index(ctx).get_indexer(te)
             outs[name] = (p["loc"][pos], p["scale"][pos])
             if a.track == "F-Z":                         # §9.1: the F-Z no-region ablation (region slot masked)
-                p0 = fitted.predict(feat.transform(D, te), region=None, device=device, seed=0)
+                p0 = fitted.predict(feat.transform(D, te), region=None, device=device, seed=seed)
                 outs[name + "_noregion"] = (p0["loc"], p0["scale"])
         else:
-            p = fitted.predict(feat.transform(D, te), region=None, device=device, seed=0)
+            p = fitted.predict(feat.transform(D, te), region=None, device=device, seed=seed)
             outs[name] = (p["loc"], p["scale"])
         for nm, (loc, sc) in outs.items():
             out = pd.DataFrame(loc, index=te, columns=fitted.columns)
             for j, c in enumerate(fitted.columns):
                 out["scale__" + c] = sc[:, j]
             for t in tracks:
-                f = pred_file(t, nm, u)
+                f = pred_file(t, nm, u, seed)
                 out.to_parquet(f)
-                f.with_suffix(".json").write_text(json.dumps({"model": nm, "track": t, "unit": u, "seed": 0,
+                f.with_suffix(".json").write_text(json.dumps({"model": nm, "track": t, "unit": u, "seed": seed,
                                                               "n_test": int(len(te)), "fit": str(ck), "scored": False,
                                                               **F.pre_review_extra(sha)}))
         log(f"{a.track}/{name}/{u}: predictions stored for {len(te)} rows (unscored)")
 
 
 # ------------------------------------------------------------------------------------------------ table
-def _unit_frames(track: str, model: str, units) -> list | None:
+def _unit_frames(track: str, model: str, units, seed: int = 0) -> list | None:
     """The stored unit files of a model (F-Z: the one file of unit `all`), or None if any is missing."""
-    if track == "F-Z" and pred_file(track, model, ALL).exists():
-        return [pd.read_parquet(pred_file(track, model, ALL))]
-    fs = [pred_file(track, model, g) for g in units]
+    if track == "F-Z" and pred_file(track, model, ALL, seed).exists():
+        return [pd.read_parquet(pred_file(track, model, ALL, seed))]
+    fs = [pred_file(track, model, g, seed) for g in units]
     if not all(f.exists() for f in fs):
         return None
     return [pd.read_parquet(f) for f in fs]
 
 
-def stored(track: str, model: str, units, targets) -> pd.DataFrame | None:
+def stored(track: str, model: str, units, targets, seed: int = 0) -> pd.DataFrame | None:
     """Stored predictions of a model over ``units`` with every target column in EVERY unit's file (review B4), or
     None. F-Z references are stored once (unit `all`)."""
-    parts = _unit_frames(track, model, units)
+    parts = _unit_frames(track, model, units, seed)
     if parts is None or not all(t in P.columns for P in parts for t in targets):
         return None
     return pd.concat(parts)
@@ -1452,6 +1497,41 @@ def family_record(g6_fires: bool, power_file: Path | None = None) -> dict:
             "g6_effect": ("C-single cells stay in the family with p = 1; m unchanged" if g6_fires else "none")}
 
 
+def replicate_inventory(track: str, units, targets, seeds=(0,) + REPLICATE_SEEDS) -> dict:
+    """Addendum_22: which replicate predictions are stored, per model and seed, for the look's per-seed deltas.
+    A model is complete at a seed when every unit's file holds every target (the `stored` rule, review B4)."""
+    out = {}
+    for m in tuple(REPLICATE_MA.get(track, ())) + tuple(REPLICATE_REFS.get(track, ())):
+        out[m] = {str(s): (stored(track, m, units, targets, s) is not None) for s in seeds}
+    return out
+
+
+def stage_replicates(a) -> int:
+    """`replicates --track T` (addendum_22): the look's per-seed input manifest. It reads only stored predictions and
+    writes `replicates_<track>.json`: which seeds are complete per model, the ensemble-at-seed-s rule (protocol §7)
+    and the seeds the protocol fixes. It fits nothing and scores nothing."""
+    sha = guard(a)
+    F.assert_g4()
+    D, form = load_design(a.track)
+    units = units_of(D.samples)
+    targets = track_targets(a.track, form)
+    inv = replicate_inventory(a.track, units, targets)
+    members = list(REPLICATE_REFS.get(a.track, ()))
+    head = {"F-A": "ma_full", "F-T": "ma_full", "F-Z": "ma_zs"}[a.track]
+    ens = "ens_zs" if a.track == "F-Z" else "ens_f"
+    doc = {"track": a.track, "seeds": list((0,) + REPLICATE_SEEDS), "targets": list(targets), "units": list(units),
+           "complete": inv, "candidate_ma": head, "members": members,
+           "ensemble_rule": "an ensemble's seed s is the mean of its members at seed s (protocol §7): "
+                            f"{ens} = mean({head}, {', '.join(members)})",
+           "seed_rule": "development is seed 0; the confirmatory candidate of each track and its members run seeds "
+                        "0, 1 and 2 before the freeze candidate is written (protocol §9.3); ablations run seed 0",
+           "missing": sorted(f"{m}:seed{s}" for m, v in inv.items() for s, ok in v.items() if not ok),
+           "d4_disclosure": D4_DISCLOSURE, **F.pre_review_extra(sha)}
+    (OUT / f"replicates_{a.track}.json").write_text(json.dumps(doc, indent=1, default=str))
+    log(f"replicates {a.track}: missing {doc['missing']}")
+    return 0
+
+
 def stage_look_comparators(a) -> int:
     """`look-comparators --track T` (addendum_21): from the track's references table (`table`, no candidate), the
     look-stage comparators per target (`bioassess_f_final.look_comparators`): each published comparator's variant,
@@ -1469,6 +1549,7 @@ def stage_look_comparators(a) -> int:
         raise SystemExit("the references table holds a candidate row; refusing")
     spec = importlib.util.spec_from_file_location("bioassess_f_final", Path(__file__).with_name("bioassess_f_final.py"))
     FN = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = FN          # addendum_21a: dataclasses resolve their annotations through sys.modules
     spec.loader.exec_module(FN)
     _, form = load_design(a.track)
     targets = track_targets(a.track, form)
@@ -1530,7 +1611,7 @@ def stage_decide(a) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["design", "refs", "ma", "table", "region-offset", "decide", "variant-plan",
-                                      "look-comparators"])
+                                      "look-comparators", "replicates"])
     ap.add_argument("--phase", choices=["combos", "tuned"], default="combos")
     ap.add_argument("--form", choices=["inputs", "labelled"], default="inputs")
     ap.add_argument("--track", choices=["F-A", "F-T", "F-Z"], default="F-Z")
@@ -1539,6 +1620,7 @@ def main() -> int:
     ap.add_argument("--units", default="")
     ap.add_argument("--targets", default="")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--seed", type=int, default=0, help="0 = development (stamped); 1 or 2 = replicate (addendum_22)")
     ap.add_argument("--max-minutes", type=float, default=60.0)
     ap.add_argument("--chunk-epochs", type=int, default=100)
     ap.add_argument("--time-only", type=int, default=0)
@@ -1549,7 +1631,8 @@ def main() -> int:
     a = ap.parse_args()
     return {"design": stage_design, "refs": stage_refs, "ma": stage_ma, "table": stage_table,
             "region-offset": stage_region_offset, "decide": stage_decide,
-            "variant-plan": stage_variant_plan, "look-comparators": stage_look_comparators}[a.stage](a)
+            "variant-plan": stage_variant_plan, "look-comparators": stage_look_comparators,
+            "replicates": stage_replicates}[a.stage](a)
 
 
 if __name__ == "__main__":

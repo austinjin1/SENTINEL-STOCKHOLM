@@ -368,3 +368,18 @@ Neither is in a scoring set or in the candidate's governing list.
 - **Not changed:** the Test-B split naming, to be settled before Test-B.
 - **Next.** The lead stamps the script, then the FREEZE. `--pending-resolved` carries the script sha
   `f53caf63cf52dc3084a110523c91ed0341041594b9e9fb3770e6a4a554235292`.
+
+### E97 — GO for the NEON look; 30-minute notice; launcher approved (logged 2026-12-15T07:00:30Z)
+
+- **Lead's go.** Row `b88630f7f84a`.
+  - SSB recompute stamp: `94a21e552902` (`f53caf63`).
+  - `FREEZE_microbe.json`: `2bd287d246f5f8446f6dea11917d20baad570566e512402a8819531e49e32df0`, 0444.
+  - HEAD: `8e0631b`.
+- **30-minute notice** given at 2026-12-15T07:00:11Z. Start no earlier than 07:31Z.
+- **Launcher** `round3/look_neon.sh` (sha `4f57a6586262…`).
+  - It runs `microbe_final.py --look M3/test` once, CPU only, 4 threads, nice 10.
+  - It has no `timeout` wrapper.
+  - Before the claim, the watchdog stops the run at 6 h or below 65 GB.
+  - After the claim, it only writes a WARNING. A signal there would abort the look.
+- The lead **APPROVED** this design. Reports are due at the claim, the seal and scored.
+- The lead also asked for an immediate report if free disk nears 65 GB after the claim.
