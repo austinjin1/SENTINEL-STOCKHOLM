@@ -130,3 +130,124 @@ side:
 - `docs/preregistration/microbe_arch_v2_log_lookwindow.md` (E86–E89);
 - `scripts/eval/microbe_write_freeze.py`.
 Neither is in a scoring set or in the candidate's governing list.
+
+### E90 — pre-freeze review: F-1 fixed in code (lead option a), G-1, G-2, W-1 to W-3, R-1, E87-a; NEON pin `a8b9de129914` (logged 2026-12-15T04:26:00Z)
+
+**Review** `reviews/microbe_neon_freeze_review_20261215.md`: PASS WITH FIXES, with one blocking item, F-1.
+- **Lead ruling:** option (a), the code computes the stamped rule.
+- **G-1:** m is fixed at 16 (H-M3) and 8 (H-GEO).
+- **Route:** lower the hold for these files only, fix with tests, re-pin, the reviewer's targeted re-check, re-stamp,
+  rebuild the candidate, re-run the rehearsal's scoring half (6 of 6), then raise the hold again.
+
+**Hold lowered** at 2026-12-15T03:25:11Z for these four files only, via `RELEASED` lines in `EDIT_HOLD_ACTIVE`;
+`pin_impact.py` honours them: `scripts/eval/microbe_final.py`, `sentinel/models/microbe/geo_look.py`,
+`sentinel/models/microbe/seed_rule.py` and `scripts/eval/microbe_code_pin.py`. Every other scoring file stays held.
+
+**Fix.**
+- **H-M3 (`microbe_final`).**
+  - `hm3_roles` assigns one model per reference role per target, or refuses. The roles are tier0 (from the pinned
+    `cv/lodo/tier0_best_choice.json`), rf_genus, xgb_genus, fusion and context_genus.
+  - Holm runs per role and unit over the 16 stamped (route, target) hypotheses, through `holm_fixed`. A hypothesis
+    without a finite p enters with p = 1, so it is not rejected and m stays 16.
+  - A target passes only if every role's comparison is Holm-significant on both units with a positive difference
+    (intersection–union).
+  - `hm3_targets_passing` records `holm` = {grouping, m, roles, filled_as_not_rejected, hypotheses_not_scored}.
+- **B4.** It is keyed by role, and `seed_rule.b4_check(..., family_keys=...)` holds the family fixed (16 for H-M3,
+  8 for H-GEO), missing entries at p = 1.
+- **H-GEO (`geo_look`, G-1).** Both the seed-mean Holm and B4 have m fixed at 8. `hgeo_targets_passing` records
+  `holm` = {m, filled_as_not_rejected, targets_not_scored}, so all 8 targets are reported.
+- **Unchanged:** the strongest-simple-baseline Holm (`prefit_extra.ssb_compare`). It is its own deviations-02
+  family, and `prefit_extra.py` may not be edited.
+
+**Tests.**
+- `tests/test_microbe_f1_holm.py` (new, 4 tests):
+  - one model per role;
+  - the review's xgb case, where p = 0.01 was rejected in the name family of 4 and is not rejected in the role
+    family of 16;
+  - m stays 16 with missing or NaN entries;
+  - B4 with a fixed family.
+- An end-to-end test in `tests/test_microbe_ssb_scoring.py`: reserve log_doc has 5 labels; the H-M3 holm m is 16,
+  with that hypothesis not scored and filled; GEO m is 8.
+- The fixture writes the tier-0 choice file. Three B4 stand-ins in that file now pass `**kw` through.
+- `tests/test_microbe_design_targets.py` (new, E87-a): `add_targets` against the protocol §3 floors, written out
+  independently.
+- **On the new code:** the full NEON suite plus the England look tests gave 148 passed and 3 failed; the 3 were the
+  stand-ins above, fixed and then 7 of 7 passed. The new `add_targets` test passes.
+- **On `52334f124db3`:** all 5 F-1/G-1 tests FAIL (`hm3_roles` and `holm_fixed` missing, `family_keys`
+  unknown, no `holm` record). The 3 `add_targets` tests pass there too, as expected: they cover existing
+  behaviour.
+
+**Install.**
+- No lane was running, so no pause was needed. The seven files were installed at 04:25:35Z, byte-equal to the tested
+  copy.
+- NEON pin **`a8b9de129914`** was registered at 04:25:35Z: 47 files, all matching. It supersedes `52334f124db3`.
+- **New scoring hashes:**
+  - NEON `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`;
+  - England `6f2c66da393fbad8e8ce8999fa431dbe3dc916ab988a7efeb7b79500a7a5f68b`. It moved because `geo_look.py` and
+    `seed_rule.py` are in the England set via the `sentinel/models/microbe/*.py` glob.
+  - The England code pin `028af755c1c1` (61 files) still matches; it lists none of the changed files.
+
+**Other items.**
+- **G-2:** at 03:27:59Z both tier-0 choice files and `microbe_geo_power.json` were made 0444, with their sha256
+  values unchanged (`3417e66a…`, `2960fdde…`, `b5d321c1…`).
+- **W-1/W-2/W-3:** the FREEZE writer reads the candidate's bytes once and hashes, checks and builds from those bytes,
+  and re-hashes the written file against `load_freeze`. Its docstring now covers `pending_at_candidate` and what to
+  do if a post-write check fails. The writer's sha256 is now `c073663c0b04…`.
+- **E87-a (harness):** the rehearsal oracle counts finite RAW values (`TARGETS[t][0]`), sharing no transform with the
+  scorer. The script's sha256 is now `785fa942ef78…`.
+- **R-1 (note):** in `rehearsal_results.json` of `20261215T000615Z` and in rows `623f8b289c72`, `d280a0d536da`,
+  `4782ae8fcba6`, `a00c2896489c`, `07d52674f07d` and `587f0aaeecd0`, `expected_status` holds the hand-written,
+  pre-derivation sets. The sets that governed E88's checks were the derived ones (E87).
+
+**Next.**
+1. The reviewer's targeted re-check of `a8b9de129914`, then the lead's re-stamp.
+2. Rebuild the candidate (new `scoring_code_sha256`).
+3. Re-run the rehearsal's scoring half on the saved predictions, 6 scenarios.
+4. Remove the `RELEASED` lines, so the full hold is up again.
+
+### E91 — F-1 re-check PASS; the pin record exported for the lead's stamp (logged 2026-12-15T04:39:22Z)
+
+- **Lead.**
+  - The re-check (`reviews/microbe_neon_f1_recheck_20261215.md`) is PASS, and F-1 and G-1 are closed.
+  - The ruling `microbe_round3_lead_ruling_f1_holm_20261215.md` is not yet stamped.
+  - Ruling item 3: the strongest-simple-baseline family has m fixed at 14 (H-M3) and 8 (H-GEO), with missing entries
+    counted as not rejected. If any entry is missing or NaN, `label_eligible` is recomputed from the logged
+    `vs_strongest_simple_baseline` p-values and the record discloses it. `prefit_extra.py` is not edited.
+- **Pin record exported** (`scripts/eval/microbe_pin_record.py --row a8b9de129914`, with the two reviews):
+  `docs/preregistration/microbe_code_pins/code_pin_a8b9de129914.json`, 0444, sha256
+  **`cbc9e862e5638ca358aa4f97915cf2dd4afce1245df061fe393cbd6a5869968c`**.
+  - It holds the registry row `a8b9de129914` (2026-12-15T04:25:35Z, 47 files).
+  - Reviews: `microbe_neon_freeze_review_20261215.md` `32696968…` and `microbe_neon_f1_recheck_20261215.md`
+    `0bbc0c62…`.
+- **Next (ruling item 4):** after the stamp, rebuild the candidate, then re-run the rehearsal's scoring half (6
+  scenarios), then verify item 5, then raise the full hold, then the FREEZE.
+
+### E92 — re-stamp 190e5cf3ed91; candidate rebuilt; the scoring half relaunched on the saved predictions (logged 2026-12-15T04:45:48Z)
+
+- **Lead.** The re-stamp is row `190e5cf3ed91` (metric `round3_pins_a8b9de129914_028af755c1c1_stamp`), and it
+  supersedes `83e32ddba4e0`. The stamped scoring hashes are NEON `20343b04…` and England `6f2c66da…`.
+- **Old stamp metric.** No guard looks for it. A grep of `sentinel/` and `scripts/` for `83e32ddba4e0` and
+  `round3_pins_52334f124db3` finds nothing. `52334f124db3` appears only in the `supersedes` text of
+  `microbe_code_pin.py`.
+- **Hashes before the rebuild.** `TL.scoring_code_sha256()` is `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`
+  and `EA.scoring_code_sha256()` is `6f2c66da393fbad8e8ce8999fa431dbe3dc916ab988a7efeb7b79500a7a5f68b`. Both are as
+  stamped.
+- **Candidate rebuilt** (`microbe_freeze_candidate_v2.py`, rc=0). `FREEZE_microbe_candidate.json` has sha256
+  **`9c8482e4048e762c4178232751dade910142244c5d757a1ea9b606fe69f467ed`**. Its fields:
+  - `scoring_code_sha256` is `20343b04…`;
+  - `prefit.code_pin_row` is `a8b9de129914`;
+  - `pending` has 2 lead items;
+  - `governing` has 31 files.
+- **Changes from the old candidate `5edcf3b3…`.** Only `created`, `scoring_code_sha256`,
+  `prefit.code_pin_row` and two `artifacts` entries changed (`seed_rule.py` and `microbe_code_pin.py`).
+  `model`, `model_geo`, `data_snapshots`, `split_sha256` and the rest of `prefit` are identical.
+- **Rehearsal harness** (`microbe_look_rehearsal.py`, unpinned, in no scoring set; `pin_impact` rc=0).
+  - It gains `--reuse-candidate`. With `--reuse` on a rebuilt candidate, it requires two things:
+    1. the copy's sha must be the earlier run's `candidate_sha256`;
+    2. `model`, `model_geo`, `data_snapshots`, `split_sha256` and `prefit` (`code_pin_row` aside) must be
+       equal.
+  - It records `reuse_candidate` in the config.
+  - The new script sha256 is `14c19dac6de602ba0a487c8c76153d20743aa000f162eeca8abd1c7a7b1842db`.
+  - The old candidate copy is kept 0444 at `sentinel_runs/microbe/round3/candidate_5edcf3b3_predicted_from.json`.
+- **Relaunched.** `round3/rehearsal_reuse2_6h.sh` (6 h cap, 65 GB watchdog) runs `--reuse 20261214T210739Z`.
+  The work folder is `look_rehearsal/20261215T044112Z`.

@@ -119,8 +119,61 @@ def predict_and_seal(fr: dict, look: str) -> None:
     TL.seal_predictions(look)        # holdout access closes here
 
 
-def score(fr: dict, look: str) -> dict:
+HM3_ROLES = ("tier0", "rf_genus", "xgb_genus", "fusion", "context_genus")
+
+
+def hm3_role(ref: str, tier0_model: str) -> str:
+    """The reference ROLE of an H-M3 comparator (pre-freeze review F-1). The frozen ``pass_refs`` fill each role with a
+    different model per target (tier-0: ``global_mean`` or ``context_ridge``; RF: ``rf_clr`` or ``rf_clr_tuned``; ...),
+    so the Holm families must be keyed by role, not by model name."""
+    if ref == tier0_model:
+        return "tier0"
+    if ref.startswith("ens_"):
+        return "fusion"
+    if ref.endswith("_context"):
+        return "context_genus"
+    if ref.startswith("rf_"):
+        return "rf_genus"
+    if ref.startswith("xgb_"):
+        return "xgb_genus"
+    raise ValueError(f"{ref}: no H-M3 reference role")
+
+
+def hm3_roles(fr: dict, tier0_choice: dict) -> dict:
+    """{target: {role: model}} from the frozen ``pass_refs``; one model per role per target, or a refusal."""
+    from sentinel.models.microbe.design import TARGET_NAMES
+
+    m = fr["model"]
+    out = {}
+    for t in TARGET_NAMES:
+        refs = m["pass_refs"][t] if isinstance(m["pass_refs"], dict) else m["pass_refs"]
+        roles = {}
+        for ref in refs:
+            r = hm3_role(ref, tier0_choice[t]["model"])
+            if r in roles:
+                raise ValueError(f"H-M3 {t}: two references in role {r}: {roles[r]}, {ref}")
+            roles[r] = ref
+        out[t] = roles
+    return out
+
+
+def holm_fixed(pvals: dict, family: list) -> tuple[dict, list]:
+    """Holm over a FIXED family (pre-freeze review G-1): every key of ``family`` is in it; a key with no finite p (too
+    few labels, no test) enters with p = 1, so it is not rejected and m never shrinks. Returns (rejections, filled)."""
     from sentinel.eval.bootstrap import holm_bonferroni
+
+    fam = {k: 1.0 for k in family}
+    filled = []
+    for k in family:
+        p = pvals.get(k)
+        if p is not None and np.isfinite(p):
+            fam[k] = float(p)
+        else:
+            filled.append(k)
+    return holm_bonferroni(fam), filled
+
+
+def score(fr: dict, look: str) -> dict:
     from sentinel.models.microbe import evaluate as E
     from sentinel.models.microbe.design import TARGET_NAMES, add_targets
     from sentinel.core import paths
@@ -166,19 +219,33 @@ def score(fr: dict, look: str) -> dict:
                 pv["site"][(route, t, ref)] = a["p_value"]
                 pv["domain"][(route, t, ref)] = b["p_value"]
             res[(route, t)] = rec
-    # Holm over the 16 (route, target) hypotheses, per comparator and resampling unit
-    refs = sorted({k[2] for k in pv["site"]})
-    passed = {}
-    for ref in refs:
-        rej = {u: holm_bonferroni({f"{k[0]}|{k[1]}": v for k, v in pv[u].items() if k[2] == ref and np.isfinite(v)})
-               for u in ("site", "domain")}
+    # Holm over the 16 stamped (route, target) hypotheses (protocol §C1, microbe_protocol.md:255-259), per reference
+    # ROLE and resampling unit, with m FIXED at 16 (pre-freeze review F-1 and G-1, lead ruling option a): a
+    # hypothesis with too few labels, no test or a NaN p stays in the family as not rejected, and is recorded.
+    tier0_choice = json.loads((paths.RUNS_ROOT / "microbe" / "cv" / "lodo" / "tier0_best_choice.json").read_text())
+    roles = hm3_roles(fr, tier0_choice)
+    family = [f"{route}|{t}" for route in ("timeout", "reserve") for t in TARGET_NAMES]
+    passed, holm_filled = {}, {}
+    for role in HM3_ROLES:
+        if not any(role in roles[t] for t in TARGET_NAMES):
+            continue
+        rej = {}
+        for u in ("site", "domain"):
+            pvals = {f"{route}|{t}": pv[u].get((route, t, roles[t][role])) for route in ("timeout", "reserve")
+                     for t in TARGET_NAMES if role in roles[t]}
+            rej[u], holm_filled[f"{role}|{u}"] = holm_fixed(pvals, family)
         for (route, t), rec in res.items():
+            ref = roles[t].get(role)
             if ref in rec["vs"]:
                 key = f"{route}|{t}"
-                rec["vs"][ref]["holm_both"] = bool(rej["site"].get(key) and rej["domain"].get(key)
-                                                   and rec["vs"][ref]["diff"] > 0)
-    for (route, t), rec in res.items():
-        passed[f"{route}|{t}"] = bool(rec["vs"]) and all(v.get("holm_both") for v in rec["vs"].values())
+                rec["vs"][ref].update(role=role, holm_m=len(family),
+                                      holm_both=bool(rej["site"].get(key) and rej["domain"].get(key)
+                                                     and rec["vs"][ref]["diff"] > 0))
+    for (route, t), rec in res.items():               # every role's comparison must pass (intersection-union)
+        need = set(roles[t].values())
+        passed[f"{route}|{t}"] = bool(rec["vs"]) and set(rec["vs"]) >= need and all(
+            v.get("holm_both") for v in rec["vs"].values())
+    not_scored = sorted(k for k in family if tuple(k.split("|")) not in res)   # G-1: counted as not rejected
     hm3 = {r: sum(v for k, v in passed.items() if k.startswith(r)) for r in ("timeout", "reserve")}
     # protocol §2.2 (I-05 review I5-1): the registered sensitivity analysis without the ±24 h time-matched grab
     # chemistry, computed in this single pass (the labels are never re-read). It is DESCRIPTIVE: it runs inside
@@ -230,12 +297,13 @@ def score(fr: dict, look: str) -> dict:
         Sx = S.loc[P0.index]
         dom, site = Sx["domain_id"].astype(str), Sx["site_id"].astype(str)
         cs = {s: seed_frame(route, m["name"], s)[t] for s in sp[m["name"]]}
-        refs = {ref: {s: seed_frame(route, ref, s)[t] for s in sp.get(ref, [])} for ref in rec["vs"]}
+        refs = {hm3_role(ref, tier0_choice[t]["model"]): {s: seed_frame(route, ref, s)[t] for s in sp.get(ref, [])}
+                for ref in rec["vs"]}                  # F-1: keyed by ROLE, as the seed-mean test and H-GEO (B-1)
         bseeds = (sj["ssb"].get(route) or {}).get(t)
         if t not in SR.DESCRIPTIVE and bseeds:
             refs["strongest_simple_baseline"] = {s: seed_frame(route, "ssb", s)[t].reindex(P0.index) for s in bseeds}
         hyps[(route, t)] = (Sx[t].to_numpy(float), dom, site, cs, refs)
-    b4 = SR.b4_check(hyps, 2000)
+    b4 = SR.b4_check(hyps, 2000, family_keys=[(r, t) for r in ("timeout", "reserve") for t in TARGET_NAMES])
     for (route, t), rec in res.items():
         rec["vs_ssb"] = ssb.get((route, t)) or {"status": "descriptive (deviations 02 §4.2; 06)" if t in SR.DESCRIPTIVE
                                                  else "no baseline prediction"}
@@ -271,6 +339,9 @@ def score(fr: dict, look: str) -> dict:
             sens_failed[route] = failed
     rows.append(dict(base, metric="hm3_targets_passing", value=float(max(hm3.values())), split="M3/test",
                      extra={"by_route": hm3, "pass": any(v >= 2 for v in hm3.values()), "passed": passed,
+                            "holm": {"grouping": "reference role (pre-freeze review F-1)", "m": len(family),
+                                     "roles": roles, "filled_as_not_rejected": holm_filled,
+                                     "hypotheses_not_scored": not_scored},
                             "label_text": TL.LABEL_TEXT, "targets_not_logged": not_logged,
                             "sensitivity_not_estimable": sens_not_est, "sensitivity_failed": sens_failed}))
     eligible = sorted(f"{r}|{t}" for (r, t), rec in res.items() if rec["label_eligible"])

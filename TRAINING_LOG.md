@@ -60965,3 +60965,648 @@ __filename: string / traceback tail:   File "pyarrow/_dataset.pyx", line 3579, i
   - b4_binding_mde: 160.586
 - **Notes**: —
 - **Artifacts**: /shared/data03/bcheng/lite_r4/valpm7_pred/lite_r4_codepin_06
+
+## M6-hydromet / M6R4/loro a1 R3_midwest_greatlakes s0 — 2026-12-14 22:12
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 11.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 03987cdbc940d0c3):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R3_midwest_greatlakes
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R3_midwest_greatlakes s0 done; cpu_h 0.80
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R3_midwest_greatlakes/s0
+
+## M6-hydromet / M6R4/loro a1 R2_southeast s0 — 2026-12-14 22:12
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 13.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash f84c697077e7f64a):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R2_southeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R2_southeast s0 done; cpu_h 0.88
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R2_southeast/s0
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 20:44
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## M6-hydromet / M6R4/loro a1 R6_pacific s0 — 2026-12-14 22:30
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 8.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 039342e7febf474e):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R6_pacific
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R6_pacific s0 done; cpu_h 0.55
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R6_pacific/s0
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 20:45
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## M6-hydromet / M6R4/loro a1 R5_southwest_basin s0 — 2026-12-14 22:32
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 11.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 44740de1aeede488):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R5_southwest_basin
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R5_southwest_basin s0 done; cpu_h 0.74
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R5_southwest_basin/s0
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 20:50
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 20:54
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4712, in model_to_string     _LIB.LGBM_BoosterSaveModelToString(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## M6-hydromet / M6R4/loro a2 R2_southeast s0 — 2026-12-14 22:50
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 9.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 82fcb6e5fad0965a):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R2_southeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R2_southeast s0 done; cpu_h 0.63
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R2_southeast/s0
+
+## M6-hydromet / M6R4/loro x_knn R4_plains_texas s0 — 2026-12-14 22:52
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 16.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 4a9feaa51494a7c1):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R4_plains_texas
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R4_plains_texas s0 done; cpu_h 1.04
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R4_plains_texas/s0
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 21:19
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## M6-hydromet / M6R4/loro a2 R3_midwest_greatlakes s0 — 2026-12-14 22:45
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 37.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 597dc2f2618be0bf):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R3_midwest_greatlakes
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R3_midwest_greatlakes s0 done; cpu_h 2.41
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R3_midwest_greatlakes/s0
+
+## M6-hydromet / M6R4/loro a2 R5_southwest_basin s0 — 2026-12-14 23:06
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 18.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package fb4f95901ed20313, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash cf43edbb18449cea):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R5_southwest_basin
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R5_southwest_basin s0 done; cpu_h 1.18
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R5_southwest_basin/s0
+
+## M6-hydromet / M6R4/loro a1 R1_northeast s0 — 2026-12-14 22:12
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 73.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 395e8eb709e8c9dd):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R1_northeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R1_northeast s0 done; cpu_h 4.68
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R1_northeast/s0
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 21:35
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 114.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 22:39
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 52.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 22:40
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 50.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 22:49
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 41.8 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 23:14
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 17.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-T/f_lgbm_member — 2026-12-14 22:45
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ❌ Failed | **Duration**: 45.7 min | **Hardware**: cpu
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash c83ad5ee28444587):
+  - codepin_sha256: cd3e6b2e653e4f5b9498422eec02fa36fe82167dcfb28e17d75982ed46b8ae29
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 0
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['do_sat_pct__p365']
+  - threads: 4
+  - track: F-T
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: 143 / traceback tail:   File "/home/bcheng/miniconda3/envs/sentinel2/lib/python3.11/site-packages/lightgbm/basic.py", line 4266, in update     _LIB.LGBM_BoosterUpdateOneIter(  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/sentinel/models/bioassess/fledger.py", line 156, in _term     raise SystemExit(143)  | SystemExit: 143 
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-T/f_lgbm_member
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-14 23:31
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `bioassess_r3_register_codepin_21.py`
+- **Data**: —
+- **Config** (hash 4007a607132dba08):
+  - entry: docs/preregistration/bioassess_round3_addendum_21.md
+  - n_files: 270
+- **Final metrics**:
+  - n_files: 270
+- **Notes**: code-pin row b029f2f5a9e2, entry sha256 f2da403457285737f83292e04bd4a3eb1e5e70d79d8828543208cf2877922b1f
+- **Artifacts**: —
+
+## M6-hydromet / M6R4/loro x_knn R5_southwest_basin s0 — 2026-12-14 23:16
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 16.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash d7ca70ccae0ad29f):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R5_southwest_basin
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R5_southwest_basin s0 done; cpu_h 1.09
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R5_southwest_basin/s0
+
+## M6-hydromet / M6R4/loro a2 R6_pacific s0 — 2026-12-14 23:29
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 4.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 6ec24c1502a5cded):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R6_pacific
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R6_pacific s0 done; cpu_h 0.33
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R6_pacific/s0
+
+## M3-microbe / microbe_round3:freeze_candidate_v2 — 2026-12-14 23:40
+- **Plan ref**: LEAD_RULINGS_ROUND3_20261207 §B M3 NOW; amendment §11.2 | **Iteration**: round3
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `microbe_freeze_candidate_v2.py`
+- **Data**: registry
+- **Config** (hash 6dc2020ba33b131e):
+  - out: /home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/docs/preregistration/FREEZE_microbe_candidate.json
+- **Final metrics**:
+  - (none)
+- **Notes**: M*=ens_ridge_v4clr+xgb_v4clr@lodo 0.325; M*_GEO=xgb_v4mr 0.3758; 2 pending items
+- **Artifacts**: —
+
+## M6-hydromet / M6R4/loro a1 R4_plains_texas s0 — 2026-12-14 23:32
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 10.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 3a04d4f33653b438):
+  - arm: a1
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R4_plains_texas
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a1 R4_plains_texas s0 done; cpu_h 0.73
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a1/R4_plains_texas/s0
+
+## M6-hydromet / M6R4/loro x_knn R2_southeast s0 — 2026-12-14 23:31
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 13.9 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash bc90d0420c1cee89):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R2_southeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R2_southeast s0 done; cpu_h 0.92
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R2_southeast/s0
+
+## M6-hydromet / M6R4/loro x_knn R6_pacific s0 — 2026-12-14 23:37
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 7.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 0a56161b35faa67e):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R6_pacific
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R6_pacific s0 done; cpu_h 0.46
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R6_pacific/s0
+
+## M6-hydromet / M6R4/loro x_knn R3_midwest_greatlakes s0 — 2026-12-14 23:38
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 13.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 472b7b1bf57d8b07):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R3_midwest_greatlakes
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R3_midwest_greatlakes s0 done; cpu_h 0.82
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R3_midwest_greatlakes/s0
+
+## M6-hydromet / M6R4/loro a2 R4_plains_texas s0 — 2026-12-15 00:02
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 5.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash f7c47f19778a2fb1):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R4_plains_texas
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R4_plains_texas s0 done; cpu_h 0.35
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R4_plains_texas/s0
+
+## M6-hydromet / M6R4/loro a2 R1_northeast s0 — 2026-12-14 23:48
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 47.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash f664262311498e7f):
+  - arm: a2
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R1_northeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: a2 R1_northeast s0 done; cpu_h 3.01
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/a2/R1_northeast/s0
+
+## M6-hydromet / M6R4/loro x_knn R1_northeast s0 — 2026-12-14 23:50
+- **Plan ref**: M6_round4_plan.md §3-§5 | **Iteration**: round4-dev
+- **Status**: ✅ Completed | **Duration**: 47.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@ed192578 (dirty), package 615d910e26079025, script `hydromet_r4_pigbm.py`
+- **Data**: hydromet_r3_pool, hydromet_sota_v2 pinned pool
+- **Config** (hash 2e39c5cf426b77ca):
+  - arm: x_knn
+  - code_pin_entry_row: 621824e0451e
+  - code_pin_entry_sha256: 8e7aa18a5da024e8c269a14985c2d5c7880c32c3b47aa327e33c1e9940b08b86
+  - fixed: {'selected': {'temp_c_mean': ['direct', 1000, None], 'temp_c_7dadm': ['derived', 1000, 0.25]}, 'selected_inst': {'T': [1000, 0.25]}}
+  - fold: R1_northeast
+  - lgbm: {'num_leaves': 63, 'learning_rate': 0.05, 'n_estimators': 3000, 'min_child_samples': 200, 'subsample': 0.8, 'subsample_freq': 1, 'colsample_bytree': 0.8, 'reg_lambda': 1.0, 'early_stopping_rounds': 100}
+  - lgbm_threads: 4
+  - pre_review: True
+  - seed: 0
+  - stamp_row: 3b4264a9249d
+- **Final metrics**:
+  - (none)
+- **Notes**: x_knn R1_northeast s0 done; cpu_h 3.02
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/hydromet/round4/loro/x_knn/R1_northeast/s0

@@ -363,11 +363,35 @@ def fz_kill_rule(T: pd.DataFrame, targets) -> dict:
     baseline ensemble, no matched control."""
     single = T[T["model"].isin(UK_SINGLES)]               # review B10: an explicit list, no #8 member
     best = single.groupby("target")["selection_component"].max()
+    best_n = (single.sort_values(["target", "selection_component", "model"], ascending=[True, False, True])
+              .groupby("target")["model"].first())          # review C3 (addendum_21): named per target
     m7 = T[T["model"] == "ma_zs"].set_index("target")["selection_component"]
     below = [t for t in targets if m7.get(t, -np.inf) < best.get(t, -np.inf) - 0.02]
     need = int(np.ceil(2 * len(targets) / 3))
     return {"fires": len(below) >= need, "targets_below": below, "threshold": need,
-            "best_single": best.reindex(targets).to_dict(), "ma_zs": m7.reindex(targets).to_dict()}
+            "best_single": best.reindex(targets).to_dict(), "ma_zs": m7.reindex(targets).to_dict(),
+            "best_single_model": best_n.reindex(targets).to_dict(),
+            "comparators_run": sorted(set(single["model"])), "disclosure": UK_BEST_RUN_DISCLOSURE}
+
+
+UK_BEST_RUN_DISCLOSURE = ("\"The best single comparator\" means the best of the comparators actually run (comparator "
+                          "table 2026-12-08T05:48Z (3)); on the UK design those are WA-PLS2 and kNN-MAT.")
+SWITCH_TIE = 0.002                                          # protocol §9.5 / amendment §2: K-DIA's band
+
+
+def fz_switch_rule(T: pd.DataFrame, targets) -> dict:
+    """Review C2 (addendum_21): #10's switch rule, amendment §2: "as K-DIA on the UK-design score". The two-assemblage
+    claim of #7 is withdrawn on development when #10 `ma_zs_inv` >= #7 `ma_zs` - 0.002 on the UK-design selection
+    score (mean over the final F-Z targets of (pooled R² + r2_anomaly) / 2, seed 0). As review C1 rules, a score that
+    is missing or not finite on any target withdraws the claim (not evaluable); it never lets it stand."""
+    sc = {}
+    for m in ("ma_zs", "ma_zs_inv"):
+        v = T[T["model"] == m].set_index("target")["selection_component"].reindex(list(targets))
+        sc[m] = float(v.mean()) if len(v) and np.isfinite(v.to_numpy(float)).all() else float("nan")
+    ok = all(np.isfinite(x) for x in sc.values())
+    withdrawn = (not ok) or bool(sc["ma_zs_inv"] >= sc["ma_zs"] - SWITCH_TIE)
+    return {"rule": "K-DIA on the UK-design score: #10 ma_zs_inv >= #7 ma_zs - 0.002 withdraws the two-assemblage "
+                    "claim (amendment §2)", "selection_score": sc, "evaluable": ok, "withdrawn": withdrawn}
 
 
 def stage_table(a) -> int:
@@ -453,6 +477,7 @@ def stage_table(a) -> int:
     if a.candidates and "ma_zs" in preds:                    # amendment §5: the F-Z kill rule, on the UK design
         kill = fz_kill_rule(T, targets)
         (OUT / "fz_kill_rule.json").write_text(json.dumps(kill, indent=1, default=float))
+        (OUT / "fz_switch_rule.json").write_text(json.dumps(fz_switch_rule(T, targets), indent=1, default=float))
         log("F-Z kill rule (amendment §5): " + json.dumps(kill, default=float))
     piv = T.pivot(index="model", columns="target", values="selection_component")[targets]
     piv["mean"] = piv.mean(axis=1)

@@ -53,6 +53,8 @@ CODE = (
     "tests/test_microbe_event_maps.py",
     # the I-05 review fixes (I5-1..I5-6 and the info items)
     "tests/test_microbe_i05.py", "tests/test_microbe_testlook.py",
+    "tests/test_microbe_f1_holm.py",                  # pre-freeze review F-1 / G-1
+    "tests/test_microbe_design_targets.py",           # pre-freeze review E87-a: add_targets against protocol §3
 )
 DATA = {"microbe_wq": ("processed/microbe_wq", ["*.parquet"]),
         "microbe_wq_geo_dev": ("processed/microbe_wq_geo", ["dev_targets.parquet", "ids.json"])}
@@ -106,7 +108,11 @@ def main(argv=None) -> int:
         row = log_result(workstream="M3-microbe", experiment=EXPERIMENT, model="code_pin", metric="n_files",
                          value=float(len(e["files"])), split="neon_dev/prefit",
                          extra={**e, "pre_review": True, "ruling": "LEAD_RULINGS_ROUND3_20261207_part3 P3-1",
-                                "fixes": "lead (2026-12-09): a NEON re-check refusal is audited by one scoring_refused "
+                                "fixes": "pre-freeze review F-1 (lead option a): H-M3 Holm keyed by reference ROLE over the "
+                                         "16 stamped hypotheses, and the B4 seed rule likewise; G-1: Holm m FIXED "
+                                         "(16 H-M3, 8 H-GEO), a target with too few labels or a NaN p staying in "
+                                         "as not rejected, recorded on the decision rows; earlier: "
+                                         "lead (2026-12-09): a NEON re-check refusal is audited by one scoring_refused "
                                          "row (a setup metric: the rescore stays open; no mark_scored), also for a "
                                          "hash that cannot be computed, and a failed audit write never stops the "
                                          "refusal; earlier: "
@@ -116,10 +122,10 @@ def main(argv=None) -> int:
                                          "mismatch (testlook.recheck_scoring_code); lead N-6: the look's state files "
                                          "record UTC with an offset; earlier: R-1 and probes A-D (2c07deed365e, "
                                          "stamped d21c5c54e61a)",
-                                "supersedes": "0d9282d717af; 2c07deed365e; 8f8499946f6a (not for the look); bc91f7f24588 (FAILED: "
+                                "supersedes": "52334f124db3; 0d9282d717af; 2c07deed365e; 8f8499946f6a (not for the look); bc91f7f24588 (FAILED: "
                                               "the GEO scorer crash; never for the look); 1aee8a9083b4 (unreviewed "
                                               "stopgap); 17109135a345; 24dd544db367; 29a1496307bc; fdc37cc47896"},
-                         notes="M3 NEON code-pin entry: the re-check refusal audit row (pre-review; quick-verify).")
+                         notes="M3 NEON code-pin entry: pre-freeze review F-1 / G-1 (pre-review; targeted re-check).")
         print("registered", row["id"])
     return 0
 

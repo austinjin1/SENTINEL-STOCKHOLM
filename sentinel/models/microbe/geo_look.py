@@ -216,9 +216,15 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
             pv["site"][(t, role)] = a["p_value"]
             pv["domain"][(t, role)] = b["p_value"]
         res[t] = rec
+    holm_filled = {}
     for role in (ROLE_TIER0, ROLE_GENUS):           # Holm across the 8 targets, per reference role and unit
-        rej = {u: holm_bonferroni({k[0]: v for k, v in pv[u].items() if k[1] == role and np.isfinite(v)})
-               for u in ("site", "domain")}
+        rej = {}
+        for u in ("site", "domain"):                 # pre-freeze review G-1: m FIXED at 8; a target with too few
+            fam = {t: 1.0 for t in GEO_TARGETS}      # labels or a NaN p stays in as not rejected, and is recorded
+            fam.update({k[0]: float(v) for k, v in pv[u].items() if k[1] == role and np.isfinite(v)})
+            holm_filled[f"{role}|{u}"] = sorted(t for t in GEO_TARGETS if not (
+                (t, role) in pv[u] and np.isfinite(pv[u][(t, role)])))
+            rej[u] = holm_bonferroni(fam)
         for t, rec in res.items():
             if role in rec["vs"]:
                 rec["vs"][role]["holm_both"] = bool(rej["site"].get(t) and rej["domain"].get(t)
@@ -250,7 +256,7 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
             if bsd.get(t) and t not in SR.DESCRIPTIVE:
                 refs["strongest_simple_baseline"] = {s: sf("ssb", s)[t].reindex(idx) for s in bsd[t]}
             hyps[t] = (lab[t].to_numpy(float), dom, site, {s: f[t] for s, f in cfr.items()}, refs)
-    b4 = SR.b4_check(hyps, N_BOOT)
+    b4 = SR.b4_check(hyps, N_BOOT, family_keys=list(GEO_TARGETS))           # G-1: m fixed at 8
     for t, rec in res.items():
         rec["vs_ssb"] = ssb.get(t) or {"status": "no baseline prediction"}
         rec["b4"] = b4.get(t) or {"pass": False, "status": "no per-seed predictions"}
@@ -291,6 +297,9 @@ def score(fr: dict, look: str, d: Path, labels: pd.DataFrame) -> dict:
                      extra={"family": "H-GEO", "pass": n_pass >= 2, "passed": passed, "freeze_sha256": fr["_sha256"],
                             "label_eligible": sorted(t for t, rec in res.items() if rec["label_eligible"]),
                             "label_text": TL.LABEL_TEXT, "targets_not_logged": not_logged,
+                            "holm": {"grouping": "reference role (B-1)", "m": len(GEO_TARGETS),
+                                     "filled_as_not_rejected": holm_filled,
+                                     "targets_not_scored": sorted(set(GEO_TARGETS) - set(res))},  # G-1: all 8 reported
                             "sensitivity_not_estimable": not_est, "sensitivity_failed": sens_failed,
                             "reserve_route": "descriptive by amendment §7.4; GEO is not predicted on the reserve route"}))
     TL.log_family(rows)

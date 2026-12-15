@@ -97,7 +97,7 @@ def test_holm_worst_multiplier_matches_the_stamped_values():
 def test_row1_first_in_class_single_and_ensemble():
     lab, why = FF.label_cell(_good(), 0.001, 72)
     assert lab == "First-in-class" and "SENTINEL-Biota (arm BioSet-MA), single model" in why
-    assert why.endswith(FF.SIGNATURE_YES)
+    assert why.endswith("; " + FF.claim_suffix()) and f"; {FF.SIGNATURE_YES}; " in why     # C4 (addendum_21)
     lab, why = FF.label_cell(_good(candidate="ens"), 0.001, 72)
     assert lab == "First-in-class as ensemble" and why.startswith("First-in-class as ensemble (M5-F, F-A, pooled_r2)")
 
@@ -161,7 +161,7 @@ def test_signature_sentence_needs_the_switch_beaten():
                     (math.nan, FF.SIGNATURE_NO)):
         for cand in ("single", "ens"):
             lab, why = FF.label_cell(_good(candidate=cand, switch_ci_low=v), 0.001, 72)
-            assert lab.startswith("First-in-class") and why.endswith(want)
+            assert lab.startswith("First-in-class") and f"; {want}; " in why      # C4: the claim texts follow
 
 
 def test_rows_4_and_5_and_not_estimable():
@@ -217,7 +217,7 @@ def test_switch_identity_and_the_sota_route():
         FF.label_cell(_good(switch_name=""), 0.001, 72)
     assert FF.label_cell(_good(track="F-Z"), 0.001, 72)[0] == "First-in-class"
     lab, why = FF.label_cell(_good(route="sota"), 0.001, 72)
-    assert lab == "SOTA" and why == "SOTA (M5-F, F-A, pooled_r2)" and FF.SIGNATURE_YES not in why
+    assert lab == "SOTA" and why == "SOTA (M5-F, F-A, pooled_r2); " + FF.claim_suffix() and FF.SIGNATURE_YES not in why
 
 
 def test_target_level_needs_row1_on_one_metric_and_not_below_on_the_other():

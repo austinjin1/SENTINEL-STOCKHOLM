@@ -154,11 +154,89 @@ def realised_mde(c: Cell, m: int) -> float:
     return holm_worst_multiplier(m) * (c.ci_high - c.ci_low) / 3.92 if _finite(c.ci_low, c.ci_high) else math.nan
 
 
+# Review C4 (addendum_21): the ruled sentences reach every positive label. They are read from the runner, where they
+# are stamped verbatim (`CLAIM_TEXTS`, `LABEL`, `comparator_set_text`): the published-only label of lead ruling
+# cd0b3e328877 (4), the comparator set in full, N-3 (rev1), M-1 and "Non-published baselines were not compared".
+MEMLM_DESCRIPTIVE = "MEMLM was not compared on this cell, reason: cost (MEMLM runs on the cells confirmatory at G4)."
+_RUNNER = None
+
+
+def _runner():
+    global _RUNNER
+    if _RUNNER is None:
+        import importlib.util
+        from pathlib import Path
+
+        spec = importlib.util.spec_from_file_location("bioassess_f_fdev_for_final",
+                                                      Path(__file__).with_name("bioassess_f_fdev.py"))
+        _RUNNER = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_RUNNER)
+    return _RUNNER
+
+
+def claim_suffix() -> str:
+    """The text every positive M5-F label carries after its own words (review C4)."""
+    R = _runner()
+    return f"{R.LABEL}. {R.comparator_set_text()} " + " ".join(R.CLAIM_TEXTS) + " " + R.D4_DISCLOSURE   # C7 ruling
+
+
+# The look-stage comparators (addendum_21; protocol §8 "Per-target comparator" and "Every listed comparator", under
+# the published-only rulings cd0b3e328877 / da4d6bb7c3a4). Equal to the runner's published set (tested). The key
+# order is the §8 order that breaks per-target comparator ties (lead rulings §2.3).
+PUBLISHED_FAMILIES = {"wapls2": ("wapls2", "wapls2_dia", "wapls2_2a"), "knn_mat": ("knn_mat", "knn_mat_dia", "knn_mat_2a"),
+                      "memlm": ("memlm_authors", "memlm_authors_dia", "memlm_authors_2a"), "bioinfer": ("bioinfer",)}
+METRIC_COLUMN = {"pooled_r2": "r2", "r2_anomaly": "r2_anomaly"}
+COMPARATOR_TIE = 0.002                      # lead rulings §2.3: per-target comparator values within 0.002 are a tie
+
+
+def look_comparators(dev, targets) -> dict:
+    """From the development references table (columns model, target, r2, r2_anomaly, selection_component; seed 0):
+    * the variant of each published comparator per target: the highest development selection score, a tie going to
+      the first in its family's order (WA-PLS2 / kNN-MAT / MEMLM: invertebrate, diatom-trained, two-assemblage);
+    * the per-target comparator per co-primary metric: the strongest chosen published comparator on development for
+      that metric (protocol §8). Lead rulings §2.3 ("Per-target comparator"): values within 0.002 are a tie, won by
+      the earlier item of the §8 list, within an item in the order the protocol names them: WA-PLS2, kNN-MAT,
+      MEMLM (item 2), then bio.infer (item 3) = the order of ``PUBLISHED_FAMILIES``. It enters the Holm family;
+    * the listed comparators: every chosen published comparator holding the target (the matched controls are added
+      by the look). No comparator and no variant is chosen at test.
+    A comparator without a finite development score on a target is not run there (e.g. MEMLM on descriptive cells:
+    not compared, reason: cost); the per-target choice is "the best of the comparators actually run"."""
+    import math
+
+    rows = {(str(r["model"]), str(r["target"])): r for r in dev.to_dict("records")}
+    out = {"per_target": {}, "variant": {}, "listed": {}, "families": {k: list(v) for k, v in PUBLISHED_FAMILIES.items()}}
+
+    def fin(x):
+        return x is not None and isinstance(x, (int, float)) and math.isfinite(float(x))
+
+    for t in targets:
+        chosen = {}
+        for fam, members in PUBLISHED_FAMILIES.items():
+            have = [v for v in members if (v, t) in rows and fin(rows[(v, t)]["selection_component"])]
+            if have:
+                chosen[fam] = max(have, key=lambda v: (float(rows[(v, t)]["selection_component"]), -members.index(v)))
+        out["variant"][t] = chosen
+        out["listed"][t] = sorted(chosen)
+        out["per_target"][t] = {}
+        for metric, col in METRIC_COLUMN.items():
+            cand = [(float(rows[(v, t)][col]), fam) for fam, v in chosen.items() if fin(rows[(v, t)].get(col))]
+            if not cand:
+                out["per_target"][t][metric] = None
+                continue
+            best = max(x for x, _ in cand)
+            tied = {f for x, f in cand if x >= best - COMPARATOR_TIE}
+            fam = next(f for f in PUBLISHED_FAMILIES if f in tied)        # §8 order wins a tie (rulings §2.3)
+            val = next(x for x, f in cand if f == fam)
+            out["per_target"][t][metric] = {"comparator": fam, "variant": chosen[fam], "dev_value": val,
+                                            "tied_within_0.002": sorted(tied, key=list(PUBLISHED_FAMILIES).index)}
+    return out
+
+
 def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> tuple[str, str]:
     """(label, reason) for one cell; see the module docstring. ``p_holm`` is None for a non-confirmatory cell and
     ``m`` is the realised family size."""
     if not c.confirmatory:
-        return "Descriptive", "not in the confirmatory family fixed at G4"
+        return "Descriptive", "not in the confirmatory family fixed at G4; " + MEMLM_DESCRIPTIVE
     if not _finite(c.delta, c.ci_low, c.ci_high):
         return "Not estimable", "no finite paired estimate against the per-target comparator"
     comps = {**c.listed, **c.controls}                  # controls are listed comparators of every cell (F4)
@@ -191,7 +269,7 @@ def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> t
         if c.track == "F-Z" and not (_finite(c.own_ci_low) and c.own_ci_low > 0):
             fails.append("F-Z transfer condition (the candidate's own CI above 0)")
         if not fails and c.route == "sota":             # B4: route voided by the novelty pass
-            out = ("SOTA", f"SOTA (M5-F, {c.track}, {c.metric})")
+            out = ("SOTA", f"SOTA (M5-F, {c.track}, {c.metric}); {claim_suffix()}")
         elif not fails:
             if c.switch_name != SWITCH[c.track]:
                 raise ValueError(f"switch CI from {c.switch_name!r}; the signature switch of {c.track} is "
@@ -203,9 +281,9 @@ def label_cell(c: Cell, p_holm: float | None, m: int, alpha: float = ALPHA) -> t
             else:
                 name = "First-in-class as ensemble"
                 text = f"First-in-class as ensemble (M5-F, {c.track}, {c.metric})"
-            out = (name, f"{text}; {sig}")
+            out = (name, f"{text}; {sig}; {claim_suffix()}")
         else:
-            out = ("Above, not robust", "; ".join(fails))
+            out = ("Above, not robust", "; ".join(fails) + "; " + claim_suffix())
     elif c.ci_low <= 0 <= c.ci_high and realised_mde(c, m) > SESOI:
         out = ("Inconclusive (underpowered)", f"CI includes 0; realised Holm-worst MDE {realised_mde(c, m):.4f} "
                                               f"> {SESOI} (m = {m})")

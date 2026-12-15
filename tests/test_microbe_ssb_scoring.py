@@ -86,6 +86,9 @@ def look(tmp_path, monkeypatch):
     monkeypatch.setattr(G, "dataset_dir", lambda root=None: gdir)
     monkeypatch.setattr(GEO, "tier0_choice", lambda track: {t: {"model": "gt0"} for t in G.GEO_TARGETS})
     monkeypatch.setattr(GEO, "underpowered", lambda: {})
+    t0 = paths.RUNS_ROOT / "microbe" / "cv" / "lodo"            # the pinned P tier-0 choice (F-1: the tier-0 role)
+    t0.mkdir(parents=True)
+    (t0 / "tier0_best_choice.json").write_text(json.dumps({t: {"model": "ref1"} for t in TARGET_NAMES}))
 
     rec = {"created": "2026-12-08", "status": "FROZEN", "authorised_by": "lead (test)",
            "split_sha256": TL.sha_file(fdir / "microbe_split.json"), "scoring_code_sha256": "abc",
@@ -221,16 +224,16 @@ def test_the_assertions_bite_when_a_rule_is_removed(look, monkeypatch, mutation)
         monkeypatch.setattr(SR, "DESCRIPTIVE", ())
     elif mutation == "no_seed_rule":
         real_b4 = SR.b4_check
-        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000: {
-            k: {**v, "pass": True} for k, v in real_b4(hyps, n_boot).items()})
+        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000, **kw: {        # F-1: family_keys passed on
+            k: {**v, "pass": True} for k, v in real_b4(hyps, n_boot, **kw).items()})
     else:                     # the baseline comparison removed everywhere: the seed-mean test and its B4 seed pairs
         real = PX.ssb_compare
         monkeypatch.setattr(PX, "ssb_compare", lambda recs, n_boot=2000: {
             k: {**v, "holm_both": True} for k, v in real(recs, n_boot).items()})
         real_b4 = SR.b4_check
-        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000: real_b4(
+        monkeypatch.setattr(SR, "b4_check", lambda hyps, n_boot=2000, **kw: real_b4(
             {k: (*h[:4], {r: v for r, v in h[4].items() if r != "strongest_simple_baseline"}) for k, h in hyps.items()},
-            n_boot))
+            n_boot, **kw))
     _driver().score(look, LOOK)
     rows = _rows()
     hm3 = {(r["split"].rsplit("/", 1)[1], r["target"]): r["extra"] for r in rows
@@ -256,9 +259,9 @@ def test_b1_geo_b4_holm_families_are_keyed_by_role(look, monkeypatch):
     seen = []
     real = SR.b4_check
 
-    def spy(hyps, n_boot=2000):
+    def spy(hyps, n_boot=2000, **kw):                              # F-1: family_keys passed on
         seen.append({k: sorted(h[4]) for k, h in hyps.items()})
-        return real(hyps, n_boot)
+        return real(hyps, n_boot, **kw)
 
     monkeypatch.setattr(SR, "b4_check", spy)
     _driver().score(look, LOOK)
@@ -420,3 +423,24 @@ def test_r1_probe_c_a_geo_target_under_10_rows_outside_time_matching(look):
     _decision_rows_written(rows)
     dec = [r for r in rows if r["metric"] == "hgeo_targets_passing"][0]["extra"]
     assert t in dec["sensitivity_not_estimable"] and _count(rows, "r2", "M3/test/geo") == len(G.GEO_TARGETS)
+
+
+def test_f1_g1_the_decision_rows_record_role_holm_with_m_fixed(look):
+    """Pre-freeze review F-1/G-1 (fails on 52334f124db3). Reserve log_doc keeps 5 labels, so it is not scored: it stays
+    in every H-M3 role family as not rejected (m = 16) and is listed. H-GEO records m = 8 the same way."""
+    f, S = _samples()
+    raw = TARGETS["log_doc"][0]
+    r = np.flatnonzero(S["sample_id"].str.startswith("R").to_numpy())
+    v = S[raw].to_numpy(float).copy()
+    v[r[5:]] = np.nan
+    S[raw] = v
+    S.to_parquet(f)
+    _driver().score(look, LOOK)
+    rows = _rows()
+    h = [r for r in rows if r["metric"] == "hm3_targets_passing"][0]["extra"]["holm"]
+    assert h["m"] == 16 and h["grouping"].startswith("reference role") and "reserve|log_doc" in h["hypotheses_not_scored"]
+    assert all("reserve|log_doc" in v for v in h["filled_as_not_rejected"].values())
+    g = [r for r in rows if r["metric"] == "hgeo_targets_passing"][0]["extra"]["holm"]
+    assert g["m"] == 8 and g["targets_not_scored"] == []
+    vs = [r["extra"]["vs"] for r in rows if r["metric"] == "r2" and r["split"] == "M3/test/timeout"]
+    assert all(c["holm_m"] == 16 and c["role"] == "tier0" for x in vs for c in x.values())

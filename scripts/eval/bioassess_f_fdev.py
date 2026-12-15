@@ -124,6 +124,13 @@ PUBLISHED_REFS = ("wapls2", "knn_mat", "wapls2_dia", "wapls2_2a", "knn_mat_dia",
 ENSEMBLE_MEMBERS = {"F-A": FV.MEMBERS_F, "F-T": FV.MEMBERS_F, "F-Z": FV.MEMBERS_B2}
 REQUIRED_REFS = {k: PUBLISHED_REFS + ENSEMBLE_MEMBERS[k] for k in ("F-A", "F-T", "F-Z")}
 LABEL = "best among the published methods for this task"
+# Lead ruling C7 (2026-12-15, row 03fb2d163abd, `bioassess_round3_lead_ruling_c7_d4_tie_20261215.md`): the D-4 tie is
+# exact equality, per the stamped code; hellinger stands. Its dated disclosure, verbatim, goes beside every result that
+# depends on D-4 (every MEMLM comparator row, label and look comparator; addendum_21).
+D4_DISCLOSURE = ("2026-12-15 (lead ruling C7, row 03fb2d163abd): D-4 (assemblage-transform choice) used exact "
+                 "equality as the tie rule, per the stamped code. The measured gap, 0.00194, lies inside protocol "
+                 "§9.5's 0.002 configuration band. Under that band, D-4 would have been a tie that keeps proportion. "
+                 "Hellinger was kept.")
 CANDIDATE_PREFIXES = ("ma_", "ens_", "fxr_", "fzr_")       # BioSet-MA, its ensembles and their matched controls
 # Item-6 single ML baselines per track (protocol §8 item 6, the F-Z input sets of ruling (a); amendment §3.6:
 # `lgbm_full_tuned` is eligible for "the three strongest singles"). Variants, once ruled, are chosen per target.
@@ -1130,6 +1137,7 @@ def stage_table(a) -> int:
     T.to_csv(OUT / f"fdev_table_{a.track}{'_candidates' if a.candidates else ''}.csv", index=False)
     (OUT / f"not_compared_{a.track}.json").write_text(json.dumps(                     # M-1, N-3 (addendum_14);
         {"not_compared": NOT_COMPARED, "label": LABEL, "comparator_set": comparator_set_text(),   # addendum_20
+         "d4_disclosure": D4_DISCLOSURE,                                                         # C7 (addendum_21)
          "claim_texts": list(CLAIM_TEXTS) + [comparator_set_text()] + bioinfer_claim_texts(bio_flags),
          "bioinfer": bio_flags}, indent=1))                                           # bio.infer's fills (B8)
     log("\n" + T.pivot(index="model", columns="target", values="selection_component").round(4).to_string())
@@ -1324,6 +1332,24 @@ def stage_region_offset(a) -> int:
 
 
 TIE = 0.002                                                   # protocol §9.5: scores within 0.002 are a tie
+# Review C3 (addendum_21): the ruled disclosure (comparator table 2026-12-08T05:48Z (3)), written with every G6 and F-Z
+# report, which also name the comparator per target.
+BEST_RUN_DISCLOSURE = ("\"The best single comparator\" means the best of the comparators actually run: MEMLM and "
+                       "MEMLMc are not run on descriptive targets (not compared, reason: cost).")
+
+
+def evaluable(sel: dict, switch: str, base: str) -> bool:
+    """Both selection scores of a switch rule exist and are finite (review C1, addendum_21)."""
+    return all(n in sel and np.isfinite(sel[n]) for n in (switch, base))
+
+
+def switch_withdraws(sel: dict, switch: str, base: str) -> bool:
+    """A K rule (amendment §2): the claim is withdrawn when the switch scores >= the base - 0.002. Review C1
+    (addendum_21): a rule that cannot be evaluated (a score missing or not finite) withdraws the claim too; it never
+    lets the claim stand by default."""
+    if not evaluable(sel, switch, base):
+        return True
+    return bool(sel[switch] >= sel[base] - TIE)
 
 
 def g6_comparators(models) -> list[str]:
@@ -1369,7 +1395,9 @@ def decisions(tables: dict, targets: dict) -> dict:
     * C-single per track: #2 or #3 (if eligible), the higher selection score; a tie (0.002) goes to #2.
     * ens_f member: #2 or #3 (if eligible on both tracks), the higher mean of the F-A and F-T selection scores; ties as
       above. G6 does not remove membership.
-    * Switch rules (descriptive): K-DIA #1 >= #2 - 0.002; K-ATT #4' >= #2 - 0.002; K-MT #9 >= #2 - 0.002 (F-A)."""
+    * Switch rules (descriptive): K-DIA #1 >= #2 - 0.002; K-ATT #4' >= #2 - 0.002; K-MT #9 >= #2 - 0.002 (F-A).
+      Review C1 (addendum_21): a rule that cannot be evaluated withdraws its claim and is listed in
+      ``switches_not_evaluable``; it never defaults to "claim stands"."""
     out = {"g7": {}, "c_single": {}, "switches": {}}
     sel = {k: selection_scores(T, targets[k]) for k, T in tables.items()}
     for k, T in tables.items():
@@ -1383,21 +1411,73 @@ def decisions(tables: dict, targets: dict) -> dict:
     best_m = ma.groupby("target")["selection_component"].max()
     below = [t for t in targets["F-A"] if best_m.get(t, -np.inf) < best_c.get(t, -np.inf) - G6_GAP]
     need = int(np.ceil(4 * len(targets["F-A"]) / 6))
+    best_n = (comp.sort_values(["target", "selection_component", "model"], ascending=[True, False, True])
+              .groupby("target")["model"].first())
+    run = comp.groupby("target")["model"].apply(lambda s: sorted(set(s)))
     out["g6"] = {"fires": len(below) >= need, "targets_below": below, "threshold": need,
-                 "best_comparator": best_c.to_dict(), "best_bioset_ma": best_m.to_dict()}
+                 "best_comparator": best_c.to_dict(), "best_bioset_ma": best_m.to_dict(),
+                 "best_comparator_model": best_n.to_dict(), "comparators_run": run.to_dict(),
+                 "disclosure": BEST_RUN_DISCLOSURE}
     for k in tables:
         elig = ["ma_full"] + (["ma_full_rc"] if out["g7"][k]["pass"] else [])
         out["c_single"][k] = None if out["g6"]["fires"] else pick(sel[k], elig)
-        two = sel[k].get("ma_full", np.nan)
-        out["switches"][k] = {"K-DIA": bool(sel[k].get("ma_inv", -np.inf) >= two - TIE),
-                              "K-ATT": bool(sel[k].get("ma_full_noattn", -np.inf) >= two - TIE)}
-    out["switches"]["F-A"]["K-MT"] = bool(sel["F-A"].get("ma_full_st", -np.inf) >= sel["F-A"].get("ma_full", np.nan)
-                                          - TIE)
+        out["switches"][k] = {"K-DIA": switch_withdraws(sel[k], "ma_inv", "ma_full"),
+                              "K-ATT": switch_withdraws(sel[k], "ma_full_noattn", "ma_full")}
+    out["switches"]["F-A"]["K-MT"] = switch_withdraws(sel["F-A"], "ma_full_st", "ma_full")
+    out["switches_not_evaluable"] = sorted(f"{k}:{r}" for k in tables for r, (sw, base) in
+                                           (("K-DIA", ("ma_inv", "ma_full")), ("K-ATT", ("ma_full_noattn", "ma_full")),
+                                            ("K-MT", ("ma_full_st", "ma_full")))
+                                           if (k == "F-A" or r != "K-MT") and not evaluable(sel[k], sw, base))
     both = {n: float(np.mean([sel[k].get(n, np.nan) for k in tables])) for n in TWO_ASSEMBLAGE}
     elig = ["ma_full"] + (["ma_full_rc"] if all(out["g7"][k]["pass"] for k in tables) else [])
     out["ens_f_member"] = pick(both, elig)
     out["selection_scores"] = sel
     return out
+
+
+POWER_FILE = paths.REPO_ROOT / "docs" / "preregistration" / "power_f_v1.json"     # stamped with the G4 row
+
+
+def family_record(g6_fires: bool, power_file: Path | None = None) -> dict:
+    """Review C5 (addendum_21): the Holm family size m, read from the power file the G4 row stamps, and what G6 does to
+    it. m is fixed at G4 and never changed (amendment §1.2, rulings §2.2). If G6 fires, the C-single cells have no
+    candidate; they stay in the family with p = 1 (`bioassess_f_final.family_pvalues`), which can only make Holm
+    more conservative, so the reading of amendment §1.1 ("leave the family") never shrinks m."""
+    doc = json.loads(Path(power_file or POWER_FILE).read_text())
+    m = int(doc["family_size_m"])
+    if m != 2 * int(doc["n_confirmatory_cells"]):
+        raise SystemExit(f"power file: family_size_m {m} is not 2 x n_confirmatory_cells")
+    return {"m": m, "n_confirmatory_cells": int(doc["n_confirmatory_cells"]), "rule": doc.get("family_rule", ""),
+            "g6_fires": bool(g6_fires),
+            "g6_effect": ("C-single cells stay in the family with p = 1; m unchanged" if g6_fires else "none")}
+
+
+def stage_look_comparators(a) -> int:
+    """`look-comparators --track T` (addendum_21): from the track's references table (`table`, no candidate), the
+    look-stage comparators per target (`bioassess_f_final.look_comparators`): each published comparator's variant,
+    the per-target comparator per co-primary metric (it enters the Holm family; protocol §8), and the listed
+    comparators. Nothing is chosen at test. Reads no candidate."""
+    import importlib.util
+
+    sha = guard(a)
+    F.assert_g4()
+    f = OUT / f"fdev_table_{a.track}.csv"
+    if not f.exists():
+        raise SystemExit(f"run 'table --track {a.track}' first")
+    T = pd.read_csv(f)
+    if T["model"].astype(str).str.startswith(CANDIDATE_PREFIXES).any():
+        raise SystemExit("the references table holds a candidate row; refusing")
+    spec = importlib.util.spec_from_file_location("bioassess_f_final", Path(__file__).with_name("bioassess_f_final.py"))
+    FN = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(FN)
+    _, form = load_design(a.track)
+    targets = track_targets(a.track, form)
+    out = FN.look_comparators(T, targets)
+    out.update(track=a.track, confirmatory_targets=list(confirmatory_targets(a.track)), d4_disclosure=D4_DISCLOSURE,
+               **F.pre_review_extra(sha))
+    (OUT / f"look_comparators_{a.track}.json").write_text(json.dumps(out, indent=1, default=float))
+    log(f"look comparators {a.track}:", json.dumps(out["per_target"], default=float))
+    return 0
 
 
 def stage_decide(a) -> int:
@@ -1440,6 +1520,7 @@ def stage_decide(a) -> int:
         rows += [{"track": k, **x} for x in r]
         dec.setdefault("fxr_swap_partners", {})[k] = chosen
     pd.DataFrame(rows).to_csv(OUT / "fdev_decide_ensembles.csv", index=False)
+    dec["family"] = family_record(dec["g6"]["fires"])                      # review C5 (addendum_21)
     (OUT / "dev_decisions.json").write_text(json.dumps({**dec, **F.pre_review_extra(sha)}, indent=1, default=float))
     log("decisions:", json.dumps({k: dec[k] for k in ("c_single", "ens_f_member", "g6", "g7", "switches")},
                                  default=float))
@@ -1448,7 +1529,8 @@ def stage_decide(a) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["design", "refs", "ma", "table", "region-offset", "decide", "variant-plan"])
+    ap.add_argument("stage", choices=["design", "refs", "ma", "table", "region-offset", "decide", "variant-plan",
+                                      "look-comparators"])
     ap.add_argument("--phase", choices=["combos", "tuned"], default="combos")
     ap.add_argument("--form", choices=["inputs", "labelled"], default="inputs")
     ap.add_argument("--track", choices=["F-A", "F-T", "F-Z"], default="F-Z")
@@ -1467,7 +1549,7 @@ def main() -> int:
     a = ap.parse_args()
     return {"design": stage_design, "refs": stage_refs, "ma": stage_ma, "table": stage_table,
             "region-offset": stage_region_offset, "decide": stage_decide,
-            "variant-plan": stage_variant_plan}[a.stage](a)
+            "variant-plan": stage_variant_plan, "look-comparators": stage_look_comparators}[a.stage](a)
 
 
 if __name__ == "__main__":

@@ -247,10 +247,11 @@ def edit(scenario: str, S: pd.DataFrame, GL: pd.DataFrame, ids: dict, fr: dict, 
 
 def content_checks(rows: list, S: pd.DataFrame, GL: pd.DataFrame, ids: dict, want: dict, maps: dict) -> list[str]:
     """Lead R-a: what the families must hold, from the scenario's own tables. Returns the failures (empty = pass)."""
-    from sentinel.models.microbe.design import TARGET_NAMES, add_targets
+    from sentinel.models.microbe.design import TARGET_NAMES, TARGETS
 
     bad = []
-    Y = add_targets(S.copy())
+    # pre-freeze review E87-a: the oracle counts finite RAW values and shares no code with the scorer's transforms
+    Y = pd.DataFrame({t: pd.to_numeric(S[TARGETS[t][0]], errors="coerce") for t in TARGET_NAMES}, index=S.index)
     # The development routes share their rows (``timeout`` and ``reserve`` are the same 1215 development samples, each
     # predicted by its own route's states), so an edit of a target's labels or of chem_match reaches both routes. The
     # expected status lists are therefore derived from the scenario's own edited tables by the scorer's rule (fewer
@@ -359,6 +360,11 @@ def main(argv=None) -> int:
     ap.add_argument("--scenarios", nargs="+", default=list(SCENARIOS), choices=SCENARIOS)
     ap.add_argument("--reuse", default=None, help="an earlier rehearsal folder: re-run the scoring half on its "
                                                     "predictions (refused unless it rehearsed the same candidate)")
+    ap.add_argument("--reuse-candidate", default=None,
+                    help="with --reuse, when the candidate has since been rebuilt: a copy of the candidate that the "
+                         "earlier run predicted from (its sha256 must be the earlier run's). Accepted only if every "
+                         "input of the prediction half is equal: model, model_geo, data_snapshots, split_sha256 and "
+                         "prefit (code_pin_row aside)")
     a = ap.parse_args(argv)
     TL.preload_scoring_modules()             # as the look does (lead N-4): every scoring module before anything runs
     fr = load_record(Path(a.candidate))
@@ -377,7 +383,17 @@ def main(argv=None) -> int:
     if a.reuse:
         prev = json.loads((Path(a.reuse) / "config.json").read_text())
         if prev["candidate_sha256"] != fr["_sha256"]:
-            raise SystemExit("--reuse: that rehearsal ran on another candidate")
+            if not a.reuse_candidate or sha_file(a.reuse_candidate) != prev["candidate_sha256"]:
+                raise SystemExit("--reuse: that rehearsal ran on another candidate (give --reuse-candidate)")
+            old = json.loads(Path(a.reuse_candidate).read_text())
+            same = {k: old.get(k) == fr.get(k) for k in ("model", "model_geo", "data_snapshots", "split_sha256")}
+            same["prefit"] = ({k: v for k, v in (old.get("prefit") or {}).items() if k != "code_pin_row"}
+                              == {k: v for k, v in (fr.get("prefit") or {}).items() if k != "code_pin_row"})
+            if not all(same.values()):
+                raise SystemExit(f"--reuse: the prediction half's inputs differ: {same}")
+            cfg["reuse_candidate"] = {"sha256": prev["candidate_sha256"], "prediction_inputs_equal": same,
+                                      "differing_keys": sorted(k for k in set(old) | set(fr) - {"_path", "_sha256"}
+                                                               if not k.startswith("_") and old.get(k) != fr.get(k))}
     work.mkdir(parents=True, exist_ok=True)
     shutil.copy2(__file__, work / Path(__file__).name)              # R-b: the script that ran, kept with its results
     (work / "config.json").write_text(json.dumps(cfg, indent=1))

@@ -157,9 +157,14 @@ def predict_pinned_seeds(fr: dict, family: str, route: str, name: str, design, f
     return combine(name, frames)
 
 
-def b4_check(hyps: dict, n_boot: int = 2000) -> dict:
+def b4_check(hyps: dict, n_boot: int = 2000, family_keys=None) -> dict:
     """``hyps`` = {key: (y, domain, site, {candidate seed: prediction}, {comparator: {seed: prediction}})} for one
-    family. Returns {key: {"by_ref": {comparator: {...}}, "pass": bool, "candidate_seeds": n}}."""
+    family. The comparators are keyed by reference ROLE (pre-freeze review F-1: as the seed-mean test). Returns
+    {key: {"by_ref": {comparator: {...}}, "pass": bool, "candidate_seeds": n}}.
+
+    ``family_keys`` (pre-freeze review G-1): the FIXED Holm family, e.g. the 16 stamped H-M3 hypotheses or the 8 H-GEO
+    targets. Each Holm family (role, seed pair, unit) then holds every one of them; a key without that test (too few
+    labels, no such seed, a NaN p) enters with p = 1, so it is not rejected and the denominator never shrinks."""
     from sentinel.eval.bootstrap import holm_bonferroni
     from sentinel.models.microbe import evaluate as E
 
@@ -174,7 +179,12 @@ def b4_check(hyps: dict, n_boot: int = 2000) -> dict:
                     tests.setdefault((ref, s, s2, "domain"), {})[key] = (b["diff"], b["p_value"])
     ok: dict = {}
     for tk, d in tests.items():
-        rej = holm_bonferroni({str(k): p for k, (_, p) in d.items() if np.isfinite(p)})
+        if family_keys is None:
+            rej = holm_bonferroni({str(k): p for k, (_, p) in d.items() if np.isfinite(p)})
+        else:
+            fam = {str(k): 1.0 for k in family_keys}
+            fam.update({str(k): float(p) for k, (_, p) in d.items() if np.isfinite(p)})
+            rej = holm_bonferroni(fam)
         for k, (diff, _) in d.items():
             ok[(tk, k)] = bool(rej.get(str(k))) and np.isfinite(diff) and diff > 0
     out = {}
