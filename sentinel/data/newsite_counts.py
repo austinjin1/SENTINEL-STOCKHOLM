@@ -1,0 +1,317 @@
+# MIT License — Bryan Cheng, 2026
+# Part of SENTINEL v2
+"""COUNTS-ONLY read of the locked new-site HOURLY tier, for the M1-H3 exact-G counts row (round-4 amendment §2, RQ4-1).
+
+STAGED FOR INDEPENDENT REVIEW (2026-12-15), round-4 code entry RQ4-1 / §10 step 0. Pinned by the round-4 code-pin
+entry; NOT yet reviewed, NOT yet stamped, NOT authorised, and never run against the real tier. It must not run until
+its review and the lead's stamp are complete, and then only under a 0444 lead authorisation record naming
+``g_definition`` (item 6).
+
+Local standard time (verified 2026-12-15, counts only, from the readable pinned list): ``TZ_OFFSET_H`` covers every
+``tz`` value in the sha-pinned new-site list -- EST 293, CST 193, PST 193, MST 45, AKST 3, AST 2 = 729 of 729 sites,
+with no value absent. A tz outside the table raises ``KeyError`` rather than silently defaulting, so this module has
+no counterpart to the ``-6.0`` h fallback in ``sonde_r3.hx_data.utc_offsets``. That fallback is a defect of the LOOK
+route, not of this module, and is carried as an open item against the M1-H3 look route (§10 step 7).
+
+It is separate from the scorer path. ``newsite_guard._enforce`` / ``lock_newsites.unlock_in_process`` are neither
+used nor changed. The function :func:`count_block` refuses, in this order:
+
+1. a projection outside the allow-list: ``time_utc`` plus full matches of ``(temp_c|spcond_uscm|do_mgl)_(n|prov)``.
+   ``None``/empty are refused. After the read, the table's columns must equal the request exactly;
+2. any tier but ``hourly``;
+3. footer / statistics access. The only parquet call is
+   ``pyarrow.parquet.read_table(path, columns=..., use_pandas_metadata=False)``. No ``ParquetFile``, metadata, schema or
+   statistics object is created here, returned or logged. NOTE (finding F2): ``read_table`` itself must parse the file
+   footer to locate the column chunks; that cannot be avoided by any parquet reader;
+4. any per-hour return, cache or write. The result holds per-(site, variable) integers/ISO dates and per-variable
+   aggregates only; the only writes are one ``lock_log.jsonl`` record and one ledger record (no site ID in either);
+5. any site not in the sha-pinned new-site list. Paths are built from that list; no tier directory is listed;
+6. a run without a lead authorisation record pinning the calling script's sha256, or beyond the authorised number of
+   runs (ledger);
+7. a run while any look claim is open (``CLAIM.json`` without ``SCORED.json``/``ABORTED.json``);
+8. a content change. A by-name ``os.stat`` snapshot (mode, size, mtime_ns) of every pinned-site file in all three
+   tiers, plus the sha256 of ``manifest.json`` and ``integrity.parquet``, is taken before and after and must match
+   (finding F1: the stamped ``content_sha256`` cannot be recomputed without listing the 0300 ``sites/`` directories
+   and reading every file of every tier, which items 2 and 5 forbid).
+   **THE SNAPSHOT IS NOT A CONTENT HASH** (lead ruling F1): it detects a change of mode, size or mtime and would not
+   detect a content change preserving all three. Authoritative content verification stays with the look's own scorer
+   under its claim; this check does not discharge it. The vacuity trap -- ``glob`` on a 0300 directory returns
+   nothing without raising, so a literal content hash would hash an empty list and report success -- is closed by
+   assertion: the expected file list comes from the sha-pinned site list, and a snapshot whose observed hourly-file
+   count is zero, or differs from the first snapshot's, is REFUSED.
+   Each hourly file is unlocked just in time (0400), read, and relocked (000) in a ``finally``; the ``sites/``
+   directories stay 0300; a straggler left at any other mode is relocked first.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import datetime as _dt
+import hashlib
+import json
+import os
+import re
+import socket
+import stat
+from pathlib import Path
+
+import numpy as np
+
+from ..core import paths
+from . import newsite_guard as NG
+
+INDEX = "time_utc"
+ALLOW = re.compile(r"(temp_c|spcond_uscm|do_mgl)_(n|prov)")
+VARS = ("temp_c", "spcond_uscm", "do_mgl")
+TIER = "hourly"
+TZ_OFFSET_H = {"EST": -5.0, "CST": -6.0, "MST": -7.0, "PST": -8.0, "AKST": -9.0, "AST": -4.0}
+D0 = np.datetime64("2007-10-01T00")            # local standard time, the design-B axis start
+END = np.datetime64("2025-09-30T23")           # last local hour of the block
+WINDOW_DAYS, MIN_DAYS, GAP_DAYS, LEAD_H = 730, 365, 42, 72
+ST_START = np.datetime64("2023-10-01")         # S-T sensitivity: issues on or after this date
+AUTH = paths.REPO_ROOT / "docs" / "preregistration" / "sonde_round4_counts_authorisation.json"
+LEDGER = paths.RUNS_ROOT / "sonde" / "round4" / "newsite_counts_runs.jsonl"
+LOOKS = paths.RUNS_ROOT / "sonde" / "looks"
+
+
+class CountsRefused(PermissionError):
+    pass
+
+
+# ----------------------------------------------------------------------------------------------- item 1, item 2
+def check_projection(columns) -> list[str]:
+    if columns is None:
+        raise CountsRefused("columns=None would read every column: refused")
+    cols = list(columns)
+    if not cols:
+        raise CountsRefused("empty projection: refused")
+    bad = [c for c in cols if not (isinstance(c, str) and (c == INDEX or ALLOW.fullmatch(c)))]
+    if bad:
+        raise CountsRefused(f"columns outside the counts allow-list: {bad}")
+    if INDEX not in cols:
+        raise CountsRefused("the time_utc index must be in the projection")
+    return cols
+
+
+def check_tier(tier: str) -> str:
+    if tier != TIER:
+        raise CountsRefused(f"tier {tier!r} refused: counts read the hourly tier only")
+    return tier
+
+
+# ----------------------------------------------------------------------------------------------- item 5
+def _sha(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        for c in iter(lambda: fh.read(1 << 22), b""):
+            h.update(c)
+    return h.hexdigest()
+
+
+def pinned_sites(list_path: Path, list_sha256: str) -> dict:
+    if _sha(list_path) != list_sha256:
+        raise CountsRefused("the new-site list differs from its pinned sha256")
+    return {s["site_no"]: s for s in json.loads(list_path.read_text())["sites"]}
+
+
+_SITE = re.compile(r"\d{8,15}")
+
+
+def site_path(root: Path, tier: str, site: str, sites: dict) -> Path:
+    check_tier(tier)
+    if site not in sites or not _SITE.fullmatch(site):
+        raise CountsRefused("site not in the pinned new-site list")
+    return root / tier / "sites" / f"{site}.parquet"
+
+
+# ----------------------------------------------------------------------------------------------- item 6
+def authorise(auth_path: Path, script_path: Path, ledger: Path) -> dict:
+    if not auth_path.is_file():
+        raise CountsRefused("no lead authorisation record: refused")
+    if os.stat(auth_path).st_mode & 0o222:
+        raise CountsRefused("the authorisation record is writable (a lead record is 0444): refused")
+    a = json.loads(auth_path.read_text())
+    if a.get("script_sha256") != _sha(script_path):
+        raise CountsRefused("the authorisation does not pin this counts script's sha256")
+    n_ok = int(a.get("authorised_runs", 1))
+    prior = [json.loads(x) for x in ledger.read_text().splitlines()] if ledger.exists() else []
+    prior = [r for r in prior if r.get("auth_sha256") == _sha(auth_path)]
+    if len(prior) >= n_ok:
+        raise CountsRefused(f"{len(prior)} run(s) already made under this authorisation (allowed {n_ok}); "
+                            "the lead must re-authorise")
+    return {"auth_sha256": _sha(auth_path), "run_no": len(prior) + 1, "authorised_runs": n_ok}
+
+
+# ----------------------------------------------------------------------------------------------- item 7
+def open_claims(looks: Path, extra_dirs=()) -> list[str]:
+    dirs = [p.parent for p in looks.glob("*/CLAIM.json")] if looks.exists() else []
+    dirs += [Path(d) for d in extra_dirs if (Path(d) / "CLAIM.json").exists()]
+    return sorted({d.name for d in dirs if not ((d / "SCORED.json").exists() or (d / "ABORTED.json").exists())})
+
+
+def check_no_open_claim(looks: Path, extra_dirs=()) -> None:
+    o = open_claims(looks, extra_dirs)
+    if o:
+        raise CountsRefused(f"look claim(s) open: {o}; counts may not interleave with a scorer")
+
+
+# ----------------------------------------------------------------------------------------------- item 8
+def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> dict:
+    """By-name stat of every pinned-site file in every tier (no listing, no read) + the two readable files' sha.
+
+    NOT a content hash (lead ruling F1). It refuses a vacuous result: zero hourly files found, or a count differing
+    from ``expect_hourly`` (the first snapshot's count)."""
+    snap = {}
+    for t in NG.TIERS:
+        for s in sorted(sites):
+            p = root / t / "sites" / f"{s}.parquet"
+            try:
+                st = os.stat(p)
+            except FileNotFoundError:
+                continue
+            snap[f"{t}/{s}"] = (stat.S_IMODE(st.st_mode), st.st_size, st.st_mtime_ns)
+    for f in ("manifest.json", "integrity.parquet"):
+        if (root / f).exists():
+            snap[f] = _sha(root / f)
+    n = sum(1 for k in snap if k.startswith("hourly/"))
+    if n == 0:
+        raise CountsRefused("the snapshot found no hourly file for any pinned site: a check that passes by finding "
+                            "nothing is refused")
+    if expect_hourly is not None and n != expect_hourly:
+        raise CountsRefused(f"the snapshot found {n} hourly files, expected {expect_hourly}: refused")
+    return snap
+
+
+def _log_lock(root: Path, rec: dict) -> None:
+    with open(root / "lock_log.jsonl", "a") as fh:
+        fh.write(json.dumps({**rec, "utc": _dt.datetime.now(_dt.timezone.utc).isoformat(), "pid": os.getpid(),
+                             "host": socket.gethostname()}) + "\n")
+
+
+def relock_stragglers(root: Path, sites: dict) -> int:
+    n = 0
+    for t in NG.TIERS:
+        for s in sites:
+            p = root / t / "sites" / f"{s}.parquet"
+            try:
+                m = stat.S_IMODE(os.stat(p).st_mode)
+            except FileNotFoundError:
+                continue
+            if m != 0:
+                os.chmod(p, 0o000)
+                n += 1
+    return n
+
+
+@contextlib.contextmanager
+def jit_unlock(path: Path):
+    os.chmod(path, 0o400)
+    try:
+        yield path
+    finally:
+        os.chmod(path, 0o000)
+
+
+def _read(path: Path, cols: list[str]):
+    """The ONLY parquet access. Returns None when a requested column is absent from the file (finding F3: presence is
+    learnt from the reader's missing-field error, because inspecting the schema first would be footer access)."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    check_projection(cols)
+    try:
+        tab = pq.read_table(path, columns=cols, use_pandas_metadata=False)
+    except (pa.ArrowInvalid, KeyError) as e:
+        missing = isinstance(e, KeyError) or any(                        # narrowed (lead ruling F3): ONLY this case
+            f"No match for FieldRef.Name({c})" in str(e) or f"{c!r} not in schema" in str(e) for c in cols)
+        if not missing:
+            raise                                                        # every other ArrowInvalid propagates
+        return None
+    if list(tab.column_names) != cols:
+        raise CountsRefused("the read returned columns other than the projection")
+    return tab
+
+
+# ----------------------------------------------------------------------------------------------- counting (pure)
+def _local_hours(time_utc, tz: str) -> np.ndarray:
+    t = np.asarray(time_utc, dtype="datetime64[ns]")   # UTC-naive (pyarrow timestamp → numpy drops tz)
+    off = np.timedelta64(int(TZ_OFFSET_H[tz] * 3600), "s")
+    return ((t + off) - D0.astype("datetime64[ns]")) // np.timedelta64(1, "h")
+
+
+def site_var_counts(hours: np.ndarray, n: np.ndarray, prov: np.ndarray) -> dict:
+    """Design-B window and scorable +72 h issue days, from the hour index of Approved hours with readings."""
+    T = int((END - D0) // np.timedelta64(1, "h")) + 1
+    good = (hours >= 0) & (hours < T) & (np.asarray(n) > 0) & ~np.asarray(prov, bool)
+    hg = np.unique(hours[good]).astype(np.int64)
+    out = {"approved_hours": int(hg.size), "days_with_data": int(np.unique(hg // 24).size), "window": False,
+           "window_start": None, "window_end": None, "issue_days": 0, "scorable72": 0, "scorable72_st": 0}
+    if hg.size == 0:
+        return out
+    a = int(hg[0])
+    in_w = hg[hg < a + WINDOW_DAYS * 24]
+    if np.unique(in_w // 24).size < MIN_DAYS:
+        return out
+    ref_end = a // 24 + WINDOW_DAYS                            # hx_data: first finite day + 730
+    first_issue, last_day = ref_end + GAP_DAYS, T // 24 - 1
+    days = np.arange(first_issue, last_day + 1)
+    tgt = (days + 1) * 24 + LEAD_H - 1
+    days, tgt = days[tgt < T], tgt[tgt < T]
+    have = np.zeros(T, bool)
+    have[hg] = True
+    ok = have[tgt]
+    st = days >= int((ST_START - D0.astype("datetime64[D]")) // np.timedelta64(1, "D"))
+    d0d = D0.astype("datetime64[D]")
+    out.update(window=True, window_start=str(d0d + a // 24), window_end=str(d0d + ref_end),
+               issue_days=int(days.size), scorable72=int(ok.sum()), scorable72_st=int((ok & st).sum()))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- the one entry point
+def count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG.LIST,
+                list_sha256: str = NG.LIST_SHA256, auth_path: Path = AUTH, ledger: Path = LEDGER,
+                looks: Path = LOOKS, look_dirs=tuple(NG.LOOK_DIRS.values()), variables=VARS) -> dict:
+    """Per-(site, variable) design-B counts of the hourly tier, from the allow-listed columns only. In memory only."""
+    check_projection([INDEX] + [f"{v}_{k}" for v in variables for k in ("n", "prov")])
+    check_tier(TIER)
+    sites = pinned_sites(list_path, list_sha256)
+    auth = authorise(auth_path, script_path, ledger)
+    check_no_open_claim(looks, look_dirs)
+    relocked = relock_stragglers(root, sites)
+    before = snapshot(root, sites)
+    n_expect = sum(1 for k in before if k.startswith("hourly/"))
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger, "a") as fh:                          # the run is recorded before any read (no site ID)
+        fh.write(json.dumps({**auth, "utc": _dt.datetime.now(_dt.timezone.utc).isoformat(), "pid": os.getpid(),
+                             "script_sha256": _sha(script_path)}) + "\n")
+    per, n_read = {}, 0
+    try:
+        for s in sorted(sites):
+            p = site_path(root, TIER, s, sites)
+            try:
+                os.stat(p)
+            except FileNotFoundError:
+                continue
+            check_no_open_claim(looks, look_dirs)
+            tabs = {}
+            with jit_unlock(p):
+                for v in variables:
+                    tabs[v] = _read(p, [INDEX, f"{v}_n", f"{v}_prov"])
+            n_read += 1
+            for v, tab in tabs.items():
+                if tab is None:
+                    continue
+                hours = _local_hours(tab.column(INDEX).to_numpy(), sites[s]["tz"])
+                n = tab.column(f"{v}_n").to_numpy(zero_copy_only=False)
+                pr = tab.column(f"{v}_prov").to_numpy(zero_copy_only=False)
+                per[(s, v)] = site_var_counts(hours, n, pr)
+            del tabs
+    finally:
+        _log_lock(root, {"action": "counts_jit", "n_files": n_read, "relocked_stragglers": relocked,
+                         "auth_sha256": auth["auth_sha256"]})
+    if snapshot(root, sites, expect_hourly=n_expect) != before:
+        raise CountsRefused("the block changed during the counts read (stat or manifest snapshot differs)")
+    if n_read != n_expect:
+        raise CountsRefused(f"read {n_read} files but the snapshot found {n_expect}: refused")
+    return {"per_site_var": per, "n_files_read": n_read, "auth": auth,
+            "snapshot_is_not_a_content_hash": True, "n_hourly_files_expected": n_expect}
