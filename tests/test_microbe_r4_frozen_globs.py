@@ -33,8 +33,10 @@ REPO = Path(__file__).resolve().parents[1]
 ROUND4_FILES = (
     "sentinel/models/microbe_r4/__init__.py",
     "sentinel/models/microbe_r4/viae.py",
+    "sentinel/models/microbe_r4/comparators.py",
     "scripts/train/round4/r4a_dev.py",
     "scripts/train/round4/r4a_prep.py",
+    "scripts/train/round4/r4a_guard_pin.py",
     "tests/test_microbe_r4_frozen_globs.py",
 )
 

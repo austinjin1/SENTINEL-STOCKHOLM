@@ -258,6 +258,14 @@ It re-checks the sha256 of all 54 seed-0 `pred_scored.npz` files against the sta
 K2 common cells (3,018,757 `temp_c_mean` / 3,123,883 `temp_c_7dadm` — identical to the G-S cells) and **reproduces
 all nine registered K2 J_T values to within 1e-9** before computing anything new.
 
+**Environment, recorded because it was wrong.** D1–D4 and the England schema read all ran under the `base` conda
+environment, not the project's `sentinel2` (`docs/platform.md`, `docs/CONTRIBUTING_V2.md`). It was found when the
+R5-S arm failed with `ModuleNotFoundError: No module named 'lightgbm'`. **The D1–D4 records stand on measurement, not
+on assurance:** D1 reproduced all nine registered K2 J_T values to 1e-9 and D4 reproduced D3 to all 16 significant
+figures, which are precisely the checks a cross-environment numerics difference would have broken. Everything from
+the R5-S arm onward runs under `sentinel2`. The entry also corrects M6's TabPFN report to the lead — see
+`hydromet_round5_deviations_01.md` **D-3**, which is the more consequential half of the finding.
+
 **Blocks H-B, H-C and H-D are deliberately optimistic in-sample ORACLE ceilings on the development cells.** They
 bound what a mechanism could ever deliver here; they estimate no generalisation and none of them is a claim. A
 mechanism whose oracle ceiling does not clear the bar cannot clear it when fitted honestly — which is the reason for
@@ -985,6 +993,11 @@ veto, which stays locked and unread until then. The England T-E block stays unse
 | England schema lock | `docs/preregistration/hydromet_round5_ea_schema_lock.json`, 0444, sha256 `fe9ff15a65bd4ce9f5a9915d2837aa81d9500bd437a2ac87fa31d14ae492fdde`, row `036e8c2c29ed` |
 | England schema reader | `scripts/data/hydromet_r5_ea_schema_lock.py` (pinned in v1 before it ran) |
 | Lead ruling 01 | `docs/preregistration/hydromet_round5_lead_ruling_01_20261215.md`, row `3c3be2d39ad5` |
+| Deviations entry 01 | `docs/preregistration/hydromet_round5_deviations_01.md` (D-1 freeze-glob breach, remediated; D-2 the enumeration ruling; D-3 wrong env and the TabPFN correction) |
+| Freeze-glob checker / verifier | `sentinel/hydromet_sota/r5/freeze_globs.py`, `sentinel/hydromet_sota/r5/freeze_verify.py` |
+| Guard tests | `tests/test_hydromet_r5_freeze_isolation.py` (12), `tests/test_hydromet_r5_freeze_verify.py` (8), `tests/test_no_tabpfn_repo_wide.py` (7) |
+| R5-S arm | `scripts/eval/hydromet_r5/r5s_arm.py`, gated on reproducing round-3 G1c |
+| Code-pin entries v3–v6 | rows `b43f27b3173f`, `e372cdbc9cfe`, `a5f2d4d094d6`, `6621b0bed3b4` |
 | D4 control script | `scripts/eval/hydromet_r5_d4_controls.py` (pinned in v2) |
 | D4 record | `$RUNS/hydromet/round5/diag/r5_d4_controls.json`, sha256 `ab7dc0e2be2f54507f1af51771020df7b22404bbbd0460636c1c048dfc5e8534` |
 
