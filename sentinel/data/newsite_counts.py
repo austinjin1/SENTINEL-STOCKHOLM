@@ -486,9 +486,18 @@ def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = N
                 try:
                     os.stat(p)
                 except FileNotFoundError:
-                    raise CountsRefused(
-                        f"pinned site {idx} of {len(ordered)} has no hourly file; the block is incomplete and a "
-                        "partial block yields a smaller G one-sidedly (lead ruling M2): refused") from None
+                    # A pinned site with no hourly file is an EXPECTED state: the block holds 665 hourly files for
+                    # 729 pinned sites BY RECORD, not by loss (lead ruling 37dae0dba6aa, erratum to M2). Skip it and
+                    # let the end-of-run `n_read != n_expect` check be the guard -- it compares against the
+                    # manifest's count, so a file that goes missing is still caught, while the 64 recorded absences
+                    # pass.
+                    #
+                    # This refused instead until revision 6, four lines below the snapshot the same ruling fixed:
+                    # the expectation check passed at 665, the ledger line was written, and the run then refused at
+                    # the first hourly-absent site and returned nothing -- spending the single authorised run on
+                    # nothing. It even cited ruling M2, whose premise that ruling's own erratum had declared false.
+                    # One premise, two code paths, one of them reconciled.
+                    continue
                 check_no_open_claim(looks, look_dirs)
                 tabs = {}
                 with jit_unlock(p):
@@ -517,12 +526,16 @@ def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = N
                          "auth_sha256": auth["auth_sha256"]})
     if snapshot(root, sites, expect_hourly=n_expect) != before:
         raise CountsRefused("the block changed during the counts read (stat or manifest snapshot differs)")
-    # DEFENCE IN DEPTH, and currently UNREACHABLE: since the per-site wrapper raises on a missing file instead of
-    # skipping it, no path through the loop above increments `n_read` for fewer than `len(ordered)` sites without an
-    # exception propagating, and `len(ordered) == len(sites) == n_expect`. Mutant "M20 read count not compared"
-    # therefore SURVIVES as an equivalent mutant, and is reported as equivalent rather than as a kill. The check is
-    # kept because it is the backstop if a future edit upstream reintroduces a silent skip -- which is exactly the
-    # regression mutant N4 models.
+    # THE LIVE GUARD on how many files were actually read (revision 6). The loop now SKIPS a pinned site with no
+    # hourly file, because 64 of the 729 are absent by record, so `n_read` counts the files genuinely read and this
+    # compares it against the manifest's count: 665 expected, 665 read. A file that goes missing between the
+    # manifest and the read, or between the snapshot and the read, lands here and is refused.
+    #
+    # It was NOT live in revisions 2-5, when the loop raised on a missing file: `n_read` could then only equal
+    # `len(ordered)`, so the condition was unreachable and mutant "M20 read count not compared" survived as an
+    # equivalent mutant. **That equivalence claim is now withdrawn** -- the mutant is killable, and the revision-6
+    # suite kills it. The stale comment here also asserted `len(ordered) == len(sites) == n_expect`, which is
+    # 729 == 729 == 665 and false.
     if n_read != n_expect:
         raise CountsRefused(f"read {n_read} hourly files but the sha-pinned site list expects {n_expect}: refused")
     return {"per_site_var": per, "n_files_read": n_read, "auth": auth,
