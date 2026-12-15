@@ -276,32 +276,54 @@ def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> di
     return snap
 
 
-def check_huc4_assignable(sites: dict, root: Path = NG.ROOT) -> int:
-    """Refuse, **before the ledger write**, if any site that will reach the counts has no HUC4 unit.
+def has_huc4(sites: dict, site: str) -> bool:
+    """Whether a pinned site carries a usable HUC4 assignment. HUC4 is the **United States** Hydrologic Unit Code
+    system, so a site outside the United States has no HUC4 **by construction** -- inapplicable, not missing."""
+    h = sites[site].get("huc")
+    return bool(h) and len(h) >= 4
 
-    NOT RULED, added by M1 and flagged for the fourth review (2026-12-15). G is "HUC4 units with at least 30 scorable
-    +72 h rows", and the driver's ``aggregate()`` groups by ``sites[s]["huc"][:4]`` over the sites that reached the
-    counts. One of the 729 pinned sites -- a stream in **British Columbia**, where HUC4 does not apply -- has
-    ``huc: null`` and **has an hourly file**, so it reaches the counts and ``aggregate()`` raises
-    ``TypeError: 'NoneType' object is not subscriptable``.
 
-    That exception lands **after** ``count_block`` has written its ledger line, so without this check the single
-    authorised run is consumed and then lost. This refusal decides nothing about G's population: it only converts
-    "crash after spending the authorisation" into "refuse without spending it", the same fail-closed direction as the
-    B1 boundary. **Whether a site with rows but no HUC4 unit is excluded from G with that disclosed, or assigned a
-    unit some other way, is a specification question for the lead**, and this check exists so it is answered before a
-    count rather than discovered during one. Counts only: the message names a number, never a site.
+def check_huc4_assignable(sites: dict, root: Path = NG.ROOT, *, declared: dict | None = None) -> dict:
+    """Refuse, **before the ledger write**, on an **UNDECLARED** site that would reach the counts without a HUC4 unit.
+
+    Lead ruling 2026-12-15, row ``f04030821d9e``. G is a statistic over HUC4 units, and the driver's ``aggregate()``
+    groups by ``huc[:4]``. One pinned site -- a stream in **British Columbia**, where HUC4 does not apply -- has
+    ``huc: null`` and an hourly file. It is **excluded from G's population with disclosure**: the block stays 729 and
+    G's site population becomes 728. Assigning it a unit was refused, because a synthetic single-site unit does not
+    behave like the objects the statistic counts under cluster resampling, and attaching it to a neighbouring US unit
+    would be geographically false.
+
+    **The predicate is therefore about a CHANGE, not about the condition.** A null HUC4 is now an *expected* state, so
+    refusing on any null HUC4 would block the route forever; this refuses when what it finds **differs from what was
+    declared**. ``declared`` comes from the lead's authorisation record and holds ``n`` (how many such sites are
+    expected) and ``state`` (the jurisdiction that makes them inapplicable). The check refuses if the count differs,
+    or if any site it finds is not in the declared jurisdiction -- so a US site that *lost* its HUC4, which would be a
+    genuine data defect, is still caught.
+
+    **No site ID is used or reported**: identity is established by the declared jurisdiction, which the ruling already
+    discloses, and the message names only counts and that jurisdiction. Without a declaration the check refuses any
+    null-HUC4 site, which is the conservative default for a caller that has not been authorised.
     """
-    missing = [s for s in sites
-               if not sites[s].get("huc")
-               and os.path.exists(_pinned_file(Path(root), TIER, s, sites))]
-    if missing:
+    root = Path(root)
+    found = [s for s in sites
+             if not has_huc4(sites, s) and os.path.exists(_pinned_file(root, TIER, s, sites))]
+    want_n = int((declared or {}).get("n", 0))
+    want_state = (declared or {}).get("state")
+
+    if len(found) != want_n:
         raise CountsRefused(
-            f"{len(missing)} of the {len(sites)} pinned sites have an hourly file but no HUC4 unit in the pinned "
-            "list, so they would reach the counts and could not be grouped: refused before the ledger write. G is "
-            "defined over HUC4 units, so whether such a site is excluded from G's population (disclosed) or "
-            "assigned a unit is a specification question for the lead, not for this script.")
-    return len(sites) - len(missing)
+            f"{len(found)} of the {len(sites)} pinned sites have an hourly file but no HUC4 unit; the authorisation "
+            f"declares {want_n}. G is a statistic over HUC4 units, so a change in how many sites fall outside the "
+            "coding system changes G's population: refused before the ledger write.")
+    if want_n and want_state is not None:
+        wrong = [s for s in found if sites[s].get("state") != want_state]
+        if wrong:
+            raise CountsRefused(
+                f"{len(wrong)} of the {len(found)} site(s) without a HUC4 unit are not in the declared jurisdiction "
+                f"({want_state!r}), where HUC4 is inapplicable by construction. A site inside the coding system that "
+                "has LOST its HUC4 is a data defect, not an expected exclusion: refused before the ledger write.")
+    return {"n_without_huc4": len(found), "declared_n": want_n, "declared_state": want_state,
+            "n_with_huc4": len(sites) - len(found)}
 
 
 def _log_lock(root: Path, rec: dict) -> None:
@@ -441,7 +463,9 @@ def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = N
     auth = authorise(auth_path, script_path, ledger)
     check_no_open_claim(looks, look_dirs)
     n_expect = expected_hourly(sites, root)    # from the MANIFEST, before any observation; a constant of the run
-    check_huc4_assignable(sites, root)         # PRE-FLIGHT, before the ledger write: see the function's docstring
+    huc4 = check_huc4_assignable(sites, root,  # PRE-FLIGHT, before the ledger write: see the function's docstring
+                                 declared=(json.loads(Path(auth_path).read_text()).get("excluded_no_huc4")
+                                           if Path(auth_path).is_file() else None))
     relocked = relock_stragglers(root, sites)
     before = snapshot(root, sites, expect_hourly=n_expect)
     ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -503,5 +527,6 @@ def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = N
         raise CountsRefused(f"read {n_read} hourly files but the sha-pinned site list expects {n_expect}: refused")
     return {"per_site_var": per, "n_files_read": n_read, "auth": auth,
             "snapshot_is_not_a_content_hash": True, "n_hourly_files_expected": n_expect,
-            "expected_from": "sha-pinned new-site list (lead ruling M2); never an observation of this run",
-            "n_pinned_sites": len(sites)}
+            "expected_from": "manifest.json n_files['hourly'] (lead ruling 37dae0dba6aa); never an observation "
+                             "of this run",
+            "n_pinned_sites": len(sites), "huc4": huc4}

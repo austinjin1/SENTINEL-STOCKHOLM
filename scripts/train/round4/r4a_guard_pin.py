@@ -147,6 +147,9 @@ def latest_row(registry_path: Path | None = None) -> dict | None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--register", action="store_true")
+    ap.add_argument("--supersedes", default=None,
+                    help="the row id this pin replaces, with --why")
+    ap.add_argument("--why", default=None, help="why the previous pin row is superseded")
     a = ap.parse_args(argv)
     e = entry()
     print(json.dumps(e, indent=1))
@@ -175,7 +178,9 @@ def main(argv=None) -> int:
         row = log_result(
             workstream="M3-microbe", experiment=EXPERIMENT, model="r4a_guard", metric="n_files",
             value=float(len(e["files"])), split="neon_dev/r4a",
+            supersedes=a.supersedes,
             extra={**e, "pre_review": True,
+                   "supersedes_reason": a.why,
                    "stamp_row": "fdeb5bdeb2ad",
                    "ruling": "lead stamp of the round-4 amendment rev 3 (30d06e05d08e53bb), condition: the "
                              "comparators allow-lists and the score() refusal are a guard, reviewed and "

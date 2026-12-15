@@ -267,13 +267,51 @@ def test_oracle_is_excluded_by_name_and_by_experiment():
 
 
 def test_no_oracle_row_or_file_exists_yet():
-    """The oracle may not run until its guard is built, pinned and reviewed (lead ruling)."""
-    reg = REPO / "results" / "registry.jsonl"
+    """The oracle may not run until its guard is built, pinned and reviewed (lead ruling).
+
+    **This test's first version was itself the pattern it exists to catch.** It asked
+    ``C.ORACLE_EXPERIMENT in line`` — a substring match standing in for a lookup — and so failed the moment
+    the guard-pin row `9d400f20d014` recorded the oracle namespace as *configuration data*. The row's own
+    experiment is `microbe_round4/guard_pin`; it merely names the oracle experiment in its `allow_lists`
+    block, which is exactly what a pin should do. Mentioning a name is not being that thing. The check is
+    now a field lookup on the parsed row.
+    """
+    import json as _json
+
     from sentinel.models.microbe_r4 import comparators as C
 
+    reg = REPO / "results" / "registry.jsonl"
+    offenders = []
     with open(reg) as fh:
-        assert not any(C.ORACLE_EXPERIMENT in line for line in fh), "an oracle row exists"
+        for line in fh:
+            if C.ORACLE_EXPERIMENT not in line:       # cheap prefilter only; never the decision
+                continue
+            row = _json.loads(line)
+            if row.get("experiment") == C.ORACLE_EXPERIMENT:
+                offenders.append(row["id"])
+            elif C.is_oracle("", str(row.get("model", ""))):
+                offenders.append(row["id"])
+    assert not offenders, f"oracle rows exist: {offenders}"
     assert not C.ORACLE_DIR.exists(), f"{C.ORACLE_DIR} exists but the oracle guard has not been reviewed"
+
+
+def test_round4_row_counts_are_measured_by_field_not_substring():
+    """Counting `microbe_round4/r4a_dev` by substring gives 225; by field lookup it gives 224.
+
+    The extra line is the guard-pin row, which lists `r4a_dev` in `CANDIDATE_EXPERIMENTS`. Any count this
+    workstream reports is a field lookup, so a pin that names an experiment cannot inflate it.
+    """
+    import json as _json
+
+    reg = REPO / "results" / "registry.jsonl"
+    by_field = 0
+    with open(reg) as fh:
+        for line in fh:
+            if '"microbe_round4/r4a_dev"' not in line:
+                continue
+            if _json.loads(line).get("experiment") == "microbe_round4/r4a_dev":
+                by_field += 1
+    assert by_field == 224, f"expected 224 r4a_dev rows by field lookup, got {by_field}"
 
 
 def test_round4_arms_cannot_reach_the_freeze_candidate_parity_list():

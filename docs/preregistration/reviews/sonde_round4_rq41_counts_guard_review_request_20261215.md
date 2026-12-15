@@ -306,6 +306,83 @@ docstrings and comments stripped shows **executable code identical**. Script:
 
 ---
 
+## 4e. Revision 5 — the two things the fourth review covers
+
+The lead scoped the fourth review to two questions. Both are below with the evidence.
+
+### (i) The expectation's provenance is the manifest, and a genuine shortfall still refuses
+
+`expected_hourly(sites, root)` **reads `manifest.json`'s `n_files["hourly"]` at run time.** Against the real block it
+returns **665**, and `665` appears **nowhere as a literal in executable code** — asserted by walking the AST, because
+a text search over the file is satisfied by prose and defeated by prose. (That trap has now caught this workstream
+three times: the M4 matcher on its own comment, this test on its own docstring, and M5's registrar matching a table
+header as data. All three remedies were an AST walk.)
+
+Why the manifest is an authority rather than a convenience:
+- written at block creation, **2026-11-09**, six weeks before any count;
+- neither an observation of this run nor derivable from the site list;
+- hashed by the snapshot **before and after**, so a mid-run edit is caught (tested);
+- its arithmetic closes: `sum(n_files) == n_content_files` = 1,829.
+
+**The decisive property, tested:** `test_a_genuine_shortfall_is_refused_even_when_the_manifest_says_more` — the
+manifest records 3, a file is genuinely deleted, and the run is refused. The authority is chosen because it *would
+catch a loss*, not because it happens to match the sweep. An unusable manifest — absent, non-JSON, missing
+`n_files`, zero, boolean, or recording more files than there are pinned sites — has no authority and refuses
+(6 parametrised cases).
+
+**What the first real run proved.** Revisions 2–3 expected one hourly file per pinned site. The block holds 665 for
+729. The guard refused **at the first snapshot, before the ledger write**, so the single authorised run was not
+consumed, nothing was unlocked, and `TRAINING_LOG.md` carried only the sanitised `SystemExit`. The check failed in the
+direction it was built to fail in, on its first contact with real data.
+
+### (ii) The pre-flight refuses an undeclared null-HUC4 site and permits the declared one
+
+`check_huc4_assignable(sites, root, declared=...)` takes the lead's declaration from the authorisation record's
+`excluded_no_huc4` field — `{"n": 1, "state": "British Columbia"}` — and refuses on a **change**, not on the
+condition. A null HUC4 is now an expected state, so refusing on it would block the route forever.
+
+| case | result |
+|---|---|
+| declared `n=1`, jurisdiction matches | **permitted**, `n_with_huc4` = 728 |
+| nothing declared (`n=0`) | refused |
+| declared 1, found 2 | refused |
+| declared 1, found 0 | refused — the predicate is symmetric |
+| count matches, jurisdiction `"Ohio"` | refused — a US site that *lost* its HUC4 is a data defect |
+| null HUC4 but **no hourly file** | ignored — it never reaches the counts |
+
+All six verified by test, and the first, second and fifth also verified against the **real block**. **No site ID is
+used or reported**: identity is established by the declared jurisdiction, which the ruling discloses, and
+`test_the_declaration_carries_no_site_id` asserts no site ID appears in the pre-flight's own result.
+
+The refusal sits **before the ledger write**, so an undeclared change costs a refusal and not the authorised run —
+the same fail-closed direction as the B1 boundary.
+
+### The exclusion itself, and the disclosure
+
+`aggregate()` now **excludes** sites without a HUC4 assignment from G's population instead of raising `TypeError` on
+them, and emits the lead's disclosure beside every counts row in these terms: a **structural exclusion, not a missing
+value**; HUC4 is the United States Hydrologic Unit Code system, so a site outside the United States has no HUC4 by
+construction.
+
+| | |
+|---|---|
+| block | **729**, unchanged by the ruling |
+| G site population | **728** |
+| primary | 644 → **643** |
+| S1b | 598 → **597** |
+| distinct HUC4 units, block | 122 |
+| primary HUC4 units | 114 |
+
+**The two population reductions are disjoint and must not be summed.** The excluded site is hourly-*present*, so it
+is not one of the 64 hourly-absent sites. Primary goes 644 → 643 by this ruling; separately, 585 of those 643 are
+hourly-reachable.
+
+**Open, recorded, not acted on:** a block keyed on US HUC4 units contains one Canadian site. That is a
+list-construction question, it does not block this route, and the pinned list has not been touched — it is 0444 and
+pinned inside `reserved.py` at `6200a77cbdb0bb79…`.
+
+---
+
 ## 5. What this guard does NOT discharge — read this before anything else
 
 Refusal 8's check is a **by-name `os.stat` snapshot** (mode, size, `mtime_ns`) of every pinned-site file across all

@@ -77,11 +77,20 @@ def check_tiers_sha(path: Path = TIERS_V2, expected: str = TIERS_V2_SHA) -> str:
 
 
 def aggregate(per: dict, sites: dict, hard: set, legacy: set) -> dict:
-    """Aggregates only: {variable: {population: {rule: {"sites": int, "G": int}}}} plus S-T under rows_ge30."""
+    """Aggregates only: {variable: {population: {rule: {"sites": int, "G": int}}}} plus S-T under rows_ge30.
+
+    **Sites with no HUC4 assignment are EXCLUDED from G's population** (lead ruling 2026-12-15, row
+    ``f04030821d9e``). HUC4 is the United States Hydrologic Unit Code system, so a site outside the United States has
+    no HUC4 by construction; G is a statistic over HUC4 units, and such a site is outside the population rather than
+    absent from it. One pinned site -- a British Columbia stream carrying an hourly file and two declared variables --
+    is excluded on this ground. **The block stays 729; G's site population becomes 728.** It is a structural
+    exclusion, not a missing value, and it is disclosed in these terms beside every counts row.
+    """
     out = {}
+    excluded = sorted(s for s in sites if not NC.has_huc4(sites, s))
     for v in NC.VARS:
-        pops = {"primary": [s for s in sites if s not in hard],
-                "S1b": [s for s in sites if s not in hard and s not in legacy]}
+        pops = {"primary": [s for s in sites if s not in hard and NC.has_huc4(sites, s)],
+                "S1b": [s for s in sites if s not in hard and s not in legacy and NC.has_huc4(sites, s)]}
         out[v] = {}
         for pop, members in pops.items():
             out[v][pop] = {}
@@ -90,6 +99,14 @@ def aggregate(per: dict, sites: dict, hard: set, legacy: set) -> dict:
                 out[v][pop][rule] = {"sites": len(keep), "G": len({sites[s]["huc"][:4] for s in keep})}
             keep_st = [s for s in members if (s, v) in per and per[(s, v)]["scorable72_st"] >= 30]
             out[v][pop]["S-T_rows_ge30"] = {"sites": len(keep_st), "G": len({sites[s]["huc"][:4] for s in keep_st})}
+            out[v][pop]["population_sites"] = len(members)
+        out[v]["excluded_no_huc4"] = {
+            "n": len(excluded), "n_pinned": len(sites),
+            "disclosure": ("sites carrying an hourly file but no HUC4 assignment are EXCLUDED from G's population "
+                           "(lead ruling f04030821d9e). HUC4 is the United States Hydrologic Unit Code system, so a "
+                           "site outside the United States has no HUC4 by construction: this is a structural "
+                           "exclusion, NOT a missing value. The block stays at its full size; G's site population "
+                           "is that size minus these sites.")}
     return out
 
 

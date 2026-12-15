@@ -565,17 +565,57 @@ def test_the_snapshot_still_hashes_the_manifest_before_and_after(block):
         NC._read = real
 
 
-def test_a_site_with_an_hourly_file_but_no_huc4_is_refused_before_the_ledger(block):
-    """The British Columbia case: aggregate() groups by huc[:4] and would raise AFTER the ledger write, consuming
-    the single authorised run. Refused before it instead. Decides nothing about G's population."""
+def _null_huc(block, idx=0, state=None):
+    """Give one pinned site a null huc (and optionally a jurisdiction), returning kwargs with the new list sha."""
     lst = block["kw"]["list_path"]
     doc = json.loads(lst.read_text())
-    doc["sites"][0]["huc"] = None
+    doc["sites"][idx]["huc"] = None
+    if state is not None:
+        doc["sites"][idx]["state"] = state
     lst.write_text(json.dumps(doc))
-    kw = {**block["kw"], "list_sha256": _sha(lst)}
-    with pytest.raises(NC.CountsRefused, match="no HUC4 unit"):
+    return {**block["kw"], "list_sha256": _sha(lst)}
+
+
+def test_an_UNDECLARED_null_huc4_site_is_refused_before_the_ledger(block):
+    """Lead ruling f04030821d9e: the predicate is about a CHANGE. With nothing declared, any null HUC4 refuses."""
+    kw = _null_huc(block, state="British Columbia")
+    with pytest.raises(NC.CountsRefused, match="declares 0"):
         NC.count_block(**kw)
     assert not kw["ledger"].exists(), "the authorised run was consumed by a refusal that should precede the ledger"
+
+
+def test_a_DECLARED_null_huc4_site_is_permitted(block):
+    """A null HUC4 is now an EXPECTED condition; refusing on it would block the route forever."""
+    kw = _null_huc(block, state="British Columbia")
+    sites = NC.pinned_sites(kw["list_path"], kw["list_sha256"])
+    res = NC.check_huc4_assignable(sites, block["root"],
+                                   declared={"n": 1, "state": "British Columbia"})
+    assert res == {"n_without_huc4": 1, "declared_n": 1, "declared_state": "British Columbia",
+                   "n_with_huc4": len(sites) - 1}
+
+
+def test_a_null_huc4_site_in_the_WRONG_jurisdiction_is_refused(block):
+    """A US site that LOST its HUC4 is a data defect, not an expected exclusion, even if the count matches."""
+    kw = _null_huc(block, state="Ohio")
+    sites = NC.pinned_sites(kw["list_path"], kw["list_sha256"])
+    with pytest.raises(NC.CountsRefused, match="not in the declared jurisdiction"):
+        NC.check_huc4_assignable(sites, block["root"], declared={"n": 1, "state": "British Columbia"})
+
+
+def test_an_extra_null_huc4_site_beyond_the_declared_count_is_refused(block):
+    """Declaring one does not licence two: the count must match exactly, in both directions."""
+    kw = _null_huc(block, idx=0, state="British Columbia")
+    kw = _null_huc({**block, "kw": kw}, idx=1, state="British Columbia")
+    sites = NC.pinned_sites(kw["list_path"], kw["list_sha256"])
+    with pytest.raises(NC.CountsRefused, match="the authorisation declares 1"):
+        NC.check_huc4_assignable(sites, block["root"], declared={"n": 1, "state": "British Columbia"})
+
+
+def test_a_declared_exclusion_that_has_gone_away_is_also_refused(block):
+    """The predicate is symmetric: declaring 1 and finding 0 is a change too, and it is refused."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    with pytest.raises(NC.CountsRefused, match="declares 1"):
+        NC.check_huc4_assignable(sites, block["root"], declared={"n": 1, "state": "British Columbia"})
 
 
 def test_the_huc4_preflight_ignores_a_site_with_no_hourly_file(block):
@@ -587,7 +627,38 @@ def test_the_huc4_preflight_ignores_a_site_with_no_hourly_file(block):
     os.chmod(sites_dir / "99000001.parquet", 0o600)
     (sites_dir / "99000001.parquet").unlink()
     os.chmod(sites_dir, 0o300)
-    assert NC.check_huc4_assignable(sites, block["root"]) == len(sites)
+    res = NC.check_huc4_assignable(sites, block["root"])
+    assert res["n_without_huc4"] == 0 and res["n_with_huc4"] == len(sites)
+
+
+def test_the_declaration_carries_no_site_id(block):
+    """Identity is established by the declared jurisdiction, which the ruling discloses -- never by a site ID."""
+    kw = _null_huc(block, state="British Columbia")
+    sites = NC.pinned_sites(kw["list_path"], kw["list_sha256"])
+    res = NC.check_huc4_assignable(sites, block["root"], declared={"n": 1, "state": "British Columbia"})
+    text = json.dumps(res)
+    assert not any(s in text for s in SITES), "a site ID appears in the pre-flight's own result"
+
+
+def test_aggregate_excludes_a_null_huc4_site_from_Gs_population_without_raising(block):
+    """The ruling: excluded from G's population, not crashing it. aggregate() used to raise TypeError here."""
+    import importlib.util
+
+    repo = Path(NC.__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("_d4", repo / "scripts" / "data" / "sonde_r4_newsite_counts.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    sites["99000001"]["huc"] = None                                   # the inapplicable-HUC4 case
+    per = {(s, v): {"window": True, "scorable72": 40, "scorable72_st": 40, "days_with_data": 400, "issue_days": 200}
+           for s in sites for v in NC.VARS}
+    agg = d.aggregate(per, sites, set(), set())                       # must NOT raise
+    for v in NC.VARS:
+        assert agg[v]["excluded_no_huc4"]["n"] == 1
+        assert agg[v]["excluded_no_huc4"]["n_pinned"] == len(sites)
+        assert agg[v]["primary"]["population_sites"] == len(sites) - 1
+        assert agg[v]["primary"]["rows_ge30"]["sites"] == len(sites) - 1
+        assert "structural" in agg[v]["excluded_no_huc4"]["disclosure"]
 
 
 def test_m2_a_partial_block_is_refused(block):
