@@ -157,12 +157,16 @@ def build_history(rows: pd.DataFrame, *, max_cycles: int, out_dir: Path, log=pri
     st = scene_stats(H.ROOT / "naip_scene_stats.parquet")
     pairs = pd.read_parquet(H.ROOT / "pairs_dev.parquet")
     want = row_pairs(rows, pairs, max_cycles)
-    ix = store.index
-    ix = ix[ix["status"] == "ok"]
+    ix_all = store.index
+    ix = ix_all[ix_all["status"] == "ok"]
     key_of = dict(zip(ix["request_key"].astype(str), ix["chip_id"].astype(str)))
     have_req = set(key_of)
+    # A request the extractor attempted and could not read (``error:...``) or that fell outside the image is a
+    # RECORDED outcome and does not block; a request it never reached does (see assert_store_complete).
+    attempted = set(ix_all["request_key"].astype(str))
     counts = {"rows": n, "rows_national": 0, "rows_with_pairs": 0, "rows_with_history": 0,
-              "cycles_used": 0, "cycles_requested": 0, "cycles_not_extracted": 0, "cycles_all_invalid": 0}
+              "cycles_used": 0, "cycles_requested": 0, "cycles_not_extracted": 0, "cycles_recorded_not_ok": 0,
+              "cycles_all_invalid": 0}
     cid_all = rows["naip_chip_id"].astype(str).to_numpy()
     track = rows["track"].astype(str).to_numpy()
     gsd_all = rows["gsd_m"].to_numpy(float)
@@ -179,7 +183,7 @@ def build_history(rows: pd.DataFrame, *, max_cycles: int, out_dir: Path, log=pri
         xs, vs = [], []
         for rk, iid in want_i:
             if rk not in have_req:
-                counts["cycles_not_extracted"] += 1
+                counts["cycles_recorded_not_ok" if rk in attempted else "cycles_not_extracted"] += 1
                 continue
             chip = store.load(key_of[rk])
             m, s = band_mean_std(st, [iid])

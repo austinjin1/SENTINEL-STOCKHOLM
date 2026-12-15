@@ -39,7 +39,12 @@ SPEC = ("docs/preregistration/sonde_round4_amendment.md",          # the frozen 
         "docs/preregistration/sonde_round4_lead_ruling_01_20261215.md",
         "docs/preregistration/reviews/sonde_round4_plan_review_20261215.md",
         "docs/preregistration/sonde_round3_amendment.md", "docs/plans/sota_campaign.md",
-        "docs/plans/round4/M1_round4_plan.md")
+        "docs/plans/round4/M1_round4_plan.md",
+        # M5 (counts-guard review, 2026-12-15): tiers_v2 defines the 644 primary and 598 S1b populations whose HUC4
+        # units ARE G, and it was in no pin while the driver claimed it was "checked at pin time".
+        "docs/preregistration/sonde_newsites_tiers_v2.json",
+        # The sha-pinned new-site list itself: pinned_sites() binds it at run time, and now the entry records it too.
+        "docs/preregistration/sonde_newsites_list.json")
 DATA = {   # key -> kind
     "$RUNS/sonde/round3/fold1/sonde_hx_C1_s0/oof_sonde_hx_C1_s0.npz": "file",
     "$RUNS/sonde/round3/fold1/gbm_hourly_Q19/oof_gbm_hourly_Q19.npz": "file",

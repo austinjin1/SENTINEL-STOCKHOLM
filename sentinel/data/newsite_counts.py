@@ -41,6 +41,28 @@ used nor changed. The function :func:`count_block` refuses, in this order:
    count is zero, or differs from the first snapshot's, is REFUSED.
    Each hourly file is unlocked just in time (0400), read, and relocked (000) in a ``finally``; the ``sites/``
    directories stay 0300; a straggler left at any other mode is relocked first.
+
+**m7 — the lock-log conflict, and how it is resolved (stated here rather than left silent).**
+
+Two clauses of amendment §2 pull against each other:
+
+* item 8 says "**Each unlock and relock goes to** ``lock_log.jsonl``" — a per-event record;
+* refusal 4 forbids "any per-hour return, cache or write", and the counts-row rule says there is **no site ID** in
+  the row, the run record or any file.
+
+A per-event record identifies the file it unlocked, and the file is named for the site, so writing one event per
+unlock would put 729 reserved site IDs into ``lock_log.jsonl``. The two clauses cannot both be honoured literally.
+
+**The resolution taken:** one aggregate record per run, in the ``finally`` — ``{"action": "counts_jit", "n_files",
+"relocked_stragglers", "auth_sha256", utc, pid, host}`` — and **no per-event record**. The reason is that refusal 4
+and the no-site-ID rule are the protections the confirmatory block exists to provide, while item 8's per-event
+granularity is an audit convenience; where they conflict, the protection wins. The aggregate still answers what the
+log is for: how many files this run opened, whether any straggler was found, and under which authorisation.
+
+**This is a deviation from item 8 as written, and it is the lead's to accept or replace.** The reviewer's
+alternative — an index-keyed per-event log ("file 7 of 729") — breaks neither clause and would restore per-event
+granularity; it is not implemented here because the lead has not ruled on it. Recorded in the entry so that no
+reader has to infer which way it went.
 """
 
 from __future__ import annotations
@@ -117,11 +139,24 @@ def pinned_sites(list_path: Path, list_sha256: str) -> dict:
 _SITE = re.compile(r"\d{8,15}")
 
 
-def site_path(root: Path, tier: str, site: str, sites: dict) -> Path:
-    check_tier(tier)
+def _pinned_file(root: Path, tier: str, site: str, sites: dict) -> Path:
+    """The path of one pinned site's file in ``tier``, with the site key validated (i10).
+
+    ``snapshot`` and ``relock_stragglers`` used to interpolate the dict key straight into a path, so a hostile key
+    would have reached ``os.stat``/``os.chmod``. Unreachable while the list is sha-pinned, and one line of defence
+    if it is ever regenerated. Unlike :func:`site_path` it does not restrict the tier: refusal 8's snapshot
+    legitimately stats all three."""
     if site not in sites or not _SITE.fullmatch(site):
         raise CountsRefused("site not in the pinned new-site list")
+    if tier not in NG.TIERS:
+        raise CountsRefused(f"tier {tier!r} is not one of the pinned tiers")
     return root / tier / "sites" / f"{site}.parquet"
+
+
+def site_path(root: Path, tier: str, site: str, sites: dict) -> Path:
+    """The path to READ: the hourly tier only (refusal 2)."""
+    check_tier(tier)
+    return _pinned_file(root, tier, site, sites)
 
 
 # ----------------------------------------------------------------------------------------------- item 6
@@ -133,6 +168,12 @@ def authorise(auth_path: Path, script_path: Path, ledger: Path) -> dict:
     a = json.loads(auth_path.read_text())
     if a.get("script_sha256") != _sha(script_path):
         raise CountsRefused("the authorisation does not pin this counts script's sha256")
+    # M1 (review 2026-12-15): the driver's sha alone left THIS module -- which performs every refusal and every
+    # count -- verified by nothing in the authorisation. The lead's authorisation must pin both files.
+    mine = _sha(Path(__file__).resolve())
+    if a.get("module_sha256") != mine:
+        raise CountsRefused("the authorisation does not pin sentinel/data/newsite_counts.py's sha256 "
+                            "(field 'module_sha256'); the module that does the work must be pinned too")
     n_ok = int(a.get("authorised_runs", 1))
     prior = [json.loads(x) for x in ledger.read_text().splitlines()] if ledger.exists() else []
     prior = [r for r in prior if r.get("auth_sha256") == _sha(auth_path)]
@@ -177,7 +218,7 @@ def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> di
     snap = {}
     for t in NG.TIERS:
         for s in sorted(sites):
-            p = root / t / "sites" / f"{s}.parquet"
+            p = _pinned_file(root, t, s, sites)       # i10: validated key, not raw dict-key interpolation
             try:
                 st = os.stat(p)
             except FileNotFoundError:
@@ -190,8 +231,14 @@ def snapshot(root: Path, sites: dict, *, expect_hourly: int | None = None) -> di
     if n == 0:
         raise CountsRefused("the snapshot found no hourly file for any pinned site: a check that passes by finding "
                             "nothing is refused")
-    if expect_hourly is not None and n != expect_hourly:
-        raise CountsRefused(f"the snapshot found {n} hourly files, expected {expect_hourly}: refused")
+    if expect_hourly is None:
+        raise CountsRefused("snapshot() requires expect_hourly from expected_hourly(sites) (lead ruling M2): the "
+                            "expected count must come from the sha-pinned site list, never from an observation of "
+                            "this run")
+    if n != int(expect_hourly):
+        raise CountsRefused(f"the snapshot found {n} hourly files for the {len(sites)} pinned sites, expected "
+                            f"{int(expect_hourly)}: refused. A partial block would yield a smaller G one-sidedly "
+                            "and silently, and §2.6 then drops a variable mechanically.")
     return snap
 
 
@@ -205,7 +252,7 @@ def relock_stragglers(root: Path, sites: dict) -> int:
     n = 0
     for t in NG.TIERS:
         for s in sites:
-            p = root / t / "sites" / f"{s}.parquet"
+            p = _pinned_file(root, t, s, sites)       # i10: validated key
             try:
                 m = stat.S_IMODE(os.stat(p).st_mode)
             except FileNotFoundError:
@@ -303,41 +350,59 @@ def count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG
     sites = pinned_sites(list_path, list_sha256)
     auth = authorise(auth_path, script_path, ledger)
     check_no_open_claim(looks, look_dirs)
+    n_expect = expected_hourly(sites)          # M2: from the pinned list, BEFORE any observation; a run constant
     relocked = relock_stragglers(root, sites)
-    before = snapshot(root, sites)
-    n_expect = sum(1 for k in before if k.startswith("hourly/"))
+    before = snapshot(root, sites, expect_hourly=n_expect)
     ledger.parent.mkdir(parents=True, exist_ok=True)
     with open(ledger, "a") as fh:                          # the run is recorded before any read (no site ID)
         fh.write(json.dumps({**auth, "utc": _dt.datetime.now(_dt.timezone.utc).isoformat(), "pid": os.getpid(),
                              "script_sha256": _sha(script_path)}) + "\n")
     per, n_read = {}, 0
+    ordered = sorted(sites)
     try:
-        for s in sorted(sites):
-            p = site_path(root, TIER, s, sites)
+        for idx, s in enumerate(ordered, start=1):
+            # M3: every per-site step runs inside this wrapper. A path, and therefore a site ID, appears in the text
+            # of FileNotFoundError, PermissionError, OSError from chmod and pyarrow's reader alike. Only the INDEX of
+            # the site is ever named, so no exception leaving count_block can carry an ID into TrainingRun's notes,
+            # its traceback tail, TRAINING_LOG.md (git-tracked and pushed) or logs/training_runs.jsonl.
+            # The guard's own CountsRefused messages name no site and pass through unchanged.
             try:
-                os.stat(p)
-            except FileNotFoundError:
-                continue
-            check_no_open_claim(looks, look_dirs)
-            tabs = {}
-            with jit_unlock(p):
-                for v in variables:
-                    tabs[v] = _read(p, [INDEX, f"{v}_n", f"{v}_prov"])
-            n_read += 1
-            for v, tab in tabs.items():
-                if tab is None:
-                    continue
-                hours = _local_hours(tab.column(INDEX).to_numpy(), sites[s]["tz"])
-                n = tab.column(f"{v}_n").to_numpy(zero_copy_only=False)
-                pr = tab.column(f"{v}_prov").to_numpy(zero_copy_only=False)
-                per[(s, v)] = site_var_counts(hours, n, pr)
-            del tabs
+                p = site_path(root, TIER, s, sites)
+                try:
+                    os.stat(p)
+                except FileNotFoundError:
+                    raise CountsRefused(
+                        f"pinned site {idx} of {len(ordered)} has no hourly file; the block is incomplete and a "
+                        "partial block yields a smaller G one-sidedly (lead ruling M2): refused") from None
+                check_no_open_claim(looks, look_dirs)
+                tabs = {}
+                with jit_unlock(p):
+                    for v in variables:
+                        tabs[v] = _read(p, [INDEX, f"{v}_n", f"{v}_prov"])
+                n_read += 1
+                for v, tab in tabs.items():
+                    if tab is None:
+                        continue
+                    hours = _local_hours(tab.column(INDEX).to_numpy(), sites[s]["tz"])
+                    n = tab.column(f"{v}_n").to_numpy(zero_copy_only=False)
+                    pr = tab.column(f"{v}_prov").to_numpy(zero_copy_only=False)
+                    per[(s, v)] = site_var_counts(hours, n, pr)
+                del tabs
+            except CountsRefused:
+                raise                                  # already sanitised: these messages name no site
+            except BaseException as e:
+                raise CountsRefused(
+                    f"{type(e).__name__} while reading pinned site {idx} of {len(ordered)}; the run is refused and "
+                    "the error text is withheld because it can carry the file path, hence the site ID (refusal 1, "
+                    "refusal 4 'no site ID in any record')") from None
     finally:
         _log_lock(root, {"action": "counts_jit", "n_files": n_read, "relocked_stragglers": relocked,
                          "auth_sha256": auth["auth_sha256"]})
     if snapshot(root, sites, expect_hourly=n_expect) != before:
         raise CountsRefused("the block changed during the counts read (stat or manifest snapshot differs)")
     if n_read != n_expect:
-        raise CountsRefused(f"read {n_read} files but the snapshot found {n_expect}: refused")
+        raise CountsRefused(f"read {n_read} hourly files but the sha-pinned site list expects {n_expect}: refused")
     return {"per_site_var": per, "n_files_read": n_read, "auth": auth,
-            "snapshot_is_not_a_content_hash": True, "n_hourly_files_expected": n_expect}
+            "snapshot_is_not_a_content_hash": True, "n_hourly_files_expected": n_expect,
+            "expected_from": "sha-pinned new-site list (lead ruling M2); never an observation of this run",
+            "n_pinned_sites": len(sites)}

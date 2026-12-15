@@ -31,9 +31,17 @@ sys.path.insert(0, str(REPO))
 from sentinel.core.registry import log_result  # noqa: E402
 from sentinel.core.runlog import TrainingRun  # noqa: E402
 from sentinel.data import newsite_counts as NC  # noqa: E402
+from sentinel.models.sonde_r4 import pins  # noqa: E402
 
 TIERS_V2 = REPO / "docs" / "preregistration" / "sonde_newsites_tiers_v2.json"
-TIERS_V2_SHA = "cee6b019"          # prefix pinned in the round-3 amendment §2.2; the full sha is checked at pin time
+# M5 (review 2026-12-15): the FULL sha, asserted in main() before the row is built, and the file is in the pin entry.
+# The prefix comment used to claim it was "checked at pin time" while the file was in no pin and the constant was
+# never referenced again. tiers["hard"] and tiers["legacy"] define the 644 primary and 598 S1b populations whose
+# HUC4 units are G, so it gets the same treatment as the site list, which pinned_sites() already refuses without.
+TIERS_V2_SHA = "cee6b01947d12c76fadecc49cdac7031f68d32289717a42272fa9f4ec15476b1"
+# M1: the two files this run depends on. verify_entry re-measures every pinned object; naming both makes the
+# dependency explicit rather than incidental, and the module below does all the work.
+PINNED_FILES = ("scripts/data/sonde_r4_newsite_counts.py", "sentinel/data/newsite_counts.py")
 G_MIN = {"temp_c": 34, "spcond_uscm": 36, "do_mgl": 53}
 BOUND = "rows_ge30"                      # lead ruling F4 (row 13a381d9c627), fixed before any count
 RULES = {"rows_ge1": lambda c: c["scorable72"] >= 1,
@@ -61,10 +69,19 @@ def aggregate(per: dict, sites: dict, hard: set, legacy: set) -> dict:
 
 
 def main() -> int:
+    # M1: the project's own pin rule, as the other four round-4 scripts apply it. verify_entry re-measures every
+    # pinned object and refuses a superseded or unregistered entry, so this binds sentinel/data/newsite_counts.py --
+    # which performs every refusal and every count -- at run time, not only the driver the auth record hashes.
+    entry_sha, _body, codepin_row = pins.verify_entry(must_pin=PINNED_FILES)
+    pin = {"entry_sha256": entry_sha, "codepin_row": codepin_row}
     auth = json.loads(NC.AUTH.read_text()) if NC.AUTH.exists() else {}
     rule = auth.get("g_definition")
     if rule != BOUND:
         raise SystemExit(f"the authorisation must name g_definition = {BOUND!r} (lead ruling F4); got {rule!r}")
+    # M5: the populations behind G are bound by sha, like the site list.
+    tiers_sha = NC._sha(TIERS_V2)
+    if tiers_sha != TIERS_V2_SHA:
+        raise SystemExit(f"{TIERS_V2.name} sha256 {tiers_sha} != the pinned {TIERS_V2_SHA}: refused")
     tiers = json.loads(TIERS_V2.read_text())
     hard, legacy = set(tiers["hard"]), set(tiers["legacy"])
     with TrainingRun("M1-sonde", "sonde_r4/newsite_counts", config={"g_definition": rule, "aggregates_only": True},
@@ -83,7 +100,10 @@ def main() -> int:
                        extra={"aggregates": agg[v], "confirmatory": g >= G_MIN[v], "n_files_read": r["n_files_read"],
                               "auth_sha256": r["auth"]["auth_sha256"], "aggregates_only": True,
                               "g_definition": rule, "descriptive_definitions": {d: NOT_BOUND for d in DESCRIPTIVE},
-                              "snapshot_is_not_a_content_hash": True})
+                              "snapshot_is_not_a_content_hash": True, **pin,            # M1: ties the row to the pin
+                              "tiers_v2_sha256": tiers_sha,                             # M5
+                              "n_hourly_files_expected": r["n_hourly_files_expected"],  # M2
+                              "n_pinned_sites": r["n_pinned_sites"]})
             run.metric(f"G_{v}", g)
     return 0
 

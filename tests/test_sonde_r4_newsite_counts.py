@@ -64,7 +64,8 @@ def block(tmp_path):
     script = tmp_path / "counts_script.py"
     script.write_text("# the counts script\n")
     auth = tmp_path / "auth.json"
-    auth.write_text(json.dumps({"script_sha256": _sha(script), "authorised_runs": 1}))
+    auth.write_text(json.dumps({"script_sha256": _sha(script), "module_sha256": _sha(NC.__file__),
+                                "authorised_runs": 1}))                       # M1: the auth pins BOTH files
     os.chmod(auth, 0o444)
     looks = tmp_path / "looks"
     looks.mkdir()
@@ -72,8 +73,15 @@ def block(tmp_path):
               ledger=tmp_path / "ledger.jsonl", looks=looks, look_dirs=())
     assert str(root).startswith(str(tmp_path)) and "sentinel_data" not in str(root)
     yield {"root": root, "kw": kw, "frames": frames, "tmp": tmp_path}
-    for dp, dn, fn in os.walk(tmp_path):
-        os.chmod(dp, 0o700)
+    # m9: chmod each directory BEFORE os.walk descends into it. The old teardown chmodded `dp` after os.walk had
+    # already scandir'd it, so a 0300 `sites/` directory listed no files at all (0300 has no read bit): the files
+    # inside stayed 000, the directory stayed 0300, and pytest's rm_rf then failed, leaving an undeletable tree and
+    # thousands of warnings per run. Modifying the directory's mode before the descent is what makes the walk able
+    # to see its contents.
+    os.chmod(tmp_path, 0o700)
+    for dp, dn, fn in os.walk(tmp_path, topdown=True):
+        for d in dn:
+            os.chmod(os.path.join(dp, d), 0o700)
         for f in fn:
             os.chmod(os.path.join(dp, f), 0o600)
 
@@ -212,7 +220,8 @@ def test_item6_authorisation_record_and_run_count(block):
     with pytest.raises(NC.CountsRefused, match="already made"):
         NC.count_block(**kw)
     re_auth = tmp / "auth2.json"
-    re_auth.write_text(json.dumps({"script_sha256": _sha(kw["script_path"]), "authorised_runs": 2, "note": "re"}))
+    re_auth.write_text(json.dumps({"script_sha256": _sha(kw["script_path"]), "module_sha256": _sha(NC.__file__),
+                                   "authorised_runs": 2, "note": "re"}))
     os.chmod(re_auth, 0o444)
     NC.count_block(**{**kw, "auth_path": re_auth})
     NC.count_block(**{**kw, "auth_path": re_auth})
@@ -260,13 +269,17 @@ def test_item8_one_file_open_at_a_time_and_everything_relocked(block, monkeypatc
 def test_item8_a_crash_mid_read_relocks_and_a_straggler_is_relocked_first(block, monkeypatch):
     root = block["root"]
     monkeypatch.setattr(NC, "_read", lambda p, cols: (_ for _ in ()).throw(RuntimeError("crash")))
-    with pytest.raises(RuntimeError, match="crash"):
+    # Since M3 the per-site wrapper converts any non-CountsRefused failure into a sanitised CountsRefused naming
+    # only the site INDEX, so the crash no longer escapes as a bare RuntimeError. The type is named in the message
+    # so the cause is still legible, and the relocking contract below is unchanged.
+    with pytest.raises(NC.CountsRefused, match="RuntimeError while reading pinned site"):
         NC.count_block(**block["kw"])
     assert set(_modes(root).values()) == {0}
     monkeypatch.undo()
     os.chmod(root / "hourly" / "sites" / "99000002.parquet", 0o400)    # a straggler from an imagined crash
     re_auth = block["tmp"] / "auth3.json"
-    re_auth.write_text(json.dumps({"script_sha256": _sha(block["kw"]["script_path"]), "authorised_runs": 9}))
+    re_auth.write_text(json.dumps({"script_sha256": _sha(block["kw"]["script_path"]),
+                                   "module_sha256": _sha(NC.__file__), "authorised_runs": 9}))
     os.chmod(re_auth, 0o444)
     NC.count_block(**{**block["kw"], "auth_path": re_auth})
     log = [json.loads(x) for x in (root / "lock_log.jsonl").read_text().splitlines()]
@@ -358,9 +371,9 @@ def test_f1_an_empty_or_short_snapshot_is_refused(block, monkeypatch):
         return real(p, *a, **k)
     monkeypatch.setattr(os, "stat", nothing)
     with pytest.raises(NC.CountsRefused, match="passes by finding nothing"):
-        NC.snapshot(root, sites)
+        NC.snapshot(root, sites, expect_hourly=NC.expected_hourly(sites))
     monkeypatch.undo()
-    full = NC.snapshot(root, sites)
+    full = NC.snapshot(root, sites, expect_hourly=NC.expected_hourly(sites))
     n = sum(1 for k in full if k.startswith("hourly/"))
     with pytest.raises(NC.CountsRefused, match=f"expected {n + 1}"):
         NC.snapshot(root, sites, expect_hourly=n + 1)
@@ -392,12 +405,18 @@ def test_f3_only_the_missing_field_arrow_invalid_is_swallowed(block, monkeypatch
     with NC.jit_unlock(p):
         monkeypatch.setattr(pq, "read_table", lambda *a, **k: (_ for _ in ()).throw(
             pa.ArrowInvalid("Parquet magic bytes not found in footer: the file is corrupt")))
-        with pytest.raises(pa.ArrowInvalid, match="magic bytes"):
+        # M3: the CONDITION still propagates and the run still fails (ruling 8), but as our own CountsRefused with
+        # the reader's text withheld -- pyarrow 26 puts the file path, hence the site ID, in that text.
+        with pytest.raises(NC.CountsRefused, match="NOT the missing-field case") as ei:
             NC._read(p, cols)
+        assert "magic bytes" not in str(ei.value) and "99000001" not in str(ei.value)
         monkeypatch.setattr(pq, "read_table", lambda *a, **k: (_ for _ in ()).throw(
-            pa.ArrowInvalid("Invalid: Could not open Parquet input source: corrupted")))
-        with pytest.raises(pa.ArrowInvalid, match="Could not open"):
+            pa.ArrowInvalid("Invalid: Could not open Parquet input source "
+                            "'/x/hourly/sites/99000001.parquet': corrupted")))
+        with pytest.raises(NC.CountsRefused) as ei:
             NC._read(p, cols)
+        assert "99000001" not in str(ei.value), "the site ID leaked out of _read"
+        assert ei.value.__suppress_context__, "the pyarrow original is still chained to the traceback"
         monkeypatch.setattr(pq, "read_table", lambda *a, **k: (_ for _ in ()).throw(
             pa.ArrowInvalid("No match for FieldRef.Name(do_mgl_n) in temp_c_n: int64")))
         assert NC._read(p, cols) is None                                     # only this one is absence
@@ -415,8 +434,11 @@ def test_f3_a_corrupt_file_fails_the_run_rather_than_reporting_zero_counts(block
             raise pa.ArrowInvalid("Parquet magic bytes not found in footer")
         return real(path, *a, **k)
     monkeypatch.setattr(pq, "read_table", corrupt_site2)
-    with pytest.raises(pa.ArrowInvalid, match="magic bytes"):
+    # The run fails rather than reporting zero counts (ruling 8), and the refusal names no site (M3).
+    with pytest.raises(NC.CountsRefused) as ei:
         NC.count_block(**block["kw"])
+    assert "magic bytes" not in str(ei.value)
+    assert not any(s in str(ei.value) for s in SITES), "a site ID leaked into the refusal"
     assert set(_modes(block["root"]).values()) == {0}                         # and everything is still locked
 
 
@@ -450,5 +472,191 @@ def test_f1_a_file_that_vanishes_only_during_the_loop_is_refused_not_skipped(blo
         return real_stat(p, *a, **k)
     monkeypatch.setattr(NC, "snapshot", snap)
     monkeypatch.setattr(os, "stat", fake_stat)
-    with pytest.raises(NC.CountsRefused, match="read 2 files but the snapshot found 3"):
+    # Since M3 the per-site wrapper refuses the vanished file by INDEX as soon as the loop reaches it, which is
+    # earlier and stricter than the old end-of-run count comparison. Either way it is refused, never skipped.
+    with pytest.raises(NC.CountsRefused, match="has no hourly file|expects 3"):
         NC.count_block(**block["kw"])
+
+
+# ----------------------------------------------------------------------- M1-M5, the 2026-12-15 review
+def test_m2_the_expected_count_comes_from_the_pinned_list_not_from_an_observation(block):
+    """Lead ruling M2: the authoritative expected count is len(the sha-pinned site list), fixed before any look."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    assert NC.expected_hourly(sites) == len(sites) == 3
+
+
+def test_m2_a_partial_block_is_refused(block):
+    """The reviewer's PROBE3: 1 of 3 pinned hourly files present used to produce NO refusal and counts from a third
+    of the block. A check that calibrates itself to what it found cannot detect that it found too little."""
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    for s in ("99000002", "99000003"):
+        os.chmod(sites_dir / f"{s}.parquet", 0o600)
+        (sites_dir / f"{s}.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    with pytest.raises(NC.CountsRefused, match="expected 3|has no hourly file"):
+        NC.count_block(**block["kw"])
+
+
+@pytest.mark.parametrize("present", [0, 1, 2])
+def test_m2_every_shortfall_is_refused_not_only_zero(block, present):
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    for s in list(SITES)[present:]:
+        os.chmod(sites_dir / f"{s}.parquet", 0o600)
+        (sites_dir / f"{s}.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    with pytest.raises(NC.CountsRefused):
+        NC.count_block(**block["kw"])
+
+
+def test_m2_snapshot_refuses_when_no_expectation_is_supplied(block):
+    """The expected count may not be omitted: an optional floor is how the self-referential version slipped in."""
+    sites = NC.pinned_sites(block["kw"]["list_path"], block["kw"]["list_sha256"])
+    with pytest.raises(NC.CountsRefused, match="requires expect_hourly"):
+        NC.snapshot(block["root"], sites)
+
+
+def test_m3_a_path_bearing_read_error_never_reaches_the_caller(block, monkeypatch):
+    """pyarrow 26 puts the FILE PATH -- hence the site ID -- in its unopenable-file message, and TrainingRun appends
+    exception text and a traceback tail to the git-tracked TRAINING_LOG.md."""
+    import pyarrow as pa
+
+    bad = "99000002"
+
+    def boom(path, **k):
+        raise pa.ArrowInvalid(f"Could not open Parquet input source '{path}': Parquet magic bytes not found")
+    monkeypatch.setattr(NC.pq if hasattr(NC, "pq") else __import__("pyarrow.parquet", fromlist=["x"]),
+                        "read_table", boom)
+    with pytest.raises(NC.CountsRefused) as ei:
+        NC.count_block(**block["kw"])
+    text = str(ei.value) + "".join(str(a) for a in ei.value.args)
+    for s in SITES:
+        assert s not in text, f"site ID {s} leaked into the refusal text"
+    assert bad not in text
+    assert ei.value.__cause__ is None and ei.value.__suppress_context__, "the pyarrow original is still chained"
+
+
+def test_m3_the_probe_itself_would_have_caught_a_leak(block):
+    """Guard on the guard: the assertion above is only meaningful if a site ID in the text would fail it."""
+    leaky = NC.CountsRefused(f"Could not open '/x/{list(SITES)[0]}.parquet'")
+    assert any(s in str(leaky) for s in SITES)
+
+
+def test_m3_a_missing_file_is_named_by_index_only(block):
+    sites_dir = block["root"] / "hourly" / "sites"
+    os.chmod(sites_dir, 0o700)
+    os.chmod(sites_dir / "99000002.parquet", 0o600)
+    (sites_dir / "99000002.parquet").unlink()
+    os.chmod(sites_dir, 0o300)
+    with pytest.raises(NC.CountsRefused) as ei:
+        NC.count_block(**block["kw"])
+    assert not any(s in str(ei.value) for s in SITES)
+
+
+def test_m4_a_non_absence_KeyError_is_not_swallowed(block, monkeypatch):
+    """The reviewer's PROBE2: isinstance(e, KeyError) short-circuited the name test, so ANY KeyError inside
+    read_table became 'variable absent' -- a zero manufactured from a failure. KeyError is no longer caught."""
+    import pyarrow.parquet as pq
+
+    def boom(path, **k):
+        raise KeyError("filesystem handler registry lookup failed")
+    monkeypatch.setattr(pq, "read_table", boom)
+    with pytest.raises(NC.CountsRefused) as ei:
+        NC.count_block(**block["kw"])
+    assert "KeyError" in str(ei.value)                  # refused as a failure, never as an absence
+    assert not any(s in str(ei.value) for s in SITES)
+
+
+def test_m4_keyerror_is_not_in_the_except_tuple():
+    """Checked against the CODE, not the prose: the module's comments quote the removed arm on purpose, and a text
+    search over the whole file would be satisfied by a comment and defeated by one."""
+    tree = ast.parse(Path(NC.__file__).read_text())
+    caught = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler) and node.type is not None:
+            names = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+            caught += [ast.unparse(n) for n in names]
+    assert "KeyError" not in caught, f"KeyError is still caught somewhere: {caught}"
+    assert any("ArrowInvalid" in c for c in caught), "the ArrowInvalid handler is gone entirely"
+    # and no isinstance(..., KeyError) survives in executable code
+    calls = [ast.unparse(n) for n in ast.walk(tree)
+             if isinstance(n, ast.Call) and ast.unparse(n.func) == "isinstance"]
+    assert not any("KeyError" in c for c in calls), calls
+
+
+def test_m4_a_genuine_missing_column_is_still_recognised_as_absence(block):
+    """The arm that must keep working: do_mgl is absent from site 99000002's file by construction."""
+    r = NC.count_block(**block["kw"])
+    assert ("99000002", "do_mgl") not in r["per_site_var"]
+    assert ("99000002", "temp_c") in r["per_site_var"]
+
+
+def test_m1_the_authorisation_must_pin_the_module_too(block):
+    """The driver's sha alone left the module that does all the work verified by nothing."""
+    auth = block["kw"]["auth_path"]
+    os.chmod(auth, 0o600)
+    a = json.loads(auth.read_text())
+    a.pop("module_sha256")
+    auth.write_text(json.dumps(a))
+    os.chmod(auth, 0o444)
+    with pytest.raises(NC.CountsRefused, match="module_sha256"):
+        NC.count_block(**block["kw"])
+
+
+def test_m1_a_changed_module_sha_is_refused(block):
+    auth = block["kw"]["auth_path"]
+    os.chmod(auth, 0o600)
+    a = json.loads(auth.read_text())
+    a["module_sha256"] = "0" * 64
+    auth.write_text(json.dumps(a))
+    os.chmod(auth, 0o444)
+    with pytest.raises(NC.CountsRefused, match="module_sha256"):
+        NC.count_block(**block["kw"])
+
+
+def test_m1_the_driver_checks_the_code_pin_at_run_time():
+    """Four other round-4 scripts call into pins; this driver did not import it at all."""
+    src = (Path(NC.__file__).resolve().parents[2] / "scripts" / "data" / "sonde_r4_newsite_counts.py").read_text()
+    assert "from sentinel.models.sonde_r4 import pins" in src
+    assert "pins.verify_entry(must_pin=PINNED_FILES)" in src
+    assert "sentinel/data/newsite_counts.py" in src          # the module is named in must_pin
+
+
+def test_m5_the_tiers_file_sha_is_the_full_sha_and_matches_disk():
+    """tiers_v2 defines the 644/598 populations whose HUC4 units are G; it was bound by nothing."""
+    import importlib.util
+
+    repo = Path(NC.__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("_d", repo / "scripts" / "data" / "sonde_r4_newsite_counts.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    assert len(d.TIERS_V2_SHA) == 64
+    assert NC._sha(d.TIERS_V2) == d.TIERS_V2_SHA
+    tiers = json.loads(d.TIERS_V2.read_text())
+    assert len(set(tiers["hard"])) == 85                      # 729 - 85 = 644 primary
+
+
+def test_i10_a_hostile_site_key_cannot_reach_chmod_or_stat(block):
+    sites = {"../../etc/passwd": {"tz": "EST", "huc": "0" * 12}}
+    for fn in (NC.snapshot, NC.relock_stragglers):
+        with pytest.raises(NC.CountsRefused, match="not in the pinned new-site list"):
+            fn(block["root"], sites) if fn is NC.relock_stragglers else fn(block["root"], sites, expect_hourly=1)
+
+
+def test_m9_the_fixture_teardown_can_see_inside_a_0300_directory(tmp_path):
+    """m9: os.walk cannot descend a 0300 directory, so the old teardown left 000 files and an undeletable tree."""
+    d = tmp_path / "sites"
+    d.mkdir()
+    (d / "a.parquet").write_text("x")
+    os.chmod(d / "a.parquet", 0o000)
+    os.chmod(d, 0o300)
+    seen = []
+    os.chmod(tmp_path, 0o700)
+    for dp, dn, fn in os.walk(tmp_path, topdown=True):
+        for sub in dn:
+            os.chmod(os.path.join(dp, sub), 0o700)
+        for f in fn:
+            os.chmod(os.path.join(dp, f), 0o600)
+            seen.append(f)
+    assert seen == ["a.parquet"], "the teardown still cannot see inside a 0300 directory"

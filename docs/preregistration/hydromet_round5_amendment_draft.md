@@ -28,7 +28,8 @@ no number below is a result. It is development evidence and a proposal.
    file and this draft states nothing about its contents.
 2. **The arms and their order (§3).** R5-S primary; R5-C secondary; **R5-B withdrawn and R5-A demoted by D2, both
    before any fit** (§2.6). Only one arm is actually being proposed for compute, and the lead should weigh whether
-   that is enough to constitute a round.
+   that is enough to constitute a round. **D3 (§2.7) has since shown R5-S's premise holds on the US side: the wider
+   attribute set predicts the site term 12–14 % better than the stamped 40.**
 3. **The parity requirement (§4).** The expanded statics go to every static-reading comparator, which is most of the
    compute in §6.
 4. **The gate, the bar and the new controls (§5).** In particular criterion 4 — below X-KNN-S and below R5-S-PERM —
@@ -441,6 +442,46 @@ correlation within 200 km above 0.4: measured 0.246–0.274 in magnitude). Its d
 redundancy rather than on an absence of signal, which is a better-founded reason and a more useful one to carry into
 any later round.
 
+### 2.7 D3 — the expanded attributes DO carry site information the stamped 40 omit
+
+Run `scripts/eval/hydromet_r5_attr_screen.py`, 2026-12-15, **GPU 9** through the lock helper, `nice 10`, 4 threads,
+349 s. Record `$RUNS/hydromet/round5/diag/r5_attr_screen.json`, sha256
+**`55b8854e4d67b3dfb322b94e76977e4db6fd8ffe8cd9faa6dec387213910cbe5`**.
+
+A climatology-only arm: each scored site's per-calendar-month climatology predicted from the **training-region**
+sites' attributes (fold k's fit set is every pool site outside region k with ≥ 365 daily means; 843–1,108 fit sites
+per fold), then scored as a standalone prediction on the K2 common cells. Run on the stamped 40 attributes and on
+those 40 plus 44 further columns of the same RiverATLAS product. **All 44 are present and have zero missingness
+across the 5,313 kept pool sites, and the join resolves 5,313 of 5,313.**
+
+| Attribute set | Estimator | `temp_c_mean` | `temp_c_7dadm` | J_T |
+|---|---|---|---|---|
+| 40 (stamped) | kNN, w = 1/(d+0.1), n_d = 10 | 0.266772 | 0.276656 | 0.271714 |
+| **84 (expanded)** | kNN, same weighting | 0.229932 | 0.236346 | **0.233139** |
+| | | | | **+14.20 %** |
+| 40 (stamped) | ridge | 0.178516 | 0.169847 | 0.174182 |
+| **84 (expanded)** | ridge | 0.150791 | 0.154865 | **0.152828** |
+| | | | | **+12.26 %** |
+
+**The expanded attributes improve the site description by 12–14 %, consistently across two estimators with quite
+different inductive biases, on essentially the full development cell set** (kNN 3,017,270 of 3,018,757 `temp_c_mean`
+cells, 99.95 %; ridge all of them). The ridge penalty was chosen on a held-out 20 % of each fold's fit sites and
+landed on 1.0 or 10.0 in every one of 144 month-fold-set solves, never on 100 or 1000, so the result is not an
+artefact of heavy shrinkage masking the wider set.
+
+**What this does and does not establish.**
+
+- **It clears R5-S's precondition on the US side.** The extra columns carry real, non-redundant site information. This
+  was the one thing that had to be true for the round to be worth running, and it is true.
+- **It is not a projection of R5-S's gain.** A climatology-only arm has no day-to-day term, so it scores 0.152828
+  against G1c's 0.103196 — about 48 % worse — and the full arms already recover much of the site description through
+  their other inputs. How much of a 12–14 % site-description gain survives into a full arm is exactly what D4 would
+  measure, and this file does not guess at it. For orientation only, and explicitly not as a prediction: the site
+  and seasonal terms are 77–82 % of the error (§1.1), so a gain of this size on that part would be material against a
+  3.84 % shortfall, which is why the round is worth running at all.
+- **It says nothing about England.** The screen is US-only. The England schema precondition (§3) is untouched and
+  remains the first thing the lead must rule on.
+
 ---
 
 ## 3. Round-5 candidate arms
@@ -640,8 +681,8 @@ Round 4's shape is kept because it worked: it stopped a weak result before it re
 - **D2-S — the England schema check** (§3, R5-S). **Blocked on the lead's ruling.** Column names and null counts only,
   registered as the U-1 lock was, with `label_values_read: false`. **No arm is fitted before this resolves**, because
   the England-transferability of the expanded schema is the precondition for the whole arm.
-- **D3 — input build and the US-side attribute screen.** **Running at the time of writing**
-  (`scripts/eval/hydromet_r5_attr_screen.py`, GPU 9 through the lock helper, from 16:52 EST). It builds the expanded
+- **D3 — input build and the US-side attribute screen.** **Done; result in §2.7, and it is positive**
+  (`scripts/eval/hydromet_r5_attr_screen.py`, GPU 9 through the lock helper). It builds the expanded
   static matrix for all six folds and runs the cheapest decisive test of R5-S that needs no arm and no air2stream
   calibration: predict each scored site's own site-month climatology from the **training-region** sites' attributes,
   score it as a standalone climatology-only arm on the K2 cells, and do it twice — once on the stamped 40 attributes
@@ -652,7 +693,8 @@ Round 4's shape is kept because it worked: it stopped a weak result before it re
   **This screen is US-only and earns nothing; its sole purpose is to answer "do the extra columns carry site
   information at all" before the lead is asked to rule on the England schema read.** If the expanded set does not
   improve the climatology arm, R5-S is dead, the England question is moot, and this amendment should not be stamped.
-  The D3 result is reported to the lead as soon as it lands; the stages below assume it is positive.
+  **D3 returned +14.20 % (kNN) and +12.26 % (ridge), so the precondition is met on the US side** and the stages
+  below proceed.
 - **D3b — the full input build**, only if D3 is positive: a column-level screen against `SENSOR_PATTERN` (no in-situ
   measurement may enter), a missingness report per column with its denominator, and a standardisation fitted on each
   fold's training pool only.
@@ -699,7 +741,7 @@ Anchored on measured round-3 and round-4 timings, not estimates:
 |---|---|---|
 | D2 confound controls (§2.6) | 1 | **already spent: ≈ 0.2 GPU-h** |
 | D2-S England schema check (column names and null counts only) | 1 | minutes, CPU |
-| D3 expanded-static build and screen | 6 folds | ≈ 1 CPU-h |
+| D3 expanded-static build and US attribute screen | 1 | **already spent: ≈ 0.1 GPU-h** |
 | R5-S screen, seed 0 (G1c path, CPU) | 6 | ≈ 3–7 CPU-h |
 | X-KNN-S, R5-S-PERM, R5-S-SUBSET controls | 18 | ≈ 9–20 CPU-h |
 | Comparator refits on expanded statics, seed 0: G1c, G1c-Ta, G2c (CPU) | 18 | ≈ 9–20 CPU-h |
@@ -742,6 +784,9 @@ veto, which stays locked and unread until then. The England T-E block stays unse
 | D2 script | `scripts/eval/hydromet_r5_confounds.py` (pre-pin) |
 | D2 record | `$RUNS/hydromet/round5/diag/r5_confounds.json`, sha256 in §2.6 |
 | D2 log | `$RUNS/hydromet/round5/logs/r5_confounds.log` |
+| D3 script | `scripts/eval/hydromet_r5_attr_screen.py` (pre-pin) |
+| D3 record | `$RUNS/hydromet/round5/diag/r5_attr_screen.json`, sha256 `55b8854e4d67b3dfb322b94e76977e4db6fd8ffe8cd9faa6dec387213910cbe5` |
+| D3 log | `$RUNS/hydromet/round5/logs/r5_attr_screen.log` |
 | Round-4 closing record | `docs/preregistration/hydromet_round4_closing_record_20261215.md` |
 | Round-4 diagnosis record | `$RUNS/hydromet/round4/diag/diag_k2.json`, sha256 `1884350b…031a` |
 
@@ -750,7 +795,13 @@ veto, which stays locked and unread until then. The England T-E block stays unse
 | Job | Card | Lock taken | Wall |
 |---|---|---|---|
 | D1 `m6_r5_headroom` | **GPU 9** | 2026-12-15 16:16 EST | 381 s |
-| D2 `m6_r5_confounds` | **GPU 8** | 2026-12-15 16:27:13 EST | see §2.6 |
+| D2 `m6_r5_confounds` | **GPU 8** | 2026-12-15 16:27:13 EST | 407 s |
+| D3 `m6_r5_attr_screen` | **GPU 9** | 2026-12-15, after D1 released it | 349 s |
+
+A first D3 attempt failed in `torch.linalg.solve` with `CUSOLVER_STATUS_NOT_INITIALIZED` while eight of the nine
+permitted cards were loaded by other workstreams. It wrote no record and no row. The ridge systems are at most
+85 x 85, so they were moved to a CPU float64 solve and the GPU kept for the distance work; the penalty selection was
+at the same time moved off the training residual and onto a held-out 20 % of each fold's fit sites.
 
 ## 9. Not released by this file
 
