@@ -831,10 +831,226 @@ def score_oof(spec_c, spec_r, fold: int) -> dict:
     return out
 
 
-def phase_gbm(config: str, fold: int) -> int:
+GBM_UNIT_WAIT_S = 60
+GBM_CACHE_FORMAT = 1
+GBM_CACHE_MIN_FREE_GB = 150
+GBM_BUILD_CODE = ("scripts/train/sonde_r3_cv.py", "sentinel/models/sonde_r3/hx_data.py",
+                  "sentinel/models/sonde_r3/sensor_mask.py", "sentinel/models/sonde_r3/gbm_hourly.py",
+                  "sentinel/models/sonde_r3/templates.py", "sentinel/models/sonde_r3/folds_r3.py")
+
+
+def _gbm_cache_dir() -> Path:
+    """Entry 23: the per-fold CPU build cache, RUN/gbm_build_cache (operationally a link to /shared/data03)."""
+    return RUN / "gbm_build_cache"
+
+
+def gbm_cache_key(fold: int, g: dict, folds_sha256: str, snapshot_sha256: str, listing_sha256: str) -> tuple:
+    """Entry 23: (key, parts) of one fold's GBM CPU build. Any change of data, pins or build-path code changes it."""
+    def fsha(rel):
+        return hashlib.sha256((REPO / rel).read_bytes()).hexdigest()
+    parts = {"format": GBM_CACHE_FORMAT, "fold": int(fold), "folds_sha256": str(folds_sha256),
+             "snapshot_sha256": str(snapshot_sha256), "hourly_listing_sha256": str(listing_sha256),
+             "codepin_row": str(g["codepin_row"]),
+             "pins_sha256": hashlib.sha256(json.dumps(g.get("verify") or {}, sort_keys=True,
+                                                      default=str).encode()).hexdigest(),
+             "build_code_sha256": {f: fsha(f) for f in GBM_BUILD_CODE}}
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest(), parts
+
+
+def _gbm_cache_paths(key: str, fold: int) -> tuple:
+    d = _gbm_cache_dir()
+    return d, d / f"fold{int(fold)}_{key[:24]}.pkl", d / f"fold{int(fold)}_{key[:24]}.json"
+
+
+def _gbm_cache_lock(d: Path, exclusive: bool):
+    import fcntl
+    d.mkdir(parents=True, exist_ok=True)
+    fh = open(d / ".lock", "a+")
+    fcntl.flock(fh, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+    return fh
+
+
+def gbm_cache_load(key: str, parts: dict):
+    """Entry 23: the cached payload, or None if this key has no entry. Refused (SystemExit) on any mismatch: the
+    record's key or key parts, or the payload's size or sha256."""
+    import pickle
+    d, pk, side = _gbm_cache_paths(key, parts["fold"])
+    if not side.exists():
+        return None
+    fh = _gbm_cache_lock(d, exclusive=False)
+    try:
+        meta = json.loads(side.read_text())
+        if meta.get("key") != key or meta.get("key_parts") != json.loads(json.dumps(parts, sort_keys=True)):
+            raise SystemExit(f"GBM build cache {side}: its key differs from this build's; refused")
+        raw = pk.read_bytes() if pk.exists() else b""
+        if len(raw) != meta.get("bytes") or hashlib.sha256(raw).hexdigest() != meta.get("payload_sha256"):
+            raise SystemExit(f"GBM build cache {pk}: the payload is not the recorded one; refused")
+        return pickle.loads(raw)
+    finally:
+        fh.close()
+
+
+def gbm_cache_save(key: str, parts: dict, payload: dict, log=print) -> bool:
+    """Entry 23: write the payload atomically (tmp + os.replace, payload first, record last) under an exclusive lock.
+    Skipped if another process has written this key, or if its filesystem has < GBM_CACHE_MIN_FREE_GB free."""
+    import os
+    import pickle
+    import shutil
+    d, pk, side = _gbm_cache_paths(key, parts["fold"])
+    d.mkdir(parents=True, exist_ok=True)
+    free_gb = shutil.disk_usage(d).free / 1e9
+    if free_gb < GBM_CACHE_MIN_FREE_GB:
+        log(f"[gbm] build cache not written: {free_gb:.0f} GB free at {d} (< {GBM_CACHE_MIN_FREE_GB})")
+        return False
+    fh = _gbm_cache_lock(d, exclusive=True)
+    try:
+        if side.exists():
+            return False
+        raw = pickle.dumps(payload, protocol=5)
+        tmp = pk.with_name(pk.name + f".tmp{os.getpid()}")
+        tmp.write_bytes(raw)
+        os.replace(tmp, pk)
+        meta = {"key": key, "key_parts": json.loads(json.dumps(parts, sort_keys=True)), "bytes": len(raw),
+                "payload_sha256": hashlib.sha256(raw).hexdigest(), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                                                                                       time.gmtime())}
+        tmp = side.with_name(side.name + f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps(meta, indent=1))
+        os.replace(tmp, side)
+        log(f"[gbm] build cache written: {pk.name} ({len(raw) / 1e9:.1f} GB)")
+        return True
+    finally:
+        fh.close()
+
+
+GBM_PREDICT_CHUNK_ROWS = 100_000
+GBM_PREDICT_FIRST_S = 30 * 60.0
+
+
+def gbm_store_sha(store: Path) -> str:
+    """Entry 24: sha256 over every booster record of a fold's store: (path, model sha256) of each saved booster."""
+    recs = []
+    for jf in sorted(Path(store).rglob("*.json")):
+        if jf.name.startswith("unit__") or jf.name.endswith(".abandoned.json") or ".tmp" in jf.name:
+            continue
+        meta = json.loads(jf.read_text())
+        if "model_sha256" in meta:
+            recs.append([str(jf.relative_to(store)), meta["model_sha256"]])
+    return hashlib.sha256(json.dumps(recs).encode()).hexdigest()
+
+
+def gbm_predict_chunked(predict, si, ti, chunk_dir: Path, proc, boosters_sha: str, *, log=print,
+                        chunk_rows: int | None = None) -> np.ndarray:
+    """Entry 24: ``predict(si, ti)`` over the rows in chunks, resumable. It returns the rows' forecasts in order,
+    byte-identical to ``predict(si, ti)`` in one pass. It raises gbm_resume.ProcessBudgetReached when the next chunk
+    may not start (exit 75), and SystemExit when a saved chunk belongs to other rows or boosters."""
+    import os
+
+    from sentinel.models.sonde_v2 import gbm_resume as GR
+    n = int(np.asarray(si).size)
+    size = int(chunk_rows or GBM_PREDICT_CHUNK_ROWS)
+    chunk_dir = Path(chunk_dir)
+    chunk_dir.mkdir(parents=True, exist_ok=True)
+    longest = None
+    parts = []
+    for i, a in enumerate(range(0, max(n, 1), size)):
+        z = min(a + size, n)
+        rows_sha = GR.array_sha(np.asarray(si[a:z], np.int64), np.asarray(ti[a:z], np.int64))
+        f, rec = chunk_dir / f"c{i:05d}.npy", chunk_dir / f"c{i:05d}.json"
+        if rec.exists():
+            meta = json.loads(rec.read_text())
+            if meta.get("rows_sha256") != rows_sha or meta.get("boosters_sha256") != boosters_sha \
+                    or meta.get("start") != a or meta.get("stop") != z:
+                raise SystemExit(f"GBM forecast chunk {rec}: other rows or boosters; refused")
+            raw = f.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != meta.get("array_sha256"):
+                raise SystemExit(f"GBM forecast chunk {f}: not the recorded array; refused")
+            parts.append(np.load(f, allow_pickle=False))
+            continue
+        proc.require_room(f"GBM forecast chunk {i} (rows {a}-{z})")      # the 105-min forecast start
+        need = GBM_PREDICT_FIRST_S if longest is None else GR.FACTOR * longest
+        if proc.clock.elapsed() + need > GR.PROCESS_LIMIT_S:
+            raise GR.ProcessBudgetReached(f"GBM forecast chunk {i}: process is {proc.clock.elapsed() / 60:.1f} min "
+                                          f"old, a chunk needs {need / 60:.1f} min of room, limit "
+                                          f"{GR.PROCESS_LIMIT_S / 60:.0f} min")
+        t = time.time()
+        q = np.asarray(predict(si[a:z], ti[a:z]))
+        wall = time.time() - t
+        longest = wall if longest is None else max(longest, wall)
+        tmp = f.with_name(f.name + f".tmp{os.getpid()}.npy")
+        np.save(tmp, q, allow_pickle=False)
+        os.replace(tmp, f)
+        meta = {"start": a, "stop": z, "rows_sha256": rows_sha, "boosters_sha256": boosters_sha,
+                "array_sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "wall_s": round(wall, 1)}
+        tmp = rec.with_name(rec.name + f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps(meta))
+        os.replace(tmp, rec)
+        log(f"[gbm] forecast chunk {i} (rows {a}-{z}) in {wall / 60:.1f} min")
+        parts.append(q)
+    return np.concatenate(parts, axis=0) if n else parts[0][:0]
+
+
+def r3_start_clock(proc):
+    """Entry 23: the G-3 start rule with room = 1.5 x the longest booster THIS process fitted. With none fitted, the
+    first-booster allowance applies (40 min). Booster times loaded from the store no longer count. The process limit,
+    the 119-min abort and the 105-min forecast start come from gbm_resume and are unchanged."""
+    from sentinel.models.sonde_v2 import gbm_resume as GR
+
+    class R3StartClock(GR.ProcessClock):
+        def need(self) -> float:
+            walls = [float(w) for *_, w in proc.fitted]
+            return GR.FIRST_ALLOWANCE_S if not walls else GR.FACTOR * max(walls)
+    c = R3StartClock(proc.clock.t0)
+    c.longest = proc.clock.longest
+    return c
+
+
+def gbm_units(selected: str | None) -> list:
+    """Entry 22: the GBM-hourly units in the stamped order (every variable of HD.PRIMARY, every lead of
+    HD.LEADS_H), or the selected ones, given as "variable:lead,..." in the order given. An unknown unit is refused."""
+    from sentinel.models.sonde_r3 import hx_data as HD
+    full = [(v, int(ld)) for v in HD.PRIMARY for ld in HD.LEADS_H]
+    if not selected:
+        return full
+    out = []
+    for tok in selected.split(","):
+        v, _, ld = tok.strip().partition(":")
+        u = (v, int(ld)) if ld.strip().isdigit() else (v, -1)
+        if u not in full:
+            raise SystemExit(f"--units: {tok!r} is not a unit; units are {full}")
+        if u not in out:
+            out.append(u)
+    return out
+
+
+def fit_gbm_unit(m, v: str, ld: int, b: dict, store: Path, proc, config: str, *, wait_busy: bool, log=print):
+    """Entry 22: ONE GBM-hourly unit. The sequential run and the selected-unit path both call exactly this. It is the
+    entry-21 call, unchanged: GBMHourly.fit_var_lead with the fold's fit/ES rows, use "real", the fold's store, the
+    driver's GPU process and the configuration. The per-unit seed derivation, store directory and lock are inside it.
+    If another process holds the unit (gbm_resume.UnitBusy):
+    - the selected path returns None (it skips the unit);
+    - the sequential path waits. Before each wait, proc.require_room raises ProcessBudgetReached once this process
+      may not start a booster (exit 75)."""
+    from sentinel.models.sonde_v2 import gbm_resume as GR
+    while True:
+        try:
+            return m.fit_var_lead(v, ld, fit_rows=b["rows"]["fit"], es_rows=b["rows"]["es"], use="real",
+                                  store_root=store, process=proc, config=config, log=log)
+        except GR.UnitBusy:
+            if not wait_busy:
+                log(f"[gbm] {v}|{ld}: another process holds it; skipped")
+                return None
+            proc.require_room(f"wait for {v}|{ld}, held by another process")
+            log(f"[gbm] {v}|{ld}: another process holds it; waiting {GBM_UNIT_WAIT_S} s")
+            time.sleep(GBM_UNIT_WAIT_S)
+
+
+def phase_gbm(config: str, fold: int, units: str | None = None) -> int:
     """GBM-hourly (`gbm_hourly`, configuration Q19 | Q | LS; §4.1): every (variable, lead) unit on the fold's fit and
     early-stopping rows with the archived GEFS c00 product, then out-of-fold forecasts. One booster store per fold, so
-    Q reads Q19's boosters. Resumable through the stamped `gbm_resume` store; exits 75 at the process budget."""
+    Q reads Q19's boosters. Resumable through the stamped `gbm_resume` store; exits 75 at the process budget.
+    Entry 22: with ``units`` ("variable:lead,..."), only those units are fitted, through `fit_gbm_unit`, and nothing
+    is predicted. A parity record of the units and the GPU process is written instead; the sequential run loads
+    finished units from the store."""
     from sentinel.models.sonde_r3 import gbm_hourly as GH, guard, hx_data as HD
     from sentinel.models.sonde_v2 import gbm_resume as GR
     g = guard.require_development(f"GBM-hourly {config}/fold {fold}")
@@ -844,19 +1060,42 @@ def phase_gbm(config: str, fold: int) -> int:
     if out.exists():
         log(f"[gbm] {out} exists")
         return 0
-    b = build(fold, g=g)
+    snap = snapshot_gate(g)                                                 # the gates, cached or not
+    fr = json.loads((RUN / "folds.json").read_text())
+    check_folds_row(fr)
+    hdir, hrec = HD.merged_hourly_dir()
+    key, parts = gbm_cache_key(fold, g, fr["sha256"], snap, hrec["listing_sha256"])
+    cached = gbm_cache_load(key, parts)                                     # entry 23: the per-fold CPU build cache
+    if cached is None:
+        b = build(fold, g=g)
+        extra = GH.load_hourly_extra(b["data"], b["utc"], hdir)
+        gbm_cache_save(key, parts, {"b": b, "extra": extra}, log=log)
+    else:
+        b, extra = cached["b"], cached["extra"]
+        log(f"[gbm] CPU build of fold {fold} from the cache (key {key[:12]})")
     cfg = GH.hourly_config(config)
-    extra = GH.load_hourly_extra(b["data"], b["utc"], HD.merged_hourly_dir()[0])
     m = GH.GBMHourly(GH.HourlyFeatures(b["hxt"], extra, cfg=cfg), cfg)
     proc = GR.GBMProcess.start("round3_cv", f"r3_f{fold}_{config}", cfg, t0=t0, prefer=0 if fold % 2 else 1, log=log)
+    proc.clock = r3_start_clock(proc)                                       # entry 23: the start-room rule
     store = RUN / f"fold{fold}" / "gbm_boosters"
     try:
-        diag = {f"{v}|{ld}": m.fit_var_lead(v, ld, fit_rows=b["rows"]["fit"], es_rows=b["rows"]["es"], use="real",
-                                            store_root=store, process=proc, config=config, log=log)
-                for v in HD.PRIMARY for ld in HD.LEADS_H}
-        proc.require_room("round-3 GBM-hourly forecast")
+        if units:
+            sel = gbm_units(units)
+            done = {f"{v}|{ld}": fit_gbm_unit(m, v, ld, b, store, proc, config, wait_busy=False, log=log)
+                    for v, ld in sel}
+            proc.end = "units"
+            parity(b, fold, "gbm_hourly", config, phase="units", codepin_row=g["codepin_row"],
+                   units_selected=[f"{v}|{ld}" for v, ld in sel], gbm_process=proc.summary(),
+                   units={k: (None if d is None else {kk: d.get(kk) for kk in ("n_fit", "n_es", "skipped",
+                                                                               "fit_rows_sha256", "es_rows_sha256")})
+                          for k, d in done.items()})
+            log(f"[gbm] {config} fold {fold}: units {list(done)} (None = held by another process, skipped)")
+            return 0
+        diag = {f"{v}|{ld}": fit_gbm_unit(m, v, ld, b, store, proc, config, wait_busy=True, log=log)
+                for v, ld in gbm_units(None)}
         si, ti = b["rows"]["oof"]
-        q = m.predict_all(si, ti, use="real")                                     # (n, 5, 3, 19) model space
+        q = gbm_predict_chunked(lambda s_, t_: m.predict_all(s_, t_, use="real"), si, ti,   # (n, 5, 3, 19)
+                                ck / "forecast_chunks", proc, gbm_store_sha(store), log=log)  # entry 24: chunked
         tg = b["hxt"].hourly_targets(si, ti)
         ym = np.where(np.isfinite(tg["yh"]), tg["yh_cm"] + tg["yh_cs"] * tg["yh"], np.nan).astype(np.float32)
         ck.mkdir(parents=True, exist_ok=True)
@@ -865,6 +1104,8 @@ def phase_gbm(config: str, fold: int) -> int:
         np.savez_compressed(out, si=si, ti=ti, qm=q, ym=ym, sites=np.asarray(b["data"].sites)[si].astype(str),
                             targets=np.asarray([HD.HX_VARS.index(v) for v in HD.PRIMARY]),
                             folds_sha256=b["folds_sha256"], codepin_row=g["codepin_row"], config=config)
+        import shutil
+        shutil.rmtree(ck / "forecast_chunks", ignore_errors=True)            # entry 24: the chunks are in `out` now
         proc.end = "complete"
         parity(b, fold, "gbm_hourly", config, phase="fit+predict", codepin_row=g["codepin_row"],
                gbm_config=dataclasses.asdict(cfg), gbm_process=proc.summary(),
@@ -953,6 +1194,7 @@ def main() -> int:
     ap.add_argument("--target", type=int)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--only", help="smoke: comma-separated arm/config list")
+    ap.add_argument("--units", help="gbm: fit only these units, variable:lead,... (entry 22)")
     a = ap.parse_args()
     if a.phase == "folds":
         return phase_folds()
@@ -963,7 +1205,7 @@ def main() -> int:
     if a.phase == "gbm":
         if a.config not in ("Q19", "Q", "LS") or a.fold is None:
             raise SystemExit("--phase gbm needs --config Q19|Q|LS and --fold")
-        return phase_gbm(a.config, a.fold)
+        return phase_gbm(a.config, a.fold, a.units)
     if a.phase == "chronos_sites":
         if a.mode is None or a.target is None:
             raise SystemExit("--phase chronos_sites needs --mode and --target")

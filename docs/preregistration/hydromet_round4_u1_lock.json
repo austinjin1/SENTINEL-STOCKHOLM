@@ -1,0 +1,2858 @@
+{
+ "cell": "U-1: FINAL test-role sites x train block (M6 round 4 pre-England screening veto; plan \u00a72A)",
+ "written": "2026-12-14T20:23:21-05:00",
+ "authority": "lead ruling by message 2026-12-14 (after plan revision 1): U-1 ruled in as a screening gate, not a claim cell; lock keys-only before any S4 number; score once after K2-R4; a failure stops the England look",
+ "label_values_read": false,
+ "files_read": {
+  "sonde_split.json": "fd4bb14fe7304d05310e286e9aced22675fd6d07aa4dcac6415ed039a1e06a80",
+  "hydromet_track_r_folds.json": "341dc1435c43c465586bbf5062e6fd922753f0e5dc8d2d8ca8c4dea546ab5627",
+  "hydromet_r3_pool/locations.parquet (columns site, keep only)": "8f2dde377151a3a00bcad69f9a264da286262e21f20fdac9f483f6247eeea2fe"
+ },
+ "block": {
+  "name": "train",
+  "dates": [
+   "2007-10-01",
+   "2021-09-30"
+  ],
+  "embargo_days": 42,
+  "note": "the train block starts the frame; no embargo applies at its start"
+ },
+ "n_sites": 564,
+ "n_basin_groups": 42,
+ "n_by_fold": {
+  "None": 17,
+  "R1_northeast": 119,
+  "R2_southeast": 132,
+  "R3_midwest_greatlakes": 225,
+  "R4_plains_texas": 47,
+  "R5_southwest_basin": 19,
+  "R6_pacific": 5
+ },
+ "scored_only_with_a_fold": true,
+ "overlap_with_r3_r4_pool": 0,
+ "basin_groups_shared_with_other_roles": 0,
+ "sites": [
+  {
+   "site": "01010000",
+   "basin_group": "0101",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01011000",
+   "basin_group": "0101",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01018035",
+   "basin_group": "0101",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01055100",
+   "basin_group": "0104",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01091000",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01093852",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01095220",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01095375",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01095434",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01100568",
+   "basin_group": "0107",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01129200",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01129500",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01154950",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01157000",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01168250",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01170100",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01173000",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01184000",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01187300",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01193050",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01193500",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01194000",
+   "basin_group": "0108",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01503000",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01516350",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01518700",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01520000",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "015319015",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01540500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01542500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01544500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01545600",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01547500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01548030",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01548303",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01549700",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01563200",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01567000",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01570500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0157155010",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0157155014",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01571778",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01571820",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573208",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573660",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573684",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573695",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573710",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01573816",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01574000",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01575598",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01575900",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01576003",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01576007",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01576045",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01576381",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "015765185",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "015765195",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01576980",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01577500",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01577505",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01579550",
+   "basin_group": "0205",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01595200",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01595800",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01596500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01597500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01608500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01610400",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01611500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01614830",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01615000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01616100",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01621050",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01622000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01625000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01630700",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01632000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0163287828",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01632900",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01633000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01634000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01635090",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01636242",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0163626650",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01636316",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01636845",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01636846",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01638500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01640975",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01642198",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01642199",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01643580",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01645704",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01645762",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0164578734",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0164579522",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01646000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01646305",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01646500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01648010",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01648011",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01649190",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01649500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01650800",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651003",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651730",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651760",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651770",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651800",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01651827",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "0165389205",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01654000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01654107",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01654500",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01654670",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01655794",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01656903",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01658000",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "01660400",
+   "basin_group": "0207",
+   "fold": "R1_northeast"
+  },
+  {
+   "site": "02084557",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02087580",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0208762750",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02091500",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02091814",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02092162",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0209262905",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0209303205",
+   "basin_group": "0302",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02101726",
+   "basin_group": "0303",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02102500",
+   "basin_group": "0303",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02105500",
+   "basin_group": "0303",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0217689150",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02176930",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02181350",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02185010",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02191740",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198744",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198750",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198810",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198820",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198840",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198920",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198950",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198955",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "021989715",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "021989773",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "021989784",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "021989792",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "021989793",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0219897945",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "0219897993",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02198980",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02201000",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "022035975",
+   "basin_group": "0306",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02313700",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02314500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02315550",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02315626",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02317500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02317620",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02317797",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02318500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02319000",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02319394",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02319800",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02320000",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02320500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02321500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02321958",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02321975",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02322500",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02322700",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02322800",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02323000",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02323592",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02324170",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02325543",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02326050",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02326516",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02326526",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02326993",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02326995",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02327022",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02327031",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02327033",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02327100",
+   "basin_group": "0312",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02330450",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02333500",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334430",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334480",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334500",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334578",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334620",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334652",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334653",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334654",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02334885",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335078",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335350",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335353",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335400",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335405",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335450",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335700",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335757",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335777",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335778",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335779",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335815",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335870",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02335880",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336030",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336120",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336152",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "023362095",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336240",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336300",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336313",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336340",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336360",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336410",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336526",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336658",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02336728",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02337000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02337170",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02337410",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02337498",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02338523",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "023432415",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02343805",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02344280",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02344630",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02344655",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02344673",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02353000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02356000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02357150",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02358000",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02359170",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02359223",
+   "basin_group": "0313",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "02366500",
+   "basin_group": "0314",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "03219500",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03220510",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03228039",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03228300",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03228805",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03230427",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03230900",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03232470",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03265000",
+   "basin_group": "0508",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03271510",
+   "basin_group": "0508",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03275500",
+   "basin_group": "0508",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292470",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "0329247350",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292474",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292475",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292480",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292550",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292555",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03292900",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03293000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03293500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03293510",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03293530",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03293532",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03294570",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03297800",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03297900",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298135",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298150",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298200",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298250",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03298300",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03301900",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03301940",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03302000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03302030",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03302050",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03302058",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03302060",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03303205",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03306000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03306500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03307000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03309000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03311500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03313000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03321500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03323500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03323587",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03324500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03327000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03336890",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03338780",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03339000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03343820",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03346500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353200",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353415",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353420",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353611",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353633",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03353670",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03354000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03359000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03372500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03373980",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03374100",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03374500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03378500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03381495",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03381500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03400800",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03410600",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03414002",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03428180",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03428200",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03430200",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03431083",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03431091",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03431514",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03432100",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "0343233905",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "034324146",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03432504",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "034325065",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03432516",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03433500",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03433640",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03433641",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03434870",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03438220",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03597860",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03601630",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03604000",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "03612600",
+   "basin_group": "0511",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04001000",
+   "basin_group": "0418",
+   "fold": null
+  },
+  {
+   "site": "04032150",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "040325155",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04040000",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04041500",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043016",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043097",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043126",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043140",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043150",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043238",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043244",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04043275",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04044755",
+   "basin_group": "0402",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04101500",
+   "basin_group": "0405",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04107850",
+   "basin_group": "0405",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04108660",
+   "basin_group": "0405",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04118564",
+   "basin_group": "0405",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04119400",
+   "basin_group": "0405",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04121650",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04121660",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04121680",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04121944",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04121970",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04123500",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04124000",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04124200",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04125460",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04125550",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04126802",
+   "basin_group": "0406",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04160800",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04161540",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04161810",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04161820",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04165500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04166100",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04166315",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04166470",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04166500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04167150",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04167625",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04168400",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04168530",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04170000",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04174500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04176500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04183030",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04183032",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04183038",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04183500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04188496",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04192500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04193490",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04193500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04195500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04198000",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04199000",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04199500",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04213152",
+   "basin_group": "0412",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "04213500",
+   "basin_group": "0412",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05114000",
+   "basin_group": "0901",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05116500",
+   "basin_group": "0901",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05117500",
+   "basin_group": "0901",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05124000",
+   "basin_group": "0901",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05124480",
+   "basin_group": "0903",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05128400",
+   "basin_group": "0903",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05133500",
+   "basin_group": "0903",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05137500",
+   "basin_group": "0903",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05288705",
+   "basin_group": "0701",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05289800",
+   "basin_group": "0701",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357205",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357206",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357215",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357225",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357230",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05357245",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05364128",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05364422",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "053674464",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "053674962",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "053674967",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05370000",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05374900",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05378183",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05378185",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "053793305",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "053793306",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05382255",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05382257",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05382267",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05382284",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05394500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05406457",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05406469",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "054064785",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05406479",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05406497",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05406500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05412500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05418110",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05418400",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05418720",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05420400",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05420460",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05420500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05427930",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05427948",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05429369",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05431016",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05431017",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "054322653",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "054322655",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05435934",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05435935",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05435943",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05435950",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05440700",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05446500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05447500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05451080",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05451210",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05455100",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05458300",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05464420",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05464475",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05465500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "05474500",
+   "basin_group": "0704",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "06187915",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06187950",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06188000",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06191500",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06192500",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06192900",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06195600",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06195750",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06195950",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06200000",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06204070",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06205000",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06214500",
+   "basin_group": "1007",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06386500",
+   "basin_group": "1012",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06427850",
+   "basin_group": "1012",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "06436760",
+   "basin_group": "1012",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07048493",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07048495",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07048550",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07048600",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07049050",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07049691",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07053450",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07054501",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07054527",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07055814",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07056515",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07059998",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07060000",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07060500",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07061270",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07061290",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07061300",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07061600",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07075250",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07075270",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07076000",
+   "basin_group": "1101",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07244100",
+   "basin_group": "1110",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07332390",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07332620",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07332622",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07337000",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07338905",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07338960",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07346080",
+   "basin_group": "1114",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "07355880",
+   "basin_group": "0804",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "07362693",
+   "basin_group": "0804",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "07364122",
+   "basin_group": "0804",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "07364130",
+   "basin_group": "0804",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "07364133",
+   "basin_group": "0804",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "08086212",
+   "basin_group": "1206",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "08086290",
+   "basin_group": "1206",
+   "fold": "R4_plains_texas"
+  },
+  {
+   "site": "08375300",
+   "basin_group": "1304",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09429490",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09471000",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09505800",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09508300",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09510000",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09522005",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09534000",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "09534550",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10129900",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10133650",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10133800",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10133980",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10141000",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10168000",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10172200",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10172630",
+   "basin_group": "1602",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "10260500",
+   "basin_group": "1809",
+   "fold": "R6_pacific"
+  },
+  {
+   "site": "10260950",
+   "basin_group": "1809",
+   "fold": "R6_pacific"
+  },
+  {
+   "site": "10261500",
+   "basin_group": "1809",
+   "fold": "R6_pacific"
+  },
+  {
+   "site": "10265100",
+   "basin_group": "1809",
+   "fold": "R6_pacific"
+  },
+  {
+   "site": "10265150",
+   "basin_group": "1809",
+   "fold": "R6_pacific"
+  },
+  {
+   "site": "15446000",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15484000",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15493000",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15515500",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15518900",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15519030",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15519100",
+   "basin_group": "1908",
+   "fold": null
+  },
+  {
+   "site": "15564860",
+   "basin_group": "1909",
+   "fold": null
+  },
+  {
+   "site": "15564879",
+   "basin_group": "1909",
+   "fold": null
+  },
+  {
+   "site": "15565400",
+   "basin_group": "1909",
+   "fold": null
+  },
+  {
+   "site": "15565447",
+   "basin_group": "1909",
+   "fold": null
+  },
+  {
+   "site": "15565700",
+   "basin_group": "1905",
+   "fold": null
+  },
+  {
+   "site": "15580095",
+   "basin_group": "1905",
+   "fold": null
+  },
+  {
+   "site": "15747000",
+   "basin_group": "1905",
+   "fold": null
+  },
+  {
+   "site": "16618000",
+   "basin_group": "2002",
+   "fold": null
+  },
+  {
+   "site": "295308085143700",
+   "basin_group": "0314",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "295323085151700",
+   "basin_group": "0314",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "302307083101400",
+   "basin_group": "0311",
+   "fold": "R2_southeast"
+  },
+  {
+   "site": "332029112353701",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "332108112332001",
+   "basin_group": "1503",
+   "fold": "R5_southwest_basin"
+  },
+  {
+   "site": "395339083130100",
+   "basin_group": "0506",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "412122083061400",
+   "basin_group": "0409",
+   "fold": "R3_midwest_greatlakes"
+  },
+  {
+   "site": "50048565",
+   "basin_group": "2101",
+   "fold": null
+  }
+ ],
+ "code_pin_entry_sha256": "ba48b98883428adb70684a0c4ef815916b2b9a735bda2db5940fdd75c58df092",
+ "code_pin_entry_row": "b9cdfd85dcfd"
+}

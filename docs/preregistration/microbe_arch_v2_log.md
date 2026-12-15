@@ -2766,3 +2766,68 @@ state boundary below it. This applies to G only; the 65 GB guard stays for every
 
 **State.** Started 2026-12-14T09:08:33Z at 66 GB free, from 257 of 323 states. Status lines go to
 `prefit_G_timeout_forest.status`.
+- (2026-12-14T16:59:55Z) **G:timeout forest COMPLETE** (323 of 323) at 2026-12-14T16:58:25Z, after 25 jobs of g_forest_61.sh; free disk 70 GB at the end (status line and df). Next: the closure, checks only.
+- (2026-12-14T17:08:51Z) Closure checks-only run (`microbe_prefit_close.py`, no --close) started at about 16:59:50Z, nice 10, timeout 7000 s; log `sentinel_runs/microbe/round3/prefit_close_check.log`.
+
+### E82 — the closure checks-only run hit the 2 h cap; nothing written (logged 2026-12-14T18:56:59Z)
+
+- `microbe_prefit_close.py` (checks only) ran from about 16:59:50Z and was stopped by its `timeout 7000`: rc=124 at
+  2026-12-14T18:56:36Z.
+- Its log is empty. stdout was block-buffered to a file, and the script prints only at the end. So there is no
+  progress record, and nothing was written: checks-only writes nothing, and no `PREFIT_CLOSED.json` exists.
+- The time goes on R3, `prefit_look.rehearse`. One process reloads every pinned state of every part and predicts its
+  own domain's development rows, sequentially, at 4 threads. The host 5-min load was 47–61 during the run.
+- The closure is one atomic job: it holds every part's lock, and it writes the rehearsal table and the closed record
+  once. It cannot be split under the 2 h job rule.
+
+**Needs the lead:** a one-off longer cap for the closure, or another way through.
+- (2026-12-14T18:58:26Z) **Lead option A approved:** `--close` ONCE with a one-off 6 h CPU cap, unbuffered, a progress line every 50
+  states, 4 threads, nice 10, 61 GB floor. The 6 h CPU cap also covers `check_before_claim` and the six-scenario
+  rehearsal; GPU segments stay ≤ 2 h.
+  - **Checked from the code before launch:** every check raises before the first write. That covers
+    `check_coverage`, `check_pins`, `check_training_rows`, and `rehearse`, which raises PrefitCheckError on any
+    load, predict or OOF-bound fault. `probe_freeze` writes nothing, and the rehearsal table and the closed record are
+    written only after all of them return. So a failure leaves the same clean state as checks-only.
+  - **Launched 2026-12-14T18:58:01Z** at 68 GB free: `round3/prefit_close_6h.sh`, then `prefit_close_progress.py`,
+    which runs `microbe_prefit_close.py --close` unchanged. Progress comes from counting calls to the two state
+    loaders in memory; no pinned file is edited.
+  - Log `round3/prefit_close.log`; status `round3/prefit_close.status`. The output is logged as E83 when it ends.
+
+### E83 — the NEON pre-fit is CLOSED (logged 2026-12-14T21:05:25Z)
+
+**From command output.** `round3/prefit_close.status`: begun 2026-12-14T18:58:01Z at 68 GB free; **end rc=0 at
+2026-12-14T21:05:03Z**, 67 GB free. Run once, under the 6 h cap; the floor was never reached.
+- **Coverage (R1):** 1577 units checked across six parts: G:timeout, P:reserve and P:timeout, each plus its extra
+  part.
+- **Pins (R2):** the units' code-pin rows are `0d9282d717af`, `17109135a345`, `1aee8a9083b4`, `22a0c568f5a6`,
+  `29a1496307bc`, `2c07deed365e`, `42b79eca904d`, `52334f124db3`, `7d6c562847bd`, `8f8499946f6a`,
+  `9366f8852a47`, `cdd7cd0b6970` and `fdc37cc47896`. Their fit modules match the current files. `bc91f7f24588`
+  is not among them.
+- **Rehearsal (R3):** 1577 units and 585,630 values, in 7572 s.
+  - Max |diff| vs the development OOF: 2.86e-05; max 44,032 float32 ulps; at most 0.468 of the B-4 bound.
+  - No OOF gaps.
+  - Libraries: python 3.11.17, numpy 2.2.6, pandas 2.3.3, scipy 1.17.1, sklearn 1.9.1, xgboost 3.2.0.
+- **Written once (0444, 21:04:34Z):** `sentinel_runs/microbe/prefit/PREFIT_CLOSED.json`, sha256
+  `52e6361c5613aea3b1bc01899f75d3eb7ef75bf4e9ffefef71175c0a65753749`, registry row **`ea661a5b8b81`**; and
+  `prefit_rehearsal.parquet`.
+
+**Next:** check both hashes still read `0aa7c626…` and `201aa7d1…`. Then write the candidate under
+`52334f124db3` and raise EDIT_HOLD_ACTIVE in the same command.
+
+### E84 — the NEON freeze candidate is written under `52334f124db3`; EDIT_HOLD_ACTIVE raised (logged 2026-12-14T21:06:09Z)
+
+- **Hashes checked first, in the same command:** NEON `0aa7c626ad4c…82dd3` and England `201aa7d18743…95344`, both
+  as stamped.
+- **Hold raised at 2026-12-14T21:05:40Z:** `sentinel_runs/microbe/round3/EDIT_HOLD_ACTIVE`. From here, none of the
+  68 NEON or 57 England scoring files may change until both looks are scored; `pin_impact.py` exits 3.
+- **Candidate** (`microbe_freeze_candidate_v2.py`, rc=0, by 21:05:47Z):
+  `docs/preregistration/FREEZE_microbe_candidate.json`, sha256
+  `b49315287f6775ce9396596b6548fe90869939c7d795f06c37a10dfc2ba5d90f`.
+  - `scoring_code_sha256` = `0aa7c626…` and `prefit.code_pin_row` = `52334f124db3`.
+  - The closed pre-fit record is pinned (`52e6361c…`), and so is the maps file (`2a03cdde…`).
+  - `label_text` is present.
+  - M\* = `ens_ridge_v4clr+xgb_v4clr` (lodo, mean R² 0.325); M\*_GEO = `xgb_v4mr` (lodo, 0.3758).
+  - **pending** holds lead items only: the independent review of the GEO extension (ruling I-05), and the git commit
+    and public push before the freeze.
+- **Next:** the six-scenario rehearsal under the 6 h CPU cap, with a 65 GB disk watchdog (the 61 GB floor was for G
+  only).

@@ -182,3 +182,62 @@ Test-S (`M2S/test`) and Test-L (`M2L/test`) have not been looked at.
 - testrows rulings 1-10 (O2 via locked lists; presumed-label / presumed-base-row readings with counts; depth
   presence pre-check; no-label reason order).
 - Time ordering: no M2/test or M2U/test output entered any v2 decision; K2 passed (1f4fd095dbd3); Test-L after seal.
+
+## Incident I-1 (2026-12-14): a test mutant wrote a synthetic stub under sentinel_runs (removed; no record affected)
+
+- **When / where:** 13:16:46 EST, during the binding-MDE helper's mutation testing of
+  `scripts/adhoc/orbit/orbit_r3_m2l_power.py` (not yet reviewed, pinned or run). Mutant `scratch_check_off` disabled
+  the `--dry-run` scratch-only guard; test `test_dry_run_scratch_only_and_no_registry` (inputs, compute and stamp
+  check stubbed, tmp registry) then wrote `sentinel_runs/orbit/v3/m2l_power/binding_mde.json` (0444, 9,219 bytes)
+  and its directory.
+- **Contents:** the synthetic test record only: mode "dry-run", code_pin_row null, stub input shas ("ffff…",
+  "aaaa…"), fake MdSA 30.0, n_rows 1000. No real validation number, no Test-L or test-role value.
+- **Removal:** the helper confirmed the stub contents, then `chmod u+w`, `rm`, `rmdir` (it would otherwise have made
+  the real run refuse as a second run). Nothing else changed; side effect: the mtime of `sentinel_runs/orbit/v3`.
+- **Registry:** not modified (105,210 lines; last row 79fd5fea4b0b; 0 rows m2l_binding_mde / m2l_power). Verified
+  independently by the lead. Nothing newer under docs/ or results/.
+- **Fix:** the test monkeypatches `paths.RUNS_ROOT` to a tmp directory with `--out` under it, so a disabled guard can
+  only write into tmp; the mutant is re-run against the fixed test. The reviewer checks that no other round-3 M2L
+  test (look, comparators, draw, D3, power) can reach a real runs/docs/registry path under any guard mutant.
+- **I-1 follow-up (test isolation):** tests/test_orbitv3_testL_draw.py now redirects DR.REPO / OUT_CSV / OUT_JSON to
+  tmp and stubs log_result to raise (129ca06c → 48ef4725; draw script unchanged be131e96; no pin lists the test sha).
+  The comparator test file follows after the --write / O44 / K2 re-check / O42 re-exam steps (lead ruling); the
+  power test file is fixed by its helper before its review.
+- **2026-12-14 15:12, --write STOP condition:** comparators_L SHA256SUMS 4434349d ≠ dry3 38ff9a18. All 72 model files
+  identical; manifest/parts differ only in run metadata (fit_seconds, mdn_gpu 3→8, mode, script sha b00dd1e9→2dd18694
+  and the O44_DISCLOSURE string); dry3's SHA256SUMS (12:17) also lists parity.json/val_preds.npz. The expectation of
+  a byte-identical SHA256SUMS was wrong (M2's error, also missed in review N-3). Reported to the lead; finalize left to
+  complete its prediction-sha comparison; nothing further run.
+- **15:53 --write finished:** parity.json 2aef1e63 passed (46/46; same_as_dry_run 24/24; pred_sha256 map identical
+  to dry3); val_preds.npz byte-identical to dry3 (f3949367); 72 model files identical; final SHA256SUMS 8a817e6b (78
+  files, re-written after parity.json, as dry3's was). Differences: run metadata only. Awaiting the lead's acceptance.
+- **O44 driver (O45):** scripts/adhoc/orbit/orbit_r3_m2l_o44.py 95564f1a (review 96b7feac PASS; tests b75bce08 → after
+  N-1/N-2 c12b25cb, 19 pass); pin writer 6400a44d (one SETS line); code pin ff282528bab0; lead stamp 9eb4e592c2cd
+  (R-1 option (i): the record cannot carry the stamp id without changing the pinned driver; cited here). --plan
+  pre-run 19:37 (driver c0b560cf, informational); --register once 19:46:56.
+
+## Incident I-2 (2026-12-14, ~19:44 EST): an in-place mutation attempt on a pinned, stamped file (blocked by 0444)
+
+- **What:** to confirm review notes N-1/N-2, M2's mutation harness tried to write mutants into
+  `scripts/adhoc/orbit/orbit_r3_m2l_o44.py` in the repo (restoring it afterwards). The file had just been pinned
+  (ff282528bab0), stamped (9eb4e592c2cd) and set 0444 by the lead. The write and the restore both failed with
+  PermissionError; the driver stayed at 95564f1a (verified). The same harness pattern had earlier run in place on
+  this file before it was pinned (19:3x, restored byte-identical, sha verified).
+- **Effect:** none; no file changed, no run used a mutant, no registry row.
+- **Rule (lead, from now on, M2 and every helper):** mutation testing happens ONLY in a scratch copy of the tree, never
+  on repo files. The N-1/N-2 mutants were re-run in a scratch tree (`scratchpad/o44_mt`).
+- **I-2 follow-up (binding-MDE helper):** its earlier harness also mutated the then-unpinned
+  scripts/adhoc/orbit/orbit_r3_m2l_power.py in place (12:50–13:35 on e6ac4ca4; a chunk from 19:41), restoring in
+  try/finally with a sha assert after each mutant; the test file was never touched. Stopped 19:47 by SIGINT (finally
+  restored). Files verified: script dbb06a05, test 4a0b58f7, no mutant text. Mutation now in a scratch tree only.
+- **20:41 O44 REGISTERED:** rows 930b446fd0e8 (o44det gbm_hist chl-a K2-cell MdSA 87.99216804599655 = K2) and
+  d3976c9d1dad (r10#o44 85.47566269835983 = K2); record m2l_o44_recheck_20261214.json 8aa73bcc (0444). K2 re-check
+  PASSED (units 70.5–71.2 vs best comparator 85.48 chl-a; 26.2–26.6 vs 31.83 Secchi); O42 re-exam PASSED (chl-a 2 cell
+  / 1 scored row excluded; Secchi 4 / 0). --plan pre-run identical except "mode" (its script_sha256 field reads
+  95564f1a although c0b560cf executed: the driver hashes its file at compute time; scratch only). Stamp 9eb4e592c2cd.
+- **I-1 follow-up (comparator tests):** tests/test_orbit_r3_m2l_comparators.py aa3fb67c → d463e3a6 (tests only;
+  autouse _isolate: RUNS_ROOT and OUT_REAL to tmp, log_result raises, real comparators_L tree asserted unchanged after
+  every test; 62 pass). 5 guard mutants killed in a scratch tree with real bundle/registry/repo script unchanged.
+- **21:36 binding MDE REGISTERED** (`orbit_round3/m2l_binding_mde`, 18 rows; control 690d216bc80f; pin b5b32ef2f824,
+  stamp cddc86c7667e; record binding_mde.json f0a6065f = dry run): chl-a af5b09c90a37 13.3134 (gbm_pooled) > 5.0,
+  Secchi 0653d1f0d8b5 10.3296 (hanly) > 3.5 -> both DESCRIPTIVE. Test-L held unread (lead determination pending).

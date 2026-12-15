@@ -1,0 +1,151 @@
+{
+ "block": "FRESH-S (SENTINEL-Lite round 4)",
+ "status": "LOCKED, keys only; not a test block until the lead's stamp (lead message 2026-12-14)",
+ "plan": "docs/plans/round4/M7_round4_plan.md \u00a75",
+ "written_by": "M7",
+ "created_utc": "2026-12-15T00:55:14Z",
+ "label_values_read": false,
+ "columns_read": [
+  "naip_chip_id",
+  "site_id",
+  "lat",
+  "lon",
+  "state",
+  "site_class",
+  "naip_item_id",
+  "naip_date",
+  "naip_year",
+  "sample_date",
+  "n_secchi",
+  "national2b_wb",
+  "hylak_id"
+ ],
+ "definition": "national-2b lake/reservoir chips with n_secchi > 0 in water bodies whose every chip is 'excluded' (lite_split_national2b.json), minus plan \u00a75.2 exclusions 1-5",
+ "params": {
+  "buffer_km": 2.0,
+  "block_km": 25.0,
+  "target": "secchi",
+  "window": "\u00b17 d (frozen national-2b construction)",
+  "unit": "national2b_wb",
+  "estimand": "A2 macro over water bodies (primary) + natural row-weighted beside it",
+  "committed_effect_secchi": 3.5
+ },
+ "inputs_sha256": {
+  "labels_national2b.parquet": "2969c729dc96dc9f796deb2c8a108f9e5e8d400ec987d9662a24c400917227e4",
+  "lite_split.json": "dfeaecbbd2251d8efb824fa7c30f174b365d606e1b4a9a4fcd3edd7449001a6b",
+  "lite_split_national.json": "56264f0cc277744ba27a40d240ad205a46b317a1e34dcba9bfbe0705671d8830",
+  "lite_split_national2.json": "0e6f1c506c62a36bd9f76e8090da24c8014cca1c158ea442d03cb8686db46f03",
+  "lite_split_national2b.json": "03f0114a8683aa8fcc0d2b49901dc580c376ec3fdcdd2a8f41d1ee2242395663",
+  "lite_tf25/pairs_locked.parquet": "aed1ff47a03b82a4aa1ed8fab0dddbaf812e2203a3a98eadd847a652cec1345f",
+  "lite_p2_lock.json": "f3d4c63ebe503ac1774959bfcf943b45bc140883fe5b30933ee03f0cacca52be",
+  "sonde_split.json": "fd4bb14fe7304d05310e286e9aced22675fd6d07aa4dcac6415ed039a1e06a80",
+  "hydromet_track_n_stations.json": "d4ee6dd2937b3f5397b80310835c502a02f818a130a391e081a81bf6267f697d"
+ },
+ "code_sha256": {
+  "sentinel/models/litev2/r4.py": "ae5f1ef7f12f918576215bc42ee4a6d151cc4613f6215006fd29cd0f92677884",
+  "scripts/data/build_lite_r4_fresh_lock.py": "df146345bc45c52275ed354edf821690650b1d1067c904a99c01125e6f3084b6",
+  "sentinel/models/litev2/tf25.py": "994b253a0857b1a67b876b2f33e0503b657645950f79934f755402cbc207c3bd",
+  "sentinel/models/litev2/p2.py": "173f57b2b295b047cc0fa9c849b793671b7e0224dda2387eb55d880f55deff8c",
+  "sentinel/models/orbit/split.py": "0f2604b1ef45a124b3702a3f394d7394a3e9757bf28c5a32a9fdc9f3386cfc6c",
+  "sentinel/data/reserved.py": "2ff9a4bf2e62d65db1f9a34198efd9b06b6b8e9ae25982d7928ae37a63eee1ae",
+  "sentinel/eval/splits.py": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95",
+  "sentinel/models/lite/guard.py": "d77d2d31cc6d483aa5d6cda98034b102ea438880e9e66b710b6d3bdb31a7f78e"
+ },
+ "counts": {
+  "0_fresh_lake_secchi": {
+   "chips": 2361,
+   "sites": 1615,
+   "units": 1010,
+   "effective": 538.53,
+   "mde_icc1": 1.982
+  },
+  "1_reserved_m1_m6": {
+   "water_bodies_dropped": 0,
+   "chips": 2361,
+   "sites": 1615,
+   "units": 1010,
+   "effective": 538.53,
+   "mde_icc1": 1.982,
+   "site_counts": {
+    "key_sites_after_reserved_729": 1615,
+    "key_sites_after_m1_test": 1615,
+    "key_sites_after_m6_track_n_test": 1615
+   }
+  },
+  "2_m2_orbit_v3_test_role": {
+   "water_bodies_dropped": 183,
+   "chips": 1899,
+   "sites": 1303,
+   "units": 827,
+   "effective": 443.513,
+   "mde_icc1": 2.1903
+  },
+  "3_tf25_any_stratum": {
+   "water_bodies_dropped": 80,
+   "chips": 1657,
+   "sites": 1170,
+   "units": 747,
+   "effective": 402.293,
+   "mde_icc1": 2.3046
+  },
+  "4_p2_2km": {
+   "water_bodies_dropped": 0,
+   "chips": 1657,
+   "sites": 1170,
+   "units": 747,
+   "effective": 402.293,
+   "mde_icc1": 2.3046
+  },
+  "5_primary_4state_test": {
+   "water_bodies_dropped": 124,
+   "chips": 1379,
+   "sites": 999,
+   "units": 623,
+   "effective": 324.789,
+   "mde_icc1": 2.5236
+  },
+  "5s_sensitivity_all_4state": {
+   "water_bodies_dropped": 275,
+   "chips": 1011,
+   "sites": 748,
+   "units": 472,
+   "effective": 264.046,
+   "mde_icc1": 2.8993
+  }
+ },
+ "primary": {
+  "chips": 1379,
+  "sites": 999,
+  "units": 623,
+  "effective": 324.789,
+  "mde_icc1": 2.5236
+ },
+ "sensitivity": {
+  "chips": 1011,
+  "sites": 748,
+  "units": 472,
+  "effective": 264.046,
+  "mde_icc1": 2.8993
+ },
+ "primary_by_year": {
+  "2010": 91,
+  "2011": 71,
+  "2012": 111,
+  "2013": 76,
+  "2014": 102,
+  "2015": 107,
+  "2016": 73,
+  "2017": 114,
+  "2018": 82,
+  "2019": 95,
+  "2020": 62,
+  "2021": 86,
+  "2022": 138,
+  "2023": 171
+ },
+ "primary_states": 40,
+ "keys_file": "/home/bcheng/STOCKHOLM/sentinel_data/processed/naip_matchups/lite_r4_fresh/keys_locked.parquet",
+ "keys_sha256": "dd30ca4357bf9aaf8287e1b671841404a704bac3eee1ce119ee063fca6bef972",
+ "chip_ids_sha256": "b69648832cd8ece9abc2a57558473f59e2897ecb0e26f5fc7cb50d00796eb7e3",
+ "water_bodies_sha256": "a9aaee6fafecb6ee1bac555f93cccd2468df53788a771276c91d6ab3ec6c2ebe"
+}

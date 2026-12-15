@@ -102,11 +102,23 @@ def load_record(path: Path) -> dict:
 
 
 @contextmanager
-def sandbox(root: Path):
-    """Redirect every path the scoring half writes to or reads labels from, and restore them on exit."""
+def sandbox(root: Path, fr: dict | None = None):
+    """Redirect every path the scoring half writes to or reads labels from, and restore them on exit. The record's
+    pinned artefacts that live under the real runs root (e.g. the GEO tier-0 choice file) are copied, byte for byte and
+    checked against their pins, to the same place under the sandbox runs root, so the scoring half reads them as the
+    look will."""
     from sentinel.data import microbe_geo as G
     from sentinel.models.microbe import testlook as TL
 
+    real_runs = Path(paths.RUNS_ROOT)
+    for a, want in ((fr or {}).get("artifacts") or {}).items():
+        src = Path(a)
+        if src.is_absolute() and real_runs in src.parents and src.is_file():
+            if sha_file(src) != want:
+                raise SystemExit(f"{src}: differs from its pin in the record")
+            dst = root / "runs" / src.relative_to(real_runs)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
     saved = {k: getattr(paths, k) for k in ("RUNS_ROOT", "REGISTRY_PATH", "PROCESSED")}
     saved_g, saved_f = G.dataset_dir, TL.FREEZE_DIR
     gdir = root / "geo"
@@ -239,6 +251,24 @@ def content_checks(rows: list, S: pd.DataFrame, GL: pd.DataFrame, ids: dict, wan
 
     bad = []
     Y = add_targets(S.copy())
+    # The development routes share their rows (``timeout`` and ``reserve`` are the same 1215 development samples, each
+    # predicted by its own route's states), so an edit of a target's labels or of chem_match reaches both routes. The
+    # expected status lists are therefore derived from the scenario's own edited tables by the scorer's rule (fewer
+    # than 10 finite labels outside chem_match == 'time'), and must (a) contain the scenario's edited target or route,
+    # (b) be empty in base, and (c) hold nothing else.
+    cm = S["chem_match"].astype(str)
+    derived_hm3 = {f"{route}|{g}" for route in ids for g in GRAB
+                   if (np.isfinite(Y.loc[ids[route], g].to_numpy(float)) & (cm.loc[ids[route]] != "time").to_numpy()).sum() < 10}
+    gids = list(GL.index)
+    derived_geo = {t for t in GL.columns
+                   if np.isfinite(GL[t].to_numpy(float)).sum() >= 10
+                   and (np.isfinite(GL[t].to_numpy(float)) & (cm.reindex(gids) != "time").to_numpy()).sum() < 10}
+    if not want["hm3"] <= derived_hm3 or not want["geo"] <= derived_geo:
+        bad.append(f"the edit did not produce its own status: want {sorted(want['hm3'] | want['geo'])}, "
+                   f"derived {sorted(derived_hm3 | derived_geo)}")
+    if not want["hm3"] and not want["geo"] and want["event_target"] is None and (derived_hm3 or derived_geo):
+        bad.append(f"base: the development tables themselves leave {sorted(derived_hm3 | derived_geo)} without an estimate")
+    want = {**want, "hm3": derived_hm3, "geo": derived_geo}
     r2 = [(r["split"], r["target"]) for r in rows if r["metric"] == "r2"]
     if len(r2) != len(set(r2)):
         bad.append("an r2 row is logged twice")
@@ -283,7 +313,7 @@ def run_scenario(fr: dict, pred: Path, base: dict, scenario: str, root: Path) ->
     from sentinel.models.microbe import testlook as TL
 
     S, GL = base["S"].copy(), base["GL"].copy()
-    with sandbox(root) as gdir:
+    with sandbox(root, fr) as gdir:
         what, want = edit(scenario, S, GL, base["ids"], fr, pred)
         for name, frame in (("microbe_wq", S), ("microbe_wq_v1", S.iloc[:0])):
             (paths.PROCESSED / name).mkdir(parents=True, exist_ok=True)

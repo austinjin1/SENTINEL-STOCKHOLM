@@ -1,0 +1,116 @@
+9,10c9,11
+< exist only for C2 (killed, §24.6). Code pin 02 (row `9c837843b775`, `lite_r4_codepin_02.json`, sha256
+< `aa2c9ebe…d5992`) is the current pin.
+---
+> exist only for C2 (killed, §24.6). Code pin 03 (row `fea7e768fd47`, `lite_r4_codepin_03.json`, sha256
+> `1bee3983…6a38`) is the current pin. It adds `r4hist.py`, the history script and the VAL-PM7 development scorer to
+> pin 02 (row `9c837843b775`).
+16,17c17,23
+<   The D12 Scopus/Scholar search is still owed; it is filed as `docs/novelty_checks/lite_round4_<date>.md` before the
+<   stamp.
+---
+>   The D12 check is filed as `docs/novelty_checks/lite_round4_20261215.md`.
+>   - **Scopus and Google Scholar could not be searched from this host.** Scopus needs a subscription this host does
+>     not have; Google Scholar returned HTTP 403 to automated access; the Semantic Scholar API returned HTTP 429
+>     (rate-limited without a key).
+>   - The search instead used OpenAlex, Crossref and arXiv (all queries listed in that file), plus general web search.
+>     This is a disclosed substitution, which the lead intends to accept subject to the reviewer.
+>   - It found no prior method for the task.
+50a57,60
+> 
+>   Blocks are assigned by the water body's mean location (centroid rule, as in exclusion 7). **Disclosed:** 1 remaining
+>   water body has a chip, though not its centroid, inside a block that holds a `test_n` / `test_time_n` chip
+>   (amendment confirmation review, 2026-12-15).
+96,99c106,113
+< 1. On VAL-PM7, draw at most 2 chips per water body (seeded draw, seed 20261215; matches FRESH-S's 2.01 chips per
+<    unit).
+< 2. For every one of the 21 comparators c, compute the carrier's paired A2 SE_c by a cluster bootstrap over water
+<    bodies (B = 10,000). Scale it to FRESH-S units: SE_c × √(187 / 328).
+---
+> 1. **Chip-count draw (confirmation C-2).** For each VAL-PM7 water body u, draw n_u from FRESH-S's empirical
+>    chips-per-unit distribution {1: 178, 2: 72, 3: 37, 4: 18, 5: 8, 6: 5, 7: 2, 8: 5, 9: 1, 10: 1, 12: 1} (lock 03;
+>    E[1/n] = 0.715), capped at the chips u has. Then draw n_u of u's chips without replacement. This is repeated for
+>    R = 20 seeded draws, seeds 20261215 + r, r = 0…19.
+> 2. For every one of the 21 comparators c and every draw r, compute the carrier's paired A2 SE_{c,r} by a cluster
+>    bootstrap over water bodies (B = 10,000). Average over the 20 draws to get SE_c, and scale it to FRESH-S units:
+>    SE_c × √(187 / 328). (The earlier "at most 2 chips per unit, matching FRESH-S's 2.01" was wrong: that cap gives a
+>    mean of 1.754 and E[1/n] = 0.623, not FRESH-S's 0.715.)
+122c136,138
+<       shrub+grass / agriculture (81+82) / wetland, in a 1.5-km-radius disc around the site.
+---
+>       shrub+grass / agriculture (81+82) / wetland, in a 1.5-km-radius disc around the site. Each fraction is taken
+>       over all non-nodata pixels of the disc. Classes outside the groups (12 ice/snow, 31 barren) are left out, so
+>       the six fractions need not sum to 1.
+173c189,192
+< ## 24.8 C1 HistLite, specified before any C1 number
+---
+> ## 24.8 C1 HistLite, specified before any C1 number (reconciled with `sentinel/models/litev2/r4hist.py`, condition C-1)
+> 
+> The code in `r4hist.py` and `scripts/data/build_lite_r4_history.py` is the specification below. Both are pinned in
+> code pin 03 before any extraction or fit.
+175,185c194,223
+< - **History chips (imagery only):**
+<   - For every national-2b training site, every national-val and VAL-PM7 site, and every FRESH-S site: every
+<     Planetary Computer `naip` item 2010–2023 that covers the site and whose year is strictly earlier than the
+<     labelled chip's NAIP year.
+<   - Chips are extracted with the national build's code (256 px, 0.6 m; 0.3 m block-averaged 2 × 2), with the
+<     national validity rule.
+<   - No WQP row is read, and no FRESH-S label.
+<   - Output: `/shared/data03/bcheng/lite_r4/history/`, ≤ 4.5 GB.
+< - **Input:** the labelled chip (4 bands), the per-pixel median of the history chips (4), and their difference (4).
+<   The MobileNetV4-S stem is widened to 12 channels; the new filters are initialised from the RGBN filters (median)
+<   and from zero (difference).
+---
+> - **Which sites, and when:**
+>   - **Development extraction (now):** national-2b `train`, `val`, `val_n` and VAL-PM7 sites only. Every site table
+>     passes `r4.assert_disjoint` against lock 03, so no FRESH-S site, water body or 2-km neighbour is extracted.
+>   - **FRESH-S history:** imagery only, no label, extracted by the same code **after the lead's stamp of this entry and
+>     before the FREEZE**, under the code pin of the look.
+>   - Gate G2's FRESH-S coverage is counted beforehand from the NAIP catalogue alone (label-free).
+>   - P2 (river) training rows get no history (zeros plus the missing-history indicator).
+> - **Which items:**
+>   - every Planetary Computer `naip` item 2010–2023 that contains the site (the cached catalogue
+>     `interim/naip_catalog/wqp_sites/items.jsonl`, read only);
+>   - **one item per acquisition date**, the most interior DOQQ (`naip.sites_in_items`, the national build's rule);
+>   - year strictly earlier than the labelled chip's NAIP year;
+>   - **at most the 4 most recent such years** per labelled chip.
+> - **Grid:**
+>   - each history chip is read at native GSD over a **fixed 256 m × 256 m footprint** centred on the site, then
+>     area-resampled (box filter) to a **common 1.0-m grid, 256 × 256**;
+>   - a 1.0-m cell with any outside-image native pixel is 0;
+>   - at training and look time the history chip is centre-cropped to the labelled chip's own footprint
+>     (256 × its GSD, in metres) and bilinearly resized to 256 × 256, so it aligns pixel for pixel with the labelled
+>     chip (national build, native GSD 0.3–1.0 m);
+>   - storage on `/shared/data03/bcheng/lite_r4/history/`.
+> - **Radiometric handling:** every chip, labelled and history, is standardised per band by its own DOQQ's
+>   `{band}_mean` and `{band}_std` from `naip_scene_stats` (the national build's function, over all valid pixels of
+>   the DOQQ). This removes per-scene vendor/cycle colour balance before any comparison. Outside-image pixels stay
+>   masked (0 after standardisation, with a validity channel).
+>   - **median channel (4):** the per-pixel median of the standardised history chips, over valid pixels;
+>   - **difference channel (4):** the standardised labelled chip minus that median.
+> - **Input:** labelled chip (4, standardised as above), median (4), difference (4), and a validity channel (1). The
+>   MobileNetV4-S stem is widened to 13 channels; new filters are initialised from the RGBN filters (median) and from
+>   zero (difference, validity).
+187,188c225,226
+< - **Recipe:** fit seeds 0–2, 40 epochs, warm start as `r3dec_cf`.
+< - **Ablation:** history channels zeroed.
+---
+> - **Recipe:** seeds 0–2, 40 epochs, warm start as `r3dec_cf`.
+> - **Ablation:** median, difference and validity channels zeroed.
+190,192c228,232
+< - **Parity:** S5-hist / S8-hist add the 98-feature chip statistics computed on the history median chip and their
+<   differences from the current chip. P3b-hist gets the same vector at its parity head.
+< - **Configs:** C1a (all earlier cycles) and C1b (last 2 cycles).
+---
+> - **Configs:** **C1a = up to the 4 most recent earlier cycles; C1b = the 2 most recent.** "All earlier cycles" is
+>   withdrawn in favour of the cap of 4.
+> - **Parity:** S5-hist and S8-hist add the 98-feature chip statistics computed on the history median chip (after the
+>   same standardisation), and their differences from the labelled chip's. P3b-hist gets the same vector at its parity
+>   head.
+193a234
+> - **Extraction:** CPU, network-bound, 4 workers, nice 10, in ≤ 1.9-h resumable segments.
+200c241,242
+< - **Disk:** everything large goes on `/shared/data03`; all writes stop if `/` drops below 65 GB.
+---
+> - **Disk:** everything large goes on `/shared/data03`; all writes stop if `/` drops below 65 GB. **Overrun
+>   recorded:** the NLCD bundles take 4.19 GB against plan §9's "≤ 1 GB" for S12 data (off `/`).

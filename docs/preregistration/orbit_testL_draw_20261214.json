@@ -1,0 +1,1991 @@
+{
+ "csv": "docs/preregistration/orbit_testL_draw_20261214.csv",
+ "csv_sha256": "d40a6f80419be57e661e98c55b9586c889c7734743e8c35b8788eac5cb78e03f",
+ "disclosure": "the \u00a76.4 draw was executed on 2026-12-14, after the Atlas and comparator fits and before any Test-L number, keys only, by the procedure fixed in O39.",
+ "distribution": {
+  "chla": {
+   "eligible_rows_per_block": {
+    "max": 1127,
+    "median": 8.0,
+    "min": 1,
+    "p90": 98.19999999999996
+   },
+   "n_blocks": 245,
+   "n_blocks_with_fewer_than_k": 132,
+   "n_drawn_rows": 1594,
+   "n_eligible_rows": 12409,
+   "per_block": {
+    "258_198": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "260_194": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "260_196": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "261_193": {
+     "drawn": 10,
+     "eligible": 31
+    },
+    "261_194": {
+     "drawn": 10,
+     "eligible": 779
+    },
+    "264_162": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "265_157": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "265_164": {
+     "drawn": 10,
+     "eligible": 35
+    },
+    "266_164": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "266_165": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "267_157": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "267_160": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "267_181": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "268_164": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "268_173": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "268_179": {
+     "drawn": 10,
+     "eligible": 137
+    },
+    "268_181": {
+     "drawn": 10,
+     "eligible": 38
+    },
+    "268_187": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "269_177": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "269_184": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "270_130": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "270_156": {
+     "drawn": 10,
+     "eligible": 13
+    },
+    "270_170": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "270_181": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "271_160": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "272_175": {
+     "drawn": 10,
+     "eligible": 28
+    },
+    "272_176": {
+     "drawn": 10,
+     "eligible": 107
+    },
+    "273_158": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "273_171": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "273_179": {
+     "drawn": 10,
+     "eligible": 50
+    },
+    "274_165": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "275_152": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "275_153": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "275_166": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "275_168": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "276_121": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "276_144": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "276_148": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "276_164": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "276_165": {
+     "drawn": 10,
+     "eligible": 30
+    },
+    "276_178": {
+     "drawn": 10,
+     "eligible": 51
+    },
+    "277_159": {
+     "drawn": 10,
+     "eligible": 85
+    },
+    "277_165": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "277_170": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "277_175": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "278_123": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "278_143": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "278_147": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "278_150": {
+     "drawn": 10,
+     "eligible": 105
+    },
+    "278_155": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "278_156": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "278_166": {
+     "drawn": 10,
+     "eligible": 25
+    },
+    "278_181": {
+     "drawn": 10,
+     "eligible": 40
+    },
+    "279_150": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "279_153": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "279_154": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "279_182": {
+     "drawn": 10,
+     "eligible": 490
+    },
+    "279_184": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "280_117": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "280_157": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "280_177": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "280_182": {
+     "drawn": 10,
+     "eligible": 300
+    },
+    "281_134": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "281_153": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "281_157": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "281_172": {
+     "drawn": 10,
+     "eligible": 30
+    },
+    "281_184": {
+     "drawn": 10,
+     "eligible": 101
+    },
+    "282_103": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "282_133": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "282_159": {
+     "drawn": 10,
+     "eligible": 57
+    },
+    "282_161": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "282_168": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "282_172": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "283_116": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "283_119": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "283_132": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "283_148": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "283_152": {
+     "drawn": 10,
+     "eligible": 87
+    },
+    "283_157": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "283_159": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "283_161": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "283_162": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "283_167": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "283_180": {
+     "drawn": 10,
+     "eligible": 25
+    },
+    "283_183": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "284_150": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "284_155": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "284_175": {
+     "drawn": 10,
+     "eligible": 36
+    },
+    "284_177": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "285_118": {
+     "drawn": 10,
+     "eligible": 26
+    },
+    "285_131": {
+     "drawn": 10,
+     "eligible": 24
+    },
+    "285_150": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "285_154": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "285_167": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "286_106": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "286_128": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_143": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "286_145": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_148": {
+     "drawn": 10,
+     "eligible": 121
+    },
+    "286_157": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "286_166": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "286_172": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_176": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "287_116": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "287_154": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "287_156": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "287_169": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "287_177": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "288_128": {
+     "drawn": 10,
+     "eligible": 32
+    },
+    "288_161": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "288_164": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "288_167": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_118": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "289_134": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "289_135": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "289_148": {
+     "drawn": 10,
+     "eligible": 94
+    },
+    "289_155": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "289_160": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "289_171": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_174": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_175": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "289_178": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "290_104": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "290_123": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "290_132": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "290_137": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "290_142": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "290_143": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "290_147": {
+     "drawn": 10,
+     "eligible": 29
+    },
+    "290_149": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "290_164": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "290_96": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "291_143": {
+     "drawn": 10,
+     "eligible": 52
+    },
+    "291_163": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "291_169": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "291_177": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "292_113": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "292_139": {
+     "drawn": 10,
+     "eligible": 25
+    },
+    "292_142": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "292_143": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "292_146": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "292_148": {
+     "drawn": 10,
+     "eligible": 21
+    },
+    "292_150": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "292_153": {
+     "drawn": 10,
+     "eligible": 58
+    },
+    "292_154": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "292_158": {
+     "drawn": 10,
+     "eligible": 18
+    },
+    "292_169": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "292_174": {
+     "drawn": 10,
+     "eligible": 35
+    },
+    "292_175": {
+     "drawn": 10,
+     "eligible": 18
+    },
+    "292_177": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "293_138": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "293_140": {
+     "drawn": 10,
+     "eligible": 13
+    },
+    "293_173": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "293_176": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "294_126": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "294_149": {
+     "drawn": 10,
+     "eligible": 23
+    },
+    "294_154": {
+     "drawn": 10,
+     "eligible": 161
+    },
+    "294_155": {
+     "drawn": 10,
+     "eligible": 63
+    },
+    "294_158": {
+     "drawn": 10,
+     "eligible": 24
+    },
+    "294_168": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "294_169": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "294_170": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "294_172": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "294_174": {
+     "drawn": 10,
+     "eligible": 39
+    },
+    "294_177": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "294_178": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "294_95": {
+     "drawn": 10,
+     "eligible": 1038
+    },
+    "295_100": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "295_138": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "295_139": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "295_143": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "295_148": {
+     "drawn": 10,
+     "eligible": 155
+    },
+    "295_153": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "295_155": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "295_165": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "295_168": {
+     "drawn": 10,
+     "eligible": 18
+    },
+    "295_173": {
+     "drawn": 10,
+     "eligible": 24
+    },
+    "295_174": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "295_177": {
+     "drawn": 10,
+     "eligible": 26
+    },
+    "296_123": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "296_146": {
+     "drawn": 10,
+     "eligible": 70
+    },
+    "297_124": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "297_128": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "297_133": {
+     "drawn": 10,
+     "eligible": 64
+    },
+    "297_143": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "297_145": {
+     "drawn": 10,
+     "eligible": 250
+    },
+    "297_153": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "297_171": {
+     "drawn": 10,
+     "eligible": 139
+    },
+    "297_176": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "298_139": {
+     "drawn": 10,
+     "eligible": 21
+    },
+    "298_145": {
+     "drawn": 10,
+     "eligible": 184
+    },
+    "298_152": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "298_170": {
+     "drawn": 10,
+     "eligible": 90
+    },
+    "299_130": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "299_132": {
+     "drawn": 10,
+     "eligible": 37
+    },
+    "299_148": {
+     "drawn": 10,
+     "eligible": 83
+    },
+    "299_171": {
+     "drawn": 10,
+     "eligible": 51
+    },
+    "299_173": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "299_177": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "300_126": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "300_132": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "300_141": {
+     "drawn": 10,
+     "eligible": 41
+    },
+    "300_151": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "300_170": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "300_172": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "301_120": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "301_127": {
+     "drawn": 10,
+     "eligible": 13
+    },
+    "301_137": {
+     "drawn": 10,
+     "eligible": 182
+    },
+    "301_139": {
+     "drawn": 10,
+     "eligible": 67
+    },
+    "301_88": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "302_123": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "302_125": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "302_128": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "302_135": {
+     "drawn": 10,
+     "eligible": 442
+    },
+    "302_140": {
+     "drawn": 10,
+     "eligible": 540
+    },
+    "302_145": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "302_147": {
+     "drawn": 10,
+     "eligible": 970
+    },
+    "302_170": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "303_131": {
+     "drawn": 10,
+     "eligible": 1127
+    },
+    "303_133": {
+     "drawn": 10,
+     "eligible": 111
+    },
+    "303_134": {
+     "drawn": 10,
+     "eligible": 45
+    },
+    "303_141": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "303_97": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "304_128": {
+     "drawn": 10,
+     "eligible": 393
+    },
+    "304_133": {
+     "drawn": 10,
+     "eligible": 49
+    },
+    "304_139": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "304_140": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "305_100": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "305_119": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "305_120": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "305_126": {
+     "drawn": 10,
+     "eligible": 56
+    },
+    "305_130": {
+     "drawn": 10,
+     "eligible": 389
+    },
+    "305_131": {
+     "drawn": 10,
+     "eligible": 29
+    },
+    "305_132": {
+     "drawn": 10,
+     "eligible": 55
+    },
+    "305_87": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "306_109": {
+     "drawn": 10,
+     "eligible": 31
+    },
+    "306_119": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "306_126": {
+     "drawn": 10,
+     "eligible": 676
+    },
+    "306_127": {
+     "drawn": 10,
+     "eligible": 197
+    },
+    "306_128": {
+     "drawn": 10,
+     "eligible": 146
+    },
+    "306_135": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "307_101": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "307_96": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "307_97": {
+     "drawn": 10,
+     "eligible": 40
+    },
+    "308_96": {
+     "drawn": 1,
+     "eligible": 1
+    }
+   }
+  },
+  "secchi": {
+   "eligible_rows_per_block": {
+    "max": 5756,
+    "median": 10.0,
+    "min": 1,
+    "p90": 213.0000000000005
+   },
+   "n_blocks": 229,
+   "n_blocks_with_fewer_than_k": 112,
+   "n_drawn_rows": 1577,
+   "n_eligible_rows": 28873,
+   "per_block": {
+    "258_198": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "261_193": {
+     "drawn": 10,
+     "eligible": 31
+    },
+    "261_194": {
+     "drawn": 10,
+     "eligible": 780
+    },
+    "263_159": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "264_162": {
+     "drawn": 10,
+     "eligible": 13
+    },
+    "265_164": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "267_157": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "267_160": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "267_177": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "267_181": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "268_162": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "268_173": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "268_179": {
+     "drawn": 10,
+     "eligible": 127
+    },
+    "268_181": {
+     "drawn": 10,
+     "eligible": 49
+    },
+    "268_187": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "269_177": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "269_184": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "270_130": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "270_156": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "270_170": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "270_181": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "272_154": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "272_175": {
+     "drawn": 10,
+     "eligible": 30
+    },
+    "272_176": {
+     "drawn": 10,
+     "eligible": 111
+    },
+    "273_171": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "273_179": {
+     "drawn": 10,
+     "eligible": 67
+    },
+    "274_158": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "274_165": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "275_166": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "275_168": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "276_121": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "276_148": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "276_164": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "276_165": {
+     "drawn": 10,
+     "eligible": 30
+    },
+    "276_178": {
+     "drawn": 10,
+     "eligible": 19
+    },
+    "277_159": {
+     "drawn": 10,
+     "eligible": 90
+    },
+    "277_165": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "277_170": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "277_175": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "278_123": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "278_166": {
+     "drawn": 10,
+     "eligible": 24
+    },
+    "278_181": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "279_153": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "279_182": {
+     "drawn": 10,
+     "eligible": 61
+    },
+    "279_184": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "280_132": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "280_157": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "280_182": {
+     "drawn": 10,
+     "eligible": 35
+    },
+    "281_134": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "281_153": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "281_172": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "281_184": {
+     "drawn": 10,
+     "eligible": 101
+    },
+    "282_103": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "282_133": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "282_159": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "282_161": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "282_168": {
+     "drawn": 10,
+     "eligible": 42
+    },
+    "282_172": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "283_116": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "283_119": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "283_132": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "283_148": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "283_152": {
+     "drawn": 10,
+     "eligible": 51
+    },
+    "283_157": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "283_159": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "283_161": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "283_180": {
+     "drawn": 10,
+     "eligible": 28
+    },
+    "284_150": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "284_155": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "284_175": {
+     "drawn": 10,
+     "eligible": 42
+    },
+    "284_177": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "285_118": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "285_131": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "285_150": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "285_154": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "286_128": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_143": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "286_145": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_148": {
+     "drawn": 10,
+     "eligible": 60
+    },
+    "286_157": {
+     "drawn": 10,
+     "eligible": 16
+    },
+    "286_166": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_172": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "286_176": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "287_116": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "287_154": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "287_156": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "287_177": {
+     "drawn": 10,
+     "eligible": 22
+    },
+    "288_128": {
+     "drawn": 10,
+     "eligible": 40
+    },
+    "288_161": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_118": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "289_134": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "289_135": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "289_143": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_148": {
+     "drawn": 10,
+     "eligible": 52
+    },
+    "289_155": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "289_160": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "289_171": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "289_174": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "289_178": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "290_123": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "290_132": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "290_137": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "290_142": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "290_143": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "290_147": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "290_149": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "290_164": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "290_173": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "290_179": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "290_96": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "291_143": {
+     "drawn": 10,
+     "eligible": 43
+    },
+    "291_169": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "291_177": {
+     "drawn": 10,
+     "eligible": 28
+    },
+    "292_113": {
+     "drawn": 10,
+     "eligible": 18
+    },
+    "292_139": {
+     "drawn": 10,
+     "eligible": 38
+    },
+    "292_142": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "292_143": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "292_146": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "292_148": {
+     "drawn": 10,
+     "eligible": 19
+    },
+    "292_150": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "292_153": {
+     "drawn": 10,
+     "eligible": 43
+    },
+    "292_154": {
+     "drawn": 10,
+     "eligible": 15
+    },
+    "292_158": {
+     "drawn": 10,
+     "eligible": 30
+    },
+    "292_169": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "292_174": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "292_175": {
+     "drawn": 10,
+     "eligible": 19
+    },
+    "292_177": {
+     "drawn": 10,
+     "eligible": 38
+    },
+    "293_138": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "293_140": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "293_173": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "293_176": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "294_126": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "294_149": {
+     "drawn": 10,
+     "eligible": 17
+    },
+    "294_154": {
+     "drawn": 10,
+     "eligible": 384
+    },
+    "294_155": {
+     "drawn": 10,
+     "eligible": 99
+    },
+    "294_158": {
+     "drawn": 10,
+     "eligible": 95
+    },
+    "294_168": {
+     "drawn": 10,
+     "eligible": 21
+    },
+    "294_169": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "294_170": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "294_172": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "294_174": {
+     "drawn": 10,
+     "eligible": 42
+    },
+    "294_177": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "294_178": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "294_95": {
+     "drawn": 10,
+     "eligible": 572
+    },
+    "295_138": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "295_139": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "295_143": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "295_148": {
+     "drawn": 10,
+     "eligible": 633
+    },
+    "295_153": {
+     "drawn": 10,
+     "eligible": 77
+    },
+    "295_155": {
+     "drawn": 10,
+     "eligible": 46
+    },
+    "295_165": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "295_168": {
+     "drawn": 10,
+     "eligible": 10
+    },
+    "295_173": {
+     "drawn": 10,
+     "eligible": 27
+    },
+    "295_174": {
+     "drawn": 10,
+     "eligible": 54
+    },
+    "295_177": {
+     "drawn": 10,
+     "eligible": 19
+    },
+    "296_103": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "296_123": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "296_144": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "296_146": {
+     "drawn": 10,
+     "eligible": 117
+    },
+    "297_124": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "297_133": {
+     "drawn": 10,
+     "eligible": 61
+    },
+    "297_143": {
+     "drawn": 10,
+     "eligible": 12
+    },
+    "297_145": {
+     "drawn": 10,
+     "eligible": 584
+    },
+    "297_153": {
+     "drawn": 10,
+     "eligible": 20
+    },
+    "297_171": {
+     "drawn": 10,
+     "eligible": 968
+    },
+    "297_176": {
+     "drawn": 10,
+     "eligible": 101
+    },
+    "297_89": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "298_139": {
+     "drawn": 10,
+     "eligible": 37
+    },
+    "298_145": {
+     "drawn": 10,
+     "eligible": 656
+    },
+    "298_152": {
+     "drawn": 10,
+     "eligible": 18
+    },
+    "298_170": {
+     "drawn": 10,
+     "eligible": 241
+    },
+    "299_129": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "299_130": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "299_132": {
+     "drawn": 10,
+     "eligible": 28
+    },
+    "299_148": {
+     "drawn": 10,
+     "eligible": 207
+    },
+    "299_171": {
+     "drawn": 10,
+     "eligible": 102
+    },
+    "299_173": {
+     "drawn": 10,
+     "eligible": 95
+    },
+    "299_177": {
+     "drawn": 10,
+     "eligible": 32
+    },
+    "300_104": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "300_126": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "300_132": {
+     "drawn": 10,
+     "eligible": 39
+    },
+    "300_141": {
+     "drawn": 10,
+     "eligible": 61
+    },
+    "300_151": {
+     "drawn": 9,
+     "eligible": 9
+    },
+    "300_170": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "300_172": {
+     "drawn": 10,
+     "eligible": 24
+    },
+    "301_104": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "301_127": {
+     "drawn": 10,
+     "eligible": 14
+    },
+    "301_137": {
+     "drawn": 10,
+     "eligible": 622
+    },
+    "301_139": {
+     "drawn": 10,
+     "eligible": 166
+    },
+    "301_88": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "302_119": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "302_123": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "302_125": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "302_128": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "302_135": {
+     "drawn": 10,
+     "eligible": 1704
+    },
+    "302_140": {
+     "drawn": 10,
+     "eligible": 1952
+    },
+    "302_143": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "302_145": {
+     "drawn": 5,
+     "eligible": 5
+    },
+    "302_147": {
+     "drawn": 10,
+     "eligible": 430
+    },
+    "302_170": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "303_117": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "303_127": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "303_131": {
+     "drawn": 10,
+     "eligible": 5756
+    },
+    "303_133": {
+     "drawn": 10,
+     "eligible": 599
+    },
+    "303_134": {
+     "drawn": 10,
+     "eligible": 291
+    },
+    "303_141": {
+     "drawn": 10,
+     "eligible": 21
+    },
+    "304_102": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "304_128": {
+     "drawn": 10,
+     "eligible": 2071
+    },
+    "304_133": {
+     "drawn": 10,
+     "eligible": 638
+    },
+    "304_139": {
+     "drawn": 4,
+     "eligible": 4
+    },
+    "304_140": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "305_100": {
+     "drawn": 2,
+     "eligible": 2
+    },
+    "305_119": {
+     "drawn": 6,
+     "eligible": 6
+    },
+    "305_120": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "305_126": {
+     "drawn": 10,
+     "eligible": 237
+    },
+    "305_130": {
+     "drawn": 10,
+     "eligible": 3643
+    },
+    "305_131": {
+     "drawn": 10,
+     "eligible": 179
+    },
+    "305_132": {
+     "drawn": 10,
+     "eligible": 427
+    },
+    "305_87": {
+     "drawn": 7,
+     "eligible": 7
+    },
+    "306_109": {
+     "drawn": 10,
+     "eligible": 45
+    },
+    "306_119": {
+     "drawn": 1,
+     "eligible": 1
+    },
+    "306_126": {
+     "drawn": 10,
+     "eligible": 327
+    },
+    "306_127": {
+     "drawn": 10,
+     "eligible": 666
+    },
+    "306_128": {
+     "drawn": 10,
+     "eligible": 477
+    },
+    "306_135": {
+     "drawn": 10,
+     "eligible": 11
+    },
+    "307_133": {
+     "drawn": 10,
+     "eligible": 33
+    },
+    "307_96": {
+     "drawn": 3,
+     "eligible": 3
+    },
+    "307_97": {
+     "drawn": 8,
+     "eligible": 8
+    },
+    "308_118": {
+     "drawn": 2,
+     "eligible": 2
+    }
+   }
+  }
+ },
+ "inputs": {
+  "aquacorr_matchups": "e73c17073170b604802a941c52d996a1c90103e2944bd10d499ca3243a6283c2",
+  "columns_read": [
+   "matchup_id",
+   "site_id",
+   "lat",
+   "lon",
+   "date_insitu",
+   "sensor",
+   "passed_qc",
+   "region",
+   "source",
+   "chla_n_same_day",
+   "sdd_n_same_day",
+   "tss_n_same_day",
+   "turbidity_n_same_day"
+  ],
+  "counts_equal_lock": {
+   "any": {
+    "n_role_blocks": 277,
+    "n_rows": 37124,
+    "n_waterbodies": 1630
+   },
+   "chla": {
+    "n_role_blocks": 245,
+    "n_rows": 12409,
+    "n_waterbodies": 1270
+   },
+   "secchi": {
+    "n_role_blocks": 229,
+    "n_rows": 28873,
+    "n_waterbodies": 1402
+   }
+  },
+  "ids_sha256": "d0d6713cf8b9e9c0f3b0a5746e1166a732b0d1efde97158ad0cda39dbdc6409f",
+  "lock_script_sha256": "e6bc74dfa125c0997ed873a64f3457725718f5f78bed66dd4c55849e7d24f71a",
+  "lock_sha256": "3942896056a86069c60071b2820fc367d228061f617c34d581e859d7c0e77487",
+  "orbit_split_v3": "ffe288f2fafecada964fc8125dcd35ddd9b332d3a04f782d0298e01f097a5e32"
+ },
+ "keys_only": true,
+ "label_values_read": false,
+ "name": "Test-L \u00a76.4 unit-balanced draw",
+ "procedure": {
+  "eligibility": "key-level presence flag (same-day count > 0), as the lock's counts",
+  "k_per_role_block": 10,
+  "rank": "ascending sha256(f'{matchup_id}|{target}|20261207')",
+  "role_block": "split-v3 role-block id (the lock's block)",
+  "seed": "20261207",
+  "targets": {
+   "chla": "chla_n_same_day",
+   "secchi": "sdd_n_same_day"
+  }
+ },
+ "ruling": "docs/preregistration/orbit_round3_lead_ruling_o39_testL_draw_20261214.md",
+ "ruling_row": "19aff17c5c11",
+ "script_sha256": "be131e96990e4bfb89ab58453fac41ba6d7ae6cf5af622904ef8efcc153c2a73",
+ "totals": {
+  "chla": 1594,
+  "secchi": 1577
+ }
+}
