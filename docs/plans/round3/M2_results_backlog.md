@@ -241,3 +241,23 @@ Test-S (`M2S/test`) and Test-L (`M2L/test`) have not been looked at.
 - **21:36 binding MDE REGISTERED** (`orbit_round3/m2l_binding_mde`, 18 rows; control 690d216bc80f; pin b5b32ef2f824,
   stamp cddc86c7667e; record binding_mde.json f0a6065f = dry run): chl-a af5b09c90a37 13.3134 (gbm_pooled) > 5.0,
   Secchi 0653d1f0d8b5 10.3296 (hanly) > 3.5 -> both DESCRIPTIVE. Test-L held unread (lead determination pending).
+
+## B-9. Round-3 close, 2026-12-14/15: Test-L HELD unread
+
+- **Test-L preparation (no Test-L value read):** O39 draw (pin `01a9ceafe8f3`); D3 RFs after Hanly 2025 / Rubin 2021
+  (code pin `eb2d16bb5a1f`, stamp `3933f7dfe43f`; copy pin `434c7a51058c`; K2-cell MdSA rows `6eb219a21bd3`,
+  `15034a2dd04e`, `4faed9704ae1`); M2L comparator bundle (pin `592a91580e16`, stamp `79fd5fea4b0b`; accepted by O45
+  `3ad07af16478`; test isolation stamp `1967bad58f98`); O44 rows `930b446fd0e8`, `d3976c9d1dad` (driver pin
+  `ff282528bab0`, stamp `9eb4e592c2cd`): K2 re-check and O42 re-exam PASSED.
+- **Binding MDE** (`orbit_round3/m2l_binding_mde`; pin `b5b32ef2f824`, stamp `cddc86c7667e`): chl-a `af5b09c90a37`
+  13.313 > 5.0, Secchi `0653d1f0d8b5` 10.330 > 3.5: both DESCRIPTIVE.
+- **Lead determination `223dae4d5f0f`** (erratum `4e05185193d4`: the Test-L lock is `a30682101bb1`, not the Test-S
+  stamp `aa6e349af192`): `M2L/test` HELD, not spent; effects, estimand and A3 unchanged; any future use needs a new
+  stamped amendment and a fresh binding MDE before any Test-L read.
+- **Round 4:** options note (accepted) — no powered Landsat route under the stamped effects; model plan PARKED on
+  priority grounds (review `c0b64829…` PASS WITH CHANGES; M-1: the "oracle floor" is a proportional-gain reference,
+  not a bound, so confirmatory power is open).
+- **Closing record:** `docs/preregistration/orbit_round3_deviations_02_closing_20261214.md` (every O-ruling,
+  incident and disclosure).
+- **Orbit's round-3 result** is the `M2S/test` chl-a "State of the art" label (determination `60baad57f53c`), reported
+  only in its stamped wording.
