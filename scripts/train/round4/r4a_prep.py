@@ -24,7 +24,7 @@ Outputs, under ``/shared/data03/bcheng/microbe_r4/prep/`` (0444 once written):
   ``sets.npz``      CSR of sample x window read counts: indptr/indices/data, plus sample_id order
   ``meta.json``     counts and the sha256 of each output
 
-    PYTHONPATH=. python -B scripts/train/microbe_r4_prep.py
+    PYTHONPATH=. python -B scripts/train/round4/r4a_prep.py
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]   # scripts/train/round4/<file> -> repo root
 sys.path.insert(0, str(REPO))
 
 OUT = Path("/shared/data03/bcheng/microbe_r4/prep")

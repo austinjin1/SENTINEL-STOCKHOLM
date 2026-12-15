@@ -5,8 +5,10 @@ parity of the counts with the stamped hourly path. SYNTHETIC blocks in tmp_path 
 (every test passes an explicit tmp root, and a fixture asserts it)."""
 
 import ast
+import contextlib
 import json
 import os
+import re
 import stat
 from pathlib import Path
 
@@ -472,9 +474,11 @@ def test_f1_a_file_that_vanishes_only_during_the_loop_is_refused_not_skipped(blo
         return real_stat(p, *a, **k)
     monkeypatch.setattr(NC, "snapshot", snap)
     monkeypatch.setattr(os, "stat", fake_stat)
-    # Since M3 the per-site wrapper refuses the vanished file by INDEX as soon as the loop reaches it, which is
-    # earlier and stricter than the old end-of-run count comparison. Either way it is refused, never skipped.
-    with pytest.raises(NC.CountsRefused, match="has no hourly file|expects 3"):
+    # C2 (review 2): the matcher names the ONE mechanism this test is for -- the per-site wrapper refusing a file
+    # that is present to both snapshots but absent to the read loop, by index. The alternation it used to carry
+    # ("has no hourly file|expects 3") let mutant N4 -- turning that refusal back into `continue` -- survive, because
+    # the end-of-run count comparison would then satisfy the matcher instead.
+    with pytest.raises(NC.CountsRefused, match=r"pinned site \d+ of 3 has no hourly file"):
         NC.count_block(**block["kw"])
 
 
@@ -494,7 +498,11 @@ def test_m2_a_partial_block_is_refused(block):
         os.chmod(sites_dir / f"{s}.parquet", 0o600)
         (sites_dir / f"{s}.parquet").unlink()
     os.chmod(sites_dir, 0o300)
-    with pytest.raises(NC.CountsRefused, match="expected 3|has no hourly file"):
+    # C2 (review 2): the matcher names the ONE mechanism this test is for -- the snapshot's count comparison against
+    # expected_hourly(), which runs before the loop. The alternation it used to carry ("expected 3|has no hourly
+    # file") let either guard satisfy the other's test, so mutant N3 -- restoring the original self-referential
+    # expected count -- survived all 55 tests. Two guards that mask each other are pinned by neither.
+    with pytest.raises(NC.CountsRefused, match=r"found 1 hourly files for the 3 pinned sites, expected 3"):
         NC.count_block(**block["kw"])
 
 
@@ -637,11 +645,131 @@ def test_m5_the_tiers_file_sha_is_the_full_sha_and_matches_disk():
     assert len(set(tiers["hard"])) == 85                      # 729 - 85 = 644 primary
 
 
+def test_m5_a_changed_tiers_file_is_refused(tmp_path):
+    """Kills mutant N11, which SURVIVED the 31-mutant revision-2 run: the M5 assertion existed but no test ever
+    executed it. An assertion that is never run is the shape of the defects this guard exists to prevent."""
+    import importlib.util
+
+    repo = Path(NC.__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("_d3", repo / "scripts" / "data" / "sonde_r4_newsite_counts.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    tampered = tmp_path / "tiers.json"
+    tampered.write_text(json.dumps({"hard": [], "legacy": []}))
+    with pytest.raises(SystemExit, match="refused"):
+        d.check_tiers_sha(tampered)
+    # and the real file passes, so the test is not merely asserting that everything fails
+    assert d.check_tiers_sha() == d.TIERS_V2_SHA
+
+
 def test_i10_a_hostile_site_key_cannot_reach_chmod_or_stat(block):
     sites = {"../../etc/passwd": {"tz": "EST", "huc": "0" * 12}}
     for fn in (NC.snapshot, NC.relock_stragglers):
         with pytest.raises(NC.CountsRefused, match="not in the pinned new-site list"):
             fn(block["root"], sites) if fn is NC.relock_stragglers else fn(block["root"], sites, expect_hourly=1)
+
+
+# ----------------------------------------------------------------------- B1/B2, review 2 (row 4ea9148ea92c)
+@pytest.mark.parametrize("tier", ["hourly", "dv", "daily_iv"])
+def test_b1_a_sweep_over_an_unstattable_tier_leaks_no_path(block, tier):
+    """B1, with the reviewer's real OS trigger and NO monkeypatching: a `sites/` directory at 0200 has no
+    owner-execute bit, which by-name os.stat needs, so every os.stat under it raises PermissionError WITH THE PATH.
+    relock_stragglers() and both snapshot() calls sweep 3 tiers x the pinned sites -- 2,187 paths each against the
+    729 inside the per-site wrapper -- and caught only FileNotFoundError."""
+    d = block["root"] / tier / "sites"
+    os.chmod(d, 0o200)
+    try:
+        with pytest.raises(NC.CountsRefused) as ei:
+            NC.count_block(**block["kw"])
+        text = str(ei.value)
+        assert not any(s in text for s in SITES), f"a site ID leaked: {text}"
+        assert ".parquet" not in text and "/sites/" not in text, f"a path leaked: {text}"
+    finally:
+        os.chmod(d, 0o300)
+
+
+def test_b1_the_0200_trigger_really_does_produce_a_path_bearing_oserror(block):
+    """Guard on the guard: without it the three tests above could pass because nothing raised at all."""
+    d = block["root"] / "hourly" / "sites"
+    os.chmod(d, 0o200)
+    try:
+        with pytest.raises(OSError) as ei:
+            os.stat(d / "99000001.parquet")
+        assert not isinstance(ei.value, FileNotFoundError), "the trigger must not be FileNotFoundError"
+        assert "99000001" in str(ei.value), "the raw OSError does not carry the site ID; the test proves nothing"
+    finally:
+        os.chmod(d, 0o300)
+
+
+def test_b1_the_two_pre_ledger_sweeps_leak_nothing_and_write_no_ledger_line(block):
+    """relock_stragglers and the first snapshot run BEFORE the ledger write, so a leak there would not even consume
+    an authorised run or leave a ledger line to find it by."""
+    ledger = block["kw"]["ledger"]
+    d = block["root"] / "hourly" / "sites"
+    os.chmod(d, 0o200)
+    try:
+        with pytest.raises(NC.CountsRefused) as ei:
+            NC.count_block(**block["kw"])
+        assert not any(s in str(ei.value) for s in SITES)
+    finally:
+        os.chmod(d, 0o300)
+    assert not ledger.exists() or ledger.read_text().strip() == ""
+
+
+def test_b1_keyboard_interrupt_is_not_converted_into_a_refusal(block, monkeypatch):
+    """m4: an operator action must not be reported as a guard refusal. KeyboardInterrupt carries no path."""
+    monkeypatch.setattr(NC, "_read", lambda p, cols: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        NC.count_block(**block["kw"])
+
+
+def _training_log_note(tmp_path, monkeypatch, exc):
+    """Run a TrainingRun that fails with `exc` and return what landed in the (redirected) tracked log."""
+    from sentinel.core import runlog
+
+    md, jl = tmp_path / "TL.md", tmp_path / "tr.jsonl"
+    monkeypatch.setattr(runlog, "TRAINING_LOG_MD", md, raising=False)
+    monkeypatch.setattr(runlog, "TRAINING_LOG_JSONL", jl, raising=False)
+    with contextlib.suppress(type(exc)):
+        with runlog.TrainingRun("M1-sonde", "sonde_r4/newsite_counts_b2_probe"):
+            raise exc
+    return (md.read_text() if md.exists() else "") + (jl.read_text() if jl.exists() else "")
+
+
+def test_b2_a_refusal_reaches_the_tracked_log_with_no_index_and_no_path(tmp_path, monkeypatch):
+    """B2 (lead ruling): the driver catches CountsRefused and lets only the condition persist. The index stays in
+    the in-process message and goes to stderr, which is not tracked."""
+    import importlib.util
+
+    repo = Path(NC.__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location("_d2", repo / "scripts" / "data" / "sonde_r4_newsite_counts.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    text = _training_log_note(tmp_path, monkeypatch, SystemExit(d.REFUSAL_NOTE))
+    assert "pinned site" not in text and ".parquet" not in text and "/sites/" not in text
+    assert not re.search(r"\bsite \d+ of \d+\b", text), text
+    assert "REFUSED" in text or "refused" in text          # the condition is still recorded
+    assert "4ea9148ea92c" in text                          # and traceable to the ruling
+
+
+def test_b2_the_probe_would_catch_an_index_that_did_persist(tmp_path, monkeypatch):
+    """Positive control: the assertions above are only meaningful if an index-bearing note would fail them."""
+    leaky = NC.CountsRefused("PermissionError while reading pinned site 7 of 729; the run is refused")
+    text = _training_log_note(tmp_path, monkeypatch, leaky)
+    assert "pinned site 7 of 729" in text, "the probe cannot see what TrainingRun persists; it proves nothing"
+    assert re.search(r"\bsite \d+ of \d+\b", text)
+
+
+def test_b2_the_driver_catches_countsrefused_at_its_boundary():
+    src = (Path(NC.__file__).resolve().parents[2] / "scripts" / "data" / "sonde_r4_newsite_counts.py").read_text()
+    assert "except NC.CountsRefused as e:" in src
+    assert "raise SystemExit(REFUSAL_NOTE) from None" in src
+    assert "file=sys.stderr" in src
+    tree = ast.parse(src)
+    note = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+            and any(getattr(t, "id", "") == "REFUSAL_NOTE" for t in n.targets)]
+    assert note, "REFUSAL_NOTE is not defined"
+    assert not re.search(r"\{.*idx.*\}|pinned site", ast.unparse(note[0])), "REFUSAL_NOTE carries an index"
 
 
 def test_m9_the_fixture_teardown_can_see_inside_a_0300_directory(tmp_path):

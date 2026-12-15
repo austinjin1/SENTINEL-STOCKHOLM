@@ -181,7 +181,7 @@ neighbours in φ-space and still contributes, so skill should survive a vocabula
   L1-normalised, PCA-64 fitted once on NEON-development ∪ EMP-freshwater windows. **No England sequence entered
   that fit and none enters anything here.** The PCA is a fixed linear map; windows outside R3-A's vocabulary are
   projected through it, which fits nothing. Its sha256 is checked against R3-A prep v2's registered record on every
-  run (`scripts/train/microbe_r4_prep.py`).
+  run (`scripts/train/round4/r4a_prep.py`).
 - **Encoder:** per-element MLP 64→128→128 (GELU); abundance-weighted pooling to the concatenation of the weighted
   mean, weighted standard deviation and an attention-weighted mean (3 × 128); trunk 384→128→128 with dropout 0.1.
   Permutation-invariant and independent of how many windows a sample carries.
@@ -212,9 +212,27 @@ beat it under the cross-release shift, the invariance claim is empty whatever th
 
 ### 2.3 Code, data and the guard
 
-- Code lives in **`sentinel/models/microbe_r4/`** and `scripts/train/microbe_r4_*.py` — a new namespace, outside
-  every round-3 pin and outside the guard globs `sentinel/models/microbe/*.py`, so nothing in round 4 can move a
-  frozen scoring hash. Nothing here imports `testlook` or `testlook_ea`.
+- Code lives in **`sentinel/models/microbe_r4/`** and **`scripts/train/round4/r4a_*.py`**. Nothing here imports
+  `testlook` or `testlook_ea`.
+- **Correction, recorded rather than quietly fixed (2026-12-15).** An earlier draft of this section placed the
+  scripts at `scripts/train/microbe_r4_*.py` and claimed they were "outside the guard globs
+  `sentinel/models/microbe/*.py`". That was wrong in a way that mattered: `testlook.FROZEN_GLOBS` holds **seven**
+  globs, not one, and the fourth is `scripts/train/microbe_*.py`. Both scripts matched it, which put them inside
+  the NEON frozen set and moved `scoring_code_sha256()` from the stamped `20343b04…` to `68bea25f…`, so
+  re-verification of the **spent** NEON look refused. M3 had verified against the single glob quoted here instead
+  of against `FROZEN_GLOBS`, which is how the false claim passed its own check.
+  - **Remedied.** Both files were moved to `scripts/train/round4/` (pathlib's single `*` does not cross `/`, so a
+    subdirectory escapes the non-recursive glob), after stopping every running fit. Measured, not inferred:
+    `scoring_code_sha256()` is `20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0`, equal to
+    `TEST_LOOK.json` and to `FREEZE_microbe.json`, and `frozen_files()` equals the stamped
+    `scoring_code_files` set exactly. England's scoring hash is unchanged at `6f2c66da…`.
+  - **No file in round 4 may match any of the seven globs.** Any future round-4 script is checked against
+    `FROZEN_GLOBS` itself, and the stamped hash is re-measured after it is added.
+  - **The frozen set did not change size.** The stamped manifest is **68** files = the 7 globs (43 files) plus 25
+    import-closure files (`sentinel/core/*`, `sentinel/eval/*`, `sentinel/events/*`, `sentinel/data/microbe_*`,
+    `scripts/eval/microbe_final.py`, `scripts/eval/events_microbe.py`, `sentinel/models/chemtox/*`). It is 68
+    stamped and 68 now. The "70" and "45" counts in circulation were both measurements of the contaminated tree at
+    two different scopes — 68 + 2 and 43 + 2 — not evidence of a frozen set that grew.
 - Rows: `design.load_design(with_release_v1=True)` — development events plus the DP1.20141.001 release events the
   cross-release schemes test on. `allow_holdout` is never passed and `microbe_geo.load_dev_targets` refuses
   protected ids, so a holdout or reserve label cannot enter. `TEST_EXPERIMENTS` / `SPLIT_PREFIXES` of

@@ -1,0 +1,413 @@
+{
+ "entry": "sonde_round4_code_pins_v8.json",
+ "workstream": "M1-sonde",
+ "status": "pre_review (P3-1, development only)",
+ "note": "v8: counts-guard revision 3, answering review 2 (sha 5c66263b4c969d5d8052b6d7f31b714e01ebcc151588d404861e9a6301f65c28, FAIL: B1 blocking, B2 ruling premise, C1-C3, m4-m6). B1: count_block is a sanitising boundary around _count_block, covering the three 2187-path sweeps as well as the 729-path read loop; 3 of 6 routes leaked the site path before, two of them before the ledger write. B2 (lead ruling 4ea9148ea92c): the driver catches CountsRefused and raises SystemExit(REFUSAL_NOTE) with no index, path or count; the index goes to stderr only. C1: harness re-anchored to revision 2/3, 31 mutants, every anchor asserted before mutating. C2: the two alternation matchers that let mutant N3 restore the original self-referential defect are tightened to one mechanism each. C3 and m6: module header, driver docstring, brief 5 and brief 8 brought current. m4: Exception not BaseException. N11 was a real gap, the M5 assertion was never exercised, fixed via check_tiers_sha with a refusal test. M20 survives as a PROVABLY EQUIVALENT mutant and is reported as equivalent, not as a kill. 65 of 65 guard tests, enumerated per outcome. NOT reviewed, NOT stamped, never run against the real tier.",
+ "code": [
+  "scripts/data/sonde_r4_codepin.py",
+  "scripts/data/sonde_r4_newsite_counts.py",
+  "scripts/eval/sonde_r4_diag_blend.py",
+  "scripts/eval/sonde_r4_diag_gbm_vs_hx.py",
+  "scripts/eval/sonde_r4_e1_byte_check.py",
+  "scripts/eval/sonde_r4_gbm_es_forecast.py",
+  "scripts/eval/sonde_r4_stack_screen.py",
+  "sentinel/models/sonde_r4/__init__.py",
+  "sentinel/models/sonde_r4/gbm_forecast.py",
+  "sentinel/models/sonde_r4/pins.py",
+  "sentinel/models/sonde_r4/stack.py",
+  "tests/test_sonde_r4_gbm_forecast.py",
+  "tests/test_sonde_r4_newsite_counts.py",
+  "tests/test_sonde_r4_stack.py"
+ ],
+ "import_closure": [
+  "scripts/data/sonde_r4_codepin.py",
+  "scripts/data/sonde_r4_newsite_counts.py",
+  "scripts/eval/sonde_r4_diag_blend.py",
+  "scripts/eval/sonde_r4_diag_gbm_vs_hx.py",
+  "scripts/eval/sonde_r4_e1_byte_check.py",
+  "scripts/eval/sonde_r4_gbm_es_forecast.py",
+  "scripts/eval/sonde_r4_stack_screen.py",
+  "scripts/train/sonde_r3_cv.py",
+  "sentinel/__init__.py",
+  "sentinel/core/__init__.py",
+  "sentinel/core/paths.py",
+  "sentinel/core/registry.py",
+  "sentinel/core/runlog.py",
+  "sentinel/data/__init__.py",
+  "sentinel/data/newsite_counts.py",
+  "sentinel/data/newsite_guard.py",
+  "sentinel/data/reserved.py",
+  "sentinel/data/sonde_splits.py",
+  "sentinel/data/sources/__init__.py",
+  "sentinel/data/sources/usgs_legacy.py",
+  "sentinel/eval/__init__.py",
+  "sentinel/eval/metrics.py",
+  "sentinel/eval/splits.py",
+  "sentinel/models/__init__.py",
+  "sentinel/models/baselines/__init__.py",
+  "sentinel/models/baselines/sonde_baselines.py",
+  "sentinel/models/hydromet/__init__.py",
+  "sentinel/models/hydromet/physics.py",
+  "sentinel/models/sonde/__init__.py",
+  "sentinel/models/sonde/common.py",
+  "sentinel/models/sonde/data.py",
+  "sentinel/models/sonde/evaluate.py",
+  "sentinel/models/sonde/features.py",
+  "sentinel/models/sonde/gbm.py",
+  "sentinel/models/sonde/guard.py",
+  "sentinel/models/sonde/lstm.py",
+  "sentinel/models/sonde_r3/__init__.py",
+  "sentinel/models/sonde_r3/folds_r3.py",
+  "sentinel/models/sonde_r3/gbm_hourly.py",
+  "sentinel/models/sonde_r3/guard.py",
+  "sentinel/models/sonde_r3/hx_data.py",
+  "sentinel/models/sonde_r3/mf2lstm_ref.py",
+  "sentinel/models/sonde_r3/nets_hx.py",
+  "sentinel/models/sonde_r3/padron.py",
+  "sentinel/models/sonde_r3/score_h3.py",
+  "sentinel/models/sonde_r3/sensor_mask.py",
+  "sentinel/models/sonde_r3/templates.py",
+  "sentinel/models/sonde_r4/__init__.py",
+  "sentinel/models/sonde_r4/gbm_forecast.py",
+  "sentinel/models/sonde_r4/pins.py",
+  "sentinel/models/sonde_r4/stack.py",
+  "sentinel/models/sonde_v2/__init__.py",
+  "sentinel/models/sonde_v2/data_v2.py",
+  "sentinel/models/sonde_v2/declared.py",
+  "sentinel/models/sonde_v2/gbm_nwp.py",
+  "sentinel/models/sonde_v2/gbm_resume.py",
+  "sentinel/models/sonde_v2/gpu_entry.py",
+  "sentinel/models/sonde_v2/hourly.py",
+  "sentinel/models/sonde_v2/nets.py",
+  "sentinel/models/sonde_v2/nwp.py",
+  "sentinel/models/sonde_v2/physics_features.py",
+  "sentinel/models/sonde_v2/prep.py",
+  "sentinel/models/sonde_v2/products.py",
+  "tests/test_sonde_r4_gbm_forecast.py",
+  "tests/test_sonde_r4_newsite_counts.py",
+  "tests/test_sonde_r4_stack.py"
+ ],
+ "pins": {
+  "scripts/data/sonde_r4_codepin.py": {
+   "kind": "file",
+   "sha256": "17e762bf00a76c49e3c3cd21190a6225fb3a78cacaf703b7d41c9be2fcdfb9a2"
+  },
+  "scripts/data/sonde_r4_newsite_counts.py": {
+   "kind": "file",
+   "sha256": "d69b87fa78e380a9878dc23c23a39ec762c43ff5b7791d4fcfd778cd5fdd8c41"
+  },
+  "scripts/eval/sonde_r4_diag_blend.py": {
+   "kind": "file",
+   "sha256": "216a0f6977a83cd7746cf0154bc9e92eda038132e3bb56fa2283a2d72ee97a9c"
+  },
+  "scripts/eval/sonde_r4_diag_gbm_vs_hx.py": {
+   "kind": "file",
+   "sha256": "a0519848e99f9f7d9e490e887684693a31063eb86871f26a63b174d56b236179"
+  },
+  "scripts/eval/sonde_r4_e1_byte_check.py": {
+   "kind": "file",
+   "sha256": "3099ca5c4fd1fa82b106010bdb0b3a8396ca1349fc2fc9908b4e57f7d3ac4cd3"
+  },
+  "scripts/eval/sonde_r4_gbm_es_forecast.py": {
+   "kind": "file",
+   "sha256": "d6de2bda4afa48fd0df4610126e462fb16fb6c50aacd668b8523f6d50ad9d721"
+  },
+  "scripts/eval/sonde_r4_stack_screen.py": {
+   "kind": "file",
+   "sha256": "53987b9c4fdf0c22d1261a7cd559ed3ed834eef1744223fcbc40857102a1b6b2"
+  },
+  "scripts/train/sonde_r3_cv.py": {
+   "kind": "file",
+   "sha256": "07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46"
+  },
+  "sentinel/__init__.py": {
+   "kind": "file",
+   "sha256": "c56348c43d5fc13068b63471b47901b374fbff7db2ae6c4051f9ae65555d7071"
+  },
+  "sentinel/core/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/core/paths.py": {
+   "kind": "file",
+   "sha256": "9bbe6f726dfdd9d3879331de3b976c5780bb0bb27814fb48fd9171b8a6de20f3"
+  },
+  "sentinel/core/registry.py": {
+   "kind": "file",
+   "sha256": "8e1f1733a546b30189335403e3acfc61c9637301195c94f06dd17582a73605f7"
+  },
+  "sentinel/core/runlog.py": {
+   "kind": "file",
+   "sha256": "e31ef200946e35b5919691f1352c811eefdf35ad0a4232ec94280f69af087720"
+  },
+  "sentinel/data/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/data/newsite_counts.py": {
+   "kind": "file",
+   "sha256": "8ca16309596c908d60829cc1ae2414770ee0c1d5754635739476f256ceb2e3e1"
+  },
+  "sentinel/data/newsite_guard.py": {
+   "kind": "file",
+   "sha256": "03abf757bf10f39b7a33e94bf7162e2330508abbbf9199ed03392a9e8c682526"
+  },
+  "sentinel/data/reserved.py": {
+   "kind": "file",
+   "sha256": "2ff9a4bf2e62d65db1f9a34198efd9b06b6b8e9ae25982d7928ae37a63eee1ae"
+  },
+  "sentinel/data/sonde_splits.py": {
+   "kind": "file",
+   "sha256": "73634db89768b6f75f07eac01d885714986d24809c61b41bc7bfdfb8df5c83a9"
+  },
+  "sentinel/data/sources/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/data/sources/usgs_legacy.py": {
+   "kind": "file",
+   "sha256": "bf3a882a2a89eec023d7ea5c12cc423c3f0ec86d0677071268580d518b566a4f"
+  },
+  "sentinel/eval/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/eval/metrics.py": {
+   "kind": "file",
+   "sha256": "02882bad06cedbec6dbac9c6f4b2c49920a0eb6d64bab8a0bddf4ba6fd1dd89d"
+  },
+  "sentinel/eval/splits.py": {
+   "kind": "file",
+   "sha256": "e94122c909a2ae9afa8b04c9165d50fed95d94f830e72cc7cd65b1208f7dbb95"
+  },
+  "sentinel/models/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/models/baselines/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/models/baselines/sonde_baselines.py": {
+   "kind": "file",
+   "sha256": "bea0955d80a49eec942e5e3b7210a0b916f33b1b71ccea8629c8a747cb14b89d"
+  },
+  "sentinel/models/hydromet/__init__.py": {
+   "kind": "file",
+   "sha256": "382946932fc8af7d9bef62bf91276b03e01f5629d6958d86b9a28cc24c0915cd"
+  },
+  "sentinel/models/hydromet/physics.py": {
+   "kind": "file",
+   "sha256": "6eab5a085fa7a9bedbf0b596df9398c80153ce9d8eac4cd2d9cbc741b4892333"
+  },
+  "sentinel/models/sonde/__init__.py": {
+   "kind": "file",
+   "sha256": "f22e86820ef1289b477789d882178801a63d8e336e74ac17bfaa27a0ef4ed8c0"
+  },
+  "sentinel/models/sonde/common.py": {
+   "kind": "file",
+   "sha256": "38524bf14e43f0e8b4679389499269948eb34cf459c1b92d140ba9dd1a2a6281"
+  },
+  "sentinel/models/sonde/data.py": {
+   "kind": "file",
+   "sha256": "40f0226c35aef908af08a6d9978069e18ca3abb491d405a47e14e28b6d31fecd"
+  },
+  "sentinel/models/sonde/evaluate.py": {
+   "kind": "file",
+   "sha256": "bbad1531cda47b772183d62e5c411cccb60b6e8263824e7da3055f71a029899a"
+  },
+  "sentinel/models/sonde/features.py": {
+   "kind": "file",
+   "sha256": "00914e31af524659ab43014f534d10938642a4d1729d438b79eda8a7571d7b7f"
+  },
+  "sentinel/models/sonde/gbm.py": {
+   "kind": "file",
+   "sha256": "3ded64d5623e8d28d71b120657cd1fee707f96fae8b0449c1a5f4de195487df5"
+  },
+  "sentinel/models/sonde/guard.py": {
+   "kind": "file",
+   "sha256": "d6d794f648bb56fd7692d397b155673d7885086452fec982ca9c913b8023bc02"
+  },
+  "sentinel/models/sonde/lstm.py": {
+   "kind": "file",
+   "sha256": "ce5c5734dd60de2ebee3edd9636e795ac0b1492ada51e40a5475437812a2cb55"
+  },
+  "sentinel/models/sonde_r3/__init__.py": {
+   "kind": "file",
+   "sha256": "d0060cc870354c81d99659cffae418bc2bc6e290e8236582b01eacfc8f403303"
+  },
+  "sentinel/models/sonde_r3/folds_r3.py": {
+   "kind": "file",
+   "sha256": "0eda05d4bfd4872caeb23c28ce398bc84d8aa918b5729d9cf40190009191c606"
+  },
+  "sentinel/models/sonde_r3/gbm_hourly.py": {
+   "kind": "file",
+   "sha256": "debd07a5e80dd47b336b44314153afe6b82ae6fcdff3ad56bee70715c0f392c8"
+  },
+  "sentinel/models/sonde_r3/guard.py": {
+   "kind": "file",
+   "sha256": "0d4261b55cb226008dd572b2583b1539dbcad57ec5c96f8cfe1afae14c7929a3"
+  },
+  "sentinel/models/sonde_r3/hx_data.py": {
+   "kind": "file",
+   "sha256": "bf1a5caf8c06aea65751d99481407817c91a1c3f0d4d6a14e9f115ddeb35df19"
+  },
+  "sentinel/models/sonde_r3/mf2lstm_ref.py": {
+   "kind": "file",
+   "sha256": "2a0c4fa69efaf26e76b09c8c7a12ae4edf4380bb9cd6c6f82e8cc10c24dce1da"
+  },
+  "sentinel/models/sonde_r3/nets_hx.py": {
+   "kind": "file",
+   "sha256": "04a30e16cc5f050d705f9e978e13f6e914c9bbc7c215623089e0589fbfa8f6ad"
+  },
+  "sentinel/models/sonde_r3/padron.py": {
+   "kind": "file",
+   "sha256": "9f016c37266ea55a9998ac5f7073dd717b3021b876dc38489f67ae65f4da799e"
+  },
+  "sentinel/models/sonde_r3/score_h3.py": {
+   "kind": "file",
+   "sha256": "101eda14f03c274002a1ee56150bacc40051eaed0bb5d2f09d8e0f4bcb968ad4"
+  },
+  "sentinel/models/sonde_r3/sensor_mask.py": {
+   "kind": "file",
+   "sha256": "0d87538f8db06122f5c9da157d89bbfa2f1fb08e91bc23aa25a709b721393801"
+  },
+  "sentinel/models/sonde_r3/templates.py": {
+   "kind": "file",
+   "sha256": "aa87d82ce5ad1c5ebdaffd300bb1af470c255312f135ee72b13f8440facd8ec6"
+  },
+  "sentinel/models/sonde_r4/__init__.py": {
+   "kind": "file",
+   "sha256": "e906c16d643791dd4e7455f02d97d4375a84209fb4f85aaa48be7f789a64355a"
+  },
+  "sentinel/models/sonde_r4/gbm_forecast.py": {
+   "kind": "file",
+   "sha256": "6a9d066f28e5090f2f08634468b9dcf5809202da9a4a90f6dcdc6e4f96ca6905"
+  },
+  "sentinel/models/sonde_r4/pins.py": {
+   "kind": "file",
+   "sha256": "ffd312af3d4e4b976e493e070255914ea58e7e69d4ea0fa686d6cb18ad6ec2d4"
+  },
+  "sentinel/models/sonde_r4/stack.py": {
+   "kind": "file",
+   "sha256": "035c925d13d3eba50825cc35f29f9eb7c9449b7d124d8f966cc7b0f5fd5ff718"
+  },
+  "sentinel/models/sonde_v2/__init__.py": {
+   "kind": "file",
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sentinel/models/sonde_v2/data_v2.py": {
+   "kind": "file",
+   "sha256": "a54fa37eeea1a8d969740e439a35f49b468c2ccd07cc09d4c26aa0c59e841d3a"
+  },
+  "sentinel/models/sonde_v2/declared.py": {
+   "kind": "file",
+   "sha256": "b2079072b81b995d4ac4e1c6b7c43ea48b702c24a810d1611d3f8ad5c038d3df"
+  },
+  "sentinel/models/sonde_v2/gbm_nwp.py": {
+   "kind": "file",
+   "sha256": "2ce2ca461d4cdb58618f7b3dbfe27a5e8bc414747f4889249e94491591c2d3e9"
+  },
+  "sentinel/models/sonde_v2/gbm_resume.py": {
+   "kind": "file",
+   "sha256": "392d03da0d447d8b46d19b45484c75958ff65a4694b114bdc3da59220c1f9c91"
+  },
+  "sentinel/models/sonde_v2/gpu_entry.py": {
+   "kind": "file",
+   "sha256": "0852c56aa763e507496e7014686d50689eac6cca8c335f68b7831522d5017e1b"
+  },
+  "sentinel/models/sonde_v2/hourly.py": {
+   "kind": "file",
+   "sha256": "a76fd98bbf624d833ab1b58cf9703ac9b87d28e79328b2c384107cdf9036a58b"
+  },
+  "sentinel/models/sonde_v2/nets.py": {
+   "kind": "file",
+   "sha256": "15e3bb7c12e6eed85481d54108b827ab822c6826e88d3094f01e0352d5190254"
+  },
+  "sentinel/models/sonde_v2/nwp.py": {
+   "kind": "file",
+   "sha256": "922881b06b2477ee1a2494c524b72366f0db5aa5bf8d49d4f386bc7bbe8d3834"
+  },
+  "sentinel/models/sonde_v2/physics_features.py": {
+   "kind": "file",
+   "sha256": "e46ca5116af51a49826bdfe44ece765369cebdfe99367e3b0345d0429d34b36c"
+  },
+  "sentinel/models/sonde_v2/prep.py": {
+   "kind": "file",
+   "sha256": "cf34b936dd1b2eb3460517f56afffb29c1386a5980514d157bac12d8e2add605"
+  },
+  "sentinel/models/sonde_v2/products.py": {
+   "kind": "file",
+   "sha256": "d881f63e9df252e5f8bc2727869573c3509218fb8d9c313d39ec137e69b25d5f"
+  },
+  "tests/test_sonde_r4_gbm_forecast.py": {
+   "kind": "file",
+   "sha256": "6c0f25762972dddb13482083de903a6c8b35fe7cc34aad1020a22f2fffeca098"
+  },
+  "tests/test_sonde_r4_newsite_counts.py": {
+   "kind": "file",
+   "sha256": "b37d7affcd471d2d105d450a5656b3e27ec3de01910dfcc0516d6f46904e9191"
+  },
+  "tests/test_sonde_r4_stack.py": {
+   "kind": "file",
+   "sha256": "c1e4f20ed3b0142805c35018a7f62f66c2ece3da22edd203f87d6d14d21363e5"
+  },
+  "$RUNS/sonde/round3/fold1/sonde_hx_C1_s0/oof_sonde_hx_C1_s0.npz": {
+   "kind": "file",
+   "sha256": "8f6c840ba192d3ae82189608d2e52c054b1181a0c7b9c6648e9f1b17c35f38b9"
+  },
+  "$RUNS/sonde/round3/fold1/gbm_hourly_Q19/oof_gbm_hourly_Q19.npz": {
+   "kind": "file",
+   "sha256": "25766ece177b68a4cea2025bfa841cf6a1d3585061d0b53bc5cec2ba373a891c"
+  },
+  "$RUNS/sonde/round3/fold1/gbm_boosters": {
+   "kind": "dir",
+   "sha256": "14b28b12a8d735de2dff669228878bacbcb33f323b40738b84bc74714b2669a4"
+  },
+  "$RUNS/sonde/round3/chronos_sites": {
+   "kind": "dir_npz",
+   "sha256": "1ca93350a91908e780aa142e109a712ccdb3c577f5a1fd8586e90f2377caf080"
+  },
+  "$RUNS/sonde/round3/folds.json": {
+   "kind": "file",
+   "sha256": "6b1f9fcad0ffb37766c5f4891802caa47b99f8234315ca25375194942651bd34"
+  },
+  "$DATA/processed/sites/sites.parquet": {
+   "kind": "file",
+   "sha256": "0e2800716c4447ff53094f7100f045d3d0f1d81046da7accf216ca3978fd3a44"
+  },
+  "docs/preregistration/sonde_round4_amendment.md": {
+   "kind": "file",
+   "sha256": "f209b936e95622ba3619557a255fe7b76fa0e7c4f99add328f99b00dadca961e"
+  },
+  "docs/preregistration/sonde_round4_lead_ruling_01_20261215.md": {
+   "kind": "file",
+   "sha256": "9ba6c3d9b80679ccd6c2c47e67a452ebdf34be136b183caca4e01c9d9a3f1d36"
+  },
+  "docs/preregistration/reviews/sonde_round4_plan_review_20261215.md": {
+   "kind": "file",
+   "sha256": "bdc3b1fafbfb30381b4076c52fb9cd3965a9401b9843df4b795090dbd758db64"
+  },
+  "docs/preregistration/sonde_round3_amendment.md": {
+   "kind": "file",
+   "sha256": "dc87b5dbe42bad0c027978f8342660bbaa849879ad6d7e96ba6f6ecd6e6ef6ed"
+  },
+  "docs/plans/sota_campaign.md": {
+   "kind": "file",
+   "sha256": "3b2261fe448a09741b8daebbc3ab92e52ac16120d350f073a117b57b82a06b56"
+  },
+  "docs/plans/round4/M1_round4_plan.md": {
+   "kind": "file",
+   "sha256": "6357ea0e5df65fdf4f13932578265855a82dede3ee5cfbd84b6837a83bd3fcd8"
+  },
+  "docs/preregistration/sonde_newsites_tiers_v2.json": {
+   "kind": "file",
+   "sha256": "cee6b01947d12c76fadecc49cdac7031f68d32289717a42272fa9f4ec15476b1"
+  },
+  "docs/preregistration/sonde_newsites_list.json": {
+   "kind": "file",
+   "sha256": "6200a77cbdb0bb7963e6373a962374a764a6577bd7b945a42530a2b2e4e8b720"
+  }
+ },
+ "supersedes_row": "49af78ae21ff"
+}

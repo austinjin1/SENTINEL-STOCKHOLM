@@ -37,8 +37,14 @@ used nor changed. The function :func:`count_block` refuses, in this order:
    detect a content change preserving all three. Authoritative content verification stays with the look's own scorer
    under its claim; this check does not discharge it. The vacuity trap -- ``glob`` on a 0300 directory returns
    nothing without raising, so a literal content hash would hash an empty list and report success -- is closed by
-   assertion: the expected file list comes from the sha-pinned site list, and a snapshot whose observed hourly-file
-   count is zero, or differs from the first snapshot's, is REFUSED.
+   assertion (REVISION 2): the expected hourly-file count is :func:`expected_hourly` -- **one per site of the
+   sha-pinned list** -- computed **before any observation** and held as a constant of the run. A snapshot whose
+   observed hourly-file count is zero, **or differs from it by any amount**, is REFUSED, and passing no expectation
+   at all is itself a refusal.
+   Revision 1 instead passed **the first snapshot's own observed count**, leaving only ``n == 0`` as a floor; the
+   reviewer demonstrated 1 of 3 pinned hourly files present producing NO refusal and counts taken from a third of
+   the block. A check that calibrates itself to what it found cannot detect that it found too little. That is the
+   defect this header used to describe as the fix.
    Each hourly file is unlocked just in time (0400), read, and relocked (000) in a ``finally``; the ``sites/``
    directories stay 0300; a straggler left at any other mode is relocked first.
 
@@ -344,6 +350,34 @@ def site_var_counts(hours: np.ndarray, n: np.ndarray, prov: np.ndarray) -> dict:
 def count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG.LIST,
                 list_sha256: str = NG.LIST_SHA256, auth_path: Path = AUTH, ledger: Path = LEDGER,
                 looks: Path = LOOKS, look_dirs=tuple(NG.LOOK_DIRS.values()), variables=VARS) -> dict:
+    """The sanitising boundary (B1, review 2). Every route of :func:`_count_block` that touches a tier path runs
+    inside this, so no exception leaving this function can carry a path.
+
+    Review 1's M3 fix wrapped only the per-site read loop — 729 paths. ``relock_stragglers`` and both ``snapshot``
+    calls sweep 3 tiers × the pinned sites, 2,187 paths each, and caught only ``FileNotFoundError`` around their
+    ``os.stat``; every other ``OSError`` propagated with the path in both ``str(e)`` and the traceback. The reviewer
+    demonstrated it with a real trigger and no monkeypatching — a ``sites/`` directory at 0200, which removes the
+    owner-execute bit that by-name ``os.stat`` needs — and 3 of 6 routes leaked. Two of those three run **before the
+    ledger write**, so such a run would leak without even consuming an authorised run.
+
+    ``KeyboardInterrupt`` and ``SystemExit`` propagate unchanged (minor m4): they carry no path, and converting a
+    Ctrl-C into a refusal would misreport an operator action as a guard refusal."""
+    try:
+        return _count_block(script_path=script_path, root=root, list_path=list_path, list_sha256=list_sha256,
+                            auth_path=auth_path, ledger=ledger, looks=looks, look_dirs=look_dirs,
+                            variables=variables)
+    except CountsRefused:
+        raise                                   # already sanitised: these messages carry no path
+    except Exception as e:
+        raise CountsRefused(
+            f"{type(e).__name__} during the counts read; the run is refused and the error text is withheld because "
+            "it can carry a file path, hence a site ID (refusal 1, refusal 4 'no site ID in any record')"
+        ) from None
+
+
+def _count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG.LIST,
+                list_sha256: str = NG.LIST_SHA256, auth_path: Path = AUTH, ledger: Path = LEDGER,
+                looks: Path = LOOKS, look_dirs=tuple(NG.LOOK_DIRS.values()), variables=VARS) -> dict:
     """Per-(site, variable) design-B counts of the hourly tier, from the allow-listed columns only. In memory only."""
     check_projection([INDEX] + [f"{v}_{k}" for v in variables for k in ("n", "prov")])
     check_tier(TIER)
@@ -390,7 +424,9 @@ def count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG
                 del tabs
             except CountsRefused:
                 raise                                  # already sanitised: these messages name no site
-            except BaseException as e:
+            except (KeyboardInterrupt, SystemExit):
+                raise                                  # m4: an operator action is not a guard refusal
+            except Exception as e:
                 raise CountsRefused(
                     f"{type(e).__name__} while reading pinned site {idx} of {len(ordered)}; the run is refused and "
                     "the error text is withheld because it can carry the file path, hence the site ID (refusal 1, "
@@ -400,6 +436,12 @@ def count_block(*, script_path: Path, root: Path = NG.ROOT, list_path: Path = NG
                          "auth_sha256": auth["auth_sha256"]})
     if snapshot(root, sites, expect_hourly=n_expect) != before:
         raise CountsRefused("the block changed during the counts read (stat or manifest snapshot differs)")
+    # DEFENCE IN DEPTH, and currently UNREACHABLE: since the per-site wrapper raises on a missing file instead of
+    # skipping it, no path through the loop above increments `n_read` for fewer than `len(ordered)` sites without an
+    # exception propagating, and `len(ordered) == len(sites) == n_expect`. Mutant "M20 read count not compared"
+    # therefore SURVIVES as an equivalent mutant, and is reported as equivalent rather than as a kill. The check is
+    # kept because it is the backstop if a future edit upstream reintroduces a silent skip -- which is exactly the
+    # regression mutant N4 models.
     if n_read != n_expect:
         raise CountsRefused(f"read {n_read} hourly files but the sha-pinned site list expects {n_expect}: refused")
     return {"per_site_var": per, "n_files_read": n_read, "auth": auth,

@@ -20,8 +20,8 @@ Schemes (all development, all grouped by domain):
 Arms: see ``viae.ARMS``. ``viae`` is the claim configuration; the others each switch one part off.
 
     python -m sentinel.core.gpu --name m3r4_viae --min-free-mb 4000 -- \
-        python -B scripts/train/microbe_r4_dev.py --scheme lodo --arm viae --seeds 0 --max-hours 1.9
-    python -B scripts/train/microbe_r4_dev.py --score      # merge + registry rows, no GPU
+        python -B scripts/train/round4/r4a_dev.py --scheme lodo --arm viae --seeds 0 --max-hours 1.9
+    python -B scripts/train/round4/r4a_dev.py --score      # merge + registry rows, no GPU
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]   # scripts/train/round4/<file> -> repo root
 sys.path.insert(0, str(REPO))
 
 PREP = Path("/shared/data03/bcheng/microbe_r4/prep")

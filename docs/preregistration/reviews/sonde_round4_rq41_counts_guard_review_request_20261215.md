@@ -46,7 +46,7 @@ bytes against its own correct sha).
 
 Superseded revision 1: `ec7c275a…e4ed`, `d70defb3…28ad`, `51197b58…6f69` under pin v5 (row `1b8e090db2fb`).
 
-Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v7.json` (0444) — see §8.
+Code-pin entry: `docs/preregistration/sonde_round4_code_pins_v8.json` (0444) — see §8.
 
 `sentinel/data/newsite_counts.py` holds the guard and the one entry point `count_block`.
 `scripts/data/sonde_r4_newsite_counts.py` is the driver that registers the single aggregates-only row.
@@ -189,6 +189,113 @@ key refused on both paths.
 
 ---
 
+## 4b. What revision 3 changed — review 2 (`5c66263b…5c28`, FAIL)
+
+**B1 (blocking) — three sweeps outside the M3 wrapper.** `count_block` is now a thin **sanitising boundary** around
+`_count_block`: anything that is not already a `CountsRefused` is re-raised as one naming no path at all. Revision 2
+wrapped only the 729-path read loop; `relock_stragglers()` and **both** `snapshot()` calls sweep 3 tiers × the pinned
+sites — **2,187 paths each** — and caught only `FileNotFoundError`, so every other `OSError` carried the path in
+`str(e)` *and* the traceback. The reviewer showed 3 of 6 routes leaking with a real trigger and no monkeypatching,
+and two of the three run **before the ledger write**, so such a run would leak without consuming an authorised run or
+leaving a ledger line to find it by.
+
+Tests use the reviewer's own trigger — a `sites/` directory at **0200**, removing the owner-execute bit that by-name
+`os.stat` needs — parametrised over all three tiers, plus
+`test_b1_the_0200_trigger_really_does_produce_a_path_bearing_oserror`, a guard on the guard asserting the raw
+`OSError` genuinely carries the site ID and is **not** `FileNotFoundError`. Without it the three tests could pass
+because nothing raised at all.
+
+**B2 (ruling premise) — the index *was* persisted.** The lead's clause 3 kept the index wrapper on the premise that
+the index lives in an in-process message and "not in a persisted log". Nothing caught the refusal, so
+`TrainingRun.__exit__` wrote `CountsRefused: … pinned site 7 of 729 …` into `TRAINING_LOG.md` and
+`logs/training_runs.jsonl`, both tracked and pushed. **Ruled and implemented:** the driver catches `CountsRefused`
+at its boundary and raises `SystemExit(REFUSAL_NOTE)` — a constant with no index, no path and no count of held-out
+sites touched — while the full message, index included, goes to **stderr**, which is not persisted. The wrapper
+itself stays: it is what keeps *paths* out of a logger, which B1 shows is the larger hazard.
+
+The test redirects `runlog.TRAINING_LOG_MD`/`_JSONL` in-process and asserts the persisted note carries neither an
+index nor a path, and `test_b2_the_probe_would_catch_an_index_that_did_persist` is the positive control — it raises
+an index-bearing refusal and asserts the probe *does* see `pinned site 7 of 729`. Without that control the first
+test would pass if `TrainingRun` wrote nothing at all.
+
+**C2 — the two surviving mutants, and a declaration of mine that was wrong.** Both survivors were M2's, and the cause
+was two matchers carrying alternations that let either guard satisfy the other's test:
+`test_m2_a_partial_block_is_refused` matched `"expected 3|has no hourly file"`, and
+`test_f1_a_file_that_vanishes_only_during_the_loop_…` matched `"has no hourly file|expects 3"`. **Two guards that
+mask each other are pinned by neither**, so mutant N3 — restoring the original self-referential expected count — passed
+all 55 tests. Both are now tightened to the single mechanism each test is named for:
+`r"found 1 hourly files for the 3 pinned sites, expected 3"` and `r"pinned site \d+ of 3 has no hourly file"`.
+
+**I told the lead that all six changed pre-existing tests were "a tightening, not a loosening". That was wrong.** One
+of the six was a loosened matcher, and it was half of the pair that let the revision-1 defect back in. The claim was
+made in good faith and it was wrong in precisely the place that mattered. Listing the six individually in §4a is what
+allowed the reviewer to check them rather than accept the summary; the summary is the part that failed.
+
+**C1 — the mutation score is re-anchored and re-run.** Revision 1's harness asserted `src.count(anchor) == 1` and two
+of its 19 anchors no longer matched — **M19 and M21, exactly the lines M2 and M3 rewrote** — so it could not run
+against revision 2 at all. A score carried across a rewrite of the code it targets is not a score. The harness is
+re-anchored and extended to **31 mutants** (12 new `N*` covering the revision-2 and revision-3 code, including N3 and
+N4, the two the reviewer found surviving, and four against the driver), it **asserts every anchor matches exactly
+once before mutating anything** — a stale anchor is now a loud failure, never a silent skip — asserts the mutated
+tree's origin, and restores every file in a `finally`. Scratch copies only, never chmodded writable before kills are
+counted. See §4c for the result.
+
+**C3 — stale text.** The module header's item 8, brief §5 and brief §8 all described the superseded floor or pin v5;
+all three are brought to the current revision.
+
+**m4 — `except BaseException`.** Both wrappers now catch `Exception`, so `KeyboardInterrupt` and `SystemExit`
+propagate unchanged and a Ctrl-C is not reported as a guard refusal.
+
+---
+
+## 4c. The re-anchored mutation run, and what its survivors mean
+
+Harness: `/shared/data03/bcheng/m1_scratch_guard_rev2_20261215/mut_counts_rev2.py`, a **fresh scratch tree**, never
+chmodded writable before kills are counted. It asserts **every anchor matches exactly once before anything is
+mutated** — so a stale anchor is a loud failure, never a silent skip, which is the fault that made revision 1's
+20/20 uncarryable — asserts the mutated tree's origin per file, and restores every file in a `finally`.
+
+**First pass: 31 mutants, baseline 0, `stale_anchors: []`, 29 KILLED, 2 SURVIVED, `restored: true`.** The two
+survivors are not equivalent to each other and are reported separately rather than netted off.
+
+**(a) `M20 read count not compared` — a provably equivalent mutant, kept deliberately.** Since the per-site wrapper
+*raises* on a missing file rather than skipping it, no path through the loop increments `n_read` for fewer than
+`len(ordered)` sites without an exception propagating, and `len(ordered) == len(sites) == n_expect`. I verified this
+by reading every `continue` in the function: the only one is in the inner *variable* loop, after `n_read` has already
+been incremented. So the final comparison cannot fire and no test can distinguish the mutant. **The check is kept**
+as the backstop if a future edit upstream reintroduces a silent skip — exactly what mutant N4 models — and the code
+now carries a comment saying so, so the next run does not re-litigate it. **Reported as equivalent, not as a kill.**
+
+**(b) `N11 tiers sha not asserted` — a real gap, now fixed.** My M5 test asserted that `TIERS_V2_SHA` equals the file
+on disk but **never exercised the refusal**, so deleting the comparison changed no test outcome. An assertion that is
+never executed is the same shape as the defects this guard exists to prevent, and it is the second revision running
+in which I shipped a half-tested check. The comparison is extracted into `check_tiers_sha(path, expected)` and
+`test_m5_a_changed_tiers_file_is_refused` plants a tampered file, asserts the refusal, **and** asserts the real file
+still passes, so the test is not merely asserting that everything fails. N11 is re-anchored to the extracted
+function.
+
+**Provenance of the score, proven rather than asserted.** After the first pass I added one explanatory comment to
+`newsite_counts.py`, so the run's tree and the repo differed by bytes. An AST comparison with docstrings and comments
+stripped showed **executable code identical** (driver and test file byte-identical). The harness was then re-synced
+to the final files and **re-run in full**, so the figure below is against the pinned code and not a near-neighbour of
+it.
+
+### §4d — the final run
+
+**31 mutants, baseline 0, `stale_anchors: []`, 30 KILLED, 1 SURVIVED, `restored: true`** (`mut_rev2.log`; the first
+pass is kept at `mut_rev2_firstpass.log`). The single survivor is **M20, the provably equivalent mutant above**. N11
+is killed by the new `test_m5_a_changed_tiers_file_is_refused`.
+
+So the honest statement of the score is: **30 of 31 killed, with the 31st an equivalent mutant that no test can
+distinguish and that is retained on purpose.** It is not "31 of 31", and it is not a score inherited from revision 1.
+
+**Provenance, re-proved after the m6 docstring fix.** The harness tree and the repo are byte-identical for
+`newsite_counts.py` and the test file; the driver differs by its docstring only, and an AST comparison with
+docstrings and comments stripped shows **executable code identical**. Script:
+`scratchpad/mut_tree_equiv.py`, which exits non-zero if any executable difference is found.
+
+---
+
 ## 5. What this guard does NOT discharge — read this before anything else
 
 Refusal 8's check is a **by-name `os.stat` snapshot** (mode, size, `mtime_ns`) of every pinned-site file across all
@@ -203,9 +310,15 @@ it, and a reviewer should not read a passing snapshot as a verified block.
 Why the stamped pin cannot be re-verified here: `newsite_guard.content_sha256` enumerates each tier's `sites/`
 directory and reads every file end to end, which refusals 2, 1 and 5 forbid. Worse, `glob` on a 0300 directory
 **returns nothing without raising**, so a literal implementation would hash an empty list and report success. That
-vacuity trap is closed by assertion, not by hope: the expected file list is derived from the sha-pinned site list, and
-a snapshot whose observed hourly-file count is zero, or differs from the first snapshot's, is refused
-(`test_f1_an_empty_or_short_snapshot_is_refused`).
+vacuity trap is closed by assertion, not by hope — **and in revision 2 by an expectation that does not come from this
+run at all**: `expected_hourly(sites)` is one file per site of the sha-pinned list, computed before any observation
+and held as a run constant, and a snapshot whose observed hourly-file count is zero **or differs from it by any
+amount** is refused, with no expectation supplied at all being itself a refusal
+(`test_f1_an_empty_or_short_snapshot_is_refused`, `test_m2_*`).
+
+Revision 1 passed **the first snapshot's own observed count**, which left only `n == 0` as a floor — the defect this
+paragraph used to describe as the fix. The reviewer demonstrated 1 of 3 pinned hourly files present producing no
+refusal and counts taken from a third of the block.
 
 Refusal 3 is likewise specified against **what the code may hold**, not against what pyarrow does internally:
 `read_table` must parse the footer to locate column chunks, and that is unavoidable for any parquet reader. The
@@ -250,29 +363,29 @@ OMP_NUM_THREADS=4 CUDA_VISIBLE_DEVICES= nice -n 15 python -B -m pytest \
 
 ---
 
-## 8. Pin entry v5 — registered
+## 8. Pin entry v8 — registered
 
 | | |
 |---|---|
-| entry | `docs/preregistration/sonde_round4_code_pins_v5.json`, mode 0444, 14,656 bytes |
-| entry sha256 | `54ff8e80adc517eaba45ba6d30788ea94be6d98e93f92332784f35be5223b713` |
-| registry row | `1b8e090db2fb` (`sonde_r4/code_pins`, `model=code_pins_v5`, `metric=n_pins`, `value=75`) |
-| supersedes | `a8a97fa77505` (v4, 71 pins) |
+| entry | `docs/preregistration/sonde_round4_code_pins_v8.json`, mode 0444 |
+| entry sha256 | `7618b00858a7b32a6b602e2a879f274a23bde3a2073193fc6060ad0434c8847f` |
+| registry row | `b5041fe19bf1` (`sonde_r4/code_pins`, `model=code_pins_v8`, `metric=n_pins`, `value=80`) |
+| supersedes | `49af78ae21ff` (v7, 80 pins) |
 | status | `pre_review (P3-1, development only)`, `extra.pre_review = true` |
 
-**Delta v4 → v5, proven with the project's own functions** (`sentinel.models.sonde_r4.pins`), not asserted:
+**Delta v7 → v8, proven with the project's own functions** (`sentinel.models.sonde_r4.pins`), not asserted:
 
-- 71 → 75 pins. **4 keys added, 0 removed, and 0 of the 71 shared keys changed sha.**
-- added: `sentinel/data/newsite_counts.py`, `scripts/data/sonde_r4_newsite_counts.py`,
-  `tests/test_sonde_r4_newsite_counts.py`, and `sentinel/data/newsite_guard.py` — the last entering the pinned set
-  because it is newly on the import closure (`newsite_counts` imports it); it is unchanged from its stamped content.
-- all three staged files are pinned at exactly their on-disk sha256.
-- `pins.verify_entry(v5)` passes and returns row `1b8e090db2fb`.
-- the amendment's own pin is unchanged at `f209b936e95622ba3619557a255fe7b76fa0e7c4f99add328f99b00dadca961e`, the
-  stamped revision-4 sha.
+- 80 → 80 pins. **0 keys added, 0 removed, and exactly 3 of the 80 shared keys changed sha** — the three revision-3
+  files and nothing else.
+- all three are pinned at exactly their on-disk sha256.
+- unchanged and re-checked: E1's three files, the two M5 specification files
+  (`sonde_newsites_tiers_v2.json`, `sonde_newsites_list.json`), and the amendment's own pin at
+  `f209b936e95622ba3619557a255fe7b76fa0e7c4f99add328f99b00dadca961e`.
+- `pins.verify_entry(v8)` passes and returns row `b5041fe19bf1`.
 
-So v5 adds the guard and touches nothing else. A reviewer can confirm the whole delta is additive from the two JSON
-files alone.
+**Lineage of this entry:** v5 (`1b8e090db2fb`, 75 pins) staged revision 1 → v7 (`49af78ae21ff`, 80) carried revision 2
+and added the two M5 specification pins → **v8 (`b5041fe19bf1`, 80) is revision 3.** v6 (`eceff11633a9`, 78) is E1 and
+is unrelated to the guard.
 
 ---
 
