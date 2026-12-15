@@ -858,6 +858,18 @@ Round 4's shape is kept because it worked: it stopped a weak result before it re
   measurement may enter), a missingness report per column with its denominator, and a standardisation fitted on each
   fold's training pool only.
 - **D4 — screen,** seed 0, six folds: R5-S, X-KNN-S, R5-S-PERM, R5-S-SUBSET, the refit comparators, and R5-C.
+- **REPRODUCE BEFORE YOU REPORT** (erratum `e8c2c99778e4`, generalised). **Every D4 stage that reconstructs a
+  round-4 quantity must reproduce that quantity before any new number from it is believed.** It is built into the
+  code, not left to discipline:
+  - the R5-S arm's `--config base40` **is** the gate — fitted on the stamped 40 columns it must reproduce round-3
+    G1c's registered predictions for its fold (`temp_c_mean` bit-identical; `temp_c_7dadm` within max |Δ| 0.0949 °C
+    and RMS 0.0046 °C, the refit noise measured at row `297f3ed84691`). A failing gate writes its comparison and
+    **exits without writing predictions**, and an `expanded` run **refuses to start** until a passing gate exists for
+    its own fold;
+  - X-KNN-S must reproduce `0.10282337813362369` (row `89e24968bd4a`).
+
+  This rule has already paid for itself twice: §2.6 withdrew two arms before a fit, and §2.10 caught a misreading
+  that had reached a stamped ruling.
 - **G-T — the gate, run ONCE.** Script fixed and pinned before it runs; `--register` once; no retry and no rescore.
 
 **The gate G-T.** Let J* be the best comparator ensemble on the gate's own common cells, computed on the **expanded**
@@ -910,18 +922,29 @@ Anchored on measured round-3 and round-4 timings, not estimates:
 | D2 confound controls (§2.6) | 1 | **already spent: ≈ 0.2 GPU-h** |
 | D2-S England schema check (column names and null counts only) | 1 | minutes, CPU |
 | D3 expanded-static build and US attribute screen | 1 | **already spent: ≈ 0.1 GPU-h** |
-| R5-S screen, seed 0 (G1c path, CPU) | 6 | ≈ 3–7 CPU-h |
-| X-KNN-S, R5-S-PERM, R5-S-SUBSET controls | 18 | ≈ 9–20 CPU-h |
+| **Reproduction gates** (`--config base40`, one per fold) | 6 | ≈ 3 CPU-h; a precondition, not a result |
+| R5-S arm, `expanded_subset` (primary), seed 0 | 6 | ≈ 18 CPU-h |
+| R5-S arm, `expanded` (sensitivity), seed 0 | 6 | ≈ 18 CPU-h |
+| **X-KNN-S** — a FITTED arm (§2.10 correction), ≈ 3.0 CPU-h per fold | 6 | **≈ 18 CPU-h**, up from the ≈ 1 CPU-h this file first assumed when it mistook X-KNN for a lookup |
+| R5-S-PERM control, seed 0 | 6 | ≈ 18 CPU-h |
 | Comparator refits on expanded statics, seed 0: G1c, G1c-Ta, G2c (CPU) | 18 | ≈ 9–20 CPU-h |
 | Comparator refits, C1-B and free_head_B (GPU, EA-LSTM) | 12 | **≈ 1.6 GPU-h** |
 | Pc / Pc-Q recalibration on expanded donor selection (GPU) | 12 | **≈ 3.2 GPU-h** |
 | R5-C residual decorrelation (CPU) | 6 | ≈ 3–7 CPU-h |
-| **Screen total (what this file asks for)** | | **≈ 5 GPU-h and ≈ 25–55 CPU-h** |
+| **Screen total (what this file asks for)** | | **≈ 5 GPU-h and ≈ 95–130 CPU-h** |
 | Seeds 1–2 for whatever passes G-T, matched-seed comparators | ≈ 36 | ≈ 12 GPU-h, requested separately **after** G-T |
 
 **The screen is ≈ 5 GPU-h, well under the 18 GPU-h threshold that requires a separate approval,** and an order of
-magnitude below round 4's cancelled R-SDc (≈ 50 GPU-h). The parity refits are the bulk of it and they are not
-optional: without them the comparison is unfair. Nothing beyond the screen is requested in this file.
+magnitude below round 4's cancelled R-SDc (≈ 50 GPU-h). The CPU figure roughly trebled against this file's first
+revision, for a reason worth stating: §2.10 established that X-KNN-S and the arm itself are **fitted** LightGBM runs
+at about 3 CPU-hours per fold, not the cheap lookups the first revision assumed. The parity refits are the bulk of
+the remainder and they are not optional: without them the comparison is unfair. Nothing beyond the screen is
+requested in this file.
+
+**Mechanically, the arm needs no new modelling code at all.** `r3.schema_gbm.schema_featureset` builds its static
+block from *every* column it is handed, so R5-S is the frozen `g1c` variant given a pool whose `.static` carries the
+expanded columns. **No frozen or pinned file is modified**, which is also why the arm can be gated against round-3
+G1c: it is the same recipe.
 
 **On the CPU range.** The boosted-tree figures are quoted as ranges because round 4 measured 20–32 min for most
 fold-seeds and 40–70 min for R1 and R4 (R4-D16), and the expanded static matrix will make each fit somewhat slower.

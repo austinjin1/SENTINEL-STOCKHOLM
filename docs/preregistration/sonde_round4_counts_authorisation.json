@@ -1,0 +1,13 @@
+{
+  "g_definition": "rows_ge30",
+  "script_sha256": "d69b87fa78e380a9878dc23c23a39ec762c43ff5b7791d4fcfd778cd5fdd8c41",
+  "module_sha256": "8ca16309596c908d60829cc1ae2414770ee0c1d5754635739476f256ceb2e3e1",
+  "authorised_runs": 1,
+  "stamp_row": "2d4c819d0e93",
+  "code_pin_entry": "sonde_round4_code_pins_v8.json",
+  "code_pin_entry_sha256": "7618b00858a7b32a6b602e2a879f274a23bde3a2073193fc6060ad0434c8847f",
+  "code_pin_row": "b5041fe19bf1",
+  "written_by": "lead",
+  "written_at": "2026-12-15",
+  "basis": "Amendment refusal 6 requires a lead-written authorisation record. The three sha256 values above were measured from disk by the lead, not copied from the workstream's report. g_definition is fixed as HUC4 units with at least 30 scorable +72h rows, per lead ruling row 13a381d9c627 clause 10, and is bound here before any count has been seen (section 2, line 84). The guard passed its third independent review, stamp row 2d4c819d0e93, after two FAILs. authorised_runs is 1: single-look discipline applies to the counts run as it does to a look."
+}

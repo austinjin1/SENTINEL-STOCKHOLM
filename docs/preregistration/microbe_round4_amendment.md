@@ -45,9 +45,11 @@ finished rather than the scheme that most damaged its own case.
 Rev 1 called `viae_seqoff` "the decisive ablation" and described it as "a window unseen in the fit rows
 contributes 0". Both parts were wrong, and both errors ran **toward** the claim:
 
-- It adds `128,724 × 64 = 8,239,936` free trainable parameters to a model fitted on ~1,300 samples, where `viae`
-  has **no per-window parameter at all**. `viae − viae_seqoff` therefore confounds sequence information with a
-  ~70× capacity increase.
+- It adds `128,724 × 64 = **8,238,336**` free trainable parameters to a model fitted on ~1,300 samples, where
+  `viae` has **no per-window parameter at all**. Measured by handing each arm to the optimiser: `viae` and
+  `viae_randphi` both expose **92,817** trainable parameters, `viae_seqoff` **8,331,153** — a **89.8×** capacity
+  increase, so `viae − viae_seqoff` confounds sequence information with capacity. (Rev 2 printed 8,239,936, wrong
+  by 1,600, twice; and "~70×", which was the wrong ratio. Re-review C4.)
 - "Contributes 0" is false as implemented. The embedding *row* is zeroed, but `SetEncoder.forward` computes
   `h = self.phi(φ)`, and `self.phi(0)` is the nonzero constant `GELU(W₂·GELU(b₁) + b₂)`. That constant enters the
   weighted mean, the weighted sd and the attention softmax, **and the unseen window's abundance still enters
@@ -60,7 +62,11 @@ contrast.**
 
 **Replacement (implemented, smoke-tested).** The decisive arm is now **`viae_randphi`**: each window carries a
 **frozen random** 64-d vector drawn once per fold from the real φ's own per-dimension mean and standard deviation.
-Trainable parameters added: **0** (recorded per fold as `extra_params`, measured 0). The pooling arithmetic is
+Trainable parameters added: **0**, measured as the difference in the optimiser's parameter list — `viae` and
+`viae_randphi` both 92,817, identical to the parameter — and the random table carries `requires_grad=False` and
+never enters `params`. **This is the evidence, not the `extra_params` field**: rev 2 cited that field, and it is
+absent from 274 of 274 folds on disk and from 224 of 224 row configs, because every existing fold was fitted by
+the pre-move script. The field is written from this revision onward (§2.2). Re-review C3. The pooling arithmetic is
 identical, the input scale is matched, and the *only* thing that differs is whether a window's vector carries
 information about its sequence. `viae_seqoff` is demoted to `viae.ARMS_DESCRIPTIVE`: **not counted, not usable for
 attribution**, retained only because folds were already fitted and the defect is instructive.
@@ -267,10 +273,17 @@ distinct 150-bp windows across the two releases are outside the round-3 developm
 | **`viae_randphi`** | **a frozen random vector, moments matched** | **the sequence information, at equal capacity (0 extra parameters) and identical pooling arithmetic. The decisive ablation.** |
 | `viae_vdoff` | the real embedding | clustered vocabulary dropout |
 | `viae_single` | the real embedding | the shared trunk (per-target heads) |
-| `viae_seqoff` *(NOT counted)* | a free `nn.Embedding` | **Descriptive only.** Adds 8,239,936 free parameters and an unseen window does **not** contribute 0 (§0.2). Not usable for attribution. |
+| `viae_seqoff` *(NOT counted)* | a free `nn.Embedding` | **Descriptive only.** Adds **8,238,336** free parameters (optimiser total 8,331,153 against 92,817, i.e. 89.8×) and an unseen window does **not** contribute 0 (§0.2). Not usable for attribution, and excluded by name from every comparator pool (§3.1). |
 
 `--arm` is constrained to these five names, so no sixth arm can be run; `viae.ARMS` holds the four counted,
-`viae.ARMS_DESCRIPTIVE` the one that is not. Each fold records `phi_mode` and `extra_params`.
+`viae.ARMS_DESCRIPTIVE` the one that is not. **From this revision onward** each fold records `phi_mode` and
+`extra_params`; folds fitted before it do not carry them (274 of 274 lack both — re-review C3), so the capacity
+claim above is evidenced by the parameter count, not by those fields. `frozen_random_phi` draws the table once
+per **seed**, not per fold (identical across a seed's 19 folds, different between seeds — re-review C7), and
+matches per-dimension mean and sd only: on the real 128,724 × 64 table, max |Δmean| 5.3e-05 and max |Δsd| 4.0e-05,
+the latter 0.49 % of the largest dimension's sd, over 64 of 64 dimensions. Higher moments and each PCA
+component's distributional shape are **not** matched (re-review C8); capacity is exactly equal, so this is not a
+capacity confound, but any `viae` win over `viae_randphi` must be reported with that qualification.
 
 ### 2.3 Code, data and the frozen-glob guard
 

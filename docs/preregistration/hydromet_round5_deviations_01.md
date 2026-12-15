@@ -121,7 +121,51 @@ not a workstream's. **Options for the determination**, stated neutrally:
 4. **Record the drift as known and accepted**, with re-verification performed via the enumeration by hand.
 
 M6's recommendation is **(1)**, because it is the only option that changes no frozen number and no existing path, and
-because the measurement above shows the enumeration is already sufficient. A further note for whichever option is
+because the measurement above shows the enumeration is already sufficient.
+
+### D-2 RULED (2026-12-15, erratum row `e8c2c99778e4`): verify against the enumeration
+
+**Option (1) is adopted, cross-workstream.** A freeze is verified against its recorded `frozen_files` enumeration; a
+glob is a convenience for *building* that list, and re-expanding it at verification time asks a changing source tree
+what the frozen set was. **Divergence between the enumeration and a fresh expansion is reported as a finding, not
+raised as a failure.** Moving the 48 files is refused, and the glob comment in `guard.py` stays as written: it is true
+of hashing, and it is the warning that makes the hazard visible.
+
+**A consequence the ruling did not anticipate, measured and reported here.** The fix cannot be applied where the
+defect is. `sentinel/models/hydromet/guard.py` is **itself one of the 46 files the freeze enumerates**, so editing it
+changes the bytes of an enumerated file and the enumeration stops reproducing `5bd7d329…` — destroying the only proof
+that currently works. This is not peculiar to M6. Measured 2026-12-15, **every** workstream's verifier sits inside its
+own freeze globs:
+
+| Verifier | Inside its own globs |
+|---|---|
+| `sentinel/models/hydromet/guard.py` | yes (`sentinel/models/hydromet/*.py`) |
+| `sentinel/models/orbit/guard.py` | yes |
+| `sentinel/models/lite/guard.py` | yes |
+| `sentinel/models/microbe/testlook.py` | yes |
+| `sentinel/models/microbe/testlook_ea.py` | yes |
+| `sentinel/models/orbit_v2/looks.py` | yes |
+| `sentinel/models/orbit_v3/looks_l.py` | yes |
+
+**So no workstream can implement this ruling in place**, and a workstream that tries will silently break its own
+freeze while believing it is repairing the verification. The verifier must live outside every frozen set.
+
+**M6's implementation**, written workstream-agnostically so the others need not each write their own:
+`sentinel/hydromet_sota/r5/freeze_verify.py` (outside all 54 globs) with
+`tests/test_hydromet_r5_freeze_verify.py` (8 tests). `verify_by_enumeration()` recomputes the hash over the freeze's
+own list; `expansion_divergence()` reports the glob delta as a finding; `report()` returns both and keeps them apart.
+Positive controls prove verification *can* fail — a modified enumerated file fails, a deleted one fails and is named —
+and a negative control proves an added file does **not** disturb it, which is the behaviour the ruling requires.
+
+Live result for M6:
+
+```
+verdict: VERIFIED by enumeration; glob expansion diverges (finding only)
+  verification: 46 enumerated, recomputed 5bd7d329...fd60b == recorded, 0 missing
+  divergence:   46 recorded -> 94 expanded now, 48 added, 0 gone  [finding, not failure]
+```
+
+`guard.py` is **not** edited, so the enumeration continues to reproduce. A further note for whichever option is
 chosen: the same additive-drift risk applies to every workstream whose globs cover a shared scripts directory, and
 the matcher in `freeze_globs.py` will enumerate those for whoever wants to check.
 

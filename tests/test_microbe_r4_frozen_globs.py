@@ -40,7 +40,10 @@ ROUND4_FILES = (
 
 # The stamped NEON scoring-code hash of the spent look `M3/test` (F-1 ruling, 2026-12-15).
 STAMPED_NEON_SCORING_SHA256 = "20343b04c74f4d5505e43f753cdba3a73f499aa9cbe3825393de6e11d0e7b7f0"
-# The value the breach produced, kept so a regression is recognisable rather than merely "not equal".
+# The value the 2026-12-15 breach produced. Re-review C6: this is a RECORD OF THE INCIDENT, not a
+# detection. A re-breach would not reproduce it -- both scripts' bytes changed when they moved, so a
+# simulated re-breach hashes to 1adae1b3..., not to this. The real check is equality to the stamped
+# value below; this constant only makes the incident recognisable in the diff if it ever recurs.
 BREACH_NEON_SCORING_SHA256 = "68bea25f671ada68d6a16e388c55707113138921233cb8153d3de681da3de11e"
 
 
@@ -165,3 +168,128 @@ def test_england_scoring_hash_is_unchanged():
     assert testlook_ea.scoring_code_sha256() == (
         "6f2c66da393fbad8e8ce8999fa431dbe3dc916ab988a7efeb7b79500a7a5f68b"
     )
+
+
+# ---------------------------------------------------------------------------------------------------
+# Re-review C1: the arm name was the one unguarded axis of the prediction filename, and registering
+# R4-A's own 224 rows made "best registered comparator" self-referential. These tests assert, by name,
+# the three exclusions that keep a candidate arm and an oracle out of a comparator pool. They are the
+# promoted form of the ad-hoc `ORACLE_label_leaking` probe that found the defect.
+# ---------------------------------------------------------------------------------------------------
+
+def _dev_module():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("r4a_dev", REPO / "scripts/train/round4/r4a_dev.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_score_refuses_an_arm_outside_the_registry(tmp_path):
+    """Positive control for the C1 fix: a planted unknown arm must make score() refuse, not register.
+
+    Nothing real is touched: one genuine fold file is copied into `tmp_path` under a forged arm name and
+    the module's OUT is redirected there.
+    """
+    import numpy as np
+    import pytest as _pytest
+    from sentinel.models.microbe_r4.viae import ALL_ARMS
+
+    src = sorted((Path("/shared/data03/bcheng/microbe_r4/dev")).glob("lodo__viae__seed0__fold*.npz"))
+    if not src:
+        _pytest.skip("no fitted folds on disk to copy")
+    m = _dev_module()
+    forged = "oracle_label_leaking"
+    assert forged not in ALL_ARMS
+    np.savez(tmp_path / f"lodo__{forged}__seed0__fold00.npz", **dict(np.load(src[0], allow_pickle=True)))
+    m.OUT = tmp_path
+
+    class _Args:
+        score = True
+        log_registry = False
+
+    with _pytest.raises(SystemExit) as e:
+        m.score(_Args())
+    assert forged in str(e.value), str(e.value)
+    assert not (tmp_path / "scores.json").exists(), "a refused run must write no scores file"
+
+
+def test_known_arms_are_still_scorable(tmp_path):
+    """The refusal must not be so broad that it blocks the real arms."""
+    import numpy as np
+    import pytest as _pytest
+
+    src = sorted((Path("/shared/data03/bcheng/microbe_r4/dev")).glob("lodo__viae__seed0__fold*.npz"))
+    if not src:
+        _pytest.skip("no fitted folds on disk to copy")
+    m = _dev_module()
+    np.savez(tmp_path / "lodo__viae__seed0__fold00.npz", **dict(np.load(src[0], allow_pickle=True)))
+    m.OUT = tmp_path
+
+    class _Args:
+        score = True
+        log_registry = False
+
+    assert m.score(_Args()) == 0
+    assert (tmp_path / "scores.json").exists()
+
+
+def test_round4_arms_are_excluded_from_the_comparator_pool_by_name():
+    """A candidate arm may never be returned as a comparator — asserted by name, not by a key mismatch."""
+    from sentinel.models.microbe_r4 import comparators as C
+    from sentinel.models.microbe_r4.viae import ALL_ARMS
+
+    for arm in ALL_ARMS:
+        row = {"workstream": "M3-microbe", "metric": "r2", "target": "log_doc", "model": arm,
+               "experiment": "microbe_round4/r4a_dev", "value": 9.9, "id": "x"}
+        assert not C.eligible(row, named_only=False), f"{arm} was accepted as a comparator"
+        assert arm not in C.NAMED_COMPARATORS
+
+
+def test_oracle_is_excluded_by_name_and_by_experiment():
+    """Belt and braces: the oracle is refused on its experiment AND on its arm-name prefix."""
+    from sentinel.models.microbe_r4 import comparators as C
+
+    by_exp = {"workstream": "M3-microbe", "metric": "r2", "target": "log_doc",
+              "model": "Ridge[genus-CLR]", "experiment": C.ORACLE_EXPERIMENT, "value": 9.9, "id": "x"}
+    by_name = {"workstream": "M3-microbe", "metric": "r2", "target": "log_doc",
+               "model": C.ORACLE_ARM_PREFIX + "ridge", "experiment": "microbe_phase1_cv",
+               "value": 9.9, "id": "x"}
+    assert C.is_oracle(C.ORACLE_EXPERIMENT, "")
+    assert C.is_oracle("", C.ORACLE_ARM_PREFIX + "ridge")
+    assert not C.eligible(by_exp, named_only=False), "oracle row accepted via its experiment"
+    assert not C.eligible(by_name, named_only=False), "oracle row accepted via its arm name"
+    assert C.ORACLE_DIR != Path("/shared/data03/bcheng/microbe_r4/dev")
+    assert "oracle" not in str(_dev_module().OUT), "the fitting output dir must not be the oracle dir"
+
+
+def test_no_oracle_row_or_file_exists_yet():
+    """The oracle may not run until its guard is built, pinned and reviewed (lead ruling)."""
+    reg = REPO / "results" / "registry.jsonl"
+    from sentinel.models.microbe_r4 import comparators as C
+
+    with open(reg) as fh:
+        assert not any(C.ORACLE_EXPERIMENT in line for line in fh), "an oracle row exists"
+    assert not C.ORACLE_DIR.exists(), f"{C.ORACLE_DIR} exists but the oracle guard has not been reviewed"
+
+
+def test_round4_arms_cannot_reach_the_freeze_candidate_parity_list():
+    """Make the `registry_table()` barrier a decision, not a field-name accident (re-review C1).
+
+    `registry_table()` drops all 224 round-4 rows because it requires `config["model"]` while `score()`
+    writes `config["arm"]`. That barrier holds only until someone renames the key. The declared barrier is
+    `PARITY`, and this test asserts that one by name so the exclusion survives such a rename.
+    """
+    import importlib.util
+
+    from sentinel.models.microbe_r4.viae import ALL_ARMS
+
+    spec = importlib.util.spec_from_file_location(
+        "mfc", REPO / "scripts" / "eval" / "microbe_freeze_candidate_v2.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    parity = set(mod.PARITY)
+    assert not (parity & set(ALL_ARMS)), f"round-4 arms reached PARITY: {parity & set(ALL_ARMS)}"
+    from sentinel.models.microbe_r4 import comparators as C
+    assert C.ORACLE_ARM_PREFIX not in " ".join(parity)

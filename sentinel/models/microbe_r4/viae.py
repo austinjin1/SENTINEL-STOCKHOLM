@@ -36,7 +36,7 @@ except Exception:  # torch is only needed to fit; the featuriser below is pure n
 
 # Arms. `phi` selects what vector each window carries:
 #   "real"    -- the frozen label-free embedding (the claim)
-#   "random"  -- a FROZEN random vector per window, drawn once per fold from the real phi's own
+#   "random"  -- a FROZEN random vector per window, drawn once per SEED from the real phi's own
 #                per-dimension mean and standard deviation. Zero trainable parameters are added and
 #                the pooling arithmetic is bit-for-bit the same as "real"; the ONLY thing that
 #                differs is whether a window's vector carries information about its sequence. This
@@ -68,8 +68,19 @@ def frozen_random_phi(phi_real, seed: int):
     """A frozen random vector per window, matched to ``phi_real``'s per-dimension mean and sd.
 
     Matching the marginal moments matters: without it the contrast against ``phi="real"`` would
-    confound input *scale* with input *information*. Nothing here is fitted and nothing is trained —
-    the array is drawn once and held constant for the whole fold.
+    confound input *scale* with input *information*. Nothing here is fitted and nothing is trained: the
+    table is a constant input and is never in the optimiser's parameter list.
+
+    **Scope of the draw (re-review C7).** The seed is ``990_000 + seed``, so the table is identical across
+    all 19 folds of a seed and differs between seeds — drawn once per **seed**, not per fold. That is
+    deliberate: it holds the control fixed within a seed, so a fold-to-fold difference cannot come from a
+    redrawn table.
+
+    **What is matched and what is not (re-review C8).** Per-dimension mean and standard deviation are
+    matched (verified to within ~0.3 % of each dimension's sd on 64 of 64 dimensions). The draw is
+    Gaussian, so higher moments and the shape of each PCA component's distribution are **not** matched.
+    That is not a capacity confound — capacity is exactly equal — but if ``viae`` beats ``viae_randphi``
+    the write-up must say that scale and capacity were matched while distributional shape was not.
     """
     import numpy as np
 

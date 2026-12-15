@@ -317,9 +317,11 @@ def score(args) -> int:
     """Merge the per-fold predictions into out-of-fold R^2 per (scheme, arm, seed, target)."""
     from sentinel.core.registry import log_result
     from sentinel.models.microbe import design, splits
-    from sentinel.models.microbe_r4.viae import ARMS, r2
+    from sentinel.models.microbe_r4 import comparators
+    from sentinel.models.microbe_r4.viae import ALL_ARMS, ARMS, r2
 
     COUNTED_ARMS = set(ARMS)
+    ALL_ARM_NAMES = set(ALL_ARMS)
 
     d = design.load_design(with_release_v1=True)
     Yf = targets_frame(d.samples)
@@ -343,6 +345,23 @@ def score(args) -> int:
         except Exception:
             n_folds[scheme] = None
     print(f"[score] folds per scheme: {n_folds}", flush=True)
+
+    # Re-review C1: `arm` was the ONE unguarded axis of the filename. `scheme` and `seed` are rejected
+    # incidentally (an unknown scheme has no fold count so `complete` is False; a malformed seed raises),
+    # but `arm` went straight through as `model=arm`, with `counted_arm: False` recording the problem
+    # rather than preventing it. A label-leaking oracle file dropped into this directory would have been
+    # scored and registered as an ordinary arm. The name is now checked against the registry, and the
+    # refusal is total: nothing is scored and nothing is written.
+    unknown = sorted({arm for (_, arm, _) in acc if arm not in ALL_ARM_NAMES})
+    if unknown:
+        raise SystemExit(
+            f"refusing to score: {len(unknown)} arm name(s) in {OUT} are in neither viae.ARMS nor "
+            f"viae.ARMS_DESCRIPTIVE: {unknown}. Known arms: {sorted(ALL_ARM_NAMES)}. An unrecognised arm "
+            f"must not be scored or registered -- it would enter the registry as an ordinary arm and "
+            f"could be drawn into a comparator pool. The oracle has its own experiment "
+            f"({comparators.ORACLE_EXPERIMENT}) and its own directory ({comparators.ORACLE_DIR}), and "
+            f"may not run until its guard is built, pinned and reviewed.")
+
     for (scheme, arm, seed), a in sorted(acc.items()):
         complete = n_folds.get(scheme) is not None and a["folds"] == n_folds[scheme]
         if not complete:
@@ -369,6 +388,8 @@ def score(args) -> int:
                                    "scheme": scheme, "kcap": KCAP, "folds": a["folds"],
                                    "folds_expected": n_folds.get(scheme),
                                    "counted_arm": arm in COUNTED_ARMS,
+                                   "side": "candidate",
+                                   "label_leaking": False,
                                    "mass_retained": a["mass"]},
                            notes="R4-A VIA-E development out-of-fold; development rows only, "
                                  "no stamp required, no label or test number")
