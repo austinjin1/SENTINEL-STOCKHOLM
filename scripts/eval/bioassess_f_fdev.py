@@ -67,7 +67,11 @@ from sentinel.models.bioassess import ftrack as F
 
 OUT = FS.FDEV_DIR
 EXPERIMENT = "bioassess_f/fdev_r3"
-PLAN = "bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0)"
+# D-PLANREF (lead ruling row 932b1be59c03 item 3 and its erratum 4b04d6abeb86): `plan_ref` points at the governing
+# plan and is NOT a claim about a row's seed. The literal "seed 0" is removed here so that rows written from now on
+# do not restate a seed the row already carries in `config.seed`, which governs. Rows written BEFORE this change keep
+# the old string and are disclosed, never rewritten.
+PLAN = "bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design)"
 DATA = ["naiades_f (unlocked)", "uk_ea_ecology", "taxonomy_harmonised"]
 SPLIT = "fdev: French 2019-21 invertebrate operations by region unit; F-A/F-T train <= 2017 outside the unit + UK"
 ALL = "all"                                               # F-Z: one fit on the UK allowed rows predicts every unit
@@ -696,7 +700,12 @@ def stage_ma(a) -> int:
             rc = {"recipe": name, "cfg": cfg, "time_only": a.time_only, "device": device, **F.pre_review_extra(sha)}
             with TrainingRun("bioassess", f"{EXPERIMENT}/{name}_timing", config=rc, data=DATA, plan_ref=PLAN,
                              iteration="dev", artifacts_dir=str(ck_dir)) as run:
-                _fit_unit(a, run, D, cfg, name, g, "F-Z", None, primary, cols, None, device, sha, deadline)
+                # D-ARITY (row 932b1be59c03 item 1): a22 added `seed` to _fit_unit and updated the fit call site
+                # above but not this one, so this passed 14 arguments to a 15-parameter function and `deadline`
+                # landed in the `seed` slot. `--time-only` is a seed-0 timing run (refused above for seed != 0), so
+                # `seed` is 0 here; it is passed by name together with `deadline` so neither can shift again.
+                _fit_unit(a, run, D, cfg, name, g, "F-Z", None, primary, cols, None, device, sha,
+                          seed=seed, deadline=deadline)
             continue
         if a.time_only:
             continue
@@ -1109,6 +1118,17 @@ def stage_table(a) -> int:
     from sentinel.models.bioassess import fledger as LG
 
     sha = guard(a)
+    # D-TABLE-SEED (row 932b1be59c03 item 2). `--seed` is a GLOBAL argument but `table` has no seed-aware read path:
+    # `load_references` -> `stored_targets` -> `_unit_frames` take the default `seed=0`, so this stage scores
+    # `pred/<track>/<model>/seed0` whatever `--seed` says. The row's seed was hardcoded to 0, which was TRUE of the
+    # data but made `--seed` silently inert. Refusing a non-zero seed turns a silently ignored argument into a loud
+    # one and makes the row's seed provably the seed that was read. Per-seed inputs are inventoried by `replicates`,
+    # which reads every seed itself (`replicate_inventory`) and writes no registry row.
+    seed = int(getattr(a, "seed", 0))
+    if seed:
+        raise SystemExit(f"--seed {seed}: 'table' scores the stored seed-0 predictions only (stored_targets and "
+                         f"_unit_frames read pred/<track>/<model>/seed0), so a seed-{seed} label would be attached "
+                         f"to seed-0 scores. Use 'replicates --track {a.track}' for the per-seed inventory.")
     if a.candidates:
         F.assert_g4()                                     # §9.5 / amendment §8: candidates after G4
     LG.Process(f"fdev table {a.track}", threads=a.threads, codepin_sha256=sha)     # G10 ledger (closed at exit)
@@ -1193,8 +1213,8 @@ def stage_table(a) -> int:
                     log_result(workstream="bioassess", experiment=f"{EXPERIMENT}/{a.track}/{r['model']}",
                                model=r["model"], metric=metric, value=float(r[metric]), split=SPLIT, n=int(r["n"]),
                                target=r["target"], is_baseline=not r["candidate"],
-                               config={"track": a.track, "seed": 0}, data_manifests=DATA,
-                               notes="Round 3, French development, seed 0. PRE-REVIEW (P3-1).",
+                               config={"track": a.track, "seed": seed}, data_manifests=DATA,
+                               notes="Round 3, French development. PRE-REVIEW (P3-1).",   # seed: config.seed governs
                                extra={"n_missing_filled": r["n_missing_filled"], "rmse": r["rmse"],
                                       "spearman": r["spearman"],
                                       **({"bioinfer_n_mean_filled": r["bioinfer_n_mean_filled"],

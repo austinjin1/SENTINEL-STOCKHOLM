@@ -289,7 +289,11 @@ def test_a22_a_replicate_ma_registry_row_reports_its_own_seed(R, monkeypatch, tm
     monkeypatch.setattr(MA, "recipe", lambda name, **over: {"modalities": ("invertebrate",), "inner_val_frac": 0.15,
                                                             "inner_block_km": 50.0})
     monkeypatch.setattr(R, "_predict_unit", lambda *a, **k: None)
-    monkeypatch.setattr(R, "_fit_unit", lambda *a, **k: Path(a[11]).write_text("ck") and 0 or 0)
+    # D-CKSTUB (row 932b1be59c03 item 4): `_fit_unit`'s parameters are
+    # (a, run, D, cfg, name, g, guard_track, guard_g, primary, cols, ck, device, sha, seed, deadline), so the
+    # checkpoint is a[10]; a[11] is `device`, whose value is the string "cpu". The stub wrote a file named `cpu`
+    # into the cwd instead of the checkpoint, and that debris reappeared after every suite run.
+    monkeypatch.setattr(R, "_fit_unit", lambda *a, **k: Path(a[10]).write_text("ck") and 0 or 0)
     for seed in (0, 1, 2):
         seen.clear()
         assert R.stage_ma(_ns(track="F-A", recipe="ma_full", seed=seed, chunk_epochs=1)) == 0

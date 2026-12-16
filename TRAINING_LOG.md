@@ -63967,3 +63967,1698 @@ __filename: string / traceback tail:   File "pyarrow/_dataset.pyx", line 3579, i
   - n_files: 288
 - **Notes**: code-pin row 1d3a76707506, entry sha256 c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
 - **Artifacts**: —
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329, package 2f4f10eb61dee5b6, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package 4cd18113c24954be, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:14
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:14
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:17
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:17
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:19
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:19
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@6d7ce329 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:22
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@34d11136 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:22
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@34d11136 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:25
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@34d11136 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:25
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@34d11136 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:28
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 3.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:28
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 3.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ba76943580faa8c0, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:32
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:32
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:35
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:35
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:37
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:37
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package 99880cfbbd52b2c5, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 31.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package f95bd1b6776291c7, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash d372da28db5a1f1b):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:40
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package f95bd1b6776291c7, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:40
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package f95bd1b6776291c7, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 34.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ab9ebd62c2d4dca4, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash d372da28db5a1f1b):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:43
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ab9ebd62c2d4dca4, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:43
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ab9ebd62c2d4dca4, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 36.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@17d3d9e0 (dirty), package ab9ebd62c2d4dca4, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash d372da28db5a1f1b):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:46
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package 36412cbd8f9eff78, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:46
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.7 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a1e849e2ceeb74e3, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:49
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a170eacbbc9f1202, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:50
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a170eacbbc9f1202, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 41.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a170eacbbc9f1202, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash d372da28db5a1f1b):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:52
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a170eacbbc9f1202, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:52
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@dc895b45 (dirty), package a170eacbbc9f1202, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:54
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 1ff1e3fc1fcb0be1, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:54
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 1ff1e3fc1fcb0be1, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:57
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 5747b1d17bc38f0f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 16:57
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 5747b1d17bc38f0f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:00
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 195137246389fa76, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:00
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@95a796ac (dirty), package 73301834af0542dd, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:03
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:03
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 56b8caa451b14223):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:06
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:06
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 69068a78e4e0acaa):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## lite / lite_r4/history_extract — 2026-12-15 16:18
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.8 (draft; lead message 2026-12-15: extractor approved) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 51.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `build_lite_r4_history.py`
+- **Data**: —
+- **Config** (hash c759bfd5b9b73e3b):
+  - code_pin_sha256: 8a778f00dd4624e6a9a9990802e13e588de73f6d4603376c2144dccc6c0e3b32
+  - max_hours: 1.9
+  - workers: 4
+- **Final metrics**:
+  - complete: 1
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/history
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:09
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:09
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 1.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a2a9e8fe9ffbf701):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:11
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 3b3bd2cfd213d4c7):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_no3n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:14
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:14
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.2 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 398cf6bc15da58f1):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_nh4n_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:43
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 34.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash edac1ec6fe60dd31):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:46
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 32.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash edac1ec6fe60dd31):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:17
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_rf_member — 2026-12-15 17:17
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 2.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f6571330 (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash f2bbd409c04bcce2):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_rf_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('rf', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True})
+  - targets: ['log10_po4p_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_rf_member
+
+## lite / lite_r4/history_extract — 2026-12-15 17:12
+- **Plan ref**: docs/preregistration/lite_round4_amendment.md §24.8 (draft; lead message 2026-12-15: extractor approved) | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 12.1 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@e273a52b (dirty), package 2bf48720bf1dd16f, script `build_lite_r4_history.py`
+- **Data**: —
+- **Config** (hash c759bfd5b9b73e3b):
+  - code_pin_sha256: 8a778f00dd4624e6a9a9990802e13e588de73f6d4603376c2144dccc6c0e3b32
+  - max_hours: 1.9
+  - workers: 4
+- **Final metrics**:
+  - complete: 1
+- **Notes**: —
+- **Artifacts**: /shared/data03/bcheng/lite_r4/history
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:48
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 37.8 min | **Hardware**: cpu
+- **Code**: v2-rebuild@e273a52b (dirty), package 2bf48720bf1dd16f, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash edac1ec6fe60dd31):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 16:53
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 35.6 min | **Hardware**: cpu
+- **Code**: v2-rebuild@119070dd (dirty), package 1143053eeb27fc5b, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash edac1ec6fe60dd31):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_cond25_us_cm__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 17:18
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 16.3 min | **Hardware**: cpu
+- **Code**: v2-rebuild@119070dd (dirty), package c67f66dbe47ce5a1, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a4e79bead5a7b044):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 17:19
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 19.4 min | **Hardware**: cpu
+- **Code**: v2-rebuild@119070dd (dirty), package c67f66dbe47ce5a1, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash a4e79bead5a7b044):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 1
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['log10_chloride_mg_l__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 17:20
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 30.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@736b9c5d (dirty), package d6e99276235a7500, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 43b7631a8dc79ea5):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## chemtox / chemtox_round3_t7x_select — 2026-12-15 16:07
+- **Plan ref**: docs/preregistration/chemtox_round3_amendment_reissue_02.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 103.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=5)
+- **Code**: v2-rebuild@736b9c5d (dirty), package d6e99276235a7500, script `chemtox_round3_p1x.py`
+- **Data**: —
+- **Config** (hash fe578263fb530b18):
+  - arms: ['p1_ladder_A3', 'p1_ladder_A0', 'p1_ladder_A1', 'p1_ladder_A2', 'p1_ladder_A4', 'trident2_reimpl']
+  - codepin_sha256: 948cc38bc3231cda28f48c2475166c7f424171cc2496b2155e5f3fba1e9d1d5f
+  - n_cells: 144
+  - n_folds: 3
+  - pre_review: True
+  - primary_statistic: micro_rmse on EXACT observations only (R5)
+  - seed: 20261207
+  - track: T7x
+- **Final metrics**:
+  - cells_done: 144
+  - cells_failed: 0
+- **Notes**: S3: training side 116452 rows, 459 units held out by holdout_unit / parity OK on F0: 6 arms, 85638 rows, row-ids 2d27a646c58e, assert_parity groups none with 2+ bound arms / parity OK on F1: 6 arms, 69150 rows, row-ids 9bad5002abc6, assert_parity groups none with 2+ bound arms / parity OK on F2: 6 arms, 78116 rows, row-ids f741875e0be7, assert_parity groups none with 2+ bound arms
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/chemtox/round3/p1x
+
+## bioassess / bioassess_f/fdev_r3/F-A/f_lgbm_member — 2026-12-15 17:20
+- **Plan ref**: bioassess_f_protocol.md §8-§9.5; round-3 amendment §3, §5, §8 (French development design, seed 0) | **Iteration**: dev
+- **Status**: ✅ Completed | **Duration**: 32.5 min | **Hardware**: cpu
+- **Code**: v2-rebuild@736b9c5d (dirty), package d6e99276235a7500, script `bioassess_f_fdev.py`
+- **Data**: naiades_f (unlocked), uk_ea_ecology, taxonomy_harmonised
+- **Config** (hash 43b7631a8dc79ea5):
+  - codepin_sha256: c6a2dec2dd0015658826c1ee1406cfe0fbaa8b812b6ecbb39b1590a3397ced59
+  - design_form: labelled
+  - model: f_lgbm_member
+  - not_final_until: pre-review development row (rulings part 3, P3-1): not final until the independent review of this code-pin entry passes and the lead stamps it
+  - pre_review: True
+  - rf_max_samples: 60000
+  - seed: 2
+  - spec: ('lgbm_tuned', {'modalities': ('invertebrate', 'diatom'), 'descriptors': False, 'numeric': ('doy_sin', 'doy_cos', 'lat', 'lon', 'altitude_m'), 'tokens': True, 'nan_blocks': True})
+  - targets: ['ph__pm30d']
+  - threads: 4
+  - track: F-A
+- **Final metrics**:
+  - (none)
+- **Notes**: predictions stored; scores come from the 'table' stage
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/bioassess/f_track/fdev_r3/pred/F-A/f_lgbm_member
+
+## chemtox / chemtox_round3_t8x_select — 2026-12-15 16:08
+- **Plan ref**: docs/preregistration/chemtox_round3_amendment_reissue_02.md | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 114.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=4)
+- **Code**: v2-rebuild@f343cbe7 (dirty), package d6e99276235a7500, script `chemtox_round3_p1x.py`
+- **Data**: —
+- **Config** (hash e6ebb505ea645e6c):
+  - arms: ['p1_ladder_A3', 'p1_ladder_A0', 'p1_ladder_A1', 'p1_ladder_A2', 'p1_ladder_A4', 'trident2_reimpl']
+  - codepin_sha256: 948cc38bc3231cda28f48c2475166c7f424171cc2496b2155e5f3fba1e9d1d5f
+  - n_cells: 144
+  - n_folds: 3
+  - pre_review: True
+  - primary_statistic: micro_rmse on EXACT observations only (R5)
+  - seed: 20261207
+  - track: T8x
+- **Final metrics**:
+  - cells_done: 142
+  - cells_failed: 0
+- **Notes**: S3: training side 139394 rows, 440 units held out by latin_name / parity OK on F0: 6 arms, 112435 rows, row-ids 87d450bb44f0, assert_parity groups none with 2+ bound arms / parity OK on F1: 6 arms, 105433 rows, row-ids e22f18aa8b9e, assert_parity groups none with 2+ bound arms / parity OK on F2: 6 arms, 60920 rows, row-ids a9badf67b140, assert_parity groups none with 2+ bound arms
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/chemtox/round3/p1x
+
+## M1-sonde / sonde_r4/newsite_counts — 2026-12-15 18:06
+- **Plan ref**: docs/preregistration/sonde_round4_amendment.md §2 | **Iteration**: base
+- **Status**: ❌ Failed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@f3aeb550 (dirty), package 712f7190843d8340, script `sonde_r4_newsite_counts.py`
+- **Data**: —
+- **Config** (hash dcbce6628924c493):
+  - aggregates_only: True
+  - g_definition: rows_ge30
+- **Final metrics**:
+  - (none)
+- **Notes**: SystemExit: the counts run was REFUSED by the guard; the condition is on stderr. No site index, path or count of held-out sites touched is recorded here (lead ruling B2, 2026-12-15, row 4ea9148ea92c). / traceback tail: Traceback (most recent call last):  |   File "/home/bcheng/STOCKHOLM/SENTINEL-STOCKHOLM/scripts/data/sonde_r4_newsite_counts.py", line 116, in main     raise SystemExit(REFUSAL_NOTE) from None  | SystemExit: the counts run was REFUSED by the guard; the condition is on stderr. No site index, path or count of held-out sites touched is recorded here (lead ruling B2, 2026-12-15, row 4ea9148ea92c). 
+- **Artifacts**: —
+
+## M1-sonde / sonde_r4/hourly_absent — 2026-12-15 18:14
+- **Plan ref**: lead ruling 2026-12-15 row 37dae0dba6aa | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: cpu
+- **Code**: v2-rebuild@440797d8 (dirty), package dd143ab04378132f, script `sonde_r4_hourly_absent_counts.py`
+- **Data**: —
+- **Config** (hash eeed83907c985d95):
+  - aggregates_only: True
+  - counts_only: True
+- **Final metrics**:
+  - absent_and_primary: 59
+  - n_hourly_absent: 64
+- **Notes**: —
+- **Artifacts**: —
+
+## M1-sonde / sonde_r4/newsite_counts — 2026-12-15 18:59
+- **Plan ref**: docs/preregistration/sonde_round4_amendment.md §2 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 0.1 min | **Hardware**: cpu
+- **Code**: v2-rebuild@d4ede4d7 (dirty), package 75f7389310ff81f1, script `sonde_r4_newsite_counts.py`
+- **Data**: —
+- **Config** (hash dcbce6628924c493):
+  - aggregates_only: True
+  - g_definition: rows_ge30
+- **Final metrics**:
+  - G_do_mgl: 45
+  - G_spcond_uscm: 63
+  - G_temp_c: 67
+- **Notes**: —
+- **Artifacts**: —
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s1 — 2026-12-15 19:02
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 109.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 2265d998f8aef645):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T000231Z_r4_f2_gbm_Q19_fits_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 109.806
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T000231Z_r4_f2_gbm_Q19_fits_s1
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s1 — 2026-12-15 19:02
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 112.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash e9f4a56982832e7e):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T000252Z_r4_f3_gbm_Q19_fits_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 112.19
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T000252Z_r4_f3_gbm_Q19_fits_s1
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s2 — 2026-12-15 20:52
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 111.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash a638fb32a5eba605):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T015223Z_r4_f2_gbm_Q19_fits_s2
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 111.167
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T015223Z_r4_f2_gbm_Q19_fits_s2
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s2 — 2026-12-15 20:55
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 111.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 90fce02aee236524):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T015507Z_r4_f3_gbm_Q19_fits_s2
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 111.729
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T015507Z_r4_f3_gbm_Q19_fits_s2
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s3 — 2026-12-15 22:43
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 114.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash c1e7350cf876ba3a):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T034336Z_r4_f2_gbm_Q19_fits_s3
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 113.962
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T034336Z_r4_f2_gbm_Q19_fits_s3
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s3 — 2026-12-15 22:46
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 112.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 743e5aed16c20aa1):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T034654Z_r4_f3_gbm_Q19_fits_s3
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 112.503
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T034654Z_r4_f3_gbm_Q19_fits_s3
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s4 — 2026-12-16 00:37
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 111.2 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash ae3ff1dfa359c92a):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T053737Z_r4_f2_gbm_Q19_fits_s4
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 111.19
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T053737Z_r4_f2_gbm_Q19_fits_s4
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s4 — 2026-12-16 00:39
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 113.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 104a237d51b34ef9):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T053928Z_r4_f3_gbm_Q19_fits_s4
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 113.684
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T053928Z_r4_f3_gbm_Q19_fits_s4
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s5 — 2026-12-16 02:28
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 111.6 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 4b1f5cafb8aa6761):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T072852Z_r4_f2_gbm_Q19_fits_s5
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 111.553
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T072852Z_r4_f2_gbm_Q19_fits_s5
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s5 — 2026-12-16 02:33
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 113.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 28e860d9c8b87faf):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T073312Z_r4_f3_gbm_Q19_fits_s5
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 113.497
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T073312Z_r4_f3_gbm_Q19_fits_s5
+
+## M1-sonde / sonde_r3_launch/r4_f3_gbm_Q19_fits_s6 — 2026-12-16 04:26
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 51.5 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash c387582a955a098f):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '3', '--units', 'temp_c_mean:6,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,temp_c_mean:72,spcond_uscm_mean:6,spcond_uscm_mean:12,spcond_uscm_mean:24,spcond_uscm_mean:48,spcond_uscm_mean:72,do_mgl_mean:6,do_mgl_mean:12,do_mgl_mean:24,do_mgl_mean:48,do_mgl_mean:72']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T092645Z_r4_f3_gbm_Q19_fits_s6
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 0
+  - wall_min: 51.4517
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 0
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T092645Z_r4_f3_gbm_Q19_fits_s6
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s6 — 2026-12-16 04:20
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 115.8 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 41af387c5d2bb3b1):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T092029Z_r4_f2_gbm_Q19_fits_s6
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 115.833
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T092029Z_r4_f2_gbm_Q19_fits_s6
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s7 — 2026-12-16 06:16
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 114.3 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash af28019910d19b9d):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T111622Z_r4_f2_gbm_Q19_fits_s7
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 114.252
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T111622Z_r4_f2_gbm_Q19_fits_s7
+
+## M1-sonde / sonde_r3_launch/r4_f2_gbm_Q19_fits_s8 — 2026-12-16 08:10
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 113.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 831db1569b5b79c7):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'gbm', '--config', 'Q19', '--fold', '2', '--units', 'temp_c_mean:6,temp_c_mean:72,spcond_uscm_mean:12,spcond_uscm_mean:48,do_mgl_mean:6,do_mgl_mean:24,do_mgl_mean:72,temp_c_mean:12,temp_c_mean:24,temp_c_mean:48,spcond_uscm_mean:6,spcond_uscm_mean:24,spcond_uscm_mean:72,do_mgl_mean:12,do_mgl_mean:48']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T131041Z_r4_f2_gbm_Q19_fits_s8
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 75
+  - wall_min: 112.964
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 75
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261216T131041Z_r4_f2_gbm_Q19_fits_s8
+
+## bioassess / bioassess_f/round3_codepin — 2026-12-16 11:21
+- **Plan ref**: docs/plans/round3/LEAD_RULINGS_ROUND3_20261207_part3.md#P3-1 | **Iteration**: prereg
+- **Status**: ✅ Completed | **Duration**: 0.0 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@99908730 (dirty), package 75f7389310ff81f1, script `bioassess_r3_register_codepin_25.py`
+- **Data**: —
+- **Config** (hash afe482c738f8124b):
+  - entry: docs/preregistration/bioassess_round3_addendum_25.md
+  - n_files: 297
+- **Final metrics**:
+  - n_files: 297
+- **Notes**: code-pin row ac39b1f52e14, entry sha256 8d6511128aa35e743476bbbd6033592aa09dce364177ab33d284001d555364e0
+- **Artifacts**: —
