@@ -17,10 +17,24 @@ whole hypothesis of round 5.
 ``--config base40`` is not a result, it is the gate: fitted with the stamped 40 columns it must reproduce round-3
 G1c's registered ``pred_scored.npz`` for that fold, to the tolerance round 4 measured for this very code path:
 
-* ``temp_c_mean`` (direct form) **bit-identical**, max |Δ| = 0, as R4-D13 found;
-* ``temp_c_7dadm`` (derived form) within **max |Δ| ≤ 0.0949 °C** and **RMS ≤ 0.0046 °C**, the measured refit noise of
-  row ``297f3ed84691`` — LightGBM is not bit-deterministic on the weighted grab rows the derived form uses, which the
-  lead ruled is disclosed rather than fixed.
+* **values**, symmetric across both endpoints: max |Δ| ≤ 0.15 °C **and** RMS |Δ| ≤ 0.02 °C, with identical
+  finite-cell masks. Adopted by lead ruling ``8de28ef452ef``, calibrated from the refit-noise distribution measured
+  over **all six** folds rather than from the one fold that failed (deviations entry 03). The margin is 1.353× over
+  the largest observed max |Δ| and 1.439× over the largest observed RMS, and the smallest *real* recipe change
+  measured — the frozen recipe plus two input columns, which is exactly what R5-S does — is 33× the noise floor and
+  23× the threshold, so the threshold cannot admit a change of that kind;
+* **member configuration**, identical to round-3 G1c's candidate records for the same fold. A configuration
+  difference is a hard failure at any value tolerance, because comparing values alone cannot tell numerics from a
+  code change while comparing the configuration can.
+
+**The non-determinism is general and there is no structural rule to write.** Over the six folds, ``temp_c_mean`` was
+affected in R1, R3 and R5, ``temp_c_7dadm`` in R2, neither in R4 and R6, and **no fold showed both**. Round 4's
+weighted-grab-rows hypothesis (R4-D13) is contradicted in both directions. Every run records this disclosure, so a
+reader who finds one endpoint reproducing on half the folds knows there is no explanation to be had rather than
+reaching for one that fits half the evidence.
+
+**The threshold is a reproduction-gate threshold and never a claim threshold** (ruling condition 3): no claim,
+margin, gate decision or label may cite it.
 
 A run that fails the gate writes its comparison and **exits non-zero without writing predictions**. An ``expanded`` or
 ``expanded_subset`` run refuses to start until a passing gate record exists for its fold, so no new number can be
@@ -52,9 +66,32 @@ import numpy as np
 
 EXIT_RESUME = 75
 THREADS = 4
-TOL_TW_MAX = 0.0           # the direct form reproduced bit-for-bit in R4-D13
-TOL_D7_MAX = 0.0949        # measured refit noise, row 297f3ed84691
-TOL_D7_RMS = 0.0046
+# Reproduction-gate threshold, SYMMETRIC across both endpoints. Adopted by lead ruling 8de28ef452ef from the
+# measured refit-noise distribution over all six folds (deviations entry 03; calibration record sha256
+# 51e351db...fbcfba), NOT from the one fold that failed. Margin 1.353x over the largest observed max |d|
+# (0.110889 C) and 1.439x over the largest observed RMS (0.013895 C).
+#
+# THIS IS A REPRODUCTION-GATE THRESHOLD AND NEVER A CLAIM THRESHOLD (ruling condition 3). No claim, margin, gate
+# decision or label may cite it. It answers one question: is this code path the same recipe as the one that produced
+# a known quantity.
+TOL_MAX = 0.15             # max |d|, C, both endpoints
+TOL_RMS = 0.02             # RMS |d|, C, both endpoints
+# Fields compared for member-configuration identity. A configuration difference is a HARD failure at any value
+# tolerance: comparing values alone cannot tell numerics from a code change, comparing the configuration can.
+MEMBER_FIELDS = ("n_train", "n_inner", "best_iteration", "n_columns", "refit_rows", "grab_row_weight",
+                 "max_rows_per_site", "grab_share")
+# The three temperature members of the frozen G1c recipe, and the round-3 candidate file that records each.
+MEMBER_REFS = (("inst", "T|1000|0.25", "derived_1000_0.25.json"),
+               ("amp", "T|1000", "derived_1000_0.25.json"),
+               ("direct", "T_mean|1000", "direct_1000.json"))
+NONDETERMINISM_DISCLOSURE = (
+    "LightGBM's multithreaded training is not bit-deterministic on this path, and the non-determinism is GENERAL: "
+    "there is no structural rule distinguishing the endpoints. Measured over all six LORO-dev folds (deviations "
+    "entry 03): temp_c_mean was affected in R1, R3 and R5; temp_c_7dadm in R2; neither in R4 and R6; and NO fold "
+    "showed both. Round 4's hypothesis that weighted grab rows are the mechanism (R4-D13) is contradicted in both "
+    "directions - the weighted member's endpoint reproduced bit-exactly in five folds of six while the unweighted "
+    "direct member failed in three. A reader who finds temp_c_mean reproducing on three folds and not the other "
+    "three should know that there is no explanation to be had, rather than reach for one that fits half the folds.")
 EXTRA = (["swc_pc_c%02d" % m for m in range(1, 13)]
          + ["tmp_dc_c%02d" % m for m in range(1, 13)]
          + ["riv_tc_usu", "riv_tc_csu", "lkv_mc_usu", "ria_ha_usu", "ria_ha_csu",
@@ -123,8 +160,45 @@ def expanded_static(r, cols_wanted, paths, log=print):
     return out
 
 
-def gate_compare(pred, fold, paths, log=print) -> dict:
-    """Compare a base40 refit with round-3 G1c's registered predictions for the fold."""
+def member_identity(members, fold, paths, log=print) -> dict:
+    """Compare this run's member configuration with round-3 G1c's candidate records for the SAME fold.
+
+    This is the half of the gate that distinguishes numerics from a code difference, and it is a hard failure at any
+    value tolerance. Only fields recorded on BOTH sides are compared, and the count of compared fields is reported so
+    the denominator is explicit rather than implied."""
+    cdir = paths.RUNS_ROOT / "hydromet" / "round3" / "loro" / "g1c" / fold / "s0" / "cand"
+    out = {"reference_dir": str(cdir), "members": {}, "n_fields_compared": 0, "passed": True}
+    for grp, key, fname in MEMBER_REFS:
+        fp = cdir / fname
+        if not fp.is_file():
+            out["members"][f"{grp}/{key}"] = {"status": "reference file absent", "passed": False}
+            out["passed"] = False
+            continue
+        ref = (json.loads(fp.read_text()).get("members", {}).get(grp, {}) or {}).get(key)
+        mine = (members.get(grp, {}) or {}).get(key)
+        if ref is None or mine is None:
+            out["members"][f"{grp}/{key}"] = {"status": f"member absent (ref={ref is not None}, "
+                                                        f"run={mine is not None})", "passed": False}
+            out["passed"] = False
+            continue
+        shared = [f for f in MEMBER_FIELDS if f in ref and f in mine]
+        diffs = {f: {"reference": ref[f], "run": mine[f]} for f in shared if ref[f] != mine[f]}
+        out["members"][f"{grp}/{key}"] = {"fields_compared": shared, "n_fields_compared": len(shared),
+                                          "differences": diffs, "passed": not diffs,
+                                          "reference_file": fname}
+        out["n_fields_compared"] += len(shared)
+        if diffs:
+            out["passed"] = False
+        log(f"[r5s] member {grp}/{key}: {len(shared)} field(s) compared -> "
+            f"{'identical' if not diffs else f'DIFFER {list(diffs)}'}")
+    return out
+
+
+def gate_compare(pred, members, fold, paths, log=print) -> dict:
+    """Compare a base40 refit with round-3 G1c's registered predictions AND configuration for the fold.
+
+    The gate passes only if BOTH hold: every endpoint within the symmetric value tolerance, and the member
+    configuration identical."""
     ref_p = paths.RUNS_ROOT / "hydromet" / "round3" / "loro" / "g1c" / fold / "s0" / "pred_scored.npz"
     man = json.loads((paths.RUNS_ROOT / "hydromet" / "round3" / "gates" / "k2_input_manifest.json").read_text())
     want = {(f["model"], f["fold"]): f["sha256"] for f in man["files"]}
@@ -132,12 +206,15 @@ def gate_compare(pred, fold, paths, log=print) -> dict:
     if got != want[("g1c", fold)]:
         raise SystemExit(f"{ref_p}: sha256 differs from the K2 input manifest")
     z = np.load(ref_p)
-    out = {"reference": str(ref_p), "reference_sha256": got, "tolerances":
-           {"tw_max": TOL_TW_MAX, "d7_max": TOL_D7_MAX, "d7_rms": TOL_D7_RMS,
-            "source": "R4-D13 / row 297f3ed84691: the direct form reproduced bit-for-bit; the derived form to "
-                      "max |d| 0.0949 C, RMS 0.0046 C, from LightGBM non-determinism on weighted grab rows"}}
-    ok = True
-    for key, tmax, trms in (("tw", TOL_TW_MAX, None), ("d7", TOL_D7_MAX, TOL_D7_RMS)):
+    out = {"reference": str(ref_p), "reference_sha256": got,
+           "tolerances": {"max_abs_diff_c": TOL_MAX, "rms_abs_diff_c": TOL_RMS, "symmetric": True,
+                          "authority": "lead ruling 8de28ef452ef, calibrated from the six-fold refit-noise "
+                                       "distribution (deviations entry 03)",
+                          "is_a_claim_threshold": False,
+                          "never_cited_by": "any claim, margin, gate decision or label (ruling condition 3)"},
+           "nondeterminism_disclosure": NONDETERMINISM_DISCLOSURE}
+    values_ok = True
+    for key in ("tw", "d7"):
         a, b = np.asarray(pred[key], "float64"), np.asarray(z[key], "float64")
         if a.shape != b.shape:
             raise SystemExit(f"{key}: shape {a.shape} vs reference {b.shape}")
@@ -146,13 +223,19 @@ def gate_compare(pred, fold, paths, log=print) -> dict:
         mx = float(d.max()) if d.size else float("nan")
         rms = float(np.sqrt((d ** 2).mean())) if d.size else float("nan")
         same_mask = bool((np.isfinite(a) == np.isfinite(b)).all())
-        passed = (mx <= tmax + 1e-12) and (trms is None or rms <= trms + 1e-12) and same_mask
-        ok &= passed
+        passed = (mx <= TOL_MAX + 1e-12) and (rms <= TOL_RMS + 1e-12) and same_mask
+        values_ok &= passed
         out[key] = {"n_compared": int(m.sum()), "max_abs_diff_c": mx, "rms_abs_diff_c": rms,
                     "finite_masks_identical": same_mask, "passed": bool(passed)}
-        log(f"[r5s] gate {key}: max|d| {mx:.6g} C, RMS {rms:.6g} C, masks identical {same_mask} -> "
-            f"{'PASS' if passed else 'FAIL'}")
-    out["passed"] = bool(ok)
+        log(f"[r5s] gate {key}: max|d| {mx:.6g} C (<= {TOL_MAX}), RMS {rms:.6g} C (<= {TOL_RMS}), "
+            f"masks identical {same_mask} -> {'PASS' if passed else 'FAIL'}")
+    mi = member_identity(members, fold, paths, log=log)
+    out["member_identity"] = mi
+    out["values_passed"] = bool(values_ok)
+    out["passed"] = bool(values_ok and mi["passed"])
+    log(f"[r5s] gate: values {'PASS' if values_ok else 'FAIL'}, member configuration "
+        f"{'identical' if mi['passed'] else 'DIFFERS'} ({mi['n_fields_compared']} fields) -> "
+        f"{'PASS' if out['passed'] else 'FAIL'}")
     return out
 
 
@@ -221,11 +304,12 @@ def main() -> int:
             "config": a.config, "fold": a.fold, "seed": a.seed, "lgbm_threads": THREADS,
             "n_static_columns": int(r.static.shape[1]), "n_static_columns_stamped": int(n_base),
             "n_feature_columns": len(fs.columns()), "frozen_recipe": "r3.gbm_c variant g1c, pigbm.temp_fixed()",
-            "no_frozen_code_modified": True, "cpu_h": cpu_hours(), "wall_h": (time.time() - t0) / 3600,
+            "no_frozen_code_modified": True, "nondeterminism_disclosure": NONDETERMINISM_DISCLOSURE, "cpu_h": cpu_hours(), "wall_h": (time.time() - t0) / 3600,
             **G.strip_scores(ref.info)}
 
     if a.config == "base40":
-        gate = gate_compare(p, a.fold, paths)
+        gate = gate_compare(p, G.strip_scores(ref.info).get("members", {}) or ref.info.get("members", {}),
+                            a.fold, paths)
         gate.update({"config": a.config, "fold": a.fold, "seed": a.seed,
                      "code_pin_entry_sha256": entry_sha, "code_pin_entry_row": entry_row,
                      "n_feature_columns": len(fs.columns()), "cpu_h": info["cpu_h"]})
