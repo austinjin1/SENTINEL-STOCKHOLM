@@ -190,3 +190,34 @@ a FREEZE or a look. Plan: `docs/plans/round4/M7_round4_plan.md` (DRAFT, under in
 >     P1 13.1–14.6; S2 13.999; S1 18.306; P3b-3e-4 160.586.
 > - **Consequence under the stamped text:** the binding MDE is above 3.5, so **FRESH-S is descriptive and carries no
 >   label.** This holds without P3b-3e-4 too: P3b-1e-4 is 6.730 and S8 is 3.912.
+
+## R4-9. 2026-12-18: post-close activity attributed by the lead (determination row `7e96a455e54a`); round stays closed
+
+- **What happened:** after the close stamp `e706d51f8c79` (2026-12-15 03:11:14Z), a separate M7 agent, spawned by
+  the lead ("M7 Lite resume GPU work", first entry 21:06:11Z), did three things on the lead's instruction:
+  - finished the C1 history extraction under pin 06: rows `f306f680196c` (13,844 chips ok, 3 errors) and
+    `da36e31b2870` (4,096 ok); 2.9 GB in `/shared/data03/bcheng/lite_r4/history`;
+  - wrote `sentinel/models/litev2/r4c1.py`;
+  - ran a seconds-long C1 smoke test on GPU 1.
+- **Attribution:** the lead's determination `7e96a455e54a` puts the breach of the close on the lead, not on the
+  workstream. **No R4-INC-3 is logged against M7.**
+- **What held:**
+  - The extraction is imagery only; no label was read.
+  - FRESH-S remains UNREAD (660 chips, 328 water bodies).
+  - No C1 fit ran, and no figure moved.
+- **`r4c1.py`:** unpinned, unreviewed, zero registry references, and it stays so. It is not deleted. It may not be
+  pinned, reviewed, imported by any pinned module or run, and no C1 fit may execute under it unless a new
+  pre-registered entry reopens the line.
+- **The round stays closed.** Two independent measured bounds each close it alone:
+  - S8 beats Lite on VAL-PM7: 32.889 against `r3dec_cf_mt` 33.607 (`819199302746`);
+  - B4 MDE is 6.730 against the published-style P3b-1e-4, against a committed 3.5 (`bde99c398c6a`).
+- **The honest shape, for every Lite write-up:** Lite beats the published-style comparator (HydroVision-style P3b) by
+  3.989 on VAL-PM7 and 1.915 on national validation (`819199302746`), and still cannot be labelled. Once the label
+  sits 2–7 days from the image it loses to a plain multi-target GBM (S8). Beating a published baseline while losing
+  to a simple non-image model is not state of the art and is not presented as one.
+- **The one assumed bound stays assumed:** that C1 HistLite would meet the same B4 bound is an extrapolation. B4
+  depends on each carrier's own paired variance, no C1 carrier exists, and C1's edge over S8 is untested. No
+  write-up may imply that C1 was closed by measurement.
+- **Standing rule (all workstreams):** a closed round is reopened only by a new pre-registered entry and a lead
+  ruling, never by an instruction to an agent, and never because capacity became available. M7 refuses such an
+  instruction and cites `7e96a455e54a`.
