@@ -27,11 +27,15 @@ G1c's registered ``pred_scored.npz`` for that fold, to the tolerance round 4 mea
   difference is a hard failure at any value tolerance, because comparing values alone cannot tell numerics from a
   code change while comparing the configuration can.
 
-**The non-determinism is general and there is no structural rule to write.** Over the six folds, ``temp_c_mean`` was
-affected in R1, R3 and R5, ``temp_c_7dadm`` in R2, neither in R4 and R6, and **no fold showed both**. Round 4's
-weighted-grab-rows hypothesis (R4-D13) is contradicted in both directions. Every run records this disclosure, so a
-reader who finds one endpoint reproducing on half the folds knows there is no explanation to be had rather than
-reaching for one that fits half the evidence.
+**The offset against round-3's stored predictions is DETERMINISTIC, not run-to-run noise** (deviations entry 04,
+which corrects an earlier "general non-determinism" account this file once carried). Two independent runs in this
+environment agree to every recorded digit on all six folds and both endpoints, so the per-fold pattern —
+``temp_c_mean`` affected in R1, R3, R5; ``temp_c_7dadm`` in R2; neither in R4, R6; no fold both — is a stable
+property of this path versus that artefact. **The cause is not established** and the record cannot settle it, because
+no round-3 or round-4 run pinned its interpreter or library versions; this script therefore records
+:func:`env_versions` on every run so a later round is not left guessing. Round 4's weighted-grab-rows hypothesis is
+contradicted: the weighted member's endpoint reproduces bit-exactly in five folds of six. Because the path is
+deterministic here, any future difference in this environment is a real code change rather than noise.
 
 **The threshold is a reproduction-gate threshold and never a claim threshold** (ruling condition 3): no claim,
 margin, gate decision or label may cite it.
@@ -84,14 +88,24 @@ MEMBER_FIELDS = ("n_train", "n_inner", "best_iteration", "n_columns", "refit_row
 MEMBER_REFS = (("inst", "T|1000|0.25", "derived_1000_0.25.json"),
                ("amp", "T|1000", "derived_1000_0.25.json"),
                ("direct", "T_mean|1000", "direct_1000.json"))
-NONDETERMINISM_DISCLOSURE = (
-    "LightGBM's multithreaded training is not bit-deterministic on this path, and the non-determinism is GENERAL: "
-    "there is no structural rule distinguishing the endpoints. Measured over all six LORO-dev folds (deviations "
-    "entry 03): temp_c_mean was affected in R1, R3 and R5; temp_c_7dadm in R2; neither in R4 and R6; and NO fold "
-    "showed both. Round 4's hypothesis that weighted grab rows are the mechanism (R4-D13) is contradicted in both "
-    "directions - the weighted member's endpoint reproduced bit-exactly in five folds of six while the unweighted "
-    "direct member failed in three. A reader who finds temp_c_mean reproducing on three folds and not the other "
-    "three should know that there is no explanation to be had, rather than reach for one that fits half the folds.")
+REFIT_OFFSET_DISCLOSURE = (
+    "This code path's predictions differ from round-3 G1c's STORED predictions by a fixed, reproducible per-fold "
+    "offset. It is NOT run-to-run non-determinism: two independent runs in this environment agree to every recorded "
+    "digit on all six folds and both endpoints (deviations entry 04). The pattern - temp_c_mean affected in R1, R3 "
+    "and R5, temp_c_7dadm in R2, neither in R4 and R6, and no fold showing both - is therefore a stable property of "
+    "this path versus that artefact and will reproduce on every run here. THE CAUSE IS NOT ESTABLISHED: a library or "
+    "interpreter version change since round 3 (2026-12-07/08), a platform or threading difference, and a benign "
+    "code-path difference the 17 compared member fields do not capture are all consistent with it, and no round-3 or "
+    "round-4 run record pins the interpreter or library versions, so the record cannot settle it. Round 4's "
+    "weighted-grab-rows hypothesis (R4-D13) is contradicted: the weighted member's endpoint reproduces bit-exactly "
+    "in five folds of six. The recipe itself is verified unchanged by member-configuration identity across 17 fields "
+    "on all six folds. Because the path is deterministic here, any FUTURE difference in this environment is a real "
+    "code change rather than noise.")
+
+
+# The expanded attribute sets. RESTORED after an edit on 2026-12-16 deleted them along with the disclosure block they
+# sat beside; see deviations entry 04. Lead ruling 01: the subset is PRIMARY and the 44-column set its sensitivity,
+# and the two are not re-unified.
 EXTRA = (["swc_pc_c%02d" % m for m in range(1, 13)]
          + ["tmp_dc_c%02d" % m for m in range(1, 13)]
          + ["riv_tc_usu", "riv_tc_csu", "lkv_mc_usu", "ria_ha_usu", "ria_ha_csu",
@@ -102,6 +116,23 @@ EXTRA = (["swc_pc_c%02d" % m for m in range(1, 13)]
 SUBSET = ["swc_pc_c%02d" % m for m in range(1, 13)] + ["riv_tc_usu", "riv_tc_csu", "lkv_mc_usu",
                                                        "ria_ha_usu", "ria_ha_csu"]
 CONFIGS = ("base40", "expanded", "expanded_subset")
+
+def env_versions() -> dict:
+    """Interpreter and key library versions, recorded on every run so a later round is not left guessing.
+
+    Deviations entry 04: the differences against round-3's stored artefacts could not be attributed, because no
+    round-3 or round-4 run record pins what was installed when those members were fitted."""
+    import platform
+    import sys
+
+    out = {"python": sys.version.split()[0], "platform": platform.platform(),
+           "executable": sys.executable}
+    for mod in ("lightgbm", "numpy", "pandas", "scipy", "sklearn"):
+        try:
+            out[mod] = __import__(mod).__version__
+        except Exception as e:                      # noqa: BLE001 - reported, never swallowed
+            out[mod] = f"<unavailable: {type(e).__name__}>"
+    return out
 
 
 def _sha(p) -> str:
@@ -212,7 +243,7 @@ def gate_compare(pred, members, fold, paths, log=print) -> dict:
                                        "distribution (deviations entry 03)",
                           "is_a_claim_threshold": False,
                           "never_cited_by": "any claim, margin, gate decision or label (ruling condition 3)"},
-           "nondeterminism_disclosure": NONDETERMINISM_DISCLOSURE}
+           "refit_offset_disclosure": REFIT_OFFSET_DISCLOSURE, "env_versions": env_versions()}
     values_ok = True
     for key in ("tw", "d7"):
         a, b = np.asarray(pred[key], "float64"), np.asarray(z[key], "float64")
@@ -304,7 +335,7 @@ def main() -> int:
             "config": a.config, "fold": a.fold, "seed": a.seed, "lgbm_threads": THREADS,
             "n_static_columns": int(r.static.shape[1]), "n_static_columns_stamped": int(n_base),
             "n_feature_columns": len(fs.columns()), "frozen_recipe": "r3.gbm_c variant g1c, pigbm.temp_fixed()",
-            "no_frozen_code_modified": True, "nondeterminism_disclosure": NONDETERMINISM_DISCLOSURE, "cpu_h": cpu_hours(), "wall_h": (time.time() - t0) / 3600,
+            "no_frozen_code_modified": True, "refit_offset_disclosure": REFIT_OFFSET_DISCLOSURE, "env_versions": env_versions(), "cpu_h": cpu_hours(), "wall_h": (time.time() - t0) / 3600,
             **G.strip_scores(ref.info)}
 
     if a.config == "base40":

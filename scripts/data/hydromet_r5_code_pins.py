@@ -54,6 +54,9 @@ RECORDS = ["docs/preregistration/hydromet_track_r_folds.json", "docs/preregistra
            "docs/plans/round3/LEAD_RULING_NO_TABPFN_20261208_rev1.md",
            "docs/preregistration/hydromet_round5_ea_schema_lock.json",
            "docs/preregistration/hydromet_round5_deviations_01.md",
+           "docs/preregistration/hydromet_round5_deviations_02.md",
+           "docs/preregistration/hydromet_round5_deviations_03.md",
+           "docs/preregistration/hydromet_round5_deviations_04.md",
            "docs/preregistration/hydromet_round4_code_pins_v10.json"]
 DATA = ["$DATA/processed/hydromet_r3_pool/locations.parquet", "$DATA/processed/hydromet_r3_pool/statics_riveratlas.parquet",
         "$DATA/processed/hydromet_r3_pool/grab_duplicates.parquet", "$DATA/processed/hydromet_r3_pool/CONTENT_PINS.json",
@@ -116,6 +119,35 @@ def main() -> int:
         files[rel] = _sha(paths.DATA_ROOT / rel[len("$DATA/"):])
     for rel in RUNS + list(a.extra_runs):
         files[rel] = _sha(paths.RUNS_ROOT / rel[len("$RUNS/"):])
+    # A pin records sha256, which proves identity, not runnability. Code-pin entry v8 recorded an r5 script whose
+    # module-level constants had been deleted by an edit: the sha matched, the file did not run, and only launching
+    # it found out (deviations entry 04). Every round-5 module and script is therefore imported here, in isolation,
+    # before an entry is written. This catches a NameError at module level, which py_compile cannot.
+    import importlib.util as _u
+    me_rel = str(Path(__file__).resolve().relative_to(repo.resolve()))
+    smoke, broken = {}, []
+    for rel in sorted(c for c in code if c.endswith(".py")
+                      and (c.startswith("sentinel/hydromet_sota/r5/") or c.startswith("scripts/eval/hydromet_r5/")
+                           or c.startswith("scripts/data/hydromet_r5_"))
+                      and c != me_rel):
+        try:
+            if rel.startswith("sentinel/"):
+                # a package module must be imported by DOTTED NAME: exec'ing it from a file path breaks its
+                # relative imports and would report a false failure
+                importlib.import_module(rel[:-3].replace("/", "."))
+            else:
+                sp = _u.spec_from_file_location(f"_pin_smoke_{abs(hash(rel))}", repo / rel)
+                mod = _u.module_from_spec(sp)
+                sp.loader.exec_module(mod)
+            smoke[rel] = "imports"
+        except Exception as e:                       # noqa: BLE001 - reported, never swallowed
+            smoke[rel] = f"FAILS: {type(e).__name__}: {e}"
+            broken.append(rel)
+    if broken:
+        raise SystemExit("refusing to write an entry pinning file(s) that do not import:\n"
+                         + "\n".join(f"  {b}: {smoke[b]}" for b in broken))
+    print(f"[pins] import smoke check: {len(smoke)} round-5 file(s) import cleanly")
+
     me = Path(__file__).resolve()
     body = {"entry": f"M6 round-5 code-pin entry v{a.version}", "workstream": "M6-hydromet",
             "written": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -133,9 +165,12 @@ def main() -> int:
             "supersedes_row": a.supersedes, "supersede_reason": a.reason or None,
             "files": files, "fit_path_import_closure": closure, "closure_runtime": runtime, "closure_ast": static,
             "not_in_closure_but_listed": sorted(set(code) - set(closure)),
-            "registration_script": str(me.relative_to(repo.resolve())), "registration_script_sha256": _sha(me)}
+            "registration_script": str(me.relative_to(repo.resolve())), "registration_script_sha256": _sha(me),
+            "import_smoke": smoke}
+
     if not a.register:
-        print(json.dumps({"would_write": str(out), "n_files": len(files), "closure": len(closure)}, indent=1))
+        print(json.dumps({"would_write": str(out), "n_files": len(files), "closure": len(closure),
+                          "import_smoke": smoke}, indent=1))
         return 0
     out.write_text(json.dumps(body, indent=1))
     os.chmod(out, 0o444)
