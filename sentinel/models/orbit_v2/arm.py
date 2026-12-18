@@ -40,6 +40,14 @@ ARMS = {
     "a1_c1": {"model": "lakeset_mt", "use_set": True, "latlon": True, "new_targets": True},
     "a1_c2": {"model": "lakeset_mt", "use_set": True, "latlon": False, "new_targets": True},
     "a1_c3": {"model": "lakeset_mt", "use_set": False, "latlon": False, "new_targets": True},
+    # Per-endpoint selection arms (development only, 2026-12-18). Byte-identical to A0 in network, heads, fit cell,
+    # inner cell and recipe; the ONLY difference is the arm name, which (i) gives each a separate run directory so no
+    # frozen A0 network can be overwritten, and (ii) lets its own arm file set ``select_targets`` through
+    # ``base.set``. The frozen A0 heads early-stop on chl-a and Secchi only (configs/orbit/satwq.yaml
+    # select_targets), so the TSS and turbidity heads receive no selection signal at all; these two arms give each of
+    # those endpoints a head that is selected on. They are NOT candidates of the §3.6 v2 selection and carry no claim.
+    "a0_tss": {"model": "satwq_v1", "use_set": False, "latlon": None, "new_targets": False},
+    "a0_turb": {"model": "satwq_v1", "use_set": False, "latlon": None, "new_targets": False},
 }
 # §3.4 item 8
 LOSS_WEIGHTS = {"chla": 1.0, "secchi": 1.0, "tss": 1.0, "turbidity": 1.0, "tp": 0.5, "tn": 0.5, "doc": 0.5,

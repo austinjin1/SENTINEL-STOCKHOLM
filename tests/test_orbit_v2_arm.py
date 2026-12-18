@@ -320,11 +320,14 @@ def test_train_network_smoke_on_synthetic_rows(tmp_path, arm):
     assert not (res["cells"]["fit_used"] & ~res["cells"]["fit"]).any()
     assert (tmp_path / "run" / "finetune.ckpt").is_file() and len(list((tmp_path / "pre").glob("*.pt"))) == 1
     tg = res["targets"]
-    assert tg[:4] == list(D.TARGETS) and (len(tg) == 4) == (arm == "a0")
+    # The invariant is the arm's spec, not its name: an arm has exactly the four base targets iff it takes no new
+    # ones. (Was ``arm == "a0"``, which held only while A0 was the single four-base-target arm; the per-endpoint
+    # development arms a0_tss and a0_turb share A0's spec and differ from it only in ``select_targets``.)
+    assert tg[:4] == list(D.TARGETS) and (len(tg) == 4) == (not ARM.ARMS[arm]["new_targets"])
     ds = ARM.make_set(arm, df, pix, feats, cc, res["norm"], res["cells"]["inner"], tg)
     w, mu, sg = V1.predict_mixture(res["model"], ds, "cpu", res["norm"].y_mean, res["norm"].y_std)
     assert w.shape == (int(res["cells"]["inner"].sum()), len(tg), 5) and np.isfinite(mu).all() and (sg > 0).all()
-    assert ("p_set_drop" in res["aug"]) == (arm != "a0")
+    assert ("p_set_drop" in res["aug"]) == (ARM.ARMS[arm]["model"] == "lakeset_mt")
     ARM.save_network(tmp_path / "run" / "model.pt", cfg, res)
     st = torch.load(tmp_path / "run" / "model.pt", weights_only=False)
     assert st["arm"] == arm and st["targets"] == tg and st["seed"] == 102

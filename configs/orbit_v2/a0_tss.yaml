@@ -1,0 +1,34 @@
+# Arm A0-TSS, per-endpoint selection (development only, 2026-12-18). The A0 network and recipe exactly, with the
+# early-stopping target set to TSS alone. A0 inherits select_targets [chla, secchi] from configs/orbit/satwq.yaml,
+# so its TSS head receives no selection signal; this arm gives TSS a head that is selected on. Four base targets,
+# unchanged. NOT a candidate of the §3.6 v2 selection, and no number from it is a claim or a label: the H2-S
+# endpoints are DESCRIPTIVE under R-18 (stamp 3d929d5e78e7). Development validation cells only; the M2S/test block
+# stays spent and unread.
+arm: a0_tss
+# What the arm is (network, context set, lat/lon, heads) is fixed in sentinel/models/orbit_v2/arm.py (ARMS).
+# The values below repeat the amendment's constants; the loader refuses a file that differs from the code.
+ema_decay: 0.999          # §3.2
+amp: true                 # §3.1: fp16 AMP
+p_set_drop: 0.3           # §3.4 item 3 (not used by a0 and c3)
+k_set: 6
+p_context: 8
+n_sab: 2
+min_head_fit: 200         # §3.4 item 8
+loss_weights: {chla: 1.0, secchi: 1.0, tss: 1.0, turbidity: 1.0, tp: 0.5, tn: 0.5, doc: 0.5, turbidity_fnu: 0.25,
+               ssc: 0.25, acdom440: 0.25}
+units: [0, 1, 2]          # §3.2: network seed = 100 x unit + init
+inits: [0, 1, 2]
+checkpoint_every: 5       # §3.1
+budget_minutes: 105       # one process stays below 2 h; a longer run continues from its checkpoint
+# The inherited v1 configuration (§3.1): identical to configs/orbit_v2/a0.yaml, including the registered selection
+# row and the candidate it is bound to. The ONLY difference from a0.yaml is the final `set` entry, which overrides
+# the inherited select_targets.
+base:
+  config_file: configs/orbit/satwq.yaml
+  config_sha256: 3d1bda14db0b89e7a634870db1146638a98dc3fa87df00e7fbe281d2107e23bd
+  set: [ssl.enabled=true, ssl.mask_frac=0.3, ssl.max_pixels=2000000, pretrain.enabled=false,
+        pretrain.aug.p_rgbn=0, pretrain.aug.p_band_drop=0, finetune.aug.p_rgbn=0, finetune.aug.p_band_drop=0,
+        "select_targets=[tss]"]
+  fit_scheme: base
+  selection_registry_row: cd8afa764afb
+  candidate_sha256: 3a7eab0b305fe2d42c278040c030c021458d05d38abaa25af7a3b80fa0244745

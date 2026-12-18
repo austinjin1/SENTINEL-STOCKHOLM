@@ -35,6 +35,7 @@ CONFIGS = {"scripts/train/orbitv3_atlas.py": ("configs/orbit_v3/atlas.yaml", "co
            "scripts/train/orbitv3_comparators.py": (),
            "scripts/train/orbitv2_arm.py": ("configs/orbit_v2/a0.yaml", "configs/orbit_v2/a1_c1.yaml",
                                             "configs/orbit_v2/a1_c2.yaml", "configs/orbit_v2/a1_c3.yaml",
+                                            "configs/orbit_v2/a0_tss.yaml", "configs/orbit_v2/a0_turb.yaml",
                                             "configs/orbit/satwq.yaml"),
            "scripts/data/orbitv3_build_dev_v6a.py": ()}
 DATA = ("docs/preregistration/orbit_testL_ids_20261207.txt", "docs/preregistration/orbit_round3_srf_landsat.json")

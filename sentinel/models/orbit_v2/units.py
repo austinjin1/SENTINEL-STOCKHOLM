@@ -28,7 +28,10 @@ from ..orbit import evaluate as E
 from ..orbit import pipeline as PL
 from . import train as TR
 
-ORDER = ("a0", "a1_c3", "a1_c2", "a1_c1")      # simpler arm first (§3.6)
+# The §3.6 selection order is the first four entries and is unchanged; the per-endpoint development arms are
+# appended so that :func:`evaluate_arms` accepts them and scores them, and are never selection candidates
+# (:data:`A1_CONFIGS` and :func:`select_v2` do not mention them).
+ORDER = ("a0", "a1_c3", "a1_c2", "a1_c1", "a0_tss", "a0_turb")      # simpler arm first (§3.6)
 A1_CONFIGS = ("a1_c3", "a1_c2", "a1_c1")
 TIE_POINTS = 0.05                               # §3.6
 KILL_MARGIN_POINTS = 2.0                        # §3.7
