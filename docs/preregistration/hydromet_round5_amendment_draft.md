@@ -1,3 +1,8 @@
+> **SUPERSEDED, 2026-12-18, and NOT TO BE REVIEWED.** This draft proposed a round whose only arm, R5-S, has since
+> failed both of its pre-registered configurations against its own control. It was never stamped. The authoritative
+> account is **`docs/preregistration/hydromet_round5_closing_record_20261218.md`**, which supersedes this file at the
+> lead's instruction. It is kept unaltered below as the record of what was proposed and why.
+
 # SENTINEL-Hydro (M6, code key `hydromet`): round-5 amendment (DRAFT for the lead's review)
 
 **Status: DRAFT, submitted for the lead's review. NOT STAMPED. Nothing in this file is binding and it releases
