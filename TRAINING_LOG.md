@@ -72799,3 +72799,21 @@ __filename: string / traceback tail:   File "pyarrow/_dataset.pyx", line 3579, i
   - wall_min: 28.575
 - **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 0
 - **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261221T154835Z_a4_rnh_R1_f1_t1_s1
+
+## M1-sonde / sonde_r3_launch/a4_rnh_R1_f3_t1_s1 — 2026-12-21 10:48
+- **Plan ref**: sonde_round3_lead_rulings.md S5/S6; round-3 A7 | **Iteration**: base
+- **Status**: ✅ Completed | **Duration**: 33.7 min | **Hardware**: NVIDIA GeForce RTX 2080 Ti (CUDA_VISIBLE_DEVICES=)
+- **Code**: v2-rebuild@721336ff, package f9177911914fbdde, script `sonde_r3_launch.py`
+- **Data**: —
+- **Config** (hash 9bce64948e7fb3f2):
+  - cmd: ['/home/bcheng/miniconda3/envs/sentinel2/bin/python', '-B', 'scripts/train/sonde_r3_cv.py', '--phase', 'fit', '--arm', 'rnh_hourly', '--config', 'R1', '--fold', '3', '--target', '1', '--seed', '0']
+  - driver: scripts/train/sonde_r3_cv.py
+  - driver_sha256: 07a3340649d5eadaa5e3e10492fda34107f9e4359691604fbef381d256cbaa46
+  - env: {'SENTINEL_GPUS': '0,1,3,4,5,6,7,8,9', 'OMP_NUM_THREADS': '4', 'MKL_NUM_THREADS': '4', 'OPENBLAS_NUM_THREADS': '4', 'NUMEXPR_NUM_THREADS': '4'}
+  - log_dir: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261221T154841Z_a4_rnh_R1_f3_t1_s1
+  - v2_code_snapshot_sha256: 12bf70d85d17d44c518d5bb13574d09e3beb6ea2ef8b60b197b6f170882a1f4a
+- **Final metrics**:
+  - exit_code: 0
+  - wall_min: 33.6535
+- **Notes**: driver scripts/train/sonde_r3_cv.py sha256 07a3340649d5eada…; exit 0
+- **Artifacts**: /home/bcheng/STOCKHOLM/sentinel_runs/sonde/round3/runlog/20261221T154841Z_a4_rnh_R1_f3_t1_s1
