@@ -51,7 +51,8 @@ __all__ = ["LadderDataError", "TARGET", "LOWER_BOUND_ENDPOINTS", "UPPER_BOUND_EN
            "EXACT_CHRONIC_ENDPOINTS", "ACUTE_ENDPOINTS", "CELL_KEYS", "Intervals",
            "build_intervals", "as_point_targets", "training_side", "assert_track_isolation",
            "block_ids", "round3_universe", "drop_block_rows", "BLOCK_PATHS",
-           "exact_mask", "POINT_ENDPOINTS", "CELL_KEYS_SUPERSEDED", "matc_bracket_report"]
+           "exact_mask", "POINT_ENDPOINTS", "CELL_KEYS_SUPERSEDED", "matc_bracket_report",
+           "MODE_SWITCHES", "intervals_for_mode"]
 
 TARGET = "log10_conc_mol_L"
 
@@ -324,6 +325,40 @@ def _collapse(f: pd.DataFrame, rep: dict) -> pd.DataFrame:
     merged = merged.reset_index()
     exact["_n_rows_merged"] = 1
     return pd.concat([exact, merged], ignore_index=True)
+
+
+#: **The interval construction each LADDER ablation uses — the single definition of it.**
+#:
+#: F4 re-specification (lead determination 2026-12-16, stamp ``aa9f4ebced91``, clause 15). The
+#: switches used to be written inline in :func:`ladder.prepare_ladder`, so the parity gate had no
+#: way to ask what rows a mode would actually consume and derived an **arm-independent**
+#: placeholder instead. Both the fit (``prepare_ladder``) and the gate
+#: (:func:`sentinel.models.chemtox.parity.plan_arm`, which runs **before** any fit) now read the
+#: mode through :func:`intervals_for_mode`, so the realised row usage the gate certifies is
+#: produced by the same code the fit will run, never a restatement of it.
+MODE_SWITCHES = {
+    "A0": {"collapse_cells": True, "exact_only": True},     # drop-censored
+    "A1": {"collapse_cells": False, "exact_only": False},    # every row as a point
+    "A2": {"collapse_cells": True, "exact_only": False},     # the interval, hinge loss
+    "A3": {"collapse_cells": True, "exact_only": False},     # the candidate, Tobit
+    "A4": {"collapse_cells": True, "exact_only": False},     # intervals + ordering penalty
+}
+
+
+def intervals_for_mode(frame: pd.DataFrame, *, mode: str) -> Intervals:
+    """The observations LADDER ``mode`` consumes on ``frame``: **the fit's own construction**.
+
+    An undeclared mode raises rather than silently falling back to the candidate's construction,
+    which is what made the old inline ``collapse_cells=(mode != "A1")`` expression unable to tell
+    a new ablation from A3.
+    """
+    key = str(mode)
+    if key not in MODE_SWITCHES:
+        raise LadderDataError(
+            f"no interval construction is declared for mode {key!r}; declared modes are "
+            f"{sorted(MODE_SWITCHES)}. A mode without a declared construction cannot be "
+            f"parity-checked before it is fitted, so it is refused rather than guessed.")
+    return build_intervals(frame, **MODE_SWITCHES[key])
 
 
 def as_point_targets(iv: Intervals) -> np.ndarray:

@@ -135,14 +135,33 @@ def test_f3_a_matc_outside_its_bracket_is_dropped_and_counted():
 # ============================================================ F4: assert_parity has a caller
 
 def test_f4_assert_parity_has_a_production_caller():
-    """FAILS on the old code: the pinned assert_parity was called only from tests. Its production
-    caller is now sentinel/models/chemtox/parity.py, which every runner invokes via parity_gate."""
-    src = (REPO / "sentinel/models/chemtox/parity.py").read_text()
-    assert "ARMS.assert_parity(records)" in src, "parity.py does not call the pinned assert_parity"
-    callers = [rel for rel in ("scripts/train/chemtox_round3_p1x.py",
-                               "scripts/train/chemtox_mmoe2.py")
-               if "PAR.parity_gate(" in (REPO / rel).read_text()]
-    assert len(callers) == 2, f"runners missing the gate: {callers}"
+    """FAILS on the old code: the pinned assert_parity was called only from tests.
+
+    **Rewritten for the F4 re-specification** (lead determination 2026-12-16, clause 16). It used
+    to assert ``"ARMS.assert_parity(records)" in src`` and ``"PAR.parity_gate(" in src`` — a text
+    search, which the determination established cannot settle a question about execution and no
+    longer counts anywhere in this project. The caller is now established by *calling* the gate
+    with the production arm list and recording whether the pinned authority ran. Wiring of the
+    runners is established by AST walk and by an instrumented run of ``main()`` in
+    ``tests/test_chemtox_round3_f4_respec.py``.
+    """
+    from sentinel.models.chemtox import parity as PAR  # noqa: PLC0415
+
+    calls = []
+    real = ARMS.assert_parity
+    try:
+        ARMS.assert_parity = lambda recs: (calls.append(sorted(recs)), real(recs))[1]
+        f = _plan_frame(range(60))
+        blk = H_ParityBlock().fit(f)
+        plans = [PAR.plan_arm(a, f, blk, emb_columns=[],
+                              published_form=(a == "trident2_reimpl"))
+                 for a in ("p1_ladder_A3", "p1_ladder_A0", "p1_ladder_A1", "p1_ladder_A2",
+                           "p1_ladder_A4", "trident2_reimpl")]
+        rep = PAR.parity_gate("F0", plans, candidate="p1_ladder_A3")
+    finally:
+        ARMS.assert_parity = real
+    assert calls == [["p1_ladder_A2", "p1_ladder_A3", "p1_ladder_A4"]], calls
+    assert rep["assert_parity_checked"], "the pinned authority ran over nothing"
 
 
 def test_f4_a_parity_mismatch_raises():
@@ -247,7 +266,16 @@ def test_f4_parity_gate_refuses_a_different_row_cap_and_different_columns():
 
 
 def test_f4_the_gate_calls_the_PINNED_assert_parity(monkeypatch):
-    """The pinned authority must actually be called, not reimplemented."""
+    """The pinned authority must actually be called, not reimplemented.
+
+    **The forced precondition is gone.** This test used to execute
+    ``plans[1].target_construction = plans[0].target_construction`` — it manufactured the
+    two-member group whose existence it then asserted. The lead determination of 2026-12-16 §1 ¶2
+    records that as the defect reporting itself: a test that has to force its own precondition is
+    telling you the precondition does not occur, and indeed all 286 live gate reports carried
+    ``assert_parity_checked: []``. A3 and A4 now share a group because their **realised row
+    usage** is the key and it is genuinely identical, so nothing is assigned here.
+    """
     from sentinel.models.chemtox import parity as PAR
     calls = []
     real = ARMS.assert_parity
@@ -256,19 +284,33 @@ def test_f4_the_gate_calls_the_PINNED_assert_parity(monkeypatch):
     blk = H_ParityBlock().fit(f)
     plans = [PAR.plan_arm(a, f, blk, emb_columns=[]) for a in
              ("p1_ladder_A3", "p1_ladder_A4")]
-    plans[1].target_construction = plans[0].target_construction   # same group -> must be checked
+    assert plans[0].target_construction != plans[1].target_construction, \
+        "the declared constructions still differ, which is the point: the key is realised usage"
+    assert plans[0].usage_key() == plans[1].usage_key(), "A3 and A4 must share realised usage"
     PAR.parity_gate("F0", plans, candidate="p1_ladder_A3")
-    assert calls, "ARMS.assert_parity was not called"
+    assert calls == [["p1_ladder_A3", "p1_ladder_A4"]], \
+        f"ARMS.assert_parity was not called over the real group: {calls}"
 
 
-def test_f4_every_runner_calls_the_gate_before_fitting():
-    """Greps the runners, because 'it is wired' has been claimed and been false."""
-    for rel in ("scripts/train/chemtox_round3_p1x.py", "scripts/train/chemtox_mmoe2.py"):
-        src = (REPO / rel).read_text()
-        assert "PAR.parity_gate(" in src, f"{rel} does not call the parity gate"
-        gate = src.index("PAR.parity_gate(")
-        # the gate must appear before the first fit call in the cell loop
-        for fit_marker in ("fit_ladder(", "fit_mmoe2("):
-            if fit_marker in src:
-                assert gate < src.index(fit_marker), \
-                    f"{rel}: the gate runs after {fit_marker}"
+# ``test_f4_every_runner_calls_the_gate_before_fitting`` WAS HERE AND IS WITHDRAWN.
+#
+# It compared ``src.index("PAR.parity_gate(")`` against ``src.index("fit_ladder(")``. Both are
+# FIRST occurrences, and in `chemtox_round3_p1x.py` both land inside the ``if args.smoke:`` block,
+# so the assertion was satisfied by the smoke path and said nothing whatever about the production
+# loop. ``MUT-F4-E2`` — the production gate moved after the fit *and* the score — therefore
+# survived the whole suite. Its own docstring read "Greps the runners, because 'it is wired' has
+# been claimed and been false", which the lead determination of 2026-12-16 §5 records as the
+# clearest demonstration the project has produced that **a textual test cannot settle a question
+# about order of execution**.
+#
+# Clause 16: the proof test is replaced by a behavioural one, and **no further textual proof of
+# wiring is accepted in this project, in any workstream**. The replacements are
+# ``tests/test_chemtox_round3_f4_respec.py``:
+#
+#   * ``test_the_gate_precedes_every_fit_in_the_production_loop_by_AST`` — walks each runner's
+#     ``for cell in cells:`` loop and compares statement positions, which the smoke block is not
+#     in; and
+#   * ``test_an_instrumented_run_of_main_gates_EVERY_fold_before_fitting_it`` — runs ``main()`` with
+#     recorder fits and asserts no fold is fitted before its own gate call.
+#
+# Both fail on MUT-F4-E2. Do not reinstate a grep here.

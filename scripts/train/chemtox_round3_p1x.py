@@ -9,8 +9,17 @@ Changes, all required by the review and the stamps:
   qualifier `=` and an endpoint in {LC50, EC50, EC10, MATC} — with **censored coverage reported
   beside it** and never mixed in (review F9). The registry row's `value` is the exact-only RMSE;
   `extra.censored_coverage` carries the rest;
-* **F4 mechanical parity**: `arch_v2_arms.assert_parity` runs per fold over every parity-bound arm
-  **before any of them is scored**, and the runner refuses the fold on a mismatch;
+* **F4 mechanical parity** (RE-SPECIFIED, lead determination 2026-12-16, stamp `aa9f4ebced91`):
+  `parity.parity_gate` runs per fold **before any arm of that fold is fitted**, derives each arm's
+  **realised** row usage from the arm's own construction code, groups on that realised usage so
+  that A2/A3/A4 form one bound group, calls the pinned `arch_v2_arms.assert_parity` over it, and
+  refuses the fold on a mismatch. The previous version grouped on the declared construction
+  *string*, which put those three arms in three singleton groups, so the pinned authority ran on
+  none of the 286 live folds. **This production loop is the thing under test**: the gate's position
+  in it is checked by an AST walk and by an instrumented run of `main()`, not by a text search;
+* **erratum 02 §4**: the block MDEs are **read** from `BLOCKS_X_DECLARED.json`, never hard-coded.
+  The pair this script used to inline under `block_mde_icc1_realised` was the *withdrawn* equal-k
+  pair;
 * **block_safe**: the universe is loaded with the R1 guard on, so block rows are unreachable;
 * **S3**: the training side is the universe minus **every** row of that track's drawn units, by the
   structural key, and `assert_track_isolation` runs per fold on the exact fitted frame;
@@ -100,6 +109,95 @@ def validate_codepin(sha: str) -> dict:
     return {"row_id": found["id"], "addendum": (found["extra"] or {}).get("addendum")}
 
 
+def declared_block_mdes(track: str) -> dict:
+    """The block's MDEs, **read from the declaration file** — never a constant in this script.
+
+    Erratum 02 §4 (row ``0f1da0221289``). This script used to write
+
+        ``"block_mde_icc1_realised": (0.0479 if track == "T7x" else 0.0489)``
+
+    and **those are the equal-k figures that re-issue 03 withdrew**. The realised figures are
+    0.0480 and 0.0491. The defect is not the 0.0001: it is that a key named ``realised`` carried
+    the figure that was withdrawn, so a reader querying the rows for the realised MDE was served
+    the superseded one. ``BLOCKS_X_DECLARED.json`` records both pairs under honest names, so the
+    constant is replaced by a read of it and the withdrawn pair is written beside the realised one
+    under the name that says what it is. The 304 existing rows are **annotated, not rewritten**:
+    they are pre-review development rows and no value in them depends on this field.
+
+    A missing file, a missing track or a missing key is a :class:`SystemExit`. There is no default:
+    a guessed MDE is how the withdrawn figure survived in a field named ``realised``.
+    """
+    import hashlib
+    p = BLOCK_DIR / "BLOCKS_X_DECLARED.json"
+    if not p.is_file():
+        raise SystemExit(f"missing {p}: the block MDEs are read from the declaration and are "
+                         f"never hard-coded here (erratum 02 §4, row 0f1da0221289)")
+    doc = json.loads(p.read_text())
+    decl = doc.get(track)
+    if not isinstance(decl, dict):
+        raise SystemExit(f"{p} declares no block for {track}")
+    out: dict = {}
+    for key in ("mde_icc1_realised", "mde_icc1_as_stamped_equal_k", "mde_icc05_realised"):
+        if key not in decl:
+            raise SystemExit(f"{p}: {track} carries no {key!r}; refusing to substitute a constant")
+        out[key] = float(decl[key])
+    out["equal_k_claim"] = doc.get("equal_k_claim")
+    out["source_file"] = str(p)
+    out["source_sha256"] = hashlib.sha256(p.read_bytes()).hexdigest()
+    out["erratum"] = ("chemtox_round3_lead_ruling_reissue03_20261215_erratum02.md §4, row "
+                      "0f1da0221289: the equal-k pair is WITHDRAWN and is recorded here under "
+                      "its own name, not under 'realised'")
+    return out
+
+
+#: Where each arm's realised observation count lands in its registry row, so the artefact below
+#: can be diffed against the live rows without the reader having to know the schema. The LADDER
+#: arms record ``detail.observations``; the comparator records ``detail.rows``.
+def registry_detail_key(arm: str) -> str:
+    return "detail.rows" if arm == "trident2_reimpl" else "detail.observations"
+
+
+def realised_usage_artefact(track: str, reports: dict, *, codepin_sha: str,
+                            provenance: str) -> dict:
+    """The gate's **derived** realised row usage, per fold and arm — the F4 artefact.
+
+    Review finding **N2** (``chemtox_addendum07_f4_respec_review_20261221.md``): the implementer
+    reported that the gate's derived counts agree with every row's ``extra.detail``, and the
+    reviewer could not check it, because its own fits were stubbed — it verified the mechanism that
+    would make them agree, not the agreement. The gate now writes what it derived, **before any arm
+    of that fold is fitted**, so the agreement is a diff anybody can run
+    (``scripts/eval/chemtox_round3_check_realised_usage.py``) instead of the implementer's word.
+
+    ``provenance`` must say how the file was produced, because a gate-only derivation and a
+    production run write the same shape and must never be mistaken for each other.
+    """
+    import datetime
+    out: dict = {
+        "track": track,
+        "codepin_sha256": codepin_sha,
+        "provenance": provenance,
+        "written_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "what": ("the F4 parity gate's DERIVED realised row usage per arm and fold, written before "
+                 "any arm of that fold is fitted. Diff `realised_rows` against each live row's "
+                 "`registry_detail_key` (review finding N2, 2026-12-21)."),
+        "folds": {}}
+    for fname, rep in sorted(reports.items()):
+        arms = {}
+        for a in rep.get("arms", []):
+            arms[a["arm"]] = {"realised_rows": a["realised_rows"],
+                              "realised_row_sha256": a["realised_row_sha256"],
+                              "usage_key": a["usage_key"],
+                              "offered_rows": a["n_rows"],
+                              "registry_detail_key": registry_detail_key(a["arm"])}
+        out["folds"][fname] = {
+            "offered_rows": rep.get("n_rows"),
+            "row_id_sha256": rep.get("row_id_sha256"),
+            "realised_usage_groups": rep.get("realised_usage_groups"),
+            "assert_parity_checked": rep.get("assert_parity_checked"),
+            "arms": arms}
+    return out
+
+
 def load_track(track: str):
     """The universe (block_safe), the drawn-unit keys, and the S3 training side."""
     bp = BLOCK_DIR / f"chemtox_round3_{track}.parquet"
@@ -182,6 +280,9 @@ def main() -> int:
     pin = {"row_id": None} if args.smoke else validate_codepin(args.codepin_sha)
 
     track = args.track
+    # erratum 02 §4 (row 0f1da0221289): read before any cell runs, so a missing declaration stops
+    # the job instead of letting a constant stand in for it.
+    mdes = declared_block_mdes(track)
     train_all, block, drawn, trep = load_track(track)
     folds = folds_for(train_all, track)
     emb_cols: list[str] = []            # addendum 02 S2: no pretrained embedding, for every arm
@@ -261,19 +362,35 @@ def main() -> int:
             split_name = f"{track}/pool_val/{fname}"
 
             # ---- F4: THE MECHANICAL PARITY GATE, before ANY arm of this fold is fitted.
-            # It derives what every arm will receive without fitting anything, compares row ids,
-            # input columns, target construction and row cap against the candidate, refuses the
-            # fold on a mismatch, and calls the PINNED ARMS.assert_parity over each
-            # target-construction group. Previously this ran after the fit and checked three
-            # fields, so the first arm of every fold was scored unchecked.
+            # It derives what every arm will receive AND what each arm's own construction will
+            # actually consume, without fitting anything; refuses the fold if any arm is offered a
+            # different row-id set, column set or row cap, or if two arms declared to share a
+            # realised construction do not; then groups the arms by REALISED row usage and calls
+            # the PINNED ARMS.assert_parity over every group with two or more parity-bound arms.
+            #
+            # Two earlier versions of this block were defective. The first ran AFTER the fit, so
+            # the first arm of every fold was scored unchecked. The second ran here but grouped on
+            # the declared construction STRING, which put A2, A3 and A4 in three singleton groups
+            # although all three provably consume the same observations, so the pinned authority
+            # was called on none of the 286 live folds (determination 2026-12-16 §1 and §4).
+            #
+            # This call site must stay above every fit in this loop. That is checked by an AST walk
+            # of this function and by an instrumented run of main(), because the test that used to
+            # check it compared string offsets and was satisfied inside the --smoke block
+            # (determination §5). If --arms names fewer than two members of a declared group, the
+            # gate has nothing to compare and says so in the report rather than implying it checked.
             if fname not in parity_done:
-                plans = [PAR.plan_arm(a, tr, blk, emb_columns=emb_cols, row_cap=None,
-                                      published_form=(a in PUBLISHED_FORM))
-                         for a in args.arms]
                 try:
+                    # plan_arm now RUNS each arm's own construction, so it can refuse here (an arm
+                    # with no declared derivation, a duplicated result_id, a frame the construction
+                    # rejects). Planning is inside the try so such a fold is REFUSED and recorded
+                    # like any other parity failure, instead of taking the whole job down.
+                    plans = [PAR.plan_arm(a, tr, blk, emb_columns=emb_cols, row_cap=None,
+                                          published_form=(a in PUBLISHED_FORM))
+                             for a in args.arms]
                     parity_report[fname] = PAR.parity_gate(
                         fname, plans, candidate="p1_ladder_A3", say=run.note)
-                except PAR.ParityError as pexc:
+                except (PAR.ParityError, LD.LadderDataError) as pexc:
                     msg = str(pexc)[:900]
                     registry.log_result(
                         workstream=WORKSTREAM, experiment=experiment, model="parity_gate",
@@ -287,6 +404,13 @@ def main() -> int:
                     failed += 1
                     continue
                 parity_done.add(fname)
+                # N2: write what the gate DERIVED, here, before this fold is fitted, so the claim
+                # that it agrees with every row's extra.detail is a diff and not an assertion.
+                (RUN_ROOT / f"parity_realised_usage_{track}.json").write_text(json.dumps(
+                    realised_usage_artefact(
+                        track, parity_report, codepin_sha=args.codepin_sha,
+                        provenance="production run of scripts/train/chemtox_round3_p1x.py"),
+                    indent=1, default=str) + "\n")
             try:
                 if arm == "trident2_reimpl":
                     params = T2.grid(8)[ci]
@@ -351,7 +475,15 @@ def main() -> int:
                        "parity_gate": parity_report.get(fname),
                        "training_side": {k: v for k, v in trep.items() if k != "universe"},
                        "committed_effect": R3.COMMITTED_EFFECT,
-                       "block_mde_icc1_realised": (0.0479 if track == "T7x" else 0.0489),
+                       # erratum 02 §4: READ from BLOCKS_X_DECLARED.json, never a constant. The
+                       # withdrawn equal-k pair is written beside it under its own honest name.
+                       "block_mde_icc1_realised": mdes["mde_icc1_realised"],
+                       "block_mde_icc1_as_stamped_equal_k":
+                           mdes["mde_icc1_as_stamped_equal_k"],
+                       "block_mde_icc05_realised": mdes["mde_icc05_realised"],
+                       "block_mde_source": {k: mdes[k] for k in
+                                            ("equal_k_claim", "source_file", "source_sha256",
+                                             "erratum")},
                        "label_scope": LABEL_SCOPE[track],
                        "r1_disclosure": DISCLOSURE,
                        "thin_margin_condition": ("any drawn row unusable at the look makes this "

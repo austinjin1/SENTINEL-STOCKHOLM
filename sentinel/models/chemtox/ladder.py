@@ -338,7 +338,11 @@ class PreparedLadder:
 def prepare_ladder(train: pd.DataFrame, block, *, emb_columns: Sequence[str],
                    mode: str = "A3") -> PreparedLadder:
     """Build the hyper-parameter-independent arrays for one (fold, mode)."""
-    iv = LD.build_intervals(train, collapse_cells=(mode != "A1"), exact_only=(mode == "A0"))
+    # The mode's construction comes from LD.MODE_SWITCHES, which is also what the F4 parity gate
+    # reads to derive this mode's REALISED row usage before anything is fitted (lead determination
+    # 2026-12-16, clause 15). One definition, two readers: the gate cannot certify a construction
+    # that differs from the one this fit then uses.
+    iv = LD.intervals_for_mode(train, mode=mode)
     if not len(iv):
         raise LadderError(f"mode {mode}: no observations survived the construction")
     frame = iv.frame

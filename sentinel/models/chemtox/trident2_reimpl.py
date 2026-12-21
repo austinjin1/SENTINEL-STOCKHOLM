@@ -62,7 +62,7 @@ from sentinel.models.chemtox import ladder_data as LD
 
 __all__ = ["Trident2Error", "TASKS", "Trident2Config", "Trident2Net", "FittedTrident2",
            "endpoint_constraint_loss", "taxonomic_ranking_loss", "grid", "fit_trident2",
-           "predict_trident2", "DEVIATIONS"]
+           "predict_trident2", "DEVIATIONS", "training_row_mask", "EXTRA_FEATURES"]
 
 #: The four heads its ordering loss assumes, in the paper's order.
 TASKS = ("NOEC", "LOEC", "EC10", "EC50")
@@ -80,8 +80,31 @@ DEVIATIONS = (
 )
 
 
+#: The feature columns this arm adds to the parity block's list, by name. Its design matrix is
+#: ``H.design(...)`` plus ``log10(duration_h)``, appended in :func:`fit_trident2`; naming it here
+#: lets the F4 parity gate record what the arm's design REALLY holds without restating the code.
+EXTRA_FEATURES = ("log10_duration_h",)
+
+
 class Trident2Error(ValueError):
     """A declared rule about the TRIDENT-2 re-implementation was violated."""
+
+
+def training_row_mask(frame: pd.DataFrame) -> np.ndarray:
+    """**The rows this comparator trains on** — a boolean mask over ``frame``, no fitting.
+
+    Its code filters ``conc_sign`` but scores whatever passes on its POINT value; we keep the
+    uncensored rows that map to one of its four heads, which is the comparable and the more
+    favourable choice for it.
+
+    :func:`fit_trident2` selects its rows through this function, and so does the F4 parity gate
+    when it derives this arm's **realised** row usage before any arm of the fold is fitted (lead
+    determination 2026-12-16, clause 15). One definition, two readers.
+    """
+    ep = frame["endpoint_norm"].astype("string").fillna("")
+    has_task = ep.map(_ENDPOINT_TO_TASK).notna().to_numpy()
+    uncensored = ~frame["censored"].astype(bool).to_numpy()
+    return has_task & uncensored
 
 
 @dataclass
@@ -224,12 +247,13 @@ def fit_trident2(train: pd.DataFrame, block, *, emb_columns: Sequence[str],
     f = train.copy()
     ep = f["endpoint_norm"].astype("string").fillna("")
     f["_task"] = ep.map(_ENDPOINT_TO_TASK)
-    f = f[f["_task"].notna()].copy()
-    if not len(f):
+    if not int(f["_task"].notna().sum()):
         raise Trident2Error("no row maps to a TRIDENT-2 task")
-    # its code filters conc_sign but scores whatever passes on its POINT value; we keep the
-    # uncensored rows, which is the comparable and the more favourable choice for it.
-    f = f[~f["censored"].astype(bool)].copy()
+    # The rows come from training_row_mask(), which is also what the F4 parity gate calls to derive
+    # this arm's realised row usage before any arm of the fold is fitted (determination
+    # 2026-12-16, clause 15). Previously the predicate lived only here and the gate had no way to
+    # ask for it.
+    f = f[training_row_mask(train)].copy()
     y = pd.to_numeric(f[LD.TARGET], errors="coerce").to_numpy(dtype=np.float32)
     if not np.isfinite(y).all():
         raise Trident2Error("a training row has no finite target")
